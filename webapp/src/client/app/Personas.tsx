@@ -10,139 +10,82 @@
  */
 import "./personas.css";
 import { ReceiptText } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import type { PersonaDetalle, PersonaTarjeta } from "../../worker/groups";
 import { cifra, divisasAproximadas, enFiltro, filtrosDe, filtroValido, neto, porSaldar, restoSinPrestamos, sentidosOpuestos, SIN_GRUPO, TODOS, type Prestamo } from "../../worker/lecturas/personas";
-import { locale, texts } from "../i18n";
+import { texts } from "../i18n";
 import { tBoleta } from "../i18n/areas/grupos";
 import { tPersonas as tp } from "../i18n/areas/personas";
+import { tSaldos as ts } from "../i18n/areas/grupos-saldos";
+import { Avatar } from "./Avatar";
 import { DividirBoleta } from "./DividirBoleta";
 import type { Dinero } from "./api";
 import { money, shortDate } from "./format";
-import { Abierto, Cabecera, Failed, FilaGasto, FilaPago, ListaYDetalle, Pestanas, SettleSheet, Skeleton, TABS, useAbierto, who, type ListaGrupos, type Pedido, type Tab } from "./Grupos";
+import { Abierto, Cabecera, EncabezadoDeLista, Failed, FilaGasto, FilaPago, ListaYDetalle, Pestanas, SaldoDeFila, SettleSheet, Skeleton, TABS, useAbierto, who, type ListaGrupos, type Pedido, type Tab } from "./Grupos";
+import { GotaDice } from "./mascota/GotaDice";
+import { Vacio } from "./mascota/Vacio";
 import { Monto } from "./Monto";
 import { capaDe, escribirDireccion, nav, usePaso, type Direccion, type Sec } from "./navegacion";
-import { Desactualizado } from "./Shell";
 
 const t = texts();
 
-/** Los rellenos de las iniciales en la app, con blanco encima (`DividirBoletaPalette.avatars`). */
-const TONOS = ["#4338ca", "#b0005a", "#0b6f75", "#8a5200", "#1d6b42", "#6d28d9", "#9f1239", "#155e75"];
-
-function Avatar({ nombre, tono, grande }: { nombre: string; tono: number; grande?: boolean }) {
-  const iniciales = nombre.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => [...w][0]!).join("").toLocaleUpperCase(locale());
-  return (
-    <span className={`circ per-av${grande ? " medio" : ""}`} style={{ background: TONOS[tono % TONOS.length] }} aria-hidden="true">
-      {iniciales || "?"}
-    </span>
-  );
-}
-
 const nombreDe = (grupo: string | null) => (grupo === null ? tp.sinGrupo : grupo || t.grp.sinNombre);
 
-function Cabeza({ p, grande }: { p: PersonaTarjeta; grande?: boolean }) {
+const dondeDe = (p: PersonaTarjeta) => {
   const donde = p.grupos.map(nombreDe).join(" · ");
+  return p.filas.length === 0 ? tp.aMano(donde) : p.grupos.every((g) => g === null) ? donde : tp.en(donde);
+};
+
+function Fila({ p, abierta, onOpen }: { p: PersonaTarjeta; abierta: boolean; onOpen: () => void }) {
+  const lado = (sentido: "teDebe" | "debes") => p.filas.filter((f) => f.sentido === sentido);
   return (
-    <>
-      <Avatar nombre={who(p.nombre)} tono={p.tono} grande={grande} />
+    <button className="gru-fila" type="button" data-grupo={p.id} onClick={onOpen} aria-current={abierta ? "true" : undefined}>
+      <Avatar nombre={who(p.nombre)} tono={p.tono} />
       <span className="fila-t">
         <b>{who(p.nombre)}</b>
-        <span>{p.filas.length === 0 ? tp.aMano(donde) : p.grupos.every((g) => g === null) ? donde : tp.en(donde)}</span>
+        <span>{[p.prestamo ? tp.prestamo : null, dondeDe(p)].filter(Boolean).join(" · ")}</span>
       </span>
-      {p.prestamo ? <span className="lk arch">{tp.prestamo}</span> : null}
-    </>
-  );
-}
-
-function Tarjeta({ p, abierta, onOpen }: { p: PersonaTarjeta; abierta: boolean; onOpen: () => void }) {
-  return (
-    <button className="cd gcard" type="button" data-grupo={p.id} onClick={onOpen} aria-current={abierta ? "true" : undefined}>
-      <span className="gcard-h">
-        <Cabeza p={p} />
-      </span>
-      {p.filas.length > 0 ? (
-        <span className="gpeople">
-          {p.filas.map((f) => (
-            <span className="gp" key={f.divisa}>
-              <span>{f.sentido === "debes" ? t.grp.leDebes(who(p.nombre)) : t.grp.teDebe(who(p.nombre))}</span>
-              <Monto importe={f.importe} divisa={f.divisa} className={`amt ${f.sentido === "debes" ? "owe" : "owed"}`} />
-            </span>
-          ))}
-        </span>
-      ) : null}
+      <SaldoDeFila teDeben={lado("teDebe")} debes={lado("debes")} dice={{ teDeben: ts.teDebe, debes: ts.leDebes }} />
     </button>
   );
 }
 
-/** La entrada a «Dividir una boleta» (paridad 4/9): con quien sea, aunque no use Yala; se registra solo tu parte. */
-function EntradaBoleta({ hecho, onAbrir }: { hecho: string | null; onAbrir: () => void }) {
-  return (
-    <section className="cd per-boleta">
-      <button className="fila-btn per-boleta-btn" type="button" onClick={onAbrir}>
-        <span className="circ" aria-hidden="true">
-          <ReceiptText aria-hidden={true} focusable={false} />
-        </span>
-        <span className="fila-t">
-          <b>{tBoleta.titulo}</b>
-          <span>{tBoleta.pista}</span>
-        </span>
-      </button>
-      {hecho ? (
-        <p className="ok-line" role="status">
-          {hecho}
-        </p>
-      ) : null}
-    </section>
-  );
-}
-
-function Lista({ data, viejo, abierto, onOpen, verLiquidadas, onLiquidadas, boleta }: {
+function Lista({ data, abierto, onOpen, verLiquidadas, onLiquidadas }: {
   data: ListaGrupos;
-  viejo: (() => void) | null;
   abierto: string | null;
   onOpen: (id: string) => void;
   verLiquidadas: boolean;
   onLiquidadas: () => void;
-  boleta: ReactNode;
 }) {
   const { activas, liquidadas, conArchivados } = data.personas;
-  const tarjetas = (lista: PersonaTarjeta[]) => (
-    <div className="ggrid">
+  const filas = (lista: PersonaTarjeta[]) => (
+    <div className="cd gru-filas">
       {lista.map((p) => (
-        <Tarjeta key={p.id} p={p} abierta={abierto === p.id} onOpen={() => onOpen(p.id)} />
+        <Fila key={p.id} p={p} abierta={abierto === p.id} onOpen={() => onOpen(p.id)} />
       ))}
     </div>
   );
   return (
-    <div className="glista">
-      {viejo ? <Desactualizado onRetry={viejo} /> : null}
-      <Cabecera resumen={data.resumen} />
-      {boleta}
-      {conArchivados ? <p className="note-y">{tp.conArchivados}</p> : null}
-      {activas.length + liquidadas.length === 0 ? (
-        <section className="cd">
-          <h2>{tp.vacioTitulo}</h2>
-          <p className="empty">{tp.vacio}</p>
-        </section>
-      ) : null}
-      {activas.length > 0 ? tarjetas(activas) : null}
+    <div className="gru-lista">
+      {activas.length > 0 ? filas(activas) : null}
       {liquidadas.length > 0 ? (
         <>
-          <button className="btn-s per-liq" type="button" aria-expanded={verLiquidadas} onClick={onLiquidadas}>
+          <button className="btn-s btn-xs per-liq" type="button" aria-expanded={verLiquidadas} onClick={onLiquidadas}>
             {verLiquidadas ? tp.ocultarLiquidadas : tp.verLiquidadas(liquidadas.length)}
           </button>
-          {verLiquidadas ? tarjetas(liquidadas) : null}
+          {verLiquidadas ? filas(liquidadas) : null}
         </>
       ) : null}
+      {conArchivados ? <p className="gru-nota">{tp.conArchivados}</p> : null}
       {data.incompleto ? <p className="note-y">{t.grp.incompleto}</p> : null}
-      <p className="note-y">{data.puedeEscribir ? t.grp.notaEscribe : t.grp.nota}</p>
+      <p className="gru-nota">{data.puedeEscribir ? t.grp.notaEscribe : t.grp.nota}</p>
     </div>
   );
 }
 
 // ─── El detalle ────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** La cifra grande y su frase, como `CompartidoPersonHero`: con varias divisas, las demás van en la frase. */
+/** La Gota con la cifra y su frase, como `CompartidoPersonHero`: con varias divisas, las demás van en la frase. */
 function CifraDePersona({ data, filtro }: { data: PersonaDetalle; filtro: string }) {
   const { teDebe, debes } = cifra(data.cortes, filtro);
   const aprox = divisasAproximadas(data.cortes, filtro);
@@ -165,16 +108,18 @@ function CifraDePersona({ data, filtro }: { data: PersonaDetalle; filtro: string
       : (soloEsto ?? (sentidosOpuestos(data.cortes, filtro) ? null : meDebe ? tp.tuNada : tp.nadaTe));
   const demas = lado.slice(1).map(texto);
   return (
-    <div className="per-cifra">
-      <span className="cap">{rotulo}</span>
-      {principal ? (
-        <span className="big">
-          {aprox.has(principal.divisa) ? "≈ " : ""}
-          <Monto importe={principal.importe} divisa={principal.divisa} tam="hero" className={meDebe ? "owed" : "owe"} />
-        </span>
-      ) : null}
-      {demas.length > 0 || frase ? <span className="amt per-frase">{[demas.length > 0 ? `+ ${demas.join(" + ")}` : null, frase].filter(Boolean).join(" · ")}</span> : null}
-    </div>
+    <GotaDice estado={principal ? "cuentaSinTomarPartido" : "cuentasClaras"}>
+      <span className="per-cifra">
+        <b>{rotulo}</b>
+        {principal ? (
+          <span className={`amt per-monto${meDebe ? " in" : ""}`}>
+            {aprox.has(principal.divisa) ? "≈ " : ""}
+            <Monto importe={principal.importe} divisa={principal.divisa} tam="grande" />
+          </span>
+        ) : null}
+        {demas.length > 0 || frase ? <span className="amt-s">{[demas.length > 0 ? `+ ${demas.join(" + ")}` : null, frase].filter(Boolean).join(" · ")}</span> : null}
+      </span>
+    </GotaDice>
   );
 }
 
@@ -184,7 +129,7 @@ function FilaPrestamo({ p }: { p: Prestamo }) {
     <li className="per-pre">
       <div className="per-pre-l">
         <b>{tp.prestamoDel(shortDate(p.fecha))}</b>
-        <span className={`amt ${p.sentido === "lePreste" ? "owed" : "owe"}`}>{money(p.pendiente, p.divisa)}</span>
+        <span className={p.sentido === "lePreste" ? "amt in" : "amt"}>{money(p.pendiente, p.divisa)}</span>
       </div>
       <span className="per-sub">{[p.sentido === "lePreste" ? tp.lePreste : tp.mePresto, p.nota].filter(Boolean).join(" · ")}</span>
       {p.abonado > 0 ? (
@@ -224,7 +169,7 @@ function Prestamos({ data, filtro }: { data: PersonaDetalle; filtro: string }) {
           <li className="per-pre" key={divisa}>
             <div className="per-pre-l">
               <b>{conGrupos ? tp.resto : tp.sinGrupo}</b>
-              <span className={`amt ${resto > 0 ? "owed" : "owe"}`}>{(resto > 0 ? tp.teDebe : tp.leDebes)(money(Math.abs(resto) / 100, divisa))}</span>
+              <span className={resto > 0 ? "amt in" : "amt"}>{(resto > 0 ? tp.teDebe : tp.leDebes)(money(Math.abs(resto) / 100, divisa))}</span>
             </div>
           </li>
         ))}
@@ -268,13 +213,30 @@ function Detalle({ id, dir, home, tarjeta, refresco, onSaved, onBack }: {
   const capa = capaDe(paso, "pago");
   // El importe no viaja en el historial: es el de lo que se está saldando.
   const saldando = capa ? porSaldar(data.cortes, TODOS).find((p) => p.corte.grupo === capa.grupo && p.divisa === capa.divisa) : undefined;
+  const hoja = saldando ? (
+    <SettleSheet
+      data={{ ...saldando.corte, id: saldando.corte.grupo }}
+      inicial={saldando}
+      onClose={() => nav().cerrar()}
+      onDone={(msg) => {
+        nav().cerrarSuya(capa);
+        setHecho(msg);
+        load();
+        onSaved();
+      }}
+    />
+  ) : null;
   return (
-    <Abierto {...marco}>
-      <section className="gdet-h" aria-label={who(data.nombre)}>
-        <div className="gdet-t">
-          <Cabeza p={data} grande />
+    <Abierto {...marco} hojas={hoja}>
+      <header className="gru-h">
+        <Avatar nombre={who(data.nombre)} tono={data.tono} />
+        <div className="gru-h-t">
+          <h2>
+            {who(data.nombre)}
+            {data.prestamo ? <span className="lk arch">{tp.prestamo}</span> : null}
+          </h2>
+          <small>{dondeDe(data)}</small>
         </div>
-        <CifraDePersona data={data} filtro={filtro} />
         {filtros.length > 2 ? (
           <select className="per-filtro" aria-label={tp.filtrar} value={filtro} onChange={(e) => nav().ir(url({ filtro: e.target.value }), { reemplazar: true })}>
             {filtros.map((f) => (
@@ -284,7 +246,7 @@ function Detalle({ id, dir, home, tarjeta, refresco, onSaved, onBack }: {
             ))}
           </select>
         ) : null}
-      </section>
+      </header>
       {hecho ? (
         <p className="ok-line" role="status">
           {hecho}
@@ -295,33 +257,38 @@ function Detalle({ id, dir, home, tarjeta, refresco, onSaved, onBack }: {
 
       {tab === "saldos" ? (
         <>
+          <CifraDePersona data={data} filtro={filtro} />
           <section className="cd per-grupos">
             <h2>{tp.porGrupo}</h2>
             {pendientes.length === 0 ? <p className="empty">{t.grp.todoSaldado}</p> : null}
             {pendientes.map((p) => {
-              const importe = `${p.corte.convertido ? "≈ " : ""}${money(p.importe, p.divisa)}`;
               // Archivado, o alguno de los dos ya no está en el grupo: se ve, pero el pago no se puede apuntar.
               const puede = p.corte.puedeEscribir && [p.de, p.a].every((k) => p.corte.miembros.some((m) => m.clave === k));
               return (
-                <div className="row" key={`${p.corte.grupo}-${p.divisa}`}>
-                  <span className="t">
+                <div className="gru-deuda" key={`${p.corte.grupo}-${p.divisa}`}>
+                  <span className="fila-t">
                     <b>{donde(p.corte.grupo)}</b>
-                    {p.corte.archivado ? <span>{t.grp.archivado}</span> : null}
+                    <span>{[p.pagasTu ? ts.leDebes : ts.teDebe, p.corte.archivado ? t.grp.archivado : null].filter(Boolean).join(" · ")}</span>
                   </span>
-                  <span className={`amt ${p.pagasTu ? "owe" : "owed"}`}>{(p.pagasTu ? tp.leDebes : tp.teDebe)(importe)}</span>
+                  <span className={p.pagasTu ? "amt" : "amt in"}>
+                    {p.corte.convertido ? "≈ " : ""}
+                    <Monto importe={p.importe} divisa={p.divisa} />
+                  </span>
                   {puede ? (
-                    <button
-                      className="btn-s btn-xs"
-                      type="button"
-                      aria-label={`${t.grp.saldar}: ${donde(p.corte.grupo)}, ${p.divisa}`}
-                      onClick={() => {
-                        // La hoja va sobre la dirección de ESTA persona: en escritorio la primera se ve sin estar en ella.
-                        nav().ir(url({}), { reemplazar: true });
-                        nav().abrir({ tipo: "pago", grupo: p.corte.grupo, divisa: p.divisa });
-                      }}
-                    >
-                      {t.grp.saldar}
-                    </button>
+                    <span className="gru-deuda-b">
+                      <button
+                        className={p.pagasTu ? "btn-p" : "btn-s"}
+                        type="button"
+                        aria-label={`${t.grp.saldar}: ${donde(p.corte.grupo)}, ${p.divisa}`}
+                        onClick={() => {
+                          // La hoja va sobre la dirección de ESTA persona: en escritorio la primera se ve sin estar en ella.
+                          nav().ir(url({}), { reemplazar: true });
+                          nav().abrir({ tipo: "pago", grupo: p.corte.grupo, divisa: p.divisa });
+                        }}
+                      >
+                        {t.grp.saldar}
+                      </button>
+                    </span>
                   ) : null}
                 </div>
               );
@@ -350,20 +317,6 @@ function Detalle({ id, dir, home, tarjeta, refresco, onSaved, onBack }: {
       ) : null}
 
       {data.incompleto ? <p className="note-y">{t.grp.incompleto}</p> : null}
-
-      {saldando ? (
-        <SettleSheet
-          data={{ ...saldando.corte, id: saldando.corte.grupo }}
-          inicial={saldando}
-          onClose={() => nav().cerrar()}
-          onDone={(msg) => {
-            nav().cerrarSuya(capa);
-            setHecho(msg);
-            load();
-            onSaved();
-          }}
-        />
-      ) : null}
     </Abierto>
   );
 }
@@ -382,6 +335,42 @@ export function Personas({ dir, home, refresco, lista }: { dir: Direccion; home:
   const divisa = data.resumen.teDeben[0]?.divisa ?? data.resumen.debes[0]?.divisa ?? "PEN";
   return (
     <>
+      <EncabezadoDeLista
+        dir={dir}
+        viejo={error ? load : null}
+        cabecera={
+          <>
+            <Cabecera
+              resumen={data.resumen}
+              accion={
+                // «Dividir una boleta» (paridad 4/9): con quien sea, aunque no use Yala; se registra solo tu parte.
+                <button
+                  className="btn-s"
+                  type="button"
+                  title={tBoleta.pista}
+                  onClick={() => {
+                    setHecho(null);
+                    nav().abrir({ tipo: "boleta" });
+                  }}
+                >
+                  <ReceiptText aria-hidden={true} focusable={false} />
+                  {tBoleta.titulo}
+                </button>
+              }
+            />
+            {hecho ? (
+              <p className="ok-line" role="status">
+                {hecho}
+              </p>
+            ) : null}
+          </>
+        }
+      />
+      {todas.length === 0 ? (
+        <div className="cd">
+          <Vacio estado="invita" titulo={tp.vacioTitulo} texto={tp.vacio} />
+        </div>
+      ) : null}
       <ListaYDetalle
       dir={dir}
       ids={todas.map((p) => p.id)}
@@ -389,21 +378,11 @@ export function Personas({ dir, home, refresco, lista }: { dir: Direccion; home:
       lista={(abierto, abrir) => (
         <Lista
           data={data}
-          viejo={error ? load : null}
           abierto={abierto}
           onOpen={abrir}
           // Sin nadie pendiente, o con una liquidada abierta, la lista no se queda vacía ni sin marcar.
           verLiquidadas={verLiquidadas || activas.length === 0 || enLiquidadas}
           onLiquidadas={() => setVerLiquidadas((v) => !v)}
-          boleta={
-            <EntradaBoleta
-              hecho={hecho}
-              onAbrir={() => {
-                setHecho(null);
-                nav().abrir({ tipo: "boleta" });
-              }}
-            />
-          }
         />
       )}
       detalle={(id, onBack) => (
