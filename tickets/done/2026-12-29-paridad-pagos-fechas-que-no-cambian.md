@@ -1,6 +1,6 @@
 ---
 id: 2026-12-29-paridad-pagos-fechas-que-no-cambian
-status: backlog
+status: done
 priority: high
 area: "web, app, scheduled-payments"
 created: 2026-12-29
@@ -92,3 +92,14 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-29, YAL-823)
+
+- **PAGO-03.** Al cambiar la fecha de fin, cada cuánto o la frecuencia, la web conserva los días guardados: el pago del 31 sale el 31 en marzo, el de lunes y jueves conserva los dos y el del 29 de febrero sigue en el 29.
+- **PAGO-01.** El núcleo común pregunta como la app: la fecha de hoy anterior al inicio solo sale si ya tiene un registro enlazado. El pago del 29 de enero no sale el 29 de diciembre.
+- **PAGO-08.** La app cuenta las semanas con el ajuste de Yala, también al avanzar un pago y al reconocer un pendiente atrasado. Los dos dan 3, 13, 17, 27 y 31 de enero con la semana en lunes.
+- **PAGO-17 y PAGO-18.** El formulario web tiene días de la semana, día del mes (1 a 31) y fecha anual. El primer pago es la primera fecha de esa regla desde la de inicio.
+- **PAGO-31.** Activar un pago pausado lo lleva a su próxima fecha desde hoy. Una fecha elegida a mano en el mismo guardado manda.
+- **PAGO-29.** Uno nuevo empieza hoy o después, en el formulario y en el servidor.
+
+Pruebas con los mismos ejemplos: `YalaTests/ParidadPagos/` y `webapp/test/paridad-pagos/fechas.test.ts`. Queda un caso raro al cambiar el primer día de la semana: `2026-12-29-pendiente-atrasado-al-cambiar-la-semana`.

@@ -1,6 +1,6 @@
 ---
 id: 2026-12-29-paridad-pagos-lo-que-falta-pagar
-status: backlog
+status: done
 priority: high
 area: "web, panel, scheduled-payments"
 created: 2026-12-29
@@ -87,3 +87,15 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-29, YAL-823)
+
+- **PAGO-02.** «Por pagar» incluye lo vencido: 100 vencidos y 200 para mañana son 300. Lo vencido queda como detalle.
+- **PANEL-03.** La tarjeta del Panel lee lo mismo que Pagos (`/api/pagos/mes`), con el mes del período: con la luz vencida y el alquiler de enero dice 120.
+- **PANEL-25.** Selector Todos, Recurrentes y Suscripciones, barra con lo pagado, vencidos primero, «Mañana» o «En 5 días», y su estado vacío.
+- **PAGO-36.** Barra con «Pagaste X de Y» en Pagos.
+- **PAGO-48.** «≈» en la fila de un monto estimado y en los totales que lo suman. Pagado, ya no.
+- **PAGO-49.** Por cambio de moneda, solo si pesa el 5 % de la cifra, como la app.
+- **PAGO-50.** Los gastos de la lista llevan «−».
+
+Pruebas: `webapp/test/paridad-pagos/por-pagar.test.ts`.
