@@ -526,12 +526,14 @@ async function contexto(ctx: ToolContext) {
 export async function pagosDelMes(ctx: ToolContext, q: URLSearchParams): Promise<MesDePagos> {
   const { prefs, tz, hoy, hoyUtc, fw } = await contexto(ctx);
   const mes = leerMes(q.get("mes"), hoy);
+  const soloGastosP = soloGastosDe(ctx.reader);
+  soloGastosP.catch(() => undefined);
   // El mes pedido y el de hoy (las suscripciones miran lo pagado del mes en curso); un día de margen a cada lado.
   const desdeMes = mes < monthStart(hoy) ? mes : monthStart(hoy);
   const hastaMes = mes > monthStart(hoy) ? mes : monthStart(hoy);
   const from = zonedDayStartUtc(addDays(desdeMes, -1), tz).toISOString();
   const to = zonedDayStartUtc(addDays(monthEnd(hastaMes), 2), tz).toISOString();
-  const [payments, linked, lookup, tasas, soloGastos] = await Promise.all([
+  const [payments, linked, lookup, tasas] = await Promise.all([
     ctx.reader.all<ScheduleRow>("scheduled_payments", [["select", COLUMNS.scheduledCalendar], NOT_DELETED, ["order", "sync_id.asc"]]),
     ctx.reader.all<Enlazado>("tx_items", [
       ["select", "sync_id,scheduled_payment_ref,date,local_day,amount,currency_code"],
@@ -542,9 +544,9 @@ export async function pagosDelMes(ctx: ToolContext, q: URLSearchParams): Promise
     ]),
     loadLookup(ctx),
     loadRates(ctx, hoyUtc),
-    soloGastosDe(ctx.reader),
   ]);
   const divisa = resolvePreferredCurrency(prefs, payments.rows.map((p) => p.currency_code)).code;
+  const soloGastos = await soloGastosP;
   const pagos = soloGastos ? payments.rows.filter((p) => p.transaction_type !== "income") : payments.rows;
   const r = calcularMes(pagos, linked.rows, lookup, mes, { hoy, hoyUtc, tz, fw, divisa, tasas });
   return { zona_horaria: tz, ...r, solo_gastos: soloGastos, hay_pagos: pagos.length > 0, incompleto: payments.truncated || linked.truncated };
