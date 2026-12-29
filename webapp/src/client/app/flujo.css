@@ -1,0 +1,478 @@
+/* Reportes › Flujo de caja (rediseño del 28-dic-2026, pieza 12). Los valores son los de la maqueta
+   (`docs/propuestas/2026-12-28-rediseno-app-web/reportes.css`) y los colores, los de `styles.css`. Lleno: lo real. A media
+   tinta o punteado: lo que se estima. Ámbar: lo que se pasó o no alcanza, siempre con su texto o su signo. */
+
+.flu-frase > span {
+  color: var(--ink2);
+}
+.flu-hero {
+  margin: 2px 0 6px;
+  line-height: 1.1;
+}
+.flu-aprox {
+  margin-right: 0.15em;
+  color: var(--ink2);
+  font-size: 28px;
+}
+.flu-sub {
+  margin: 0;
+  color: var(--ink2);
+}
+.flu-prestamos {
+  font-size: 13px;
+}
+.flu-red {
+  white-space: nowrap;
+}
+
+.cd.flu-cd {
+  padding: 18px 20px;
+}
+.flu-cd > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-bottom: 12px;
+}
+.flu-cd h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.flu-cd > header > :is(.flu-ley, small) {
+  margin: 0 0 0 auto;
+  color: var(--ink2);
+  font-size: 13px;
+}
+.flu-pil {
+  padding: 3px 10px;
+  border-radius: 11px;
+  background: var(--tinte);
+  color: var(--acc);
+  font-size: 13px;
+  font-weight: 600;
+}
+.flu-pil.e {
+  background: var(--suave);
+  color: var(--ink2);
+}
+
+/* La gráfica de cierres y sus meses. Si no caben, se deslizan juntos. */
+.flu-desl {
+  position: relative;
+  margin: 0 -20px;
+  padding: 0 20px;
+  overflow-x: auto;
+}
+.flu-graf {
+  position: relative;
+}
+.flu-graf svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.flu-graf path {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+.flu-graf .flu-cero {
+  stroke: var(--line);
+}
+.flu-graf .flu-area {
+  fill: var(--tinte);
+  opacity: 0.6;
+}
+.flu-graf .flu-linea {
+  stroke: var(--acc);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.flu-graf .flu-linea.est {
+  stroke-dasharray: 2 6;
+}
+.flu-cols {
+  position: absolute;
+  inset: 0;
+  display: grid;
+}
+.flu-cols button {
+  position: relative;
+  margin: 0 3px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink2);
+  font: inherit;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.flu-cols .sel {
+  background: var(--tinte);
+  color: var(--ink);
+  font-weight: 600;
+}
+.flu-cols :is(i, span) {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.flu-cols i {
+  width: 10px;
+  height: 10px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: var(--acc);
+}
+.flu-cols i.est {
+  border: 2.5px solid var(--acc);
+  background: var(--card);
+}
+.flu-cols .sel i {
+  width: 13px;
+  height: 13px;
+  margin-top: -6.5px;
+}
+.flu-caps {
+  display: grid;
+  margin-top: 8px;
+}
+.flu-caps button {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  min-width: 0;
+  margin: 0 3px;
+  padding: 8px 2px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink2);
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.flu-caps b {
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.flu-caps button:hover {
+  background: var(--suave);
+}
+.flu-caps button[aria-pressed="true"] {
+  background: var(--tinte);
+  color: var(--ink);
+}
+:is(.flu-caps, .flu-tabla thead) button:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: -2px;
+}
+
+/* El mes, paso a paso, y sus categorías. */
+.flu-dos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.flu-dos > .cd {
+  display: flex;
+  flex-direction: column;
+}
+.flu-casc > div {
+  display: grid;
+  grid-template-columns: minmax(0, 132px) minmax(0, 1fr) minmax(122px, auto);
+  gap: 12px;
+  align-items: center;
+  min-height: 46px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--line);
+}
+.flu-casc > div:last-child {
+  border: 0;
+}
+.flu-casc small {
+  display: block;
+  color: var(--ink2);
+  font-size: 13px;
+  line-height: 1.25;
+}
+.flu-casc .monto {
+  text-align: right;
+}
+.flu-casc > div > span:first-child {
+  line-height: 1.25;
+  overflow-wrap: break-word;
+}
+.flu-pista {
+  position: relative;
+  height: 24px;
+}
+.flu-pista i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 4px;
+  background: var(--ant);
+}
+.flu-casc :is(.entro, .falta_entrar) i {
+  background: var(--inb);
+}
+.flu-casc :is(.salio, .falta_salir) i {
+  background: var(--acc);
+}
+.flu-casc .est .flu-pista {
+  opacity: 0.4;
+}
+.flu-casc .cierra {
+  font-weight: 600;
+}
+.flu-casc .cierra i {
+  background: var(--ink);
+}
+.flu-pie {
+  margin: auto 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  color: var(--ink2);
+}
+.flu-nada {
+  margin: 0;
+  color: var(--ink2);
+}
+.flu-rp {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.flu-rp li {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto auto;
+  gap: 5px 10px;
+  align-items: center;
+}
+.flu-rp b {
+  min-width: 0;
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: break-word;
+}
+.flu-rp small {
+  color: var(--ink2);
+  font-size: 13px;
+}
+.flu-rp small.paso {
+  color: var(--ambt);
+  font-weight: 600;
+}
+.circ.flu-disco {
+  flex: none;
+  width: 28px;
+  height: 28px;
+}
+.flu-rp .flu-disco {
+  grid-row: span 2;
+}
+.flu-barra {
+  position: relative;
+  grid-column: 2 / -1;
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--suave);
+}
+.flu-barra i {
+  border-radius: 4px;
+  background: var(--acc);
+}
+.flu-barra .f {
+  opacity: 0.35;
+}
+.flu-barra s {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 3px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: var(--ink);
+  box-shadow: 0 0 0 2px var(--card);
+}
+.flu-ley {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: 16px 0 0;
+  color: var(--ink2);
+  font-size: 13px;
+}
+.flu-ley span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.flu-ley span::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  background: var(--acc);
+}
+.flu-ley .f::before {
+  opacity: 0.35;
+}
+.flu-ley .p::before {
+  width: 3px;
+  height: 13px;
+  background: var(--ink);
+}
+.flu-ley.lin span::before {
+  width: 18px;
+  height: 0;
+  border-top: 2.5px solid var(--acc);
+  border-radius: 0;
+  background: none;
+}
+.flu-ley.lin .e::before {
+  border-top-style: dotted;
+}
+
+/* Mes a mes: la primera columna se queda al deslizar. */
+.flu-tabla {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+.flu-tabla :is(th, td) {
+  height: 44px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--line);
+  font-weight: 400;
+  text-align: right;
+  white-space: nowrap;
+}
+.flu-tabla th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  width: 26%;
+  min-width: 150px;
+  padding-left: 0;
+  background: var(--card);
+  text-align: left;
+  white-space: normal;
+}
+.flu-desl .flu-tabla th:first-child {
+  box-shadow: -20px 0 0 var(--card);
+}
+.flu-tabla thead th {
+  color: var(--ink2);
+  font-size: 13px;
+}
+.flu-tabla thead button {
+  display: inline-grid;
+  justify-items: end;
+  align-content: center;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.15;
+  cursor: pointer;
+}
+.flu-tabla thead small {
+  color: var(--ink2);
+  font-size: 13px;
+  font-weight: 400;
+}
+.flu-nom {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  line-height: 1.2;
+}
+.flu-tabla td.est {
+  color: var(--ink2);
+}
+.flu-tabla .gru :is(th, td) {
+  font-weight: 600;
+}
+.flu-tabla .gru td.est {
+  color: var(--ink);
+}
+.flu-tabla tbody td.neg {
+  color: var(--ambt);
+}
+.flu-tabla .sel {
+  background: var(--tinte);
+}
+.flu-tabla thead .sel {
+  border-radius: 10px 10px 0 0;
+}
+.flu-tabla tbody tr:last-child > * {
+  height: 52px;
+  border: 0;
+}
+.flu-tabla tbody tr:last-child .sel {
+  border-radius: 0 0 10px 10px;
+}
+
+@media (max-width: 1120px) {
+  .flu-dos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  .cd.flu-cd {
+    padding: 16px;
+  }
+  .flu-cd > header > :is(.flu-ley, small) {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+  .flu-desl {
+    margin: 0 -16px;
+    padding: 0 16px;
+  }
+  .flu-tabla th:first-child {
+    min-width: 128px;
+  }
+  .flu-desl .flu-tabla th:first-child {
+    box-shadow: -16px 0 0 var(--card);
+  }
+  .flu-casc > div {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.7fr) auto;
+    gap: 8px;
+  }
+  /* El texto baja a su renglón: con el importe largo no cabían los dos junto al nombre. */
+  .flu-rp li {
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+  }
+  .flu-rp .flu-disco {
+    grid-row: span 3;
+  }
+  .flu-rp small {
+    grid-column: 2 / -1;
+    grid-row: 2;
+  }
+  .flu-rp small:empty {
+    display: none;
+  }
+}

@@ -28,6 +28,7 @@ import { plan } from "./lecturas/plan";
 import { estadisticas } from "./lecturas/estadisticas";
 import { saludFinanciera } from "./lecturas/saludFinanciera";
 import { flujo } from "./lecturas/sankey";
+import { flujoDeCaja } from "./lecturas/flujo";
 import { preferencias } from "./lecturas/preferencias";
 import { gastoDelMes } from "./lecturas/panel";
 import { detalleDePresupuesto } from "./lecturas/presupuestos";
@@ -98,6 +99,7 @@ const RUTAS = new Map<string, RutaDeLectura>([
   ["/api/panel/gasto-del-mes", completa((l) => gastoDelMes(l.lector, l.q))],
   ["/api/ajustes/catalogos", completa((l) => catalogos(l.lector))],
   ["/api/reportes/comparativa", completa((l) => comparativa(l.lector, l.q))],
+  ["/api/flujo-de-caja", completa((l) => flujoDeCaja(l.lector))],
   ["/api/salud-financiera", completa((l) => saludFinanciera(l.lector, l.q))],
   ["/api/divisas", completa((l) => divisas(l.lector))],
   ["/api/divisas/serie", completa((l) => serieDivisas(l.lector, l.q))],

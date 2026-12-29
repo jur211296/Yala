@@ -11,9 +11,10 @@
  * un gasto que subió. Siempre con su flecha o su signo. En el celular la tabla deja el nombre, el importe y el cambio.
  */
 import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { ArrowDown, ArrowDownRight, ArrowUp, ArrowUpRight, ChevronRight, Download, X } from "lucide-react";
+import { ArrowDown, ArrowDownRight, ArrowLeftRight, ArrowUp, ArrowUpRight, ChevronRight, Download, Table2, X } from "lucide-react";
 import { locale, texts } from "../i18n";
 import { deArea, TEXTOS } from "../i18n/areas/comun";
+import { tFlujo } from "../i18n/areas/flujo";
 import { tReportes as tr } from "../i18n/areas/reportes";
 import type { Comparativa, Contra, Dimension, Nodo } from "../../worker/lecturas/comparativa";
 import { round2 } from "../../../../shared-core/src/logic/types";
@@ -21,6 +22,7 @@ import { escribirPeriodo, formaDelRango, leerPeriodo, limites, type Calendario, 
 import { getJson } from "./api";
 import { csvEscaped } from "./csv";
 import { COLOR_NECESIDAD } from "./FilaRegistro";
+import { FlujoDeCaja } from "./FlujoDeCaja";
 import { moneyParts, todayKey } from "./format";
 import { GotaDice } from "./mascota/GotaDice";
 import { Vacio } from "./mascota/Vacio";
@@ -637,7 +639,32 @@ function Tabla({ d, abiertas, onAlternar, columnas, enCurso, periodo, home, conN
 
 // ─── La pantalla ───────────────────────────────────────────────────────────────────────────────────────────────
 
+/**
+ * Las dos vistas de Reportes. La elegida va en la dirección (`vista=flujo`). Con «Solo gastos» no hay Flujo de caja, como en
+ * la app: sin ingresos no dice nada.
+ */
 export function Reportes({ dir, home, refresco }: { dir: Direccion; home: Sec; refresco: number }) {
+  if (prefs().soloGastos) return <VistaComparativa dir={dir} home={home} refresco={refresco} />;
+  const flujo = dir.q.vista === "flujo";
+  const ver = (vista?: "flujo") => nav().ir(escribirDireccion({ sec: "reportes", q: { vista } }, home), { reemplazar: true });
+  return (
+    <>
+      <div className="psegs" role="tablist" aria-label={tr.reportes}>
+        <button type="button" role="tab" aria-selected={!flujo} className="pseg" onClick={() => ver()}>
+          <Table2 aria-hidden={true} focusable={false} />
+          <span className="pseg-l">{tr.comparativa}</span>
+        </button>
+        <button type="button" role="tab" aria-selected={flujo} className="pseg" onClick={() => ver("flujo")}>
+          <ArrowLeftRight aria-hidden={true} focusable={false} />
+          <span className="pseg-l">{tFlujo.flujo}</span>
+        </button>
+      </div>
+      {flujo ? <FlujoDeCaja dir={dir} home={home} refresco={refresco} /> : <VistaComparativa dir={dir} home={home} refresco={refresco} />}
+    </>
+  );
+}
+
+function VistaComparativa({ dir, home, refresco }: { dir: Direccion; home: Sec; refresco: number }) {
   const estado = useMemo(() => estadoDe(dir.q), [dir.q]);
   const { periodo, contra, niveles } = estado;
   const [leido, setLeido] = useState<{ query: string; base: string; d: Comparativa } | null>(null);

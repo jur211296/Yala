@@ -87,7 +87,8 @@ const EN_LA_DIRECCION: Partial<Record<Sec, readonly string[]>> = {
   // `linea`: la divisa que se mira de una tarjeta con varias, por el identificador de su cuenta.
   cuentas: ["periodo", "linea"],
   // La Comparativa: el período, con qué se compara (`anio`) y los niveles en su orden.
-  reportes: ["periodo", "contra", "niveles"],
+  // El Flujo de caja (`vista=flujo`): el mes que se mira.
+  reportes: ["vista", "mes", "periodo", "contra", "niveles"],
 };
 
 export interface Direccion {
