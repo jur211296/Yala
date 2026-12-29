@@ -1,6 +1,6 @@
 ---
 id: 2026-12-29-paridad-panel-ocultar-y-ordenar
-status: backlog
+status: done
 priority: high
 area: "web, panel"
 created: 2026-12-29
@@ -65,3 +65,12 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-29, YAL-828)
+
+- **PANEL-01.** La web lee y guarda los nombres del iPhone. Los viejos se entienden al leer y el siguiente guardado los corrige. Solo se guarda lo que cambió.
+- **PANEL-15.** Tendencias respeta lo oculto y el orden. Sin tocar nada sale una tarjeta, con un selector Gastos | Saldo; las otras dos se encienden en «Configurar Panel».
+- **PANEL-17.** «Tipo de cambio» es la sección Herramientas: apagada de fábrica, con interruptor y orden.
+- **PANEL-46.** Sigue sin preguntar, como permite el ticket: nada se guarda hasta tocar «Guardar».
+
+**SQL:** `webapp/supabase/web9_02_paridad_panel.sql`, antes de desplegar la web. Pruebas: `webapp/test/paridad-panel-ocultar/`.
