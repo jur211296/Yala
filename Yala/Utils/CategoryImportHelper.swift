@@ -226,10 +226,12 @@ nonisolated enum CategoryImportHelper {
             isVisible: true,
             sortOrder: nextSortOrder,
             natureRawValue: nil,
-            category: parentCategory
+            category: nil
         )
 
         context.insert(newSubcategory)
+        // Sin tocar la categoría: marcada como cambiada, guardar pisaría lo que otro dispositivo le cambió.
+        AltaDeMovimiento.colgar(newSubcategory, de: parentCategory, en: context)
         return newSubcategory
     }
 }

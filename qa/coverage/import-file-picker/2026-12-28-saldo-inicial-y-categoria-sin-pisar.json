@@ -1,0 +1,14 @@
+{
+  "scenarioIDs": [
+    "IMPORT-SALDO-Y-CATEGORIA-SIN-PISAR"
+  ],
+  "coverage": "unit:YalaTests/LoteHallazgos28Dic/ImportarSinPisarElSaldoNiLaCategoriaTests — lo que otro dispositivo le cambia al saldo inicial que la importación retrocede de fecha, o a la categoría que estrena subcategoría, se conserva antes y durante el guardado; el saldo se reconvierte con lo último, un fallo al guardar lo devuelve a su fecha y deshacer también.",
+  "lastVerified": "2026-12-28",
+  "codeGlobs": [
+    "Yala/Services/ImportFueraDelHilo.swift",
+    "Yala/Utils/TransactionCSVImportService.swift",
+    "Yala/Utils/CategoryImportHelper.swift",
+    "Yala/Services/InitialBalanceService.swift",
+    "Yala/App/Logic/AltaEnCuentaGrande/AltaDeMovimiento.swift"
+  ]
+}

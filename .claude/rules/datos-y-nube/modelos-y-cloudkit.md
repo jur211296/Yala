@@ -103,7 +103,10 @@ LWW la que había cambiado otro teléfono ya en v5. Lo fija `CreditCardCycleSync
   contexto que guarda por su cuenta mientras otro cambia esa cuenta devuelve el nombre, el color o el saldo a su valor viejo.
   ⇒ quien cree movimientos en un contexto propio enlaza con `AltaDeMovimiento.enlazarEnLote`, que no marca al dueño, y si
   vigila a los dueños los saca de los movimientos creados, porque `changedModelsArray` ya no los trae
-  (`ImportFueraDelHilo.owners(of:)`).
+  (`ImportFueraDelHilo.owners(of:)`). **Una subcategoría nueva marca igual a su categoría**: va por `AltaDeMovimiento.colgar`.
+  **Y lo que sí hay que cambiar de una fila que ya existía no va en el guardado largo** (YAL-816): la importación retrocede la
+  fecha del saldo inicial en un contexto corto que lee, cambia y guarda en el acto, ANTES del grande, y la devuelve si el
+  grande falla (`adelantarSaldos`, `devolverSaldos`). Pin: `YalaTests/LoteHallazgos28Dic/`.
 
 - **Acciones post-accept de un CKShare = intent PERSISTENTE reconciliable, nunca one-shot (bug Pia 2026-07-11):** toda acción tras `container.accept` que dependa de estado local sincronizado (p.ej. crear el `SplitMember` del invitado, que exige el `SplitGroup` de la zona) NUNCA debe ser un one-shot gateado por `if let` sobre estado que puede no haber llegado — la zona compartida tarda ≥60s en bajar (ventana export-only) y el skip silencioso deja al usuario "unido" sin member: el owner jamás recibe la solicitud y NADIE lo reintenta. Patrón vigente: `PendingJoinStore` (intent persistente, TTL 7d) + `GroupJoinReconciler` (3 triggers: acceptShare/boot/foreground, decisión pura en `GroupJoinReconcileLogic`) + `GroupJoinIntentTracker` (@Observable — la UI muestra la fase REAL; el "¡Todo listo!" del onboarding SOLO con member confirmado, jamás como fallback defensivo). Corolario de notifs: en el PRIMER import de una zona recién unida los members preexistentes clasifican como "nuevos" → `MemberChangeNotificationLogic` exige baseline (`SplitGroup.initialMemberImportStartedAt`, set en applyGroupMeta rama NUEVO, clear en `didFetchRecordZoneChanges`, ventana 15 min auto-sana) + autoexclusión por identidad (`memberID` del record vs `cachedRecordName`) — sin eso, el invitado recibía "Jür se unió al grupo" por el member del owner.
 

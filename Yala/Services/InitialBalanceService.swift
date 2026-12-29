@@ -290,6 +290,16 @@ import SwiftData
             recalcular: { $0.recalculatePreferredCurrency(context: context) })
     }
 
+    /// El saldo inicial de la cuenta y la fecha a la que tiene que retroceder; `nil` si no hay o ya va antes que todo. No
+    /// cambia nada: la importación mueve la fecha por su cuenta (`ImportFueraDelHilo`).
+    nonisolated static func initialBalanceToMoveEarlier(
+        for account: Account, allTransactions: [TransactionItem], context: ModelContext
+    ) -> (transaction: TransactionItem, date: Date)? {
+        guard let initial = findInitialBalanceTransaction(for: account, in: context) else { return nil }
+        let date = calculateInitialBalanceDate(for: account, allTransactions: allTransactions)
+        return date < initial.date ? (initial, date) : nil
+    }
+
     /// Lo mismo, con quién convierte (ver `setInitialBalance(…recalcular:)`).
     nonisolated static func updateInitialBalanceDateIfNeeded(
         for account: Account,
@@ -297,14 +307,8 @@ import SwiftData
         context: ModelContext,
         recalcular: (TransactionItem) -> Void
     ) {
-        guard let initialBalanceTx = findInitialBalanceTransaction(for: account, in: context)
-        else {
-            return
-        }
-
-        let newDate = calculateInitialBalanceDate(for: account, allTransactions: allTransactions)
-
-        if newDate < initialBalanceTx.date {
+        if let (initialBalanceTx, newDate) = initialBalanceToMoveEarlier(
+            for: account, allTransactions: allTransactions, context: context) {
             initialBalanceTx.date = newDate
             // La fecha es input de la conversión: el monto en la divisa preferida se convierte con la tasa de ESE día.
             // Sin recalcular, las cuatro columnas de dinero se quedaban con la tasa del día viejo y selladas como

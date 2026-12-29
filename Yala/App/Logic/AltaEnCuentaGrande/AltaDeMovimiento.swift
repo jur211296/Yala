@@ -74,6 +74,17 @@ nonisolated enum AltaDeMovimiento {
             uno: uno, muchos: muchos)
     }
 
+    /// Una subcategoría recién insertada en una categoría que ya existía (la importación), sin marcar la categoría como
+    /// cambiada: guardar reescribiría su fila y se perdería el nombre o el color que otro le puso mientras tanto. Hasta el
+    /// `save()`, `categoria.subcategories` no la incluye. Con la categoría también nueva, la asignación normal.
+    static func colgar(_ subcategoria: Subcategory, de categoria: Category, en context: ModelContext) {
+        guard esNuevo(subcategoria, en: context), subcategoria.category == nil, estaGuardado(categoria, en: context) else {
+            subcategoria.category = categoria
+            return
+        }
+        subcategoria.persistentBackingData.setValue(forKey: \.category, to: categoria)
+    }
+
     /// Lo mismo con las etiquetas de cada uno.
     static func etiquetarEnLote(_ cambios: [(registro: TransactionItem, etiquetas: [Tag])], en context: ModelContext) {
         RelacionesEnLote.ponerEtiquetas(
@@ -131,8 +142,8 @@ nonisolated enum AltaDeMovimiento {
     }
 
     /// `storeIdentifier` es `nil` mientras el objeto no se ha guardado nunca.
-    private static func esNuevo(_ movimiento: TransactionItem, en context: ModelContext) -> Bool {
-        movimiento.persistentModelID.storeIdentifier == nil && movimiento.modelContext === context
+    private static func esNuevo<Registro: PersistentModel>(_ registro: Registro, en context: ModelContext) -> Bool {
+        registro.persistentModelID.storeIdentifier == nil && registro.modelContext === context
     }
 
     private static func estaGuardado<Dueno: PersistentModel>(_ dueno: Dueno, en context: ModelContext) -> Bool {
