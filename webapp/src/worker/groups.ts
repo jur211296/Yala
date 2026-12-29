@@ -36,7 +36,8 @@ import {
   type LatestConverter,
 } from "../../../shared-core/src/logic/groupBalances";
 import { convertOn, type RateBook } from "../../../shared-core/src/logic/fx";
-import { memberRefResolver } from "../../../shared-core/src/logic/groupMemberRef";
+import { appMemberRef, memberRefResolver } from "../../../shared-core/src/logic/groupMemberRef";
+import { ordenDeReparto } from "../../../shared-core/src/logic/groupSplit";
 import {
   cuentaDe,
   deudasDelPar,
@@ -64,6 +65,8 @@ export interface WebGroupRows {
   expenses: Row[];
   shares: Row[];
   settlements: Row[];
+  /** Lo añade `withMemberKeys`, no el gateway: el id con que la app nombra a cada miembro, por su `member_key`. */
+  refs?: ReadonlyMap<string, string>;
 }
 
 export type WebGroupsResult =
@@ -119,6 +122,8 @@ export function toSource(g: WebGroupRows): GroupSource {
     })),
     simplifyDebts: bool(meta.simplify_debts),
     singleCurrency: bool(meta.show_debts_in_single_currency) && code(meta.currency_code) ? code(meta.currency_code) : null,
+    // Quien no está entre los miembros llega sin resolver: ya es el id de la app.
+    refDe: (k) => g.refs?.get(k) ?? k,
   };
 }
 
@@ -154,7 +159,8 @@ function band(h: HeaderBalance) {
  * «Sin nombre» (barrido final de 2.3).
  */
 export async function withMemberKeys(g: WebGroupRows): Promise<WebGroupRows> {
-  const resolve = await memberRefResolver(g.group_id, g.members.map((m) => str(m.member_key)));
+  const claves = g.members.map((m) => str(m.member_key));
+  const resolve = await memberRefResolver(g.group_id, claves);
   const fix = (row: Row, cols: readonly string[]): Row => {
     const out: Row = { ...row };
     for (const c of cols) if (typeof row[c] === "string") out[c] = resolve(row[c] as string);
@@ -162,6 +168,7 @@ export async function withMemberKeys(g: WebGroupRows): Promise<WebGroupRows> {
   };
   return {
     ...g,
+    refs: new Map(await Promise.all(claves.map(async (k) => [k, await appMemberRef(g.group_id, k)] as const))),
     expenses: g.expenses.map((e) => fix(e, ["paid_by_member_key", "last_edited_by_member_key"])),
     shares: g.shares.map((s) => fix(s, ["member_key"])),
     settlements: g.settlements.map((s) => fix(s, ["from_member_key", "to_member_key", "recorded_by_member_key"])),
@@ -556,6 +563,12 @@ export async function groupDetail(binding: GroupsReaderBinding | undefined, toke
       .filter((m) => str(m.status) === "active")
       .map((m) => ({ clave: str(m.member_key), nombre: str(m.display_name).trim(), rol: str(m.role) || "member", esTu: str(m.member_key) === g.me }))
       .sort((a, b) => Number(b.esTu) - Number(a.esTu) || a.nombre.localeCompare(b.nombre, "es")),
+    /** Las claves de todos los miembros en el orden en que la app reparte: a los primeros les toca el céntimo que sobra. */
+    ordenReparto: ordenDeReparto(g.members.map((m) => ({ clave: str(m.member_key), nombre: str(m.display_name), estado: str(m.status) }))),
+    /** Quienes ya no siguen en el grupo: un gasto en el que participaron o que pagaron los conserva al editarlo (GRU-04). */
+    salieron: g.members
+      .filter((m) => str(m.status) !== "active")
+      .map((m) => ({ clave: str(m.member_key), nombre: str(m.display_name).trim() })),
     /** Paridad 5/9: quienes piden entrar (los aprueba un administrador). */
     pendientes: g.members
       .filter((m) => str(m.status) === "pendingApproval")
@@ -617,6 +630,7 @@ function estadisticasDe(g: WebGroupRows, source: GroupSource, divisa: string, co
       {
         divisa,
         simplificar: source.simplifyDebts,
+        refDe: source.refDe,
         unaSolaMoneda: bool(meta.show_debts_in_single_currency),
         gastos,
         partes: g.shares.map((s, i) => ({ id: str(s.sync_id) || `#${i}`, gasto: str(s.expense_id), miembro: str(s.member_key), importe: amount(s.amount) })),

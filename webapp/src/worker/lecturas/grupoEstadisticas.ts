@@ -295,6 +295,8 @@ export function umbralesNuevos(porcentaje: number, avisados: readonly number[], 
 export interface EntradaResumen {
   divisa: string;
   simplificar: boolean;
+  /** El desempate de «Menos pagos» (`GroupSource.refDe`). */
+  refDe?: (miembro: string) => string;
   /** «Una sola moneda» encendida. */
   unaSolaMoneda: boolean;
   gastos: readonly { id: string; importe: number; divisa: string; pagadoPor: string; saldoInicial: boolean; saldado: boolean }[];
@@ -352,7 +354,7 @@ export function resumenDeGrupo(e: EntradaResumen, convertir: LatestConverter): R
     partes.map((p) => ({ expenseId: p.gasto, member: p.miembro, amount: p.importe })),
     e.pagos.map((p) => ({ from: p.de, to: p.a, amount: p.importe, currency: p.divisa, isConfirmed: p.confirmado })),
   );
-  const base = e.simplificar ? simplify(crudas) : consolidate(crudas);
+  const base = e.simplificar ? simplify(crudas, e.refDe) : consolidate(crudas);
   // Con «una sola moneda», los pagos van a la del grupo: ahí se apuntan las liquidaciones.
   const consolida = e.unaSolaMoneda;
   const convertidos = consolida && base.some((d) => d.currency !== e.divisa);

@@ -34,7 +34,7 @@ import { MontoCompleto } from "./Monto";
 import { simboloPorNombre, useCategorias } from "./categorias";
 import { COLOR_POR_DEFECTO, colorSeguro, iconoLucide } from "./simbolos";
 import { Desactualizado, ultimoPedido } from "./Shell";
-import { equalSplit } from "../../../../shared-core/src/logic/groupSplit";
+import { enOrden, equalSplit } from "../../../../shared-core/src/logic/groupSplit";
 import { tBoleta, tGestion, tGrupos as tg } from "../i18n/areas/grupos";
 import { DividirBoleta } from "./DividirBoleta";
 import { GastoGrupoHoja } from "./GastoGrupo";
@@ -46,7 +46,7 @@ import { tSaldos as ts } from "../i18n/areas/grupos-saldos";
 import { Avatar } from "./Avatar";
 import { GotaDice } from "./mascota/GotaDice";
 import { Vacio } from "./mascota/Vacio";
-import { fraseDeSaldos, repartirDeudas, tonoDe, totales, type Deuda } from "./saldosDeGrupo";
+import { fraseDeSaldos, repartirDeudas, saldable, tonoDe, totales, trasElPago, type Deuda, type TrasElPago } from "./saldosDeGrupo";
 
 const t = texts();
 
@@ -337,7 +337,7 @@ function ExpenseSheet({ data, onClose, onDone }: { data: GrupoDetalle; onClose: 
   const amountRef = useRef<HTMLInputElement>(null);
   useEffect(() => amountRef.current?.focus(), []);
   const n = importeValido(importe);
-  const ordered = data.miembros.filter((m) => entre.includes(m.clave)).map((m) => m.clave);
+  const ordered = enOrden(entre, data.ordenReparto);
   const parts = useMemo(() => new Map((n ? equalSplit(n, ordered) ?? [] : []).map((p) => [p.member, p.amount])), [n, ordered.join("|")]);
   const label = (m: Miembro) => (m.esTu ? t.grp.tu : who(m.nombre));
   const viva = useHojaViva();
@@ -412,6 +412,15 @@ function ExpenseSheet({ data, onClose, onDone }: { data: GrupoDetalle; onClose: 
   );
 }
 
+type Lado = { nombre: string; esTu: boolean };
+/** La línea bajo el importe de Saldar: a mano, lo que queda o lo que se paga de más. */
+export function comoQuedan(tras: TrasElPago, debe: number, divisa: string, de: Lado, a: Lado): string {
+  if (tras.caso === "aMano") return de.esTu ? ts.aMano(a.nombre) : a.esTu ? ts.aMano(de.nombre) : ts.aManoOtros(de.nombre, a.nombre);
+  const [resto, debia] = [moneyCompleto(tras.importe, divisa), moneyCompleto(debe, divisa)];
+  if (tras.caso === "queda") return de.esTu ? ts.quedaTuyo(resto, a.nombre) : a.esTu ? ts.quedaSuyo(de.nombre, resto) : ts.quedaOtros(de.nombre, resto, a.nombre);
+  return de.esTu ? ts.deMasTuyo(debia, a.nombre, resto) : a.esTu ? ts.deMasSuyo(debia, resto, de.nombre) : ts.deMasOtros(de.nombre, a.nombre, debia, resto);
+}
+
 type QuienPaga = Pick<Miembro, "clave" | "nombre" | "esTu">;
 /** Lo que la hoja de pago necesita de un grupo. */
 export type DatosDePago = Pick<GrupoDetalle, "id" | "divisa" | "divisas"> & { miembros: QuienPaga[] };
@@ -423,7 +432,18 @@ export interface PagoInicial {
   divisa: string;
 }
 
-export function SettleSheet({ data, inicial, onClose, onDone }: { data: DatosDePago; inicial: PagoInicial | null; onClose: () => void; onDone: (msg: string) => void }) {
+/**
+ * Saldar, como la hoja de la app (`SettlementFormView`, `SettlementSaldar23Logic`): si quien paga le debe a quien recibe en esa
+ * divisa, se elige «Todo» o «Una parte», se dice cómo quedan y, si se paga de más, se avisa y el botón pasa a «Saldar igual».
+ */
+export function SettleSheet({ data, inicial, deudas = [], onClose, onDone }: {
+  data: DatosDePago;
+  inicial: PagoInicial | null;
+  /** Las deudas del grupo, por si se cambia de personas o de divisa. */
+  deudas?: readonly Deuda[];
+  onClose: () => void;
+  onDone: (msg: string) => void;
+}) {
   const id = useOnceId();
   const me = data.miembros.find((m) => m.esTu);
   const other = data.miembros.find((m) => !m.esTu);
@@ -448,9 +468,17 @@ export function SettleSheet({ data, inicial, onClose, onDone }: { data: DatosDeP
   const divisas = data.divisas.includes(divisa) ? data.divisas : [...data.divisas, divisa];
 
   const viva = useHojaViva();
+  const n = importeValido(importe);
+  const debe = inicial && inicial.de === de && inicial.a === a && inicial.divisa === divisa
+    ? inicial.importe
+    : (deudas.find((d) => d.deClave === de && d.aClave === a && d.divisa === divisa)?.importe ?? null);
+  const tras = debe !== null && n !== null ? trasElPago(debe, n) : null;
+  const elegir = (texto: string) => {
+    setImporte(texto);
+    amountRef.current?.focus();
+  };
 
   const send = async () => {
-    const n = importeValido(importe);
     if (n === null) return setError(t.grp.errores.importe!);
     if (!de || !a || de === a) return setError(t.grp.errores.personas!);
     setSending(true);
@@ -495,6 +523,21 @@ export function SettleSheet({ data, inicial, onClose, onDone }: { data: DatosDeP
         </select>
       </label>
       <AmountField divisa={divisa} divisas={divisas} setDivisa={setDivisa} value={importe} onChange={setImporte} inputRef={amountRef} />
+      {debe !== null ? (
+        <>
+          <div className="seg" role="group" aria-label={ts.cuantoSePaga}>
+            <button type="button" aria-pressed={tras?.caso === "aMano"} onClick={() => elegir(debe.toFixed(2))}>
+              {ts.todo(moneyCompleto(debe, divisa))}
+            </button>
+            <button type="button" aria-pressed={tras?.caso !== "aMano"} onClick={() => elegir("")}>
+              {ts.unaParte}
+            </button>
+          </div>
+          <p className={tras?.caso === "deMas" ? "note-y gru-demas" : "note-y"} role="status" hidden={!tras}>
+            {tras ? comoQuedan(tras, debe, divisa, { nombre: nameOf(de), esTu: me?.clave === de }, { nombre: nameOf(a), esTu: me?.clave === a }) : null}
+          </p>
+        </>
+      ) : null}
       <label className="fld">
         <span>{t.app.fecha}</span>
         <input type="date" value={fecha} max={todayKey()} onChange={(e) => setFecha(e.target.value)} required />
@@ -510,7 +553,7 @@ export function SettleSheet({ data, inicial, onClose, onDone }: { data: DatosDeP
         </p>
       ) : null}
       <button className="btn-p" type="submit" disabled={sending}>
-        {sending ? t.grp.guardando : t.grp.apuntarPago}
+        {sending ? t.grp.guardando : tras?.caso === "deMas" ? ts.saldarIgual : t.grp.apuntarPago}
       </button>
     </Sheet>
   );
@@ -862,7 +905,7 @@ function Detail({ id, tab, url, tarjeta, refresco, onSaved, onBack, onLeft }: {
   // Quien confirma un pago pendiente es quien lo recibe (`SettlementSaldar23Logic`, C1).
   const pendientes = data.pagos.filter((p) => !p.confirmado);
   // El importe no viaja en el historial: es el de la deuda que se está saldando.
-  const deuda = pago?.de ? data.deudas.find((d) => d.deClave === pago.de && d.aClave === pago.a && d.divisa === pago.divisa) : undefined;
+  const deuda = pago?.de ? data.deudas.find((d) => d.deClave === pago.de && d.aClave === pago.a && d.divisa === pago.divisa && saldable(d, data.miembros)) : undefined;
   /** Se guardó lo de esa hoja. Tarda: si la persona ya la cerró, se queda donde está. */
   const done = (capa: Capa | undefined) => (msg: string) => {
     nav().cerrarSuya(capa);
@@ -906,6 +949,7 @@ function Detail({ id, tab, url, tarjeta, refresco, onSaved, onBack, onLeft }: {
         <SettleSheet
           data={data}
           inicial={deuda ? { de: deuda.deClave, a: deuda.aClave, importe: deuda.importe, divisa: deuda.divisa } : null}
+          deudas={data.deudas}
           onClose={cerrar}
           onDone={done(pago)}
         />
@@ -1028,12 +1072,12 @@ function Detail({ id, tab, url, tarjeta, refresco, onSaved, onBack, onLeft }: {
                     key={claveDeDeuda(d)}
                     d={d}
                     onRecordar={d.aTi ? () => void recordar(d) : undefined}
-                    onSaldar={data.puedeEscribir ? () => abrir({ tipo: "pago", de: d.deClave, a: d.aClave, divisa: d.divisa }) : undefined}
+                    onSaldar={data.puedeEscribir && saldable(d, data.miembros) ? () => abrir({ tipo: "pago", de: d.deClave, a: d.aClave, divisa: d.divisa }) : undefined}
                   />
                 ))}
               </div>
             ) : null}
-            {data.puedeEscribir && debo.length === 0 && meDeben.length > 1 ? <MarcarTodo grupo={data.id} deudas={meDeben} onHecho={() => cambio(ts.todoPagado)} onFallo={falloAlMarcar} /> : null}
+            {data.puedeEscribir && debo.length === 0 && meDeben.length > 1 && meDeben.every((d) => saldable(d, data.miembros)) ? <MarcarTodo grupo={data.id} deudas={meDeben} onHecho={() => cambio(ts.todoPagado)} onFallo={falloAlMarcar} /> : null}
           </section>
           <section className="cd gpp">
             <h2>{t.grp.porPersona}</h2>

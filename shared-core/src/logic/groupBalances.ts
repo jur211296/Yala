@@ -15,9 +15,9 @@
  * Redondeo: el de la app, `(x * 100).rounded() / 100`, que redondea las mitades ALEJÁNDOSE de cero (`Math.round` las
  * sube hacia +∞ y daría otro céntimo en los negativos).
  *
- * Una diferencia declarada: con dos acreedores (o dos deudores) empatados, la app elige el primero que devuelve su
- * diccionario, que no tiene orden; aquí desempata el `member_key` menor. Lo que cada persona debe o le deben en total
- * no cambia con el desempate; solo QUIÉN le paga a quién. El golden de paridad no tiene empates.
+ * El desempate de «Menos pagos» es el de la app desde 2.3.1 (`DebtSimplificationService.pick`): se compara en céntimos y,
+ * a igual importe, gana el menor id con que la app nombra al miembro (`appMemberRef`), no la menor `member_key`. Por eso
+ * `simplify` recibe `refDe`: sin él, cada clave se compara tal cual (GRU-02).
  */
 
 const EPSILON = 0.01;
@@ -59,6 +59,8 @@ export interface GroupSource {
   simplifyDebts: boolean;
   /** La divisa del grupo si tiene «una sola moneda»; `null` si no. */
   singleCurrency: string | null;
+  /** De la clave de un miembro al id con que lo nombra la app, para el desempate de «Menos pagos». Sin él, la clave. */
+  refDe?: (member: string) => string;
 }
 
 /** Convierte con la ÚLTIMA tasa conocida (`convertWithLatestRate` de la app). */
@@ -197,7 +199,7 @@ export function consolidate(debts: Debt[]): Debt[] {
 }
 
 /** Flujo mínimo por divisa (`DebtSimplificationService.simplify`). */
-export function simplify(debts: Debt[]): Debt[] {
+export function simplify(debts: Debt[], refDe: (member: string) => string = (m) => m): Debt[] {
   const byCurrency = new Map<string, Debt[]>();
   for (const d of debts) {
     const list = byCurrency.get(d.currency);
@@ -205,11 +207,16 @@ export function simplify(debts: Debt[]): Debt[] {
     else byCurrency.set(d.currency, [d]);
   }
   const out: Debt[] = [];
-  for (const [currency, list] of byCurrency) out.push(...simplifyForCurrency(list, currency));
+  for (const [currency, list] of byCurrency) out.push(...simplifyForCurrency(list, currency, refDe));
   return sortDebts(out);
 }
 
-function simplifyForCurrency(debts: Debt[], currency: string): Debt[] {
+/** Los céntimos con que se comparan dos saldos: el mismo redondeo de la app, para que el último bit no decida. */
+function cents(value: number): number {
+  return Math.round(round2(value) * 100);
+}
+
+function simplifyForCurrency(debts: Debt[], currency: string, refDe: (member: string) => string): Debt[] {
   const net = new Map<string, number>();
   for (const d of debts) {
     net.set(d.from, (net.get(d.from) ?? 0) - d.amount);
@@ -221,9 +228,9 @@ function simplifyForCurrency(debts: Debt[], currency: string): Debt[] {
   for (;;) {
     let creditor: [string, number] | null = null;
     let debtor: [string, number] | null = null;
-    for (const entry of [...net].sort((x, y) => cmp(x[0], y[0]))) {
-      if (!creditor || entry[1] > creditor[1]) creditor = entry;
-      if (!debtor || entry[1] < debtor[1]) debtor = entry;
+    for (const entry of [...net].sort((x, y) => cmp(refDe(x[0]), refDe(y[0])))) {
+      if (!creditor || cents(entry[1]) > cents(creditor[1])) creditor = entry;
+      if (!debtor || cents(entry[1]) < cents(debtor[1])) debtor = entry;
     }
     if (!creditor || !(creditor[1] > EPSILON) || !debtor || !(debtor[1] < -EPSILON)) break;
     const transfer = Math.min(creditor[1], Math.abs(debtor[1]));
@@ -279,7 +286,7 @@ export function consolidatedDebts(debts: Debt[], target: string, convert: Latest
 /** Las deudas de UN grupo como las enseña la app (`shownDebts`). */
 export function shownDebts(source: GroupSource, convert: LatestConverter): Debt[] {
   const raw = rawDebts(source.expenses, source.shares, source.settlements);
-  const debts = source.simplifyDebts ? simplify(raw) : consolidate(raw);
+  const debts = source.simplifyDebts ? simplify(raw, source.refDe) : consolidate(raw);
   const target = source.singleCurrency;
   if (!target || !debts.some((d) => d.currency !== target)) return debts;
   return consolidatedDebts(debts, target, convert);

@@ -105,6 +105,8 @@ const SAME_AS_SPANISH = new Set([
   "mostrarGota",
   // «Por etiqueta» es igual en portugués: la app dice «Etiquetas» en pt-BR y pt-PT.
   "porEtiqueta",
+  // «Una parte» es igual en italiano (`groups.saldar23.scopePart` de la app).
+  "unaParte",
 ]);
 
 const ALL: Lang[] = LANGS.map((l) => l.code);

@@ -64,6 +64,16 @@ for i in 1 2; do
   corre "$S3" "web8_03 (vuelta $i)"; grep -q "web8_03 OK" "$TMP/ultima" || { echo "FALLO: web8_03 (vuelta $i) sin su OK"; exit 1; }
 done
 corre "$D/grupos_edicion_cuotas_casos.sql" "casos web8_03"; grep -q "casos web8_03: verdes" "$TMP/ultima" || { echo "FALLO: los casos de web8_03 no llegaron al final"; exit 1; }
+# web9_04: editar un gasto con quien ya salió. Encima de web8_03, y su marcha atrás la deja como estaba.
+S4="$SQLD/web9_04_editar_gasto_con_quien_salio.sql"; R4="$SQLD/web9_04_editar_gasto_con_quien_salio_rollback.sql"
+for i in 1 2; do
+  corre "$S4" "web9_04 (vuelta $i)"; grep -q "web9_04 OK" "$TMP/ultima" || { echo "FALLO: web9_04 (vuelta $i) sin su OK"; exit 1; }
+done
+corre "$REPO/webapp/test/paridad-grupos/sql/quien_salio_casos.sql" "casos web9_04"; grep -q "casos web9_04: verdes" "$TMP/ultima" || { echo "FALLO: los casos de web9_04 no llegaron al final"; exit 1; }
+for i in 1 2; do
+  corre "$R4" "marcha atrás de web9_04 (vuelta $i)"; grep -q "web9_04_rollback OK" "$TMP/ultima" || { echo "FALLO: la marcha atrás de web9_04 (vuelta $i) sin su OK"; exit 1; }
+done
+corre "$REPO/webapp/test/paridad-grupos/sql/quien_salio_tras_rollback.sql" "tras la marcha atrás de web9_04"
 for i in 1 2; do
   corre "$R3" "marcha atrás de web8_03 (vuelta $i)"; grep -q "web8_03_rollback OK" "$TMP/ultima" || { echo "FALLO: la marcha atrás de web8_03 (vuelta $i) sin su OK"; exit 1; }
 done
