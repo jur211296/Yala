@@ -5,12 +5,13 @@
  * de grupo no se toca (se hace desde el grupo) y un ajuste de saldo solo se elimina. Tras guardar o borrar, `onCambio`
  * hace que el Shell vuelva a pedir lo que se ve (saldos, Panel y esta lista).
  *
- * Arriba, lo que te queda en el período («Te queda», con entradas y salidas) CON los filtros puestos, y en cada día lo
+ * Arriba, lo que entró, lo que salió y lo que te queda en el período CON los filtros puestos, y en cada día lo
  * gastado: las dos cifras las da el servidor (`/api/registros/resumen`) con los mismos filtros que la lista. «Exportar CSV»
  * baja lo que se está viendo con el formato del iPhone (`csv.ts`). La hoja «Filtros», los chips y las flechas del período
  * están en `RegistrosFiltros.tsx`.
  *
- * En escritorio ancho el detalle se abre a la derecha, sin tapar la lista; en el celular, en una hoja. El detalle completo
+ * Cada día es una tarjeta con sus registros en columnas (rediseño del 28-dic-2026, pieza 5). En escritorio ancho el detalle
+ * se abre al costado al elegir un registro, sin tapar la lista, y se cierra con su ✕; más angosto, en una hoja. El detalle completo
  * (hora, transferencia, tipo de cambio, tu parte, cuotas, pago y metas) llega aparte (`useDetalle`).
  *
  * Lote 15: junto a los filtros, Lista o Calendario (`RegistrosCalendario.tsx`): tocar un día pide la lista de ese día y el
@@ -47,9 +48,9 @@ import { buildXlsx, nombreDelArchivo } from "./xlsx";
 import { RegistrosCalendario } from "./RegistrosCalendario";
 import { tRegistrosDetalle as td } from "../i18n/areas/registros-detalle";
 import type { DetalleRegistro as Extra } from "../../worker/lecturas/registros";
-import { money, todayKey } from "./format";
+import { todayKey } from "./format";
 import { DetalleRegistro, DiaRegistros, FilaRegistro } from "./FilaRegistro";
-import { gastadoDelDia, mesesDe, resumenDelDia, tituloDe } from "./registro";
+import { gastadoDelDia, mesesDe, resumenDelDia, tipoALaVista, tituloDe } from "./registro";
 import { tApuntar } from "../i18n/areas/apuntar";
 import { Hoja } from "./Hoja";
 import { HojaImportar } from "./Importar";
@@ -59,7 +60,8 @@ import { deArea, TEXTOS } from "../i18n/areas/comun";
 import { tNavegacion } from "../i18n/areas/navegacion";
 import { tRegistros as tr } from "../i18n/areas/registros";
 import { Monto } from "./Monto";
-import { ChipsFiltros, HojaFiltros, SelectorPeriodo, type SeccionFiltros } from "./RegistrosFiltros";
+import { Vacio } from "./mascota/Vacio";
+import { ChipsFiltros, HojaFiltros, SelectorPeriodo, SelectorTipo, type SeccionFiltros } from "./RegistrosFiltros";
 import { Desactualizado, NoCargo, ultimoPedido } from "./Shell";
 import { escribirPeriodo, leerPeriodo, limites, type Calendario, type Periodo } from "../../worker/lecturas/periodos";
 import { tPreferencias as tp } from "../i18n/areas/preferencias";
@@ -178,8 +180,8 @@ async function leerRegistros(query: string, cuantos: number): Promise<PaginaRegi
   }
 }
 
-/** Desde qué ancho de ventana el detalle va a la derecha de la lista (decisión D5). */
-const ANCHO_DETALLE = "(min-width: 1100px)";
+/** Desde qué ancho de ventana el detalle va al costado de la lista: donde la barra lateral ya va completa. */
+const ANCHO_DETALLE = "(min-width: 1121px)";
 
 /** ¿La ventana es lo bastante ancha para lista y detalle lado a lado? Sigue a la ventana si cambia de tamaño. */
 export function useAncho(query: string): boolean {
@@ -200,7 +202,6 @@ export function Registros({
   texto: buscar,
   cuentas,
   onToast,
-  accion,
   refresco,
   onEditar,
   onCambio,
@@ -211,8 +212,6 @@ export function Registros({
   texto: string;
   cuentas: Cuenta[];
   onToast?: (s: string) => void;
-  /** «+ Nuevo registro» del celular: va debajo del resumen, como en la app. */
-  accion?: ReactNode;
   /** Sube al volver a la pestaña: hay que volver a pedir lo que se ve. */
   refresco: number;
   /** «Editar» del detalle: el Shell abre la hoja con el registro. Sin ella, el detalle solo se mira. */
@@ -438,16 +437,23 @@ export function Registros({
   const enCurso = limites(periodo, cal).hasta >= cal.hoy;
   const abrirFiltros = (seccion?: SeccionFiltros) => nav().abrir(seccion ? { tipo: "filtros", seccion } : { tipo: "filtros" });
   const cuantos = (clave: "cuenta" | "categoria") => valores(filtros, clave).length + valores(filtros, `no_${clave}`).length;
-  const total = Object.keys(filtros).length;
+  // Gastos o Ingresos ya se ve en su selector: el número de «Filtros» cuenta lo demás.
+  const tipoAparte = !soloGastos && tipoALaVista(filtros) !== null;
+  const total = Object.keys(filtros).filter((k) => !(tipoAparte && k === "tipo")).length;
   const { hallado, reintentar: buscarOtraVez } = useRegistro(dir.id, items ?? (error ? [] : null));
-  // En escritorio ancho siempre hay un registro abierto a la derecha: el elegido o, si no, el primero.
-  const abierto = ancho ? (hallado ?? items?.[0] ?? null) : null;
+  const abierto = ancho ? hallado : null;
   const abiertoId = typeof abierto === "object" ? abierto?.id : undefined;
   const abrir = (m: Movimiento) => {
     recordar(m);
     // Con uno ya abierto al lado, el siguiente ocupa su paso: Atrás vuelve a la lista, no por todos los que se miraron.
     nav().ir(urlDe(estado, m.id), { reemplazar: dir.id !== null, texto: buscar });
   };
+  /** Cierra el detalle del costado; el foco vuelve a su fila, que la ✕ desaparece. */
+  const cerrarDetalle = () => {
+    document.querySelector<HTMLElement>('.reg-lista .fila-btn[aria-current="true"]')?.focus({ preventScroll: true });
+    nav().cerrar(urlDe(estado));
+  };
+  const limpiar = () => filtrar({ filtros: {}, texto: "" });
   const reintentar = () => setIntento((n) => n + 1);
 
   const lim = limites(periodo, cal);
@@ -496,13 +502,28 @@ export function Registros({
           <div className="skel" />
         </div>
       ) : null}
-      {items && items.length === 0 ? <p className="empty">{t.app.sinRegistros}</p> : null}
+      {items && items.length === 0 && !(calendario && dia) ? (
+        <div className="cd">
+          <Vacio
+            estado="ayuda"
+            titulo={t.app.sinRegistros.replace(/[.。]$/, "")}
+            texto={guardado.texto ? t.bus.sinResultados(guardado.texto) : null}
+            accion={
+              guardado.texto || Object.keys(filtros).length > 0 ? (
+                <button className="btn-s" type="button" onClick={limpiar}>
+                  {tr.limpiar}
+                </button>
+              ) : undefined
+            }
+          />
+        </div>
+      ) : null}
       {groups.map((g, i) => (
         <div key={`${g.day}-${i}`} className="reg-dia">
           <DiaRegistros dia={g.day} gastado={gastado(g, i === groups.length - 1)} divisa={resumen?.divisa ?? divisaDia} />
-          <div className="filas">
+          <div className="reg-t">
             {g.rows.map((m) => (
-              <FilaRegistro key={m.id} m={m} onOpen={abrir} abierta={abiertoId === m.id} />
+              <FilaRegistro key={m.id} m={m} ancha onOpen={abrir} abierta={abiertoId === m.id} />
             ))}
           </div>
         </div>
@@ -518,7 +539,7 @@ export function Registros({
         </button>
       ) : null}
       {resumen && (resumen.incompleto || resumen.sin_convertir) ? <p className="note-y">{resumen.incompleto ? t.est.incompleto : tc.otroAviso}</p> : null}
-      <p className="note-y">{onEditar ? td.notaLista : t.app.registrosNota}</p>
+      {items && items.length > 0 ? <p className="note-y">{onEditar ? td.notaLista : t.app.registrosNota}</p> : null}
     </section>
   );
 
@@ -537,7 +558,7 @@ export function Registros({
         onBorrado={() => {
           olvidar(r.id);
           onToast?.(td.borrado);
-          // El registro ya no está: se cierra su detalle (al lado, se suelta y queda el primero) y se vuelve a pedir la lista.
+          // El registro ya no está: se cierra su detalle y se vuelve a pedir la lista.
           if (!ancho) nav().cerrar(urlDe(estado));
           else if (dir.id !== null) nav().ir(urlDe(estado), { reemplazar: true, texto: buscar });
           onCambio();
@@ -548,59 +569,45 @@ export function Registros({
   return (
     <>
       {(error && items) || (resumenFallo && resumen) ? <Desactualizado onRetry={reintentar} /> : null}
-      {resumen && soloGastos ? (
-        <section className="resumen" aria-label={tp.gastosDelPeriodo}>
-          <span className="cap">{tp.gastosDelPeriodo}</span>
-          <span className="big">
-            {resumen.aproximado.gastos ? "≈ " : ""}
-            <Monto importe={resumen.gastos} divisa={resumen.divisa} tam="hero" />
-          </span>
-          <span className="inout">
-            <span>{t.est.movimientos(resumen.registros)}</span>
-          </span>
-        </section>
-      ) : resumen ? (
-        <section className="resumen" aria-label={enCurso ? t.app.teQueda : t.app.teQuedo}>
-          <span className="cap">{enCurso ? t.app.teQueda : t.app.teQuedo}</span>
-          <span className="big">
-            {resumen.aproximado.neto ? "≈ " : ""}
-            <Monto importe={resumen.neto} divisa={resumen.divisa} tam="hero" />
-          </span>
-          <span className="inout">
-            <span>
-              ↗ {t.app.entradas} <b className="amt in">{money(resumen.ingresos, resumen.divisa)}</b>
-            </span>
-            <span>
-              ↘ {t.app.salidas} <b>{money(resumen.gastos, resumen.divisa)}</b>
-            </span>
-            <span>{t.est.movimientos(resumen.registros)}</span>
-          </span>
-        </section>
-      ) : !resumenFallo ? (
-        // Mientras llega la cifra, su hueco: si no, la lista salta hacia abajo al llegar (medido en el iPhone: 1,4 s).
-        <div className="resumen" aria-busy="true">
-          <div className="skel" style={{ width: 90 }} />
-          <div className="skel" style={{ width: 200, height: 44 }} />
-          <div className="skel" style={{ width: "60%" }} />
+      <div className="reg-cab">
+        {resumen && soloGastos ? (
+          <section className="reg-res" aria-label={tp.gastosDelPeriodo}>
+            <CifraResumen nombre={tp.gastosDelPeriodo} importe={resumen.gastos} divisa={resumen.divisa} aprox={resumen.aproximado.gastos} />
+            <span className="reg-n">{t.est.movimientos(resumen.registros)}</span>
+          </section>
+        ) : resumen ? (
+          <section className="reg-res" aria-label={enCurso ? t.app.teQueda : t.app.teQuedo}>
+            <CifraResumen nombre={t.app.entradas} importe={resumen.ingresos} divisa={resumen.divisa} entra />
+            <CifraResumen nombre={t.app.salidas} importe={resumen.gastos} divisa={resumen.divisa} />
+            <CifraResumen nombre={enCurso ? t.app.teQueda : t.app.teQuedo} importe={resumen.neto} divisa={resumen.divisa} aprox={resumen.aproximado.neto} />
+            <span className="reg-n">{t.est.movimientos(resumen.registros)}</span>
+          </section>
+        ) : !resumenFallo ? (
+          // Mientras llegan las cifras, su hueco: si no, la lista salta hacia abajo al llegar (medido en el iPhone: 1,4 s).
+          <div className="reg-res" aria-busy="true">
+            <div className="skel" style={{ width: 240, height: 46, margin: 0 }} />
+          </div>
+        ) : null}
+        <div className="reg-cab-d">
+          <SelectorPeriodo periodo={periodo} cal={cal} onChange={(p) => filtrar({ periodo: p })} />
+          <button className="cap-btn reg-ico" type="button" aria-label={ti.boton} title={ti.boton} onClick={() => nav().abrir({ tipo: "importar" })}>
+            <Upload aria-hidden={true} focusable={false} />
+          </button>
+          <button
+            className="cap-btn reg-ico"
+            type="button"
+            aria-label={exportando === null ? td.exportar : t.csv.exportando(exportando)}
+            title={td.exportar}
+            onClick={() => nav().abrir({ tipo: "exportar" })}
+            disabled={exportando !== null}
+          >
+            <Download aria-hidden={true} focusable={false} />
+            {exportando === null ? null : <span aria-live="polite">{t.csv.exportando(exportando)}</span>}
+          </button>
         </div>
-      ) : null}
-      {accion}
+      </div>
 
-      <div className="filtros" role="group" aria-label={t.app.registros}>
-        <SelectorPeriodo periodo={periodo} cal={cal} onChange={(p) => filtrar({ periodo: p })} />
-        <button className={`cap-btn${cuantos("cuenta") ? " on" : ""}`} type="button" onClick={() => abrirFiltros("cuenta")}>
-          <CreditCard aria-hidden={true} focusable={false} />
-          {tr.cuentas}
-        </button>
-        <button className={`cap-btn${cuantos("categoria") ? " on" : ""}`} type="button" onClick={() => abrirFiltros("categoria")}>
-          <Tag aria-hidden={true} focusable={false} />
-          {tr.categorias}
-        </button>
-        <button className={`cap-btn${total ? " on" : ""}`} type="button" onClick={() => abrirFiltros()}>
-          <SlidersHorizontal aria-hidden={true} focusable={false} />
-          {tr.filtros}
-          {total ? <span className="fil-n">{total}</span> : null}
-        </button>
+      <div className="reg-herr" role="group" aria-label={t.app.registros}>
         <label className="cap-buscar">
           <Search aria-hidden={true} focusable={false} />
           <input
@@ -613,6 +620,22 @@ export function Registros({
             maxLength={60}
           />
         </label>
+        <div className="reg-herr-f">
+          {soloGastos ? null : <SelectorTipo filtros={filtros} onChange={(f) => filtrar({ filtros: f })} />}
+          <button className={`cap-btn reg-atajo${cuantos("cuenta") ? " on" : ""}`} type="button" title={tr.cuentas} onClick={() => abrirFiltros("cuenta")}>
+            <CreditCard aria-hidden={true} focusable={false} />
+            <span>{tr.cuentas}</span>
+          </button>
+          <button className={`cap-btn reg-atajo${cuantos("categoria") ? " on" : ""}`} type="button" title={tr.categorias} onClick={() => abrirFiltros("categoria")}>
+            <Tag aria-hidden={true} focusable={false} />
+            <span>{tr.categorias}</span>
+          </button>
+          <button className={`cap-btn${total ? " on" : ""}`} type="button" onClick={() => abrirFiltros()}>
+            <SlidersHorizontal aria-hidden={true} focusable={false} />
+            {tr.filtros}
+            {total ? <span className="fil-n">{total}</span> : null}
+          </button>
+        </div>
         <div className="vista" role="group" aria-label={`${td.vistaLista} / ${td.vistaCalendario}`}>
           <button type="button" aria-pressed={vista === "lista"} aria-label={td.vistaLista} title={td.vistaLista} onClick={() => cambiarVista("lista")}>
             <List aria-hidden={true} focusable={false} />
@@ -621,23 +644,24 @@ export function Registros({
             <CalendarDays aria-hidden={true} focusable={false} />
           </button>
         </div>
-        <button className="cap-btn imp" type="button" onClick={() => nav().abrir({ tipo: "importar" })}>
-          <Upload aria-hidden={true} focusable={false} />
-          {ti.boton}
-        </button>
-        <button className="cap-btn exp" type="button" onClick={() => nav().abrir({ tipo: "exportar" })} disabled={exportando !== null} aria-live="polite">
-          <Download aria-hidden={true} focusable={false} />
-          {exportando === null ? td.exportar : t.csv.exportando(exportando)}
-        </button>
       </div>
-      <ChipsFiltros filtros={filtros} opciones={opciones} cuentas={cuentas} onChange={(f: Filtros) => filtrar({ filtros: f })} onLimpiar={() => filtrar({ filtros: {}, texto: "" })} />
+      <ChipsFiltros filtros={filtros} opciones={opciones} cuentas={cuentas} sinTipo={tipoAparte} onChange={(f: Filtros) => filtrar({ filtros: f })} onLimpiar={limpiar} />
 
       {ancho ? (
-        <div className="reg-split">
+        <div className={`reg-par${abierto ? " con" : ""}`}>
           {lista}
           {abierto ? (
             <aside className="reg-det" aria-label={t.app.detalle}>
-              <Ficha r={abierto} onRetry={buscarOtraVez} pie={pieDe(abierto)} />
+              <Ficha
+                r={abierto}
+                onRetry={buscarOtraVez}
+                pie={pieDe(abierto)}
+                acciones={
+                  <button className="ib cerrar" type="button" onClick={cerrarDetalle} aria-label={t.app.cerrar}>
+                    <X aria-hidden={true} focusable={false} />
+                  </button>
+                }
+              />
             </aside>
           ) : null}
         </div>
@@ -672,6 +696,19 @@ export function Registros({
         />
       ) : null}
     </>
+  );
+}
+
+/** Una de las tres cifras de arriba: lo que entró, lo que salió o lo que te queda. */
+function CifraResumen({ nombre, importe, divisa, aprox, entra }: { nombre: string; importe: number; divisa: string; aprox?: boolean; entra?: boolean }) {
+  return (
+    <div>
+      <span className="reg-res-n">{nombre}</span>
+      <span className={`reg-res-c amt${entra ? " in" : ""}`}>
+        {aprox ? "≈ " : ""}
+        <Monto importe={importe} divisa={divisa} tam="media" />
+      </span>
+    </div>
   );
 }
 

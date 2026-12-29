@@ -1,4 +1,5 @@
-/* Registros: el período con sus flechas, los chips de lo aplicado y la hoja «Filtros». Los colores, los de `styles.css`. */
+/* Registros: las cifras de arriba, la línea de filtros, la lista por días y el detalle al costado; y el período con sus
+   flechas, los chips de lo aplicado y la hoja «Filtros», que usan también otras pantallas. Los colores, los de `styles.css`. */
 
 .per {
   display: flex;
@@ -29,7 +30,7 @@
 .per-dias {
   margin-left: 4px;
   color: var(--ink2);
-  font-size: 14px;
+  font-size: 15px;
   white-space: nowrap;
 }
 .per-fechas {
@@ -49,7 +50,7 @@
   background: var(--cristal);
   color: var(--ink);
   font-family: inherit;
-  font-size: 14px;
+  font-size: 15px;
 }
 /* Con sitio, el período y «Exportar CSV» van en una línea, y los filtros con el buscador en la siguiente. */
 @media (min-width: 640px) {
@@ -62,16 +63,17 @@
   }
 }
 .cap-btn.on {
-  border-color: var(--acc);
+  border-color: transparent;
+  background: var(--tinte);
   color: var(--acc);
 }
 .cap-btn .fil-n {
   min-width: 20px;
   padding: 1px 6px;
   border-radius: 99px;
-  background: var(--fill);
-  color: #fff;
-  font-size: 12px;
+  background: var(--card);
+  color: var(--acc);
+  font-size: 13px;
   text-align: center;
 }
 
@@ -88,18 +90,18 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  border: 1px solid color-mix(in srgb, var(--acc) 40%, transparent);
+  border: 1px solid transparent;
   border-radius: 99px;
-  background: color-mix(in srgb, var(--acc) 12%, var(--card));
-  color: var(--ink);
+  background: var(--tinte);
+  color: var(--acc);
   font-family: inherit;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
 }
 .fil-chip.no {
-  border-color: color-mix(in srgb, var(--bad) 45%, transparent);
-  background: color-mix(in srgb, var(--bad) 10%, var(--card));
+  background: var(--suave);
+  color: var(--ink);
 }
 .fil-chip span {
   min-width: 0;
@@ -119,9 +121,327 @@
   background: none;
   color: var(--acc);
   font-family: inherit;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   cursor: pointer;
+}
+
+/* ─── Registros: las cifras y el período ──────────────────────────────────────────────────────────────────────── */
+
+.reg-cab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 24px;
+}
+.reg-res {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 40px;
+  min-width: 0;
+}
+.reg-res > div {
+  display: flex;
+  flex-direction: column;
+}
+.reg-res-n,
+.reg-n {
+  color: var(--ink2);
+  font-size: 15px;
+  line-height: 1.4;
+}
+.reg-res-c {
+  font-size: 22px;
+}
+.reg-cab-d {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.reg-cab-d .per {
+  margin-right: 4px;
+}
+/* El desplegable mide lo que dice lo elegido, no su opción más larga (donde el navegador lo sabe hacer). */
+.reg-cab-d .cap-sel select {
+  field-sizing: content;
+}
+.reg-ico {
+  min-width: 38px;
+  padding: 0 10px;
+  justify-content: center;
+  flex: none;
+}
+
+/* ─── La línea de filtros ─────────────────────────────────────────────────────────────────────────────────────── */
+
+.reg-herr,
+.reg-herr-f {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.reg-herr-f > * {
+  flex: none;
+}
+.reg-herr .cap-buscar {
+  flex: 1 1 160px;
+  max-width: none;
+}
+.reg-tipo {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 99px;
+  background: var(--suave);
+}
+.reg-tipo button {
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 99px;
+  background: none;
+  color: var(--ink2);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.reg-tipo button[aria-pressed="true"] {
+  background: var(--sel);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
+}
+/* Sin sitio para sus nombres, Cuentas y Categorías se quedan en el ícono. */
+@media (max-width: 1360px) {
+  .reg-atajo {
+    padding: 0 10px;
+  }
+  .reg-atajo > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* ─── La lista: una tarjeta por día y sus registros en columnas ───────────────────────────────────────────────── */
+
+.reg-par.con {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 372px;
+  gap: 20px;
+  align-items: start;
+}
+.reg-lista .reg-dia + .reg-dia {
+  margin-top: 18px;
+}
+.reg-dia .dia {
+  padding: 0 14px 6px;
+  font-weight: 500;
+}
+.reg-dia .dia .amt {
+  font-size: 13px;
+  font-weight: 500;
+}
+.reg-t {
+  padding: 6px;
+  border: 1px solid var(--card-borde);
+  border-radius: var(--radio-tarjeta);
+  background: var(--card);
+  box-shadow: var(--sombra);
+}
+.reg-t .fila {
+  position: relative;
+  min-height: 58px;
+  padding: 9px 14px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.reg-t .fila + .fila::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 66px;
+  right: 14px;
+  height: 1px;
+  background: var(--line);
+}
+.reg-t .fila-btn:hover {
+  background: var(--suave);
+}
+.reg-t .fila-btn[aria-current="true"] {
+  background: var(--tinte);
+}
+.reg-t .fila:is(:hover, [aria-current="true"])::before,
+.reg-t .fila:is(:hover, [aria-current="true"]) + .fila::before {
+  opacity: 0;
+}
+.fila-c {
+  flex: none;
+  width: 19%;
+  color: var(--ink2);
+  font-size: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fila-x {
+  flex: none;
+  width: 124px;
+}
+.fila-nec {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ink2);
+  font-size: 13px;
+}
+.fila-nec::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--dot);
+}
+.fila.ancha .fila-a {
+  min-width: 124px;
+}
+.reg-t .pildora {
+  max-width: 100%;
+  overflow: hidden;
+}
+/* Con sus columnas a la vista, la línea «subcategoría · cuenta» sobra. */
+.fila.ancha .fila-t > span:not(.fila-tags) {
+  display: none;
+}
+.reg-par.con .fila-x {
+  display: none;
+}
+/* En el celular, y al lado del detalle en una ventana justa, las columnas no caben: vuelve la línea de debajo. */
+@media (max-width: 760px) {
+  .fila.ancha > :is(.fila-c, .fila-x) {
+    display: none;
+  }
+  .fila.ancha .fila-t > span:not(.fila-tags) {
+    display: block;
+  }
+  .fila.ancha .fila-a {
+    min-width: 0;
+  }
+}
+@media (max-width: 1360px) {
+  .reg-par.con .fila-c {
+    display: none;
+  }
+  .reg-par.con .fila.ancha .fila-t > span:not(.fila-tags) {
+    display: block;
+  }
+}
+.reg-lista .gota-vacio p:empty {
+  display: none;
+}
+.reg-lista > .note-y {
+  padding-inline: 14px;
+  background: none;
+}
+
+/* ─── El detalle de un registro, al costado o en su hoja ──────────────────────────────────────────────────────── */
+
+.reg-par .reg-det {
+  padding: 20px;
+}
+.det-list.det-reg {
+  padding: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+}
+.det-reg .det-row {
+  border-top: 0;
+  border-bottom: 1px solid var(--line);
+}
+.det-reg ~ .reg-acc .btn-s {
+  flex: 1;
+  min-height: 40px;
+  justify-content: center;
+}
+
+/* El período baja a su propia línea: Importar y Exportar se quedan a la derecha. */
+@media (max-width: 1240px) {
+  .reg-cab-d {
+    width: 100%;
+  }
+  .reg-cab-d .per {
+    flex: 1;
+    min-width: 0;
+    margin-left: -10px;
+  }
+}
+/* Con la barra en íconos la lista es angosta: el nombre manda. */
+@media (max-width: 1120px) {
+  .fila-c {
+    width: 15%;
+  }
+  .fila-x {
+    width: 104px;
+  }
+}
+/* Angosto: el buscador y Lista o Calendario arriba, y los filtros en su línea. Cuentas y Categorías están en «Filtros». */
+@media (max-width: 880px) {
+  .reg-herr {
+    flex-wrap: wrap;
+  }
+  .reg-herr-f {
+    order: 1;
+    flex: 1 0 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .reg-atajo {
+    display: none;
+  }
+}
+@media (max-width: 360px) {
+  .reg-cab-d .per {
+    gap: 0;
+  }
+  .reg-cab-d .per-f {
+    width: 30px;
+  }
+  .reg-cab-d .cap-sel {
+    padding: 0 10px;
+  }
+}
+@media (max-width: 760px) {
+  .reg-tipo button {
+    padding: 0 10px;
+  }
+  .reg-res {
+    gap: 10px 24px;
+  }
+  .reg-res-c,
+  .reg-res-c .monto {
+    font-size: 17px;
+  }
+  .reg-cab-d {
+    align-items: flex-start;
+  }
+  .reg-cab-d .per-dias {
+    margin-left: 10px;
+  }
+  .reg-t .fila {
+    padding-inline: 10px;
+  }
 }
 
 /* ─── La hoja ─────────────────────────────────────────────────────────────────────────────────────────────────── */
@@ -131,15 +451,10 @@
   gap: 12px;
   padding-bottom: 0;
 }
-/* Qué modo está puesto se tiene que ver también en oscuro, donde el cristal de `.seg` casi no se distingue. */
-.fil .seg button[aria-pressed="true"] {
-  background: var(--fill);
-  color: #fff;
-}
 .fil-nota {
   margin: 0;
   color: var(--ink2);
-  font-size: 14px;
+  font-size: 15px;
 }
 .fil-cuerpo {
   display: flex;
@@ -154,7 +469,7 @@
 .fil-s h3 {
   margin: 0;
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 600;
 }
 .fil-ops {
   display: flex;
@@ -170,10 +485,10 @@
   gap: 7px;
   border: 1px solid transparent;
   border-radius: 99px;
-  background: color-mix(in srgb, var(--ink2) 12%, transparent);
+  background: var(--suave);
   color: var(--ink);
   font-family: inherit;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 500;
   text-align: left;
   cursor: pointer;
@@ -189,12 +504,13 @@
   overflow-wrap: anywhere;
 }
 .fil-op[aria-pressed="true"] {
-  background: var(--fill);
-  color: #fff;
+  border-color: var(--acc);
+  background: var(--tinte);
+  color: var(--acc);
+  font-weight: 600;
 }
 .fil-op[aria-pressed="mixed"] {
   border-color: var(--acc);
-  background: color-mix(in srgb, var(--acc) 14%, transparent);
 }
 .fil-op.otro {
   border: 1px dashed var(--ink2);
@@ -253,7 +569,7 @@
   background: transparent;
   color: var(--ink);
   font-family: inherit;
-  font-size: 14px;
+  font-size: 15px;
 }
 .fil-num:has([aria-invalid="true"]) {
   border-color: var(--bad);
@@ -278,6 +594,7 @@
 }
 
 .per-f:focus-visible,
+.reg-tipo button:focus-visible,
 .fil-chip:focus-visible,
 .fil-limpiar:focus-visible,
 .fil-op:focus-visible,

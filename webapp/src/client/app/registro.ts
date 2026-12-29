@@ -73,6 +73,12 @@ export function formatoTasa(tasa: number, idioma: string): string {
   return new Intl.NumberFormat(idioma, { minimumFractionDigits: decimales, maximumFractionDigits: decimales }).format(tasa);
 }
 
+/** El tipo que enseña `SelectorTipo`; `null` si lo elegido en «Filtros» no es ninguno de los tres (transferencias o varios). */
+export function tipoALaVista(f: { tipo?: string }): "" | "gasto" | "ingreso" | null {
+  const v = f.tipo ?? "";
+  return v === "" || v === "gasto" || v === "ingreso" ? v : null;
+}
+
 // ─── El calendario (`RegistrosCalendario.tsx`) ─────────────────────────────────────────────────────────────────
 
 /** Por debajo de medio céntimo un día no tiene gasto ni ingreso (`RecordsCalendarDaySummaryLogic.minimumAmount`). */
