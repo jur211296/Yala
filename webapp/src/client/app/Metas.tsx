@@ -4,7 +4,9 @@
  * cuentas sale y sus movimientos. Las cifras las calcula el servidor (`worker/lecturas/metas.ts`) con las reglas del
  * iPhone (`MetasListView` y `MetaDetailView`).
  *
- * Todo llega de una vez, así que abrir una meta no pide nada. El detalle va a la derecha en una ventana ancha y en una
+ * Rediseño del 28-dic-2026: una tarjeta por meta, en dos columnas, con lo que llevas, cuándo llegas y tu ritmo.
+ *
+ * Todo llega de una vez, así que abrir una meta no pide nada. El detalle se abre al costado en una ventana ancha y en una
  * hoja en el resto, como en Cuotas; la dirección dice cuál es (`/metas/<id>`).
  *
  * Mientras la nube no deje leer las metas (`disponible: false`), el chip lo dice y lo demás de Planificación sigue igual.
@@ -19,17 +21,19 @@ import { tCuentas } from "../i18n/areas/cuentas";
 import { tPresupuestos } from "../i18n/areas/presupuestos";
 import { locale, texts } from "../i18n";
 import { avisosAlPie } from "../i18n/areas/comun";
-import { tMetas as tm } from "../i18n/areas/metas";
+import { tMetas as tm, tMetasRitmo as tr } from "../i18n/areas/metas";
 import { tNavegacion } from "../i18n/areas/navegacion";
 import type { MetaLeida, Metas as Data, MovimientoDeMeta } from "../../worker/lecturas/metas";
 import { borrarPlanificacion, getJson, guardarMeta, leerEditable, moverEnMeta, type DatosMeta, type MetaEditable } from "./api";
 import { BotonBorrar, Campo, Campos, numeroDe, Segmentos, SelectorColor, SelectorMultiple, textoDeFallo, useOpciones } from "./formulario";
 import "./formulario.css";
-import { CifraPrincipal } from "./Cifra";
 import { money, named } from "./format";
 import { Hoja } from "./Hoja";
+import { GotaDice } from "./mascota/GotaDice";
+import { Vacio } from "./mascota/Vacio";
 import { Monto } from "./Monto";
 import { escribirDireccion, nav, type Direccion } from "./navegacion";
+import { avance, laQueCasiLlega } from "./planes";
 import { Desactualizado, NoCargo, ultimoPedido } from "./Shell";
 import "./metas.css";
 
@@ -89,16 +93,19 @@ export function fraseProyeccion(m: MetaLeida): string {
 
 // ─── Piezas ────────────────────────────────────────────────────────────────────────────────────────────────────
 
-function Barra({ avance, apagada }: { avance: number; apagada?: boolean }) {
+const COLOR_META = "#0E9F8A";
+
+/** Del color de la meta. */
+function Barra({ m }: { m: MetaLeida }) {
   return (
     <span className="bar met-bar" aria-hidden="true">
-      <i style={{ width: `${Math.round(Math.min(1, Math.max(0, avance)) * 1000) / 10}%`, background: apagada ? "var(--ink2)" : "var(--fill)" }} />
+      <i style={{ width: `${Math.round(Math.min(1, Math.max(0, avance(m))) * 1000) / 10}%`, background: m.color ?? COLOR_META }} />
     </span>
   );
 }
 
 function Circulo({ m }: { m: MetaLeida }) {
-  const fondo = m.color ?? "#0E9F8A";
+  const fondo = m.color ?? COLOR_META;
   return (
     <span className="met-ini" aria-hidden="true" style={{ background: fondo, color: tintaSobre(fondo) }}>
       {iniciales(m.nombre)}
@@ -106,30 +113,36 @@ function Circulo({ m }: { m: MetaLeida }) {
   );
 }
 
-const avance = (m: MetaLeida) => (m.objetivo > 0 ? m.actual / m.objetivo : 0);
+/** Hacia abajo: 99.9 % no es 100 %. */
+const enteroAbajo = (v: number) => new Intl.NumberFormat(locale(), { style: "percent", maximumFractionDigits: 0 }).format(Math.floor(v * 100 + 1e-9) / 100);
 
-function FilaMeta({ m, abierta, onOpen }: { m: MetaLeida; abierta: boolean; onOpen: () => void }) {
+/** Toda la tarjeta abre el detalle (el botón del nombre la cubre); «Agregar» va encima. */
+function TarjetaMeta({ m, abierta, onOpen, onAgregar }: { m: MetaLeida; abierta: boolean; onOpen: () => void; onAgregar: () => void }) {
   const cuentas = m.por_cuenta.map((c) => c.nombre).filter((n): n is string => n !== null);
   return (
-    <button className="fila fila-btn met-fila" type="button" onClick={onOpen} aria-current={abierta ? "true" : undefined}>
-      <Circulo m={m} />
-      <span className="met-c">
-        <b>{named(m.nombre)}</b>
-        <span className="amt-s">
-          {tm.rowOf(money(m.actual, m.divisa), money(m.objetivo, m.divisa))} · {subtitulo(m)}
-        </span>
-        <Barra avance={avance(m)} apagada={m.cumplida} />
-        {cuentas.length ? <span className="met-cuentas">{cuentas.map(named).join(" · ")}</span> : null}
-      </span>
-    </button>
-  );
-}
-
-function Vacio({ titulo, texto }: { titulo: string; texto: string }) {
-  return (
-    <section className="cd">
-      <h2>{titulo}</h2>
-      <p className="empty">{texto}</p>
+    <section className={`cd met-t${abierta ? " abierta" : ""}`} aria-label={named(m.nombre)}>
+      <header>
+        <Circulo m={m} />
+        <h2>
+          <button className="met-abre" type="button" data-id={m.id} onClick={onOpen} aria-current={abierta ? "true" : undefined}>
+            {named(m.nombre)}
+          </button>
+        </h2>
+      </header>
+      <Monto importe={m.actual} divisa={m.divisa} tam="grande" className="amt" />
+      <p className="met-de amt-s">{tm.heroOf(money(m.objetivo, m.divisa))}</p>
+      <Barra m={m} />
+      <p className="met-llegas amt-s">{m.cumplida ? tm.detailDoneNotice : subtitulo(m)}</p>
+      {m.cumplida ? null : <p className="met-ritmo amt-s">{tr.ritmo(money(m.ritmo, m.divisa))}</p>}
+      {cuentas.length ? <p className="met-ritmo">{cuentas.map(named).join(" · ")}</p> : null}
+      {m.cumplida ? null : (
+        <div className="met-acc">
+          <button className="btn-s" type="button" onClick={onAgregar} aria-label={`${tm.actionAdd}: ${named(m.nombre)}`}>
+            <Plus aria-hidden={true} focusable={false} />
+            {tm.actionAdd}
+          </button>
+        </div>
+      )}
     </section>
   );
 }
@@ -143,15 +156,15 @@ function Cabecera({ d }: { d: Data }) {
   }
   const pie = [tm.heroCount(d.metas.length), d.tasa_de_ahorro !== null ? tm.heroRate(porcentaje(d.tasa_de_ahorro)) : null].filter(Boolean).join(" · ");
   return (
-    <CifraPrincipal rotulo={tm.heroLabel} debajo={<p className="fade small">{pie}</p>}>
+    <div className="met-res">
+      <span>{tm.heroLabel}</span>
       {[...porDivisa].sort(([a], [b]) => a.localeCompare(b)).map(([divisa, s]) => (
         <span className="met-cifra" key={divisa}>
-          <Monto importe={s.actual} divisa={divisa} tam="hero" />
-          <Barra avance={s.objetivo > 0 ? s.actual / s.objetivo : 0} />
-          <small className="amt-s">{tm.heroOf(money(s.objetivo, divisa))}</small>
+          <Monto importe={s.actual} divisa={divisa} tam="media" className="amt" /> <span className="amt-s">{tm.heroOf(money(s.objetivo, divisa))}</span>
         </span>
       ))}
-    </CifraPrincipal>
+      <small>{pie}</small>
+    </div>
   );
 }
 
@@ -160,28 +173,28 @@ interface Abrir {
   abrir: (id: string) => void;
 }
 
-function Lista({ d, abierta, abrir }: { d: Data } & Abrir) {
+function Lista({ d, abierta, abrir, agregar }: { d: Data; agregar: (m: MetaLeida) => void } & Abrir) {
   const activas = d.metas.filter((m) => !m.cumplida);
   const cumplidas = d.metas.filter((m) => m.cumplida);
   const nombreDe = (id: string) => named(d.cuentas.find((c) => c.id === id)?.nombre);
-  const fila = (m: MetaLeida) => <FilaMeta key={m.id} m={m} abierta={abierta === m.id} onOpen={() => abrir(m.id)} />;
+  const fila = (m: MetaLeida) => <TarjetaMeta key={m.id} m={m} abierta={abierta === m.id} onOpen={() => abrir(m.id)} onAgregar={() => agregar(m)} />;
+  const casi = laQueCasiLlega(activas);
   return (
     <>
-      <Cabecera d={d} />
       {d.baja ? <p className="note-y amt-s">{tm.dropNotice(money(d.baja.faltan, d.baja.divisa), nombreDe(d.baja.cuenta))}</p> : null}
       {d.sin_asignar ? <p className="met-aviso amt-s">{tm.unassigned(money(d.sin_asignar.monto, d.sin_asignar.divisa), nombreDe(d.sin_asignar.cuenta))}</p> : null}
-      {activas.length > 0 ? (
-        <section aria-label={tm.sectionGoals}>
-          <h2 className="met-h">{tm.sectionGoals}</h2>
-          <div className="filas">{activas.map(fila)}</div>
-        </section>
+      {activas.length > 0 ? <div className="met-grid">{activas.map(fila)}</div> : null}
+      {casi ? (
+        <GotaDice estado="hito">
+          <b>{tr.vaPor(named(casi.nombre), enteroAbajo(avance(casi)))}</b> <span className="amt-s">{tr.faltan(money(casi.objetivo - casi.actual, casi.divisa))}</span>
+        </GotaDice>
       ) : null}
       {d.cuentas.length > 0 ? (
-        <section aria-label={tm.sectionAccounts}>
-          <h2 className="met-h">{tm.sectionAccounts}</h2>
-          <div className="filas">
+        <section className="cd met-cuentas" aria-label={tm.sectionAccounts}>
+          <h2>{tm.sectionAccounts}</h2>
+          <div>
             {d.cuentas.map((c) => (
-              <div className="fila met-cuenta" key={c.id}>
+              <div className="met-cuenta" key={c.id}>
                 <span className="fila-t">
                   <b>{named(c.nombre)}</b>
                   <span className="amt-s">{[tm.accountBalance(money(c.saldo, c.divisa)), c.trea ? tm.accountRate(porcentaje(c.trea)) : null].filter(Boolean).join(" · ")}</span>
@@ -195,7 +208,7 @@ function Lista({ d, abierta, abrir }: { d: Data } & Abrir) {
       {cumplidas.length > 0 ? (
         <section aria-label={tm.sectionDone}>
           <h2 className="met-h">{tm.sectionDone}</h2>
-          <div className="filas">{cumplidas.map(fila)}</div>
+          <div className="met-grid">{cumplidas.map(fila)}</div>
         </section>
       ) : null}
     </>
@@ -272,7 +285,7 @@ function Detalle({ m }: { m: MetaLeida }) {
       <div className="det-top">
         <span className="fade">{tm.detailHero}</span>
         <Monto importe={m.actual} divisa={m.divisa} className="amt det-amt" />
-        <Barra avance={avance(m)} />
+        <Barra m={m} />
         <span className="fade amt-s">{m.fecha ? tm.detailOfFor(money(m.objetivo, m.divisa), mes(m.fecha)) : tm.detailOfNoDate(money(m.objetivo, m.divisa))}</span>
       </div>
       {m.cumplida ? <p className="met-aviso">{tm.detailDoneNotice}</p> : null}
@@ -339,8 +352,8 @@ function Ficha({ m, acciones, herramientas }: { m: MetaLeida | null; acciones?: 
 
 // ─── La pantalla ───────────────────────────────────────────────────────────────────────────────────────────────
 
-/** Desde qué ancho el detalle va a la derecha: el de Registros. */
-const mq = () => window.matchMedia("(min-width: 1100px)");
+/** Desde qué ancho el detalle va al costado: el de Registros y el Panel. */
+const mq = () => window.matchMedia("(min-width: 1121px)");
 const seguirAncho = (f: () => void) => {
   const m = mq();
   m.addEventListener("change", f);
@@ -359,6 +372,17 @@ export function Metas({ dir, refresco }: { dir: Direccion; refresco: number }) {
   const [formulario, setFormulario] = useState<{ id: string | null } | null>(null);
   const [moviendo, setMoviendo] = useState<{ m: MetaLeida; tipo: "agregar" | "retirar" } | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
+  // Con el detalle al costado, el foco va con él, y al cerrar vuelve a la meta.
+  const costado = useRef<HTMLElement>(null);
+  const par = useRef<HTMLDivElement>(null);
+  const antes = useRef<string | null>(null);
+  useEffect(() => {
+    const previa = antes.current;
+    antes.current = dir.id;
+    if (!ancho || previa === dir.id) return;
+    if (dir.id) costado.current?.focus({ preventScroll: true });
+    else if (previa) par.current?.querySelector<HTMLElement>(`[data-id="${CSS.escape(previa)}"]`)?.focus({ preventScroll: true });
+  }, [dir.id, ancho]);
   const trasCambio = (mensaje: string) => {
     setAviso(mensaje);
     reintentar();
@@ -379,15 +403,17 @@ export function Metas({ dir, refresco }: { dir: Direccion; refresco: number }) {
       </div>
     );
   }
-  if (!data.disponible) return <Vacio titulo={tm.noDisponibleTitulo} texto={tm.noDisponible} />;
+  if (!data.disponible) {
+    return (
+      <section className="cd">
+        <Vacio estado="ayuda" titulo={tm.noDisponibleTitulo} texto={tm.noDisponible} />
+      </section>
+    );
+  }
 
-  // Las cumplidas van al final, como en la lista.
-  const todas = [...data.metas.filter((m) => !m.cumplida), ...data.metas.filter((m) => m.cumplida)];
-  const pedida = dir.id === null ? null : (todas.find((m) => m.id === dir.id) ?? null);
-  // Con sitio siempre hay una abierta a la derecha: la elegida o la primera.
-  const alLado = dir.id === null ? (todas[0] ?? null) : pedida;
+  const pedida = dir.id === null ? null : (data.metas.find((m) => m.id === dir.id) ?? null);
   const abrir = (id: string) => nav().ir(url(id), { reemplazar: dir.id !== null });
-  const abierta = (ancho ? alLado : pedida)?.id ?? null;
+  const cerrar = () => nav().cerrar(url());
   const lineas = [...(data.sin.includes("trea") ? [tm.sinTrea] : []), ...(data.sin.includes("usos") ? [tm.sinUsos] : []), ...avisosAlPie(data.avisos, data.incompleto)];
 
   const herramientas = (m: MetaLeida) => (
@@ -430,50 +456,64 @@ export function Metas({ dir, refresco }: { dir: Direccion; refresco: number }) {
     </>
   );
 
+  const nueva = (
+    <button className="btn-p met-nueva" type="button" onClick={() => setFormulario({ id: null })}>
+      <Plus aria-hidden={true} focusable={false} />
+      {tm.form.nueva}
+    </button>
+  );
+  const vacia = data.metas.length === 0;
   const lista = (
     <div className="met-lista">
-      <div className="pl-nuevo">
-        <button className="btn-p" type="button" onClick={() => setFormulario({ id: null })}>
-          <Plus aria-hidden={true} focusable={false} />
-          {tm.form.nueva}
-        </button>
-      </div>
+      {vacia ? null : (
+        <div className="met-cab">
+          <Cabecera d={data} />
+          {nueva}
+        </div>
+      )}
       {aviso ? (
         <p className="pl-aviso" role="status">
           {aviso}
         </p>
       ) : null}
-      {todas.length === 0 ? <Vacio titulo={tm.emptyTitle} texto={tm.emptyMessage} /> : <Lista d={data} abierta={abierta} abrir={abrir} />}
+      {vacia ? (
+        <section className="cd">
+          <Vacio de="metas" accion={nueva} />
+        </section>
+      ) : (
+        <Lista d={data} abierta={pedida?.id ?? null} abrir={abrir} agregar={(m) => setMoviendo({ m, tipo: "agregar" })} />
+      )}
       {lineas.length > 0 ? <p className="note-y">{lineas.join(" ")}</p> : null}
       <p className="fade small">{tm.form.nota}</p>
     </div>
   );
+  const ficha = (
+    <Ficha
+      m={pedida}
+      herramientas={pedida ? herramientas(pedida) : null}
+      acciones={
+        <button className="ib cerrar" type="button" onClick={cerrar} aria-label={t.app.cerrar}>
+          <X aria-hidden={true} focusable={false} />
+        </button>
+      }
+    />
+  );
+  const nombre = pedida ? named(pedida.nombre) : tm.chip;
 
   return (
     <>
       {error ? <Desactualizado onRetry={reintentar} /> : null}
-      {ancho && (alLado || dir.id !== null) ? (
-        <div className="reg-split">
-          {lista}
-          {/* Enfocable: no tiene nada dentro que lo sea, y con el teclado no se podría desplazar. */}
-          <aside className="reg-det" aria-label={alLado ? named(alLado.nombre) : tm.chip} tabIndex={0}>
-            <Ficha m={alLado} herramientas={alLado ? herramientas(alLado) : null} />
+      <div className={`met-par${ancho && dir.id !== null ? " con" : ""}`} ref={par}>
+        {lista}
+        {ancho && dir.id !== null ? (
+          <aside className="reg-det" aria-label={nombre} tabIndex={0} ref={costado}>
+            {ficha}
           </aside>
-        </div>
-      ) : (
-        lista
-      )}
+        ) : null}
+      </div>
       {!ancho && dir.id !== null ? (
-        <Hoja className="det-sheet" etiqueta={pedida ? named(pedida.nombre) : tm.chip} onClose={() => nav().cerrar(url())}>
-          <Ficha
-            m={pedida}
-            herramientas={pedida ? herramientas(pedida) : null}
-            acciones={
-              <button className="ib cerrar" type="button" onClick={() => nav().cerrar(url())} aria-label={t.app.cerrar}>
-                <X aria-hidden={true} focusable={false} />
-              </button>
-            }
-          />
+        <Hoja className="det-sheet" etiqueta={nombre} onClose={cerrar}>
+          {ficha}
         </Hoja>
       ) : null}
       {hojas}
@@ -538,8 +578,6 @@ interface BorradorM {
   color: string;
   cuentas: string[];
 }
-
-const COLOR_META = "#0E9F8A";
 
 function borradorDeM(m: MetaEditable | null): BorradorM {
   if (!m) return { nombre: "", objetivo: "", mensual: "", fecha: "", color: COLOR_META, cuentas: [] };

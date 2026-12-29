@@ -1341,3 +1341,97 @@ export const TEXTOS: PorIdioma<Metas> = {
 };
 
 export const tMetas = deArea(TEXTOS);
+
+// ─── El ritmo en cada tarjeta y el consejo de la Gota (rediseño del 28-dic-2026). Solo de la web ────────────────
+
+interface Ritmo {
+  ritmo: (monto: string) => string;
+  /** «Fondo de emergencia va por el 90 %.» y «Te faltan S/ 600.00.» */
+  vaPor: (nombre: string, porcentaje: string) => string;
+  faltan: (monto: string) => string;
+}
+
+export const TEXTOS_RITMO: PorIdioma<Ritmo> = {
+  es: {
+    ritmo: (m) => `Tu ritmo: ${m} al mes`,
+    vaPor: (n, p) => `${n} va por el ${p}.`,
+    faltan: (m) => `Te faltan ${m}.`,
+  },
+  "es-419": {
+    ritmo: (m) => `Tu ritmo: ${m} al mes`,
+    vaPor: (n, p) => `${n} va por el ${p}.`,
+    faltan: (m) => `Te faltan ${m}.`,
+  },
+  "es-AR": {
+    ritmo: (m) => `Tu ritmo: ${m} por mes`,
+    vaPor: (n, p) => `${n} va por el ${p}.`,
+    faltan: (m) => `Te faltan ${m}.`,
+  },
+  "es-ES": {
+    ritmo: (m) => `Tu ritmo: ${m} al mes`,
+    vaPor: (n, p) => `${n} va por el ${p}.`,
+    faltan: (m) => `Te faltan ${m}.`,
+  },
+  en: {
+    ritmo: (m) => `Your pace: ${m} a month`,
+    vaPor: (n, p) => `${n} is ${p} of the way there.`,
+    faltan: (m) => `You have ${m} to go.`,
+  },
+  "en-GB": {
+    ritmo: (m) => `Your pace: ${m} a month`,
+    vaPor: (n, p) => `${n} is ${p} of the way there.`,
+    faltan: (m) => `You have ${m} to go.`,
+  },
+  de: {
+    ritmo: (m) => `Dein Tempo: ${m} pro Monat`,
+    vaPor: (n, p) => `${n} ist zu ${p} erreicht.`,
+    faltan: (m) => `Es fehlen noch ${m}.`,
+  },
+  fr: {
+    ritmo: (m) => `Ton rythme : ${m} par mois`,
+    vaPor: (n, p) => `${n} est à ${p}.`,
+    faltan: (m) => `Il te manque ${m}.`,
+  },
+  it: {
+    ritmo: (m) => `Il tuo ritmo: ${m} al mese`,
+    vaPor: (n, p) => `${n} è al ${p}.`,
+    faltan: (m) => `Ti mancano ${m}.`,
+  },
+  ja: {
+    ritmo: (m) => `今のペース：毎月 ${m}`,
+    vaPor: (n, p) => `${n}は ${p} まで来ました。`,
+    faltan: (m) => `あと ${m} です。`,
+  },
+  nl: {
+    ritmo: (m) => `Jouw tempo: ${m} per maand`,
+    vaPor: (n, p) => `${n} staat op ${p}.`,
+    faltan: (m) => `Je hebt nog ${m} te gaan.`,
+  },
+  pl: {
+    ritmo: (m) => `Twoje tempo: ${m} miesięcznie`,
+    vaPor: (n, p) => `${n}: masz już ${p}.`,
+    faltan: (m) => `Brakuje Ci ${m}.`,
+  },
+  pt: {
+    ritmo: (m) => `Seu ritmo: ${m} por mês`,
+    vaPor: (n, p) => `${n} está em ${p}.`,
+    faltan: (m) => `Faltam ${m}.`,
+  },
+  "pt-BR": {
+    ritmo: (m) => `Seu ritmo: ${m} por mês`,
+    vaPor: (n, p) => `${n} está em ${p}.`,
+    faltan: (m) => `Faltam ${m}.`,
+  },
+  "pt-PT": {
+    ritmo: (m) => `O teu ritmo: ${m} por mês`,
+    vaPor: (n, p) => `${n} está nos ${p}.`,
+    faltan: (m) => `Faltam-te ${m}.`,
+  },
+  "zh-Hans": {
+    ritmo: (m) => `你的节奏：每月 ${m}`,
+    vaPor: (n, p) => `${n}已完成 ${p}。`,
+    faltan: (m) => `还差 ${m}。`,
+  },
+};
+
+export const tMetasRitmo = deArea(TEXTOS_RITMO);

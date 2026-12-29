@@ -1,20 +1,20 @@
 /**
- * Cuotas, el tercer chip de Planificación: «Compras · pagas» y «Ventas · te pagan» (lote 5 de la auditoría del
+ * Cuotas, el tercer chip de Planificación: lo que pagas y lo que te pagan por partes (lote 5 de la auditoría del
  * 16-dic-2026). Las cifras las calcula el servidor (`worker/lecturas/cuotas.ts`) con las reglas del iPhone.
  *
- * En Compras, las de cada tarjeta, los préstamos del banco y lo terminado. En la app los préstamos son una fila de
- * Planificados; aquí van con lo demás que se paga en cuotas.
+ * Rediseño del 28-dic-2026: los dos lados a la vez, en dos columnas. A la izquierda, lo que pagas (las compras de cada
+ * tarjeta, los préstamos del banco y lo terminado); a la derecha, lo que te pagan. Cada una lleva un tramo por cuota.
  *
- * Todo llega de una vez, con sus calendarios, así que abrir una no pide nada. El detalle va a la derecha en una ventana
- * ancha y en una hoja en el resto, como en Registros. La dirección dice cuál es (`/cuotas/<id>`) y de qué lado se mira.
+ * Todo llega de una vez, con sus calendarios, así que abrir una no pide nada. En una ventana ancha el detalle ocupa la
+ * columna derecha hasta que se cierra; en el resto va en una hoja. La dirección dice cuál es (`/cuotas/<id>`).
  *
  * El nombre de quien te compró sale de Grupos, que es quien lo sabe leer. Si no llega, la venta sale sin él.
  */
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { Circle, CircleCheck, CircleDot, FastForward, Minus, Pencil, Plus, X } from "lucide-react";
+import { Circle, CircleCheck, CircleDot, FastForward, HandCoins, Landmark, Minus, Pencil, Plus, ShoppingBag, X } from "lucide-react";
 import { locale, texts } from "../i18n";
 import { avisosAlPie } from "../i18n/areas/comun";
-import { tCuotas as tq, tCuotasAdelanto as ta, tCuotasEdicion as te } from "../i18n/areas/cuotas";
+import { tCuotas as tq, tCuotasAdelanto as ta, tCuotasEdicion as te, tCuotasLista as tl } from "../i18n/areas/cuotas";
 import { tNavegacion } from "../i18n/areas/navegacion";
 import {
   baseGuardada,
@@ -31,12 +31,14 @@ import {
 import type { TarjetaDeCuotas } from "../../worker/lecturas/cuotas";
 import type { CuotaDeVenta, Venta, Ventas } from "../../worker/lecturas/ventasCuotas";
 import { adelantarCuotas, datosDeCuotas, getJson, guardarCuotas, quitarCuotas, type BorradorCuotas } from "./api";
-import { CifraPrincipal } from "./Cifra";
 import { money, moneyParts, named } from "./format";
 import { Campo, Campos, Interruptor, textoDeFallo, useOpciones } from "./formulario";
 import { Hoja } from "./Hoja";
+import { GotaDice } from "./mascota/GotaDice";
+import { Vacio } from "./mascota/Vacio";
 import { Monto } from "./Monto";
 import { escribirDireccion, nav, type Direccion } from "./navegacion";
+import { laQueTerminaAntes, tramosDeCompra, tramosDePrestamo, tramosDeVenta } from "./planes";
 import { Desactualizado, NoCargo, ultimoPedido } from "./Shell";
 import "./cuotas.css";
 
@@ -54,7 +56,6 @@ interface Data {
   incompleto: boolean;
 }
 
-type Lado = "compras" | "ventas";
 type Elegido = { tipo: "compra"; de: Compra } | { tipo: "prestamo"; de: Prestamo } | { tipo: "venta"; de: Venta };
 /** Los nombres por grupo. `null`: aún no llegan, o no llegaron. */
 type Personas = ReadonlyMap<string, string> | null;
@@ -70,8 +71,15 @@ const mes = conFormato({ month: "short", year: "numeric" });
 const dia = conFormato({ day: "numeric", month: "short", year: "numeric" });
 const diaCorto = conFormato({ day: "numeric", month: "short" });
 const mesSuelto = conFormato({ month: "long" });
+const mesLargo = conFormato({ month: "long", year: "numeric" });
 /** El español de Perú escribe el mes suelto con mayúscula; aquí va en medio de una frase. */
-const nombreDelMes = (d: string) => (locale().startsWith("es") ? mesSuelto(d).toLocaleLowerCase(locale()) : mesSuelto(d));
+const enFrase = (s: string) => (locale().startsWith("es") ? s.toLocaleLowerCase(locale()) : s);
+const nombreDelMes = (d: string) => enFrase(mesSuelto(d));
+/** El primer día del mes que sigue. */
+const mesSiguiente = (d: string) => {
+  const [a, m] = [Number(d.slice(0, 4)), Number(d.slice(5, 7))];
+  return m === 12 ? `${a + 1}-01-01` : `${a}-${String(m + 1).padStart(2, "0")}-01`;
+};
 const tasa = (v: number) => new Intl.NumberFormat(locale(), { style: "percent", maximumFractionDigits: 2 }).format(v);
 
 /** «150.00 de 300.00»: lo cobrado de una cuota, sin la divisa, que ya está al lado. */
@@ -84,125 +92,138 @@ const mayuscula = (s: string) => s.charAt(0).toLocaleUpperCase(locale()) + s.sli
 
 // ─── Las piezas de la lista ────────────────────────────────────────────────────────────────────────────────────
 
-/** Una compra, un préstamo o una venta: nombre, por dónde va, la cifra y la barra de lo avanzado. */
-function FilaCuota({ titulo, detalle, cifra, pie, avance, entra, apagada, abierta, onOpen }: {
-  titulo: string;
-  detalle: ReactNode;
-  cifra: ReactNode;
-  pie?: ReactNode;
-  /** De 0 a 1. */
-  avance: number;
-  /** Lo que se cobra va del color de los ingresos. */
-  entra?: boolean;
-  apagada?: boolean;
-  abierta: boolean;
-  onOpen: () => void;
-}) {
-  return (
-    <button className="fila fila-btn cuo-fila" type="button" onClick={onOpen} aria-current={abierta ? "true" : undefined}>
-      <span className="cuo-a">
-        <span className="fila-t">
-          <b>{titulo}</b>
-          <span className="cuo-d">{detalle}</span>
-        </span>
-        <span className="fila-a">
-          {cifra}
-          {pie ? <span className="cuo-pie">{pie}</span> : null}
-        </span>
-      </span>
-      <Barra avance={avance} entra={entra} apagada={apagada} />
-    </button>
-  );
-}
+/** Con más cuotas, un tramo por cuota ya no se distingue: va una sola barra. */
+const MAX_TRAMOS = 60;
 
-function Barra({ avance, entra, apagada }: { avance: number; entra?: boolean; apagada?: boolean }) {
-  const color = apagada ? "var(--ink2)" : entra ? "var(--in)" : "var(--fill)";
+/** Un tramo por cuota, de 0 (falta) a 1 (hecha). Lo que se cobra va del color de los ingresos. */
+function Tramos({ llenos, entra, apagada }: { llenos: number[]; entra?: boolean; apagada?: boolean }) {
+  const n = llenos.length;
+  const tono = apagada ? " apagada" : entra ? " entra" : "";
+  if (n > MAX_TRAMOS) {
+    return (
+      <span className={`cuo-tramos${tono}`} aria-hidden="true">
+        <i>
+          <b style={{ width: `${(llenos.reduce((s, x) => s + x, 0) / n) * 100}%` }} />
+        </i>
+      </span>
+    );
+  }
   return (
-    <span className="bar cuo-bar" aria-hidden="true">
-      <i style={{ width: `${Math.round(avance * 1000) / 10}%`, background: color }} />
+    <span className={`cuo-tramos${n > 24 ? " juntos" : ""}${tono}`} aria-hidden="true">
+      {llenos.map((x, i) => (
+        <i key={i}>{x > 0 ? <b style={{ width: `${Math.min(1, x) * 100}%` }} /> : null}</i>
+      ))}
     </span>
   );
 }
 
+const ICONO = { compra: ShoppingBag, prestamo: Landmark, venta: HandCoins } as const;
+
+/** Una compra, un préstamo o una venta: qué es, la cifra, sus tramos, por cuál va y cuánto queda. */
+function FilaCuota({ tipo, titulo, nota, rotulo, cifra, tramos, va, queda, apagada, id, abierta, onOpen }: {
+  tipo: keyof typeof ICONO;
+  titulo: string;
+  nota?: ReactNode;
+  /** Encima de la cifra: «al mes». */
+  rotulo?: string;
+  cifra: ReactNode;
+  tramos: number[];
+  va: string;
+  queda?: string;
+  apagada?: boolean;
+  /** Para devolverle el foco al cerrar. */
+  id: string;
+  abierta: boolean;
+  onOpen: () => void;
+}) {
+  const Icono = ICONO[tipo];
+  return (
+    <button className="cuo-fila" type="button" data-id={id} onClick={onOpen} aria-current={abierta ? "true" : undefined}>
+      <span className="cuo-a">
+        <span className={`cuo-disco${apagada ? " apagada" : tipo === "venta" ? " entra" : ""}`} aria-hidden="true">
+          <Icono focusable={false} />
+        </span>
+        <span className="cuo-t">
+          <b>{titulo}</b>
+          {nota ? <small className="amt-s">{nota}</small> : null}
+        </span>
+        <span className="cuo-q">
+          {rotulo ? <small>{rotulo}</small> : null}
+          {cifra}
+        </span>
+      </span>
+      <Tramos llenos={tramos} entra={tipo === "venta"} apagada={apagada} />
+      <span className="cuo-p">
+        <b>{va}</b>
+        {queda ? <span className="amt-s">{queda}</span> : null}
+      </span>
+    </button>
+  );
+}
+
+const nota = (...partes: (string | null)[]) => partes.filter(Boolean).join(" · ");
+
 function FilaCompra({ c, abierta, onOpen }: { c: Compra; abierta: boolean; onOpen: () => void }) {
   const e = c.estado;
-  const comun = { titulo: c.titulo ?? tq.compra, abierta, onOpen };
+  const comun = { tipo: "compra" as const, id: c.id, titulo: c.titulo ?? tq.compra, tramos: tramosDeCompra(c), abierta, onOpen };
+  const interes = c.interes > 0 ? tl.conInteres(money(c.interes, c.divisa)) : tq.sinIntereses;
   if (e.tipo === "terminada") {
-    return <FilaCuota {...comun} detalle={tq.cuotaDe(c.cuotas, c.cuotas)} cifra={<span className="cuo-fin">{tq.pagada}</span>} avance={1} apagada />;
+    return <FilaCuota {...comun} cifra={<span className="cuo-fin">{tq.pagada}</span>} va={tq.cuotaDe(c.cuotas, c.cuotas)} apagada />;
   }
   if (e.tipo === "por_empezar") {
-    return <FilaCuota {...comun} detalle={tq.empieza(mes(e.fecha))} cifra={<b className="amt">{tq.alMes(money(c.calendario[0]?.cuota, c.divisa))}</b>} pie={tq.termina(mes(c.termina))} avance={0} />;
+    return (
+      <FilaCuota
+        {...comun}
+        nota={nota(interes, tq.termina(mes(c.termina)))}
+        rotulo={tl.alMes}
+        cifra={<Monto importe={c.calendario[0]?.cuota} divisa={c.divisa} className="amt" />}
+        va={tq.empieza(mes(e.fecha))}
+        queda={tl.quedanDe(money(c.total, c.divisa), money(c.total, c.divisa))}
+      />
+    );
   }
   return (
     <FilaCuota
       {...comun}
-      detalle={<span className="amt-s">{tq.cuotaDeMonto(e.numero, c.cuotas, money(e.cuota, c.divisa))}</span>}
-      cifra={<Monto importe={e.quedan} divisa={c.divisa} className="amt" />}
-      pie={tq.quedaTermina(mes(c.termina))}
-      avance={e.numero / c.cuotas}
+      nota={nota(interes, tq.termina(mes(c.termina)))}
+      rotulo={tl.alMes}
+      cifra={<Monto importe={e.cuota} divisa={c.divisa} className="amt" />}
+      va={tq.cuotaDe(e.numero, c.cuotas)}
+      queda={tl.quedanDe(money(e.quedan, c.divisa), money(c.total, c.divisa))}
     />
   );
 }
 
 function FilaPrestamo({ p, abierta, onOpen }: { p: Prestamo; abierta: boolean; onOpen: () => void }) {
-  const comun = { titulo: named(p.nombre), abierta, onOpen, avance: p.estado === "terminado" ? 1 : p.pagadas / p.cuotas };
-  if (p.estado === "terminado" || !p.proxima) {
-    return <FilaCuota {...comun} detalle={tq.pagadasDe(p.pagadas, p.cuotas)} cifra={<span className="cuo-fin">{tq.terminado}</span>} apagada />;
-  }
+  const comun = { tipo: "prestamo" as const, id: p.id, titulo: named(p.nombre), tramos: tramosDePrestamo(p), va: tq.pagadasDe(p.pagadas, p.cuotas), abierta, onOpen };
+  if (p.estado === "terminado" || !p.proxima) return <FilaCuota {...comun} cifra={<span className="cuo-fin">{tq.terminado}</span>} apagada />;
   return (
     <FilaCuota
       {...comun}
-      detalle={<span className="amt-s">{tq.cuotaDeMonto(p.proxima.numero, p.cuotas, money(p.cuota, p.divisa))}</span>}
-      cifra={<b className="amt">{tq.debesMonto(money(p.debes, p.divisa))}</b>}
-      pie={p.estado === "pausado" ? tq.pausado : tq.terminas(mes(p.termina))}
+      nota={p.estado === "pausado" ? tq.pausado : nota(tl.proximaEl(diaCorto(p.proxima.fecha)), tq.terminas(mes(p.termina)))}
+      rotulo={tl.alMes}
+      cifra={<Monto importe={p.cuota} divisa={p.divisa} className="amt" />}
+      queda={tq.debesMonto(money(p.debes, p.divisa))}
       apagada={p.estado === "pausado"}
     />
   );
 }
 
-/** «iPhone 13 · Diego», con su chip de por dónde va. */
+/** «iPhone 13 · Diego». */
 function FilaVenta({ v, persona, abierta, onOpen }: { v: Venta; persona: string | null; abierta: boolean; onOpen: () => void }) {
   const a = v.actual;
-  const atrasada = a?.estado === "atrasada";
+  const comun = { tipo: "venta" as const, id: v.id, titulo: nota(named(v.titulo), persona), tramos: tramosDeVenta(v), abierta, onOpen };
+  if (!a) return <FilaCuota {...comun} cifra={<span className="cuo-fin">{tq.cobrada}</span>} va={tq.cuotaDe(v.cuotas, v.cuotas)} queda={money(v.total, v.divisa)} />;
+  const esteMes = v.este_mes > 0;
   return (
     <FilaCuota
-      titulo={[named(v.titulo), persona].filter(Boolean).join(" · ")}
-      detalle={
-        <>
-          <span className={`cuo-chip${atrasada ? " tarde" : a ? " va" : ""}`}>{!a ? tq.cobrada : atrasada ? tq.atrasada(a.dias) : tq.kDeN(a.numero, v.cuotas)}</span>{" "}
-          <span className="amt-s">{!a ? money(v.total, v.divisa) : atrasada ? tq.cuotaDeN(a.numero, v.cuotas) : tq.faltan(diaCorto(a.fecha), money(v.faltan, v.divisa))}</span>
-        </>
-      }
-      cifra={v.este_mes > 0 ? <Monto importe={v.este_mes} divisa={v.divisa} signo className="amt in" /> : null}
-      pie={v.este_mes > 0 ? tq.enEsteMes : null}
-      avance={v.total > 0 ? Math.min(1, v.cobrado / v.total) : 0}
-      entra
-      abierta={abierta}
-      onOpen={onOpen}
+      {...comun}
+      nota={a.estado === "atrasada" ? <span className="cuo-tarde">{tq.atrasada(a.dias)}</span> : tl.proximaEl(diaCorto(a.fecha))}
+      rotulo={esteMes ? tq.enEsteMes : tl.alMes}
+      cifra={<Monto importe={esteMes ? v.este_mes : a.monto} divisa={v.divisa} signo className="amt in" />}
+      va={tq.cuotaDe(a.numero, v.cuotas)}
+      queda={tl.quedanDe(money(v.faltan, v.divisa), money(v.total, v.divisa))}
     />
-  );
-}
-
-/** Varias cifras, una por divisa, con lo que se diga de cada una. */
-function Cifras({ rotulo, lineas, debajo, entra }: { rotulo: string; lineas: { divisa: string; importe: number; nota?: string }[]; debajo?: ReactNode; entra?: boolean }) {
-  return (
-    <CifraPrincipal rotulo={rotulo} debajo={debajo}>
-      {lineas.map((l) => (
-        <span className="cuo-cifra" key={l.divisa}>
-          <Monto importe={l.importe} divisa={l.divisa} tam="hero" className={entra ? "amt in" : undefined} />
-          {l.nota ? <small className="amt-s">{l.nota}</small> : null}
-        </span>
-      ))}
-    </CifraPrincipal>
-  );
-}
-
-function Vacio({ titulo, texto }: { titulo: string; texto: string }) {
-  return (
-    <section className="cd">
-      <h2>{titulo}</h2>
-      <p className="empty">{texto}</p>
-    </section>
   );
 }
 
@@ -211,97 +232,76 @@ interface Abrir {
   abrir: (id: string) => void;
 }
 
-function ListaCompras({ compras, prestamos, reintentar, abierta, abrir, onNueva, sinTarjetas }: { compras: Compras | null; prestamos: Prestamo[] | null; reintentar: () => void; onNueva: (() => void) | null; sinTarjetas: boolean } & Abrir) {
-  const de = (id: string) => ({ abierta: abierta === id, onOpen: () => abrir(id) });
+/** El nombre de la tarjeta y lo que suma este mes; con una sola, ya lo dice la cabecera. */
+function LoQuePagas({ compras, abierta, abrir }: { compras: Compras } & Abrir) {
+  const una = compras.grupos.length === 1;
   return (
-    <>
-      {onNueva || sinTarjetas ? (
-        <div className="cuo-nueva">
-          <button className="btn-p" type="button" onClick={onNueva ?? undefined} disabled={!onNueva} aria-describedby={sinTarjetas ? "cuo-sin-tarjetas" : undefined}>
-            <Plus aria-hidden={true} focusable={false} />
-            {te.nueva}
-          </button>
-          {sinTarjetas ? (
-            <p className="fade small" id="cuo-sin-tarjetas">
-              {te.sinTarjetas}
-            </p>
-          ) : null}
-        </div>
-      ) : null}
-      {!compras ? <NoCargo onRetry={reintentar} /> : null}
-      {compras && compras.grupos.length === 0 && compras.terminadas.length === 0 ? <Vacio titulo={tq.sinComprasTitulo} texto={te.sinComprasWeb} /> : null}
-      {compras && compras.grupos.length > 0 ? (
-        <Cifras rotulo={tq.esteMesPagas} lineas={compras.este_mes} debajo={<p className="fade small">{tq.cuantas(compras.cuantas)}</p>} />
-      ) : null}
-      {compras?.grupos.map((g) => (
-        <section key={g.id} aria-label={named(g.tarjeta)}>
-          <h2 className="cuo-h">
-            <span>{named(g.tarjeta)}</span>
-            <Monto importe={g.este_mes} divisa={g.divisa} className="amt" />
-          </h2>
-          <div className="filas">
+    <section className="cd cuo-cd" aria-label={tl.pagas}>
+      <h2>{tl.pagas}</h2>
+      {compras.grupos.length === 0 ? <p className="empty">{te.sinComprasWeb}</p> : null}
+      {compras.grupos.map((g) => (
+        <div className="cuo-grupo" key={g.id}>
+          {una ? null : (
+            <h3 className="cuo-h">
+              <span>{named(g.tarjeta)}</span>
+              <Monto importe={g.este_mes} divisa={g.divisa} className="amt" />
+            </h3>
+          )}
+          <div className="cuo-filas">
             {g.compras.map((c) => (
-              <FilaCompra key={c.id} c={c} {...de(c.id)} />
+              <FilaCompra key={c.id} c={c} abierta={abierta === c.id} onOpen={() => abrir(c.id)} />
             ))}
           </div>
-          <p className="fade small amt-s">{tq.porVenir(money(g.por_venir, g.divisa))}</p>
-        </section>
+          <p className="cuo-nota amt-s">{tq.porVenir(money(g.por_venir, g.divisa))}</p>
+        </div>
       ))}
-      {!prestamos ? compras ? <NoCargo onRetry={reintentar} /> : null : null}
-      {prestamos && prestamos.length > 0 ? (
-        <section aria-label={tq.prestamos}>
-          <h2 className="cuo-h">{tq.prestamos}</h2>
-          <div className="filas">
-            {prestamos.map((p) => (
-              <FilaPrestamo key={p.id} p={p} {...de(p.id)} />
-            ))}
-          </div>
-        </section>
-      ) : null}
-      {compras && compras.terminadas.length > 0 ? (
-        <section aria-label={tq.terminadas}>
-          <h2 className="cuo-h">{tq.terminadas}</h2>
-          <div className="filas">
-            {compras.terminadas.map((c) => (
-              <FilaCompra key={c.id} c={c} {...de(c.id)} />
-            ))}
-          </div>
-        </section>
-      ) : null}
-    </>
+    </section>
   );
 }
 
-function ListaVentas({ ventas, hoy, personas, reintentar, abierta, abrir }: { ventas: Ventas | null; hoy: string; personas: Personas; reintentar: () => void } & Abrir) {
-  if (!ventas) return <NoCargo onRetry={reintentar} />;
+function LoQueTePagan({ ventas, hoy, personas, abierta, abrir }: { ventas: Ventas; hoy: string; personas: Personas } & Abrir) {
   const { por_cobrar, cobradas, resumen } = ventas;
-  if (por_cobrar.length + cobradas.length === 0) return <Vacio titulo={tq.sinVentasTitulo} texto={tq.sinVentas} />;
+  const filas = (lista: Venta[]) => (
+    <div className="cuo-filas">
+      {lista.map((v) => (
+        <FilaVenta key={v.id} v={v} persona={(v.persona && personas?.get(v.persona)) || null} abierta={abierta === v.id} onOpen={() => abrir(v.id)} />
+      ))}
+    </div>
+  );
   return (
-    <>
+    <section className="cd cuo-cd" aria-label={tl.tePagan}>
+      <h2>{tl.tePagan}</h2>
+      {por_cobrar.length + cobradas.length === 0 ? <p className="empty">{tq.sinVentas}</p> : null}
       {resumen.length > 0 ? (
-        <Cifras
-          rotulo={tq.tePagan(nombreDelMes(hoy))}
-          entra
-          lineas={resumen.map((r) => ({
-            divisa: r.divisa,
-            importe: r.este_mes,
-            nota: [r.atrasado > 0 ? tq.atrasados(money(r.atrasado, r.divisa)) : null, tq.faltaCobrar(money(r.falta, r.divisa))].filter(Boolean).join(" · "),
-          }))}
-        />
-      ) : null}
-      {([[tq.porCobrar, por_cobrar], [tq.cobradas, cobradas]] as const).map(([titulo, lista]) =>
-        lista.length > 0 ? (
-          <section key={titulo} aria-label={titulo}>
-            <h2 className="cuo-h">{titulo}</h2>
-            <div className="filas">
-              {lista.map((v) => (
-                <FilaVenta key={v.id} v={v} persona={(v.persona && personas?.get(v.persona)) || null} abierta={abierta === v.id} onOpen={() => abrir(v.id)} />
-              ))}
+        <div className="cuo-res">
+          <span>{tq.tePagan(nombreDelMes(hoy))}</span>
+          {resumen.map((r) => (
+            <div key={r.divisa}>
+              <Monto importe={r.este_mes} divisa={r.divisa} tam="media" className="amt in" />
+              <small className="amt-s">
+                {r.atrasado > 0 ? <span className="cuo-tarde">{tq.atrasados(money(r.atrasado, r.divisa))} · </span> : null}
+                {tq.faltaCobrar(money(r.falta, r.divisa))}
+              </small>
             </div>
-          </section>
-        ) : null,
-      )}
-    </>
+          ))}
+        </div>
+      ) : null}
+      {por_cobrar.length > 0 ? filas(por_cobrar) : null}
+      {cobradas.length > 0 ? (
+        <>
+          <h3 className="cuo-h">{tq.cobradas}</h3>
+          {filas(cobradas)}
+        </>
+      ) : null}
+    </section>
+  );
+}
+
+function Consejo({ c }: { c: Compra }) {
+  return (
+    <GotaDice>
+      <b>{tl.termina(c.titulo ?? tq.compra, enFrase(mesLargo(c.termina)))}</b> <span className="amt-s">{tl.desde(nombreDelMes(mesSiguiente(c.termina)), money(c.cuota, c.divisa))}</span>
+    </GotaDice>
   );
 }
 
@@ -392,6 +392,7 @@ export function DetalleCompra({ c, acciones }: { c: Compra; acciones: AccionesDe
       <div className="det-top">
         <b>{c.titulo ?? tq.compra}</b>
         <Monto importe={c.monto} divisa={c.divisa} className="amt det-amt" />
+        <Tramos llenos={tramosDeCompra(c)} apagada={c.estado.tipo === "terminada"} />
         <span className="fade">{[named(c.tarjeta), dia(c.fecha), c.tea > 0 ? tq.tea(tasa(c.tea)) : tq.sinIntereses].join(" · ")}</span>
       </div>
       <Datos
@@ -467,7 +468,7 @@ function DetallePrestamo({ p }: { p: Prestamo }) {
           <>
             <span className="fade">{tq.debes}</span>
             <Monto importe={p.debes} divisa={p.divisa} className="amt det-amt" />
-            <Barra avance={p.pagadas / p.cuotas} apagada={p.estado === "pausado"} />
+            <Tramos llenos={tramosDePrestamo(p)} apagada={p.estado === "pausado"} />
             <span className="fade">
               {[p.estado === "pausado" ? tq.pausado : null, tq.pagadasDe(p.pagadas, p.cuotas), tq.terminas(mes(p.termina))].filter(Boolean).join(" · ")}
             </span>
@@ -523,7 +524,7 @@ function DetalleVenta({ v, personas }: { v: Venta; personas: Personas }) {
         <b>{named(v.titulo)}</b>
         <span className="fade">{a ? tq.teFalta : tq.cobrasteTodo}</span>
         <Monto importe={a ? v.faltan : v.total} divisa={v.divisa} className="amt det-amt" />
-        <Barra avance={v.total > 0 ? Math.min(1, v.cobrado / v.total) : 0} entra />
+        <Tramos llenos={tramosDeVenta(v)} entra />
         {a ? <span className="amt-s">{tq.proximaCuota(a.numero, v.cuotas, money(a.falta, v.divisa), diaCorto(a.fecha))}</span> : null}
         <span className="fade amt-s">{tq.cobraste(money(v.cobrado, v.divisa), money(v.total, v.divisa), mes(v.termina))}</span>
       </div>
@@ -925,26 +926,22 @@ export function HojaAdelantar({ c, onCerrar, onAdelantada }: { c: Compra; onCerr
 
 // ─── La pantalla ───────────────────────────────────────────────────────────────────────────────────────────────
 
-/** Desde qué ancho el detalle va a la derecha: el de Registros. */
-const mq = () => window.matchMedia("(min-width: 1100px)");
+/** Desde qué ancho el detalle va en la columna derecha: el de Registros y el Panel. */
+const mq = () => window.matchMedia("(min-width: 1121px)");
 const seguirAncho = (f: () => void) => {
   const m = mq();
   m.addEventListener("change", f);
   return () => m.removeEventListener("change", f);
 };
 
-/** Todo lo de cada lado, en el orden en que se ve. */
-function enOrden(d: Data, lado: Lado): Elegido[] {
-  if (lado === "ventas") return [...(d.ventas?.por_cobrar ?? []), ...(d.ventas?.cobradas ?? [])].map((de) => ({ tipo: "venta", de }));
-  const compra = (de: Compra): Elegido => ({ tipo: "compra", de });
-  return [
-    ...(d.compras?.grupos.flatMap((g) => g.compras) ?? []).map(compra),
-    ...(d.prestamos ?? []).map((de): Elegido => ({ tipo: "prestamo", de })),
-    ...(d.compras?.terminadas ?? []).map(compra),
-  ];
-}
+/** Todo lo que se puede abrir. */
+const todosDe = (d: Data): Elegido[] => [
+  ...[...(d.compras?.grupos.flatMap((g) => g.compras) ?? []), ...(d.compras?.terminadas ?? [])].map((de): Elegido => ({ tipo: "compra", de })),
+  ...(d.prestamos ?? []).map((de): Elegido => ({ tipo: "prestamo", de })),
+  ...[...(d.ventas?.por_cobrar ?? []), ...(d.ventas?.cobradas ?? [])].map((de): Elegido => ({ tipo: "venta", de })),
+];
 
-const url = (lado: Lado, id?: string) => escribirDireccion({ sec: "cuotas", id, q: { pestana: lado === "ventas" ? lado : undefined } }, "panel");
+const url = (id?: string) => escribirDireccion({ sec: "cuotas", id }, "panel");
 
 export function Cuotas({ dir, refresco }: { dir: Direccion; refresco: number }) {
   const [data, setData] = useState<Data | null>(null);
@@ -957,16 +954,24 @@ export function Cuotas({ dir, refresco }: { dir: Direccion; refresco: number }) 
   const reintentar = () => setIntento((n) => n + 1);
   const [hoja, setHoja] = useState<HojaAbierta | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
+  // Al abrir una venta su fila deja sitio al detalle: el foco va con él, y al cerrar vuelve a la fila.
+  const costado = useRef<HTMLElement>(null);
+  const par = useRef<HTMLDivElement>(null);
+  const antes = useRef<string | null>(null);
+  useEffect(() => {
+    const previa = antes.current;
+    antes.current = dir.id;
+    if (!ancho || previa === dir.id) return;
+    if (dir.id) costado.current?.focus({ preventScroll: true });
+    else if (previa) par.current?.querySelector<HTMLElement>(`[data-id="${CSS.escape(previa)}"]`)?.focus({ preventScroll: true });
+  }, [dir.id, ancho]);
 
   useEffect(() => {
     setError(false);
     return pedir(getJson<Data>("/api/cuotas"), setData, () => setError(true));
   }, [pedir, intento, refresco]);
 
-  // Un enlace a una venta abre el lado de las ventas aunque la dirección no lo diga.
-  const enVentas = data !== null && dir.id !== null && enOrden(data, "ventas").some((e) => e.de.id === dir.id);
-  const lado: Lado = dir.q.pestana === "ventas" || enVentas ? "ventas" : "compras";
-  const conPersona = lado === "ventas" && data?.ventas !== null && data?.ventas !== undefined && [...data.ventas.por_cobrar, ...data.ventas.cobradas].some((v) => v.persona);
+  const conPersona = data?.ventas ? [...data.ventas.por_cobrar, ...data.ventas.cobradas].some((v) => v.persona) : false;
   useEffect(() => {
     if (!conPersona) return;
     // Como la app, los grupos archivados no dan nombre.
@@ -988,14 +993,12 @@ export function Cuotas({ dir, refresco }: { dir: Direccion; refresco: number }) 
     );
   }
 
-  const todos = enOrden(data, lado);
-  const pedido = dir.id === null ? null : (todos.find((e) => e.de.id === dir.id) ?? null);
-  // Con sitio siempre hay una abierta a la derecha: la elegida o la primera.
-  const alLado = dir.id === null ? (todos[0] ?? null) : pedido;
+  const elegido = dir.id === null ? null : (todosDe(data).find((e) => e.de.id === dir.id) ?? null);
+  const cerrar = () => nav().cerrar(url());
   const props: Abrir = {
-    abierta: (ancho ? alLado : pedido)?.de.id ?? null,
-    // Con una ya abierta al lado, la siguiente ocupa su paso: Atrás vuelve a la lista.
-    abrir: (id) => nav().ir(url(lado, id), { reemplazar: dir.id !== null }),
+    abierta: elegido?.de.id ?? null,
+    // Con una ya abierta, la siguiente ocupa su paso: Atrás vuelve a la lista.
+    abrir: (id) => nav().ir(url(id), { reemplazar: dir.id !== null }),
   };
   const lineas = avisosAlPie(data.avisos, data.incompleto);
   // Crear y editar desde la web: solo con las tarjetas leídas (sus días dan la primera cuota).
@@ -1009,23 +1012,35 @@ export function Cuotas({ dir, refresco }: { dir: Direccion; refresco: number }) 
       }
     : null;
 
-  const lista = (
-    <div className="cuo-lista">
-      {lado === "compras" ? (
-        <ListaCompras
-          compras={data.compras}
-          prestamos={data.prestamos}
-          reintentar={reintentar}
-          onNueva={conTarjetas ? () => (setAviso(null), setHoja({ tipo: "nueva" })) : null}
-          sinTarjetas={tarjetas !== null && !conTarjetas}
-          {...props}
-        />
-      ) : (
-        <ListaVentas ventas={data.ventas} hoy={data.hoy} personas={personas} reintentar={reintentar} {...props} />
-      )}
-      {lineas.length > 0 ? <p className="note-y">{lineas.join(" ")}</p> : null}
-      <p className="fade small">{tarjetas ? te.notaWeb : tq.nota}</p>
-    </div>
+  const { compras, prestamos, ventas } = data;
+  const sinNada = compras !== null && prestamos !== null && ventas !== null && todosDe(data).length === 0;
+  const nueva =
+    tarjetas !== null ? (
+      <div className="cuo-nueva">
+        <button className="btn-p" type="button" onClick={() => (setAviso(null), setHoja({ tipo: "nueva" }))} disabled={!conTarjetas} aria-describedby={conTarjetas ? undefined : "cuo-sin-tarjetas"}>
+          <Plus aria-hidden={true} focusable={false} />
+          {te.nueva}
+        </button>
+        {conTarjetas ? null : (
+          <p className="fade small" id="cuo-sin-tarjetas">
+            {te.sinTarjetas}
+          </p>
+        )}
+      </div>
+    ) : null;
+  const unaTarjeta = compras?.grupos.length === 1 ? named(compras.grupos[0]!.tarjeta) : null;
+  const termina = laQueTerminaAntes(compras);
+  const ficha = (
+    <Ficha
+      e={elegido}
+      personas={personas}
+      deCompra={deCompra}
+      acciones={
+        <button className="ib cerrar" type="button" onClick={cerrar} aria-label={t.app.cerrar}>
+          <X aria-hidden={true} focusable={false} />
+        </button>
+      }
+    />
   );
 
   return (
@@ -1036,36 +1051,70 @@ export function Cuotas({ dir, refresco }: { dir: Direccion; refresco: number }) 
           {aviso}
         </p>
       ) : null}
-      <div className="seg cuo-seg" role="group" aria-label={tq.lados}>
-        {(["compras", "ventas"] as const).map((l) => (
-          <button key={l} type="button" aria-pressed={lado === l} onClick={() => lado !== l && nav().ir(url(l), { reemplazar: true })}>
-            {l === "compras" ? tq.compras : tq.ventas}
-          </button>
-        ))}
-      </div>
-      {ancho && (alLado || dir.id !== null) ? (
-        <div className="reg-split">
-          {lista}
-          {/* Enfocable: no tiene nada dentro que lo sea, y con el teclado no se podría desplazar. */}
-          <aside className="reg-det" aria-label={tituloDe(alLado)} tabIndex={0}>
-            <Ficha e={alLado} personas={personas} deCompra={deCompra} />
-          </aside>
-        </div>
+      {sinNada && !(ancho && dir.id !== null) ? (
+        <section className="cd">
+          <Vacio de="cuotas" accion={nueva} />
+        </section>
       ) : (
-        lista
+        <div className="cuo-par" ref={par}>
+          <div className="cuo-col">
+            {compras && compras.grupos.length > 0 ? (
+              <section className="cd cuo-cab" aria-label={tq.esteMesPagas}>
+                <div>
+                  <span className="cuo-rot">{tq.esteMesPagas}</span>
+                  {compras.este_mes.map((l) => (
+                    <Monto key={l.divisa} importe={l.importe} divisa={l.divisa} tam="grande" className="amt" />
+                  ))}
+                  <span className="cuo-rot">{nota(tq.cuantas(compras.cuantas), unaTarjeta)}</span>
+                </div>
+                {nueva}
+              </section>
+            ) : (
+              nueva
+            )}
+            {compras ? <LoQuePagas compras={compras} {...props} /> : <NoCargo onRetry={reintentar} />}
+            {!prestamos && compras ? <NoCargo onRetry={reintentar} /> : null}
+            {prestamos && prestamos.length > 0 ? (
+              <section className="cd cuo-cd" aria-label={tq.prestamos}>
+                <h2>{tq.prestamos}</h2>
+                <div className="cuo-filas">
+                  {prestamos.map((p) => (
+                    <FilaPrestamo key={p.id} p={p} abierta={props.abierta === p.id} onOpen={() => props.abrir(p.id)} />
+                  ))}
+                </div>
+              </section>
+            ) : null}
+            {compras && compras.terminadas.length > 0 ? (
+              <section className="cd cuo-cd" aria-label={tq.terminadas}>
+                <h2>{tq.terminadas}</h2>
+                <div className="cuo-filas">
+                  {compras.terminadas.map((c) => (
+                    <FilaCompra key={c.id} c={c} abierta={props.abierta === c.id} onOpen={() => props.abrir(c.id)} />
+                  ))}
+                </div>
+              </section>
+            ) : null}
+          </div>
+          {ancho && dir.id !== null ? (
+            // Enfocable: un préstamo no tiene nada dentro que lo sea, y con el teclado no se podría desplazar.
+            <aside className="reg-det" aria-label={tituloDe(elegido)} tabIndex={0} ref={costado}>
+              {ficha}
+            </aside>
+          ) : (
+            <div className="cuo-col">
+              {ventas ? <LoQueTePagan ventas={ventas} hoy={data.hoy} personas={personas} {...props} /> : <NoCargo onRetry={reintentar} />}
+              {termina ? <Consejo c={termina} /> : null}
+            </div>
+          )}
+        </div>
       )}
+      <div className="cuo-pies">
+        {lineas.length > 0 ? <p className="note-y">{lineas.join(" ")}</p> : null}
+        <p className="fade small">{tarjetas ? te.notaWeb : tq.nota}</p>
+      </div>
       {!ancho && dir.id !== null ? (
-        <Hoja className="det-sheet" etiqueta={tituloDe(pedido)} onClose={() => nav().cerrar(url(lado))}>
-          <Ficha
-            e={pedido}
-            personas={personas}
-            deCompra={deCompra}
-            acciones={
-              <button className="ib cerrar" type="button" onClick={() => nav().cerrar(url(lado))} aria-label={t.app.cerrar}>
-                <X aria-hidden={true} focusable={false} />
-              </button>
-            }
-          />
+        <Hoja className="det-sheet" etiqueta={tituloDe(elegido)} onClose={cerrar}>
+          {ficha}
         </Hoja>
       ) : null}
       {hoja && (hoja.tipo === "nueva" || hoja.tipo === "editar") && tarjetas ? (
@@ -1078,7 +1127,7 @@ export function Cuotas({ dir, refresco }: { dir: Direccion; refresco: number }) 
             setHoja(null);
             setAviso(mensaje);
             reintentar();
-            nav().ir(url("compras", id), { reemplazar: dir.id !== null });
+            nav().ir(url(id), { reemplazar: dir.id !== null });
           }}
         />
       ) : null}
@@ -1091,7 +1140,7 @@ export function Cuotas({ dir, refresco }: { dir: Direccion; refresco: number }) 
             setAviso(mensaje);
             reintentar();
             // Ya no es una compra en cuotas: deja de estar en la lista.
-            nav().ir(url("compras"), { reemplazar: true });
+            nav().ir(url(), { reemplazar: true });
           }}
         />
       ) : null}

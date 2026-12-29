@@ -1,4 +1,4 @@
-/* Cuotas: las filas con su barra, los chips de las ventas y los calendarios. Los colores, los de `styles.css`. */
+/* Cuotas: las dos columnas, un tramo por cuota y los calendarios. Los colores, los de `styles.css`. */
 
 /* Planificación: sus chips no caben a 390 px con sus íconos; se quitan, y en un idioma largo pasan a otra línea. Solo allí sus
    chips son enlaces y más de dos: en Estadísticas el ícono es lo único que enseñan las pestañas no elegidas. Los de Grupos,
@@ -13,134 +13,273 @@
   }
 }
 
-.cuo-seg {
-  max-width: 460px;
+/* Dos columnas, como el Panel: lo que pagas y, a la derecha, lo que te pagan o el detalle abierto. */
+.cuo-par {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 372px;
+  gap: 20px;
+  align-items: start;
 }
-/* Qué lado está puesto se tiene que ver también en oscuro. */
-.cuo-seg button[aria-pressed="true"] {
-  background: var(--fill);
-  color: #fff;
+.cuo-par > .reg-det {
+  padding: 20px;
 }
-.cuo-lista {
+.cuo-par > .reg-det:focus:not(:focus-visible) {
+  outline: none;
+}
+.cuo-col {
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 20px;
   min-width: 0;
 }
-.cuo-cifra {
-  display: block;
+@media (max-width: 1120px) {
+  .cuo-par {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
-.cuo-cifra small {
-  display: block;
-  margin: 2px 0 6px;
-  font: 500 14px/1.35 var(--letra);
-  letter-spacing: 0;
-  color: var(--ink2);
+.cuo-pies {
+  display: grid;
+  gap: 10px;
+  margin-top: 20px;
+}
+.cuo-pies p {
+  margin: 0;
 }
 
+.cuo-cab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 20px;
+  padding: 20px;
+}
+.cuo-cab > div:first-child {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.cuo-rot,
+.cuo-res > span {
+  color: var(--ink2);
+  font-size: 15px;
+}
+.cuo-cd {
+  padding: 20px;
+}
+.cuo-cd h2 {
+  margin: 0 0 4px;
+  font-size: 17px;
+}
+.cuo-cd .empty {
+  margin: 0;
+  padding: 0;
+  text-align: left;
+}
 /* El nombre de la tarjeta y lo que suma este mes. */
 .cuo-h {
-  margin: 0 4px 8px;
   display: flex;
   justify-content: space-between;
   align-items: baseline;
   gap: 12px;
-  font-size: 17px;
-  font-weight: 700;
+  margin: 14px 0 0;
+  color: var(--ink2);
+  font-size: 15px;
+  font-weight: 600;
 }
 .cuo-h > span:first-child {
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.cuo-h .monto .m-c,
-.cuo-h .monto .m-d,
-.cuo-prox .monto .m-c,
-.cuo-prox .monto .m-d {
-  font-size: 0.7em;
+.cuo-h .monto {
+  color: var(--ink);
+}
+.cuo-nota {
+  margin: 10px 0 0;
+  color: var(--ink2);
+  font-size: 13px;
+}
+.cuo-res {
+  display: grid;
+  gap: 2px;
+  padding-bottom: 6px;
+}
+.cuo-res small {
+  display: block;
+  color: var(--ink2);
+  font-size: 13px;
+}
+.cuo-tarde {
+  color: var(--ambt);
 }
 
+/* Una compra, un préstamo o una venta. El tinte de la abierta sale hasta el borde de la tarjeta. */
+.cuo-filas {
+  margin: 0 -12px -8px;
+}
+.cuo-nota {
+  margin-top: 14px;
+}
 .cuo-fila {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 8px;
+  position: relative;
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  padding: 14px 12px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+}
+.cuo-fila + .cuo-fila::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 12px;
+  right: 12px;
+  height: 1px;
+  background: var(--line);
+}
+.cuo-fila:hover {
+  background: var(--suave);
+}
+.cuo-fila[aria-current="true"] {
+  background: var(--tinte);
+}
+.cuo-fila:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: -2px;
 }
 .cuo-a {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 12px;
+  min-width: 0;
 }
-/* El nombre ocupa hasta dos líneas, como en la app, y el detalle, que dice por qué cuota va, las que necesite. */
-.cuo-fila .fila-t > b {
+.cuo-disco {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--tinte);
+  color: var(--acc);
+}
+.cuo-disco.entra {
+  background: color-mix(in srgb, var(--inb) 14%, transparent);
+  color: var(--in);
+}
+.cuo-disco.apagada {
+  background: var(--suave);
+  color: var(--ink2);
+}
+.cuo-disco svg {
+  width: 20px;
+  height: 20px;
+}
+.cuo-t {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+/* El nombre ocupa hasta dos líneas, como en la app. */
+.cuo-t b {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;
-  white-space: normal;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-weight: 600;
 }
-.cuo-fila .fila-t > .cuo-d {
-  white-space: normal;
-}
-.cuo-fila .fila-a {
-  gap: 2px;
-  max-width: 55%;
-}
-.cuo-fila .fila-a b.amt {
-  font-size: 15px;
-  text-align: right;
-}
-.cuo-pie {
+.cuo-fila small {
   color: var(--ink2);
-  font-size: 12.5px;
+  font-size: 13px;
+}
+.cuo-q {
+  display: grid;
+  justify-items: end;
+  flex: none;
   text-align: right;
 }
 .cuo-fin {
   color: var(--ink2);
   font-weight: 600;
 }
-.cuo-bar {
-  display: block;
-  width: 100%;
-  height: 5px;
-  margin: 0;
+.cuo-p {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 12px;
+  color: var(--ink2);
+  font-size: 13px;
 }
-.cuo-chip {
-  display: inline-block;
-  padding: 1px 8px;
-  border-radius: 99px;
-  background: color-mix(in srgb, var(--ink2) 14%, transparent);
-  color: color-mix(in srgb, var(--ink2) 70%, var(--ink));
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.cuo-chip.va {
-  background: color-mix(in srgb, var(--in) 14%, transparent);
+.cuo-p b {
   color: var(--ink);
+  font-weight: 600;
 }
-.cuo-chip.tarde {
-  background: color-mix(in srgb, var(--owe) 12%, transparent);
-  color: color-mix(in srgb, var(--owe) 88%, var(--ink));
+
+/* Un tramo por cuota. */
+.cuo-tramos {
+  display: flex;
+  gap: 3px;
+  width: 100%;
+  color: var(--fill);
+}
+.cuo-tramos.juntos {
+  gap: 1px;
+}
+.cuo-tramos.entra {
+  color: var(--inb);
+}
+.cuo-tramos.apagada {
+  color: var(--ant);
+}
+.cuo-tramos i {
+  flex: 1;
+  min-width: 0;
+  height: 8px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--ink2) 18%, transparent);
+  overflow: hidden;
+}
+.cuo-tramos b {
+  display: block;
+  height: 100%;
+  background: currentColor;
+}
+.cuo-tramos.juntos i {
+  border-radius: 2px;
 }
 
 /* El detalle. */
-.det-top .cuo-bar {
-  height: 8px;
+.det-top .cuo-tramos {
+  margin: 4px 0;
+}
+.cuo-prox .monto .m-c,
+.cuo-prox .monto .m-d {
+  font-size: 0.66em;
 }
 .cuo-prox {
   gap: 2px;
   padding: 12px 14px;
-  font-size: 14px;
+  font-size: 13px;
   color: color-mix(in srgb, var(--ink2) 80%, var(--ink));
 }
 .cuo-prox .monto {
-  font-size: 24px;
-  font-weight: 700;
+  font-size: 22px;
+  font-weight: 600;
   color: var(--ink);
 }
 .cuo-h3 {
   margin: 4px 0 -4px;
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 600;
 }
 .cuo-cal {
   margin: 0;
@@ -156,7 +295,7 @@
   gap: 10px;
   padding: 10px 14px;
   border-top: 1px solid var(--line);
-  font-size: 14px;
+  font-size: 15px;
 }
 .cuo-cal li:first-child {
   border-top: 0;
@@ -172,15 +311,15 @@
   gap: 2px;
 }
 .cuo-c > b {
-  font-weight: 550;
+  font-weight: 500;
 }
 .cuo-cal li.toca .cuo-c > b {
-  font-weight: 700;
+  font-weight: 600;
 }
 .cuo-c > span,
 .cuo-m > small {
   color: color-mix(in srgb, var(--ink2) 80%, var(--ink));
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .cuo-m {
   display: flex;
@@ -194,7 +333,7 @@
   color: color-mix(in srgb, var(--in) 85%, var(--ink));
 }
 .cuo-m > .cuo-no {
-  color: color-mix(in srgb, var(--owe) 88%, var(--ink));
+  color: var(--ambt);
 }
 .cuo-i {
   width: 16px;
@@ -219,7 +358,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 14px;
-  margin-bottom: 14px;
 }
 .cuo-nueva .btn-p,
 .cuo-acc .btn-s {
@@ -287,7 +425,7 @@
   min-width: 2.2ch;
   text-align: center;
   font-size: 17px;
-  font-weight: 700;
+  font-weight: 600;
 }
 .cuo-paso-c .ib svg {
   width: 16px;
