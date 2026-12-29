@@ -15,6 +15,7 @@ import { ApiError, confirmarLoteDeImportacion, motivoDeEscritura, previsualizarI
 import { cargarCategorias } from "./categorias";
 import { money } from "./format";
 import { Hoja } from "./Hoja";
+import { Gota } from "./mascota/Gota";
 import {
   aTabla,
   armarLotes,
@@ -409,6 +410,7 @@ export function HojaImportar({ cuentas, onClose, onHecho }: { cuentas: Cuenta[];
 
       {paso === "importando" ? (
         <div className="imp-avance" role="status" aria-live="polite">
+          <Gota estado="sincronizando" lado={64} mov="gesto" />
           <progress max={avance.total || 1} value={avance.hechas} />
           <p>{ti.importando(avance.hechas, avance.total)}</p>
         </div>
@@ -416,7 +418,8 @@ export function HojaImportar({ cuentas, onClose, onHecho }: { cuentas: Cuenta[];
 
       {paso === "hecho" && fin ? (
         <>
-          <div className="imp-bloque" role="status">
+          <div className="imp-fin" role="status">
+            <Gota estado={fin.corte ? "error" : "loHizo"} lado={64} mov="gesto" />
             <p className="imp-hecho">{ti.creados(fin.creados)}</p>
             {fin.yaEstaban > 0 ? <p>{ti.yaEstaban(fin.yaEstaban)}</p> : null}
             {fin.fallidos > 0 ? <p>{ti.fallidos(fin.fallidos)}</p> : null}

@@ -2,6 +2,17 @@
 .imp-sheet {
   max-height: min(92vh, 760px);
   overflow-y: auto;
+  gap: 14px;
+}
+.imp-sheet .fld select {
+  font-weight: 500;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.imp-sheet .fld :is(select, input):focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+  border-radius: 6px;
 }
 .imp-sheet h2:focus {
   outline: none;
@@ -13,16 +24,16 @@
   align-items: center;
   gap: 6px;
   padding: 28px 16px;
-  border-radius: 16px;
-  border: 1.5px dashed color-mix(in srgb, var(--ink2) 35%, transparent);
-  background: color-mix(in srgb, var(--ink2) 6%, transparent);
+  border-radius: var(--radio-tarjeta);
+  border: 1.5px dashed color-mix(in srgb, var(--ink2) 45%, transparent);
+  background: var(--suave);
   text-align: center;
   cursor: pointer;
 }
 .imp-zona:hover,
 .imp-zona:focus-within {
   border-color: var(--acc);
-  background: color-mix(in srgb, var(--acc) 8%, transparent);
+  background: var(--tinte);
 }
 .imp-zona.ocupada {
   cursor: progress;
@@ -35,11 +46,11 @@
 }
 .imp-zona-t {
   font-size: 15px;
-  font-weight: 650;
+  font-weight: 600;
 }
 .imp-zona small {
   color: var(--ink2);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 /* El campo de archivo cubre la zona entera: clic, arrastrar y soltar, y el foco del teclado van a él. */
 .imp-zona input {
@@ -54,9 +65,10 @@
   justify-content: flex-end;
   align-items: center;
 }
-.imp-pie .btn-s {
-  padding: 12px 16px;
-  font-size: 15px;
+.imp-pie :is(.btn-s, .btn-p) {
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: 24px;
 }
 .imp-pie .btn-p {
   flex: 1;
@@ -78,14 +90,14 @@
   flex-direction: column;
   gap: 6px;
   padding: 12px;
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--ink2) 7%, transparent);
-  font-size: 14px;
+  border-radius: var(--radio-fila);
+  background: var(--suave);
+  font-size: 15px;
 }
 .imp-bloque h3 {
   margin: 0;
-  font-size: 14px;
-  font-weight: 650;
+  font-size: 15px;
+  font-weight: 600;
 }
 .imp-bloque p {
   margin: 0;
@@ -132,7 +144,7 @@
 }
 .imp-f-t small {
   color: var(--ink2);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .imp-f-m {
   font-variant-numeric: tabular-nums;
@@ -145,7 +157,8 @@
 .imp-avance {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  align-items: center;
+  gap: 10px;
   padding: 8px 0;
 }
 .imp-avance progress {
@@ -156,12 +169,24 @@
 .imp-avance p {
   margin: 0;
   color: var(--ink2);
-  font-size: 14px;
+  font-size: 15px;
 }
 .imp-hecho {
   color: var(--ink) !important;
-  font-weight: 650;
-  font-size: 15px;
+  font-weight: 600;
+  font-size: 17px;
+}
+/* Al terminar: la Gota y el recuento. */
+.imp-fin {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 8px 0 12px;
+  color: var(--ink2);
+  text-align: center;
+}
+.imp-fin p {
+  margin: 0;
 }
 /* «Importar» va junto a «Exportar», en la línea del período (`registros-filtros.css` le deja 220 px a uno solo). */
 @media (min-width: 640px) {
