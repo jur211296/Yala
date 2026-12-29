@@ -37,12 +37,11 @@ interface ClienteDelPanel {
   leerEstadoPanel(g: string, inicial: Periodo): { periodo: Periodo; filtros: Filtros };
   presupuestosDelPanel(l: readonly ConFavorito[]): ConFavorito[];
   proximosPagos(p: Pagos): Pagos["proximos"];
-  seVenTendencias(ocultas: readonly string[] | null): boolean;
   tarjetasDeDistribucion(l: { orden: string[]; ocultos: string[] } | null): string[];
 }
 const RUTA = "../src/client/app/panel/Tarjetas";
 (globalThis as { React?: unknown }).React = (await import("react")).default;
-const { consultaDe, consultaDelGasto, cuantosFiltrosPanel, filtrosParaEstadisticas, guardarEstadoPanel, leerEstadoPanel, presupuestosDelPanel, proximosPagos, seVenTendencias, tarjetasDeDistribucion } = (await import(
+const { consultaDe, consultaDelGasto, cuantosFiltrosPanel, filtrosParaEstadisticas, guardarEstadoPanel, leerEstadoPanel, presupuestosDelPanel, proximosPagos, tarjetasDeDistribucion } = (await import(
   /* @vite-ignore */ RUTA
 )) as ClienteDelPanel;
 
@@ -294,11 +293,6 @@ describe("qué tarjetas salen, como en la app", () => {
     ]);
     expect(tarjetasDeDistribucion({ orden: [], ocultos: ["gastoDelMes", "tagsPie"] })).toEqual(["categorias", "subcategorias", "necesidades"]);
   });
-  it("Tendencias se ve salvo que la app la oculte", () => {
-    expect(seVenTendencias(null)).toBe(true);
-    expect(seVenTendencias(["distribucion", "tools"])).toBe(true);
-    expect(seVenTendencias(["tendencias"])).toBe(false);
-  });
 
   const pres = (id: string, porcentaje: number | null, o: object = {}) => ({ id, nombre: id, porcentaje, activo: true, ...o }) as ConFavorito;
   it("presupuestos: los favoritos en su orden", () => {
@@ -318,7 +312,7 @@ describe("qué tarjetas salen, como en la app", () => {
 
 describe("las columnas del Panel", () => {
   it("de fábrica: el mes a la izquierda, lo que viene a la derecha y la distribución debajo", () => {
-    expect(columnasDelPanel(ORDEN_DE_LA_WEB)).toEqual({ izquierda: ["tendencias", "latestRecords"], derecha: ["planificacion"], pie: "distribucion" });
+    expect(columnasDelPanel(ORDEN_DE_LA_WEB)).toEqual({ izquierda: ["tendencias", "latestRecords"], derecha: ["planificacion", "tools"], pie: "distribucion" });
   });
   it("el orden elegido manda dentro de su columna", () => {
     expect(columnasDelPanel(["planificacion", "distribucion", "latestRecords", "tendencias"])).toEqual({ izquierda: ["distribucion", "latestRecords"], derecha: ["planificacion"], pie: "tendencias" });

@@ -32,19 +32,21 @@ import { Gota, useGotaVisible } from "./mascota/Gota";
 import { Monto } from "./Monto";
 import { capaDe, nav, usePaso } from "./navegacion";
 import {
+  cambiosDelPanel,
   edicionDelPanel,
   guardarYRecargar,
   mesEnFrase,
   mover,
   periodoInicial,
   prefs,
+  restablecerOrden,
   seccionesDelPanel,
-  textosDelPanel,
   usePreferencias,
   type EdicionPanel,
   type SeccionMovible,
   type Visible,
   type WidgetPlanificacion,
+  type WidgetTendencias,
 } from "./preferencias";
 import { Hoja } from "./Hoja";
 import { textoDeFallo } from "./formulario";
@@ -58,8 +60,7 @@ import { Cambio } from "./estadisticas/Distribucion";
 import { tituloDelGasto } from "./panel/GraficaGasto";
 import { inicioDeMes, type InicioDeMes } from "./panel/inicioDeMes";
 import { cifraDeCuenta } from "./panel/cuentas";
-import { SECCIONES_ORDENABLES } from "../../worker/lecturas/preferencias";
-import { columnasDelPanel, COLUMNA, ORDEN_DE_LA_WEB } from "./panel/columnas";
+import { columnasDelPanel, COLUMNA } from "./panel/columnas";
 import {
   BotonFiltros,
   consultaDe,
@@ -74,13 +75,14 @@ import {
   SeccionPlanificacion,
   SeccionTendencias,
   Segun,
-  seVenTendencias,
   Tarjeta,
   tarjetasDeDistribucion,
   useLectura,
   type EstadoPanel,
 } from "./panel/Tarjetas";
 import { tPreferencias as tp } from "../i18n/areas/preferencias";
+import { tRegistros as tr } from "../i18n/areas/registros";
+import { tTendencias as tt } from "../i18n/areas/tendencias";
 import { COLOR_POR_DEFECTO, colorSeguro, iconoLucide } from "./simbolos";
 import { InsightsIA } from "./panel/InsightsIA";
 
@@ -292,10 +294,8 @@ export function Panel({
   const cifra = saldo.filtro ? saldo.d && { ...saldo.d.saldo, divisa: saldo.d.divisa } : total;
   const mes = !saldo.filtro ? data.mes : mesFiltrado.d && { ...mesFiltrado.d.total, divisa: mesFiltrado.d.divisa };
   const p = prefs().panel;
-  const verTendencias = seVenTendencias(p?.ocultas ?? null);
   /** Las secciones visibles con su orden: el de la app con preferencias; sin ellas, el de la maqueta. */
-  const visible = (k: SeccionMovible) => (k === "tendencias" ? verTendencias : secciones.orden.includes(k));
-  const bloques: SeccionMovible[] = secciones.ordenada ? [...new Set([...(p?.orden ?? []), ...SECCIONES_ORDENABLES])].filter((k): k is SeccionMovible => k in COLUMNA && visible(k as SeccionMovible)) : ORDEN_DE_LA_WEB.filter(visible);
+  const bloques = secciones.orden;
   const cal = calendarioDelPanel(todayKey());
   const filtrosEst = filtrosParaEstadisticas(estado.filtros, opciones.d?.cuentas ?? null);
   const inicio = sinDatos ? null : inicioDeMes(estado.periodo, cal);
@@ -428,10 +428,11 @@ export function Panel({
                 </Tarjeta>
               );
             case "tendencias":
-              // «Tipo de cambio» es una tarjeta de Tendencias en la app; con una sola divisa no sale.
-              return sinDatos ? null : <SeccionTendencias periodo={estado.periodo} filtros={estado.filtros} filtrosEst={filtrosEst} cal={cal} entre={entre} extra={<TarjetaTipoCambio periodo={estado.periodo} />} />;
+              return sinDatos ? null : <SeccionTendencias tarjetas={secciones.tendencias} periodo={estado.periodo} filtros={estado.filtros} filtrosEst={filtrosEst} cal={cal} entre={entre} />;
             case "distribucion":
               return sinDatos ? null : <SeccionDistribucion periodo={estado.periodo} filtros={estado.filtros} filtrosEst={filtrosEst} tarjetas={tarjetasDeDistribucion(p?.distribucion ?? null)} />;
+            case "tools":
+              return sinDatos ? null : <TarjetaTipoCambio periodo={estado.periodo} />;
             case "planificacion":
               return <SeccionPlanificacion widgets={secciones.planificacion} onGo={onGo} />;
           }
@@ -583,16 +584,21 @@ const NOMBRE_SECCION: Record<SeccionMovible, () => string> = {
   distribucion: () => tPanel.distribucion,
   planificacion: () => t.app.planificacion,
   latestRecords: () => t.app.ultimos,
+  tools: () => tPanel.herramientas,
 };
-const NOMBRE_WIDGET: Record<WidgetPlanificacion, () => string> = {
-  scheduledPayments: () => tPanel.pagos,
-  budgets: () => tPanel.presupuestos,
+const NOMBRE_WIDGET: Record<WidgetTendencias | WidgetPlanificacion, () => string> = {
+  // En la web es una tarjeta con las dos gráficas; en «Solo gastos» se queda la del gasto.
+  tendencia_saldo: () => (prefs().soloGastos ? tr.gastos : `${tr.gastos} · ${tt.saldo}`),
+  flujo_efectivo: () => (prefs().soloGastos ? t.est.salidas : tt.entradasYSalidas),
+  gasto_por_dia: () => tt.semanaTitulo,
+  pagos_planificados: () => tPanel.pagos,
+  presupuestos: () => tPanel.presupuestos,
 };
 
 /**
- * «Configurar Panel» de la app (`PanelSectionsConfigView`), en la web: qué secciones se ven y en qué orden, y las dos
- * tarjetas de Planificación. «Tus finanzas» y la nota de salud van siempre arriba: solo se ocultan. Guarda las cuatro
- * preferencias del Panel en la cuenta (`/api/preferencias/guardar`) y el iPhone las baja en su siguiente sincronización.
+ * «Configurar Panel» de la app (`PanelSectionsConfigView`), en la web: qué secciones se ven y en qué orden, y las
+ * tarjetas de Tendencias y de Planificación. «Tus finanzas» y la nota de salud van siempre arriba: solo se ocultan. Guarda lo que
+ * cambió en la cuenta (`/api/preferencias/guardar`) y el iPhone las baja en su siguiente sincronización.
  */
 function HojaConfigurarPanel({ onCerrar }: { onCerrar: () => void }) {
   const p = usePreferencias();
@@ -607,7 +613,7 @@ function HojaConfigurarPanel({ onCerrar }: { onCerrar: () => void }) {
     setOcupado(true);
     setError(null);
     try {
-      await guardarYRecargar(textosDelPanel(e, p));
+      await guardarYRecargar(cambiosDelPanel(e, p));
       onCerrar();
     } catch (err) {
       setError(textoDeFallo(err, {}));
@@ -615,15 +621,17 @@ function HojaConfigurarPanel({ onCerrar }: { onCerrar: () => void }) {
       setOcupado(false);
     }
   };
-  const restablecer = () => {
-    const fabrica = edicionDelPanel({ ...p, panel: null });
-    const visible = new Map<string, boolean>([...e.secciones, ...e.planificacion].map((x) => [x.id, x.visible]));
-    setE({
-      ...e,
-      secciones: fabrica.secciones.map((x) => ({ ...x, visible: visible.get(x.id) ?? true })),
-      planificacion: fabrica.planificacion.map((x) => ({ ...x, visible: visible.get(x.id) ?? true })),
-    });
-  };
+  /** Las tarjetas de una sección: su interruptor y su orden dentro de ella. */
+  const tarjetas = <T extends WidgetTendencias | WidgetPlanificacion>(titulo: string, lista: Visible<T>[], poner: (l: Visible<T>[]) => void) => (
+    <>
+      <h3 className="aj-h">{titulo}</h3>
+      <div className="aj-grupo">
+        {lista.map((x, i) => (
+          <FilaConfig key={x.id} nombre={NOMBRE_WIDGET[x.id]()} visible={x.visible} onVisible={(v) => poner(fila(lista, i, v))} i={i} total={lista.length} onMover={(paso) => poner(mover(lista, i, paso))} />
+        ))}
+      </div>
+    </>
+  );
 
   return (
     <Hoja className="det-sheet fm-hoja" etiquetadaPor={`${uid}-t`} onClose={onCerrar} onSubmit={() => void guardar()}>
@@ -653,20 +661,8 @@ function HojaConfigurarPanel({ onCerrar }: { onCerrar: () => void }) {
             />
           ))}
         </div>
-        <h3 className="aj-h">{t.app.planificacion}</h3>
-        <div className="aj-grupo">
-          {e.planificacion.map((x, i) => (
-            <FilaConfig
-              key={x.id}
-              nombre={NOMBRE_WIDGET[x.id]()}
-              visible={x.visible}
-              onVisible={(v) => cambiar("planificacion", fila(e.planificacion, i, v))}
-              i={i}
-              total={e.planificacion.length}
-              onMover={(paso) => cambiar("planificacion", mover(e.planificacion, i, paso))}
-            />
-          ))}
-        </div>
+        {tarjetas(tPanel.tendencias, e.tendencias, (l) => cambiar("tendencias", l))}
+        {tarjetas(t.app.planificacion, e.planificacion, (l) => cambiar("planificacion", l))}
         <p className="aj-pie">
           {tPanel.configurarPie} {tp.notaSincronizada}
         </p>
@@ -677,7 +673,7 @@ function HojaConfigurarPanel({ onCerrar }: { onCerrar: () => void }) {
         ) : null}
         <div className="fm-acciones">
           <span className="fm-izq">
-            <button className="btn-s" type="button" onClick={restablecer}>
+            <button className="btn-s" type="button" onClick={() => setE(restablecerOrden(e))}>
               {tPanel.restablecerOrden}
             </button>
           </span>

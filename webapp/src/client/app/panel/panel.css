@@ -161,7 +161,8 @@
 .pt-nada {
   display: none;
 }
-/* Dos tarjetas por fila si caben, una si no. La que queda suelta al final ocupa la fila. */
+/* Dos tarjetas por fila si caben, una si no. La que queda suelta al final ocupa la fila; en Tendencias (`con-principal`) lo dice
+   `anchasDeTendencias`, porque la principal puede ir en cualquier puesto. */
 .pt-cards,
 .pt-pendiente {
   display: grid;
@@ -172,10 +173,12 @@
 .pt-cards > .pt-pendiente,
 .pt-pendiente > .pt-salud,
 .pt-cards:not(.con-principal) > :last-child:nth-child(odd),
-.pt-cards.con-principal:not(:has(> .pt-pendiente)) > :last-child:nth-child(even),
-.pt-cards.con-principal:has(> .pt-pendiente) > :last-child:nth-child(odd),
 .pt-pendiente > :last-child:nth-child(even) {
   grid-column: 1 / -1;
+}
+/* El selector de la tarjeta principal (Gastos | Saldo): del tamaño de sus dos palabras, no de toda la fila. */
+.pt-card.ancha > .pt-seg {
+  width: min(100%, 260px);
 }
 /* Debajo de las dos columnas, tres por fila si caben; las que sobran se reparten la última. */
 @media (min-width: 1280px) {

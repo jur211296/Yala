@@ -64,7 +64,8 @@ describe("leer las preferencias de la app", () => {
         colorfulIcons: "false",
         panelSectionsHidden: "distribucion,tools",
         panelSectionsOrder: "latestRecords,planificacion",
-        panelPlanificacionOrder: "budgets,scheduledPayments",
+        panelTendenciasHidden: "gasto_por_dia",
+        panelPlanificacionOrder: "presupuestos,pagos_planificados",
         panelPlanificacionHidden: "",
         secondaryCurrencies: "usd, EUR,xx",
         userProfileIcon: "pawprint.fill",
@@ -76,7 +77,9 @@ describe("leer las preferencias de la app", () => {
     expect(p.panel).toEqual({
       ocultas: ["distribucion", "tools"],
       orden: ["latestRecords", "planificacion"],
-      planificacion: { orden: ["budgets", "scheduledPayments"], ocultos: [] },
+      tendencias: { orden: [], ocultos: ["gasto_por_dia"] },
+      planificacion: { orden: ["presupuestos", "pagos_planificados"], ocultos: [] },
+      nombresViejos: false,
       distribucion: { orden: [], ocultos: [] },
     });
     expect(p.divisasSecundarias).toEqual(["USD", "EUR"]);
@@ -148,20 +151,20 @@ describe("los importes", () => {
 });
 
 describe("el Panel", () => {
-  it("sin preferencias, el orden de siempre", () => {
-    expect(seccionesDelPanel()).toEqual({ cuentas: true, orden: ["latestRecords", "distribucion", "planificacion"], planificacion: ["scheduledPayments", "budgets"], ordenada: false });
+  it("sin preferencias, el orden de la maqueta, con Tendencias y Herramientas como nacen en la app", () => {
+    expect(seccionesDelPanel()).toEqual({ cuentas: true, orden: ["tendencias", "latestRecords", "distribucion", "planificacion"], tendencias: ["tendencia_saldo"], planificacion: ["pagos_planificados", "presupuestos"], ordenada: false });
   });
 
   it("sin las ocultas y en el orden de la app; lo que falta del orden va detrás, en el de fábrica", () => {
-    const p = leerPreferencias(filas({ panelSectionsHidden: "distribucion,accounts", panelSectionsOrder: "planificacion" }));
-    expect(seccionesDelPanel(p)).toEqual({ cuentas: false, orden: ["planificacion", "latestRecords"], planificacion: ["scheduledPayments", "budgets"], ordenada: true });
-    // Con el orden vacío, el de la app: Distribución, Planificación y después Últimos registros.
-    expect(seccionesDelPanel(leerPreferencias(filas({ panelSectionsHidden: "" }))).orden).toEqual(["distribucion", "planificacion", "latestRecords"]);
+    const p = leerPreferencias(filas({ panelSectionsHidden: "distribucion,accounts,tools,tendencias", panelSectionsOrder: "planificacion" }));
+    expect(seccionesDelPanel(p)).toEqual({ cuentas: false, orden: ["planificacion", "latestRecords"], tendencias: ["tendencia_saldo", "flujo_efectivo", "gasto_por_dia"], planificacion: ["presupuestos", "pagos_planificados"], ordenada: true });
+    // Con el orden vacío y nada oculto, todo a la vista en el orden de la app.
+    expect(seccionesDelPanel(leerPreferencias(filas({ panelSectionsHidden: "" }))).orden).toEqual(["tendencias", "distribucion", "planificacion", "latestRecords", "tools"]);
   });
 
   it("Planificación sin tarjetas visibles no sale; sus tarjetas van en su orden", () => {
-    expect(seccionesDelPanel(leerPreferencias(filas({ panelPlanificacionHidden: "scheduledPayments,budgets" }))).orden).not.toContain("planificacion");
-    expect(seccionesDelPanel(leerPreferencias(filas({ panelPlanificacionOrder: "budgets" }))).planificacion).toEqual(["budgets", "scheduledPayments"]);
+    expect(seccionesDelPanel(leerPreferencias(filas({ panelPlanificacionHidden: "pagos_planificados,presupuestos" }))).orden).not.toContain("planificacion");
+    expect(seccionesDelPanel(leerPreferencias(filas({ panelPlanificacionOrder: "pagos_planificados" }))).planificacion).toEqual(["pagos_planificados", "presupuestos"]);
   });
 });
 

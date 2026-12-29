@@ -69,10 +69,10 @@ describe("web7_03 · el SQL (lectura estática)", () => {
     expect(CODIGO).not.toMatch(/(insert into|update|delete from)\s+public\.user_preferences/i);
   });
 
-  it("la lista blanca de la base es la misma que la del Worker, y deja fuera el idioma, la zona y los consentimientos", () => {
+  it("la lista blanca de la base es la del Worker sin las dos de Tendencias (las añade web9_02), y deja fuera el idioma, la zona y los consentimientos", () => {
     const lista = /select array\[([\s\S]*?)\]::text\[\]/.exec(cuerpo("web_pref_keys"))?.[1] ?? "";
     const claves = [...lista.matchAll(/'(\w+)'/g)].map((m) => m[1]);
-    expect(claves).toEqual([...CLAVES_ESCRIBIBLES]);
+    expect(claves).toEqual(CLAVES_ESCRIBIBLES.filter((k) => !k.startsWith("panelTendencias")));
     expect(claves).toHaveLength(15);
     for (const fuera of ["appLanguageOverride", "timeZoneIdentifier", "cloudConsentAcceptedAt", "cloudConsentTextVersion", "voiceLanguage", "accountCardDesigns"]) {
       expect(claves, fuera).not.toContain(fuera);
@@ -80,7 +80,7 @@ describe("web7_03 · el SQL (lectura estática)", () => {
     }
     // Cada clave de la lista tiene su rama de valor en la base.
     const valor = cuerpo("web_pref_value_ok");
-    for (const k of CLAVES_ESCRIBIBLES) expect(valor, k).toContain(`'${k}'`);
+    for (const k of claves) expect(valor, k).toContain(`'${k}'`);
     expect(valor).toMatch(/else\s+return false;/);
   });
 
@@ -269,13 +269,13 @@ describe("POST /api/preferencias/guardar", () => {
 const conPanel = (filas: Record<string, string>): Preferencias => leerPreferencias(Object.entries({ defaultCurrencyCode: "PEN", ...filas }).map(([key, value]) => ({ key, value })) as never);
 
 describe("Configurar Panel: orden y visibilidad", () => {
-  it("sin preferencias del Panel parte del orden de fábrica de la app (el que ve el iPhone), todo a la vista", () => {
+  it("sin preferencias del Panel parte del orden de fábrica de la app (el que ve el iPhone), con «Herramientas» apagada", () => {
     const e = edicionDelPanel(PREFERENCIAS_DE_FABRICA);
     expect(e.cuentas && e.salud).toBe(true);
-    expect(e.secciones).toEqual(["tendencias", "distribucion", "planificacion", "latestRecords"].map((id) => ({ id, visible: true })));
+    expect(e.secciones).toEqual(["tendencias", "distribucion", "planificacion", "latestRecords", "tools"].map((id) => ({ id, visible: id !== "tools" })));
     expect(e.planificacion).toEqual([
-      { id: "scheduledPayments", visible: true },
-      { id: "budgets", visible: true },
+      { id: "pagos_planificados", visible: true },
+      { id: "presupuestos", visible: true },
     ]);
   });
 
@@ -286,25 +286,27 @@ describe("Configurar Panel: orden y visibilidad", () => {
     expect(mover(["a", "b", "c"], 2, 1)).toEqual(["a", "b", "c"]);
   });
 
-  it("guarda el orden completo de la app: «Herramientas» (que la web no pinta) se queda en su puesto y con lo oculto que tenía", () => {
+  it("guarda el orden completo de la app, con «Herramientas» en su puesto y con lo oculto que tenía", () => {
     const p = conPanel({ panelSectionsOrder: "tendencias,tools,latestRecords,distribucion,planificacion", panelSectionsHidden: "tools,distribucion" });
     const e = edicionDelPanel(p);
-    expect(e.secciones.map((s) => s.id)).toEqual(["tendencias", "latestRecords", "distribucion", "planificacion"]);
+    expect(e.secciones.map((s) => s.id)).toEqual(["tendencias", "tools", "latestRecords", "distribucion", "planificacion"]);
     expect(e.secciones.find((s) => s.id === "distribucion")?.visible).toBe(false);
     // Sube «Planificación» al primer puesto, enciende «Distribución» y apaga la salud y «Pagos planificados».
     const editada = {
       ...e,
       salud: false,
-      secciones: mover(mover(mover(e.secciones, 3, -1), 2, -1), 1, -1).map((s) => (s.id === "distribucion" ? { ...s, visible: true } : s)),
-      planificacion: e.planificacion.map((w) => (w.id === "scheduledPayments" ? { ...w, visible: false } : w)),
+      secciones: mover(mover(mover(mover(e.secciones, 4, -1), 3, -1), 2, -1), 1, -1).map((s) => (s.id === "distribucion" ? { ...s, visible: true } : s)),
+      planificacion: e.planificacion.map((w) => (w.id === "pagos_planificados" ? { ...w, visible: false } : w)),
     };
-    expect(editada.secciones.map((s) => s.id)).toEqual(["planificacion", "tendencias", "latestRecords", "distribucion"]);
-    const textos = textosDelPanel(editada, p);
+    expect(editada.secciones.map((s) => s.id)).toEqual(["planificacion", "tendencias", "tools", "latestRecords", "distribucion"]);
+    const textos = textosDelPanel(editada);
     expect(textos).toEqual({
-      panelSectionsOrder: "planificacion,tools,tendencias,latestRecords,distribucion",
+      panelSectionsOrder: "planificacion,tendencias,tools,latestRecords,distribucion",
       panelSectionsHidden: "health,tools",
-      panelPlanificacionOrder: "scheduledPayments,budgets",
-      panelPlanificacionHidden: "scheduledPayments",
+      panelTendenciasOrder: "tendencia_saldo,flujo_efectivo,gasto_por_dia",
+      panelTendenciasHidden: "",
+      panelPlanificacionOrder: "presupuestos,pagos_planificados",
+      panelPlanificacionHidden: "pagos_planificados",
     });
     for (const [k, v] of Object.entries(textos)) expect(preferenciaValida(k, v), k).toBe(true);
   });
@@ -313,9 +315,9 @@ describe("Configurar Panel: orden y visibilidad", () => {
     const p = conPanel({});
     const e = edicionDelPanel(p);
     const editada = { ...e, cuentas: false, secciones: mover(e.secciones, 3, -1), planificacion: mover(e.planificacion, 1, -1) };
-    const leida = conPanel(textosDelPanel(editada, p));
+    const leida = conPanel(textosDelPanel(editada));
     expect(edicionDelPanel(leida)).toEqual(editada);
-    expect(leida.panel?.ocultas).toEqual(["accounts"]);
+    expect(leida.panel?.ocultas).toEqual(["accounts", "tools"]);
   });
 });
 
@@ -385,12 +387,12 @@ describe("Editar perfil: lo que se guarda", () => {
 
 describe("textos de la paridad 7", () => {
   it("los 16 idiomas traen los textos de «Configurar Panel» y de «Editar perfil», sin vacíos", () => {
-    const panel = ["configurar", "configurarPie", "restablecerOrden", "salud"] as const;
+    const panel = ["configurar", "configurarPie", "restablecerOrden", "salud", "herramientas"] as const;
     const perfil = ["notaSincronizada", "editarPerfil", "nombre", "tarjetaPerfil", "tuAvatar", "queLleva", "tipoSimbolo", "tipoEmoji", "tipoIniciales", "necesitaNombre", "colorAvatar", "delTema", "fondoTarjeta", "tuColor", "perfilDeSiempre"] as const;
     for (const { code } of LANGS) {
       const tp = TEXTOS_PANEL[code];
       for (const k of panel) expect(tp[k], `${code} ${k}`).toMatch(/\S/);
-      for (const k of ["accounts", "health", "tendencias", "distribucion", "planificacion", "latestRecords"] as const) expect(tp.desc[k], `${code} desc.${k}`).toMatch(/\S/);
+      for (const k of ["accounts", "health", "tendencias", "distribucion", "planificacion", "latestRecords", "tools"] as const) expect(tp.desc[k], `${code} desc.${k}`).toMatch(/\S/);
       const tpr = TEXTOS_PREFERENCIAS[code];
       for (const k of perfil) expect(tpr[k], `${code} ${k}`).toMatch(/\S/);
     }

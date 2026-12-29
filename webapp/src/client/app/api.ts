@@ -550,7 +550,7 @@ export function leerEditable<T>(tipo: "presupuesto" | "meta" | "pago", id: strin
  * Guarda una o varias preferencias de la lista blanca (`CLAVES_ESCRIBIBLES`), cada una con el texto que la app sabe leer.
  * El iPhone las baja en su siguiente sincronización. Los errores, con `motivoDeEscritura`.
  */
-export function guardarPreferencias(prefs: Record<string, string>): Promise<{ guardadas: string[]; aplicadas: string[] }> {
+export function guardarPreferencias(prefs: Record<string, string>): Promise<{ guardadas: string[]; aplicadas: string[]; sin_guardar?: string[] }> {
   return postJson("/api/preferencias/guardar", { prefs });
 }
 

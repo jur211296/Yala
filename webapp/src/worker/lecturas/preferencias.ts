@@ -25,6 +25,8 @@ const CLAVES = [
   "colorfulIcons",
   "panelSectionsHidden",
   "panelSectionsOrder",
+  "panelTendenciasOrder",
+  "panelTendenciasHidden",
   "panelPlanificacionOrder",
   "panelPlanificacionHidden",
   "panelDistribucionOrder",
@@ -39,6 +41,24 @@ const CLAVES = [
 export const SECCIONES_FIJAS = ["accounts", "health"] as const;
 export const SECCIONES_ORDENABLES = ["tendencias", "distribucion", "planificacion", "latestRecords", "tools"] as const;
 
+/**
+ * Las tarjetas de Tendencias y de Planificación por el nombre con que las guarda el iPhone (el `rawValue` de `WidgetType`), en
+ * el orden en que la app añade las que falten de una lista guardada (el de declaración). La app ignora cualquier otro nombre.
+ */
+export const TARJETAS_TENDENCIAS = ["tendencia_saldo", "flujo_efectivo", "gasto_por_dia"] as const;
+export const TARJETAS_PLANIFICACION = ["presupuestos", "pagos_planificados"] as const;
+export type WidgetTendencias = (typeof TARJETAS_TENDENCIAS)[number];
+export type WidgetPlanificacion = (typeof TARJETAS_PLANIFICACION)[number];
+
+/** Lo que la web guardó hasta la 2.4 con el nombre del caso de Swift y no con el del iPhone, que no lo reconocía. Solo se lee. */
+const NOMBRE_VIEJO: Readonly<Record<string, WidgetPlanificacion>> = { scheduledPayments: "pagos_planificados", budgets: "presupuestos" };
+
+/** El Panel con el que nace la app (`PanelDefaults`): la gráfica de Tendencias sola y «Herramientas» apagada. */
+export const PANEL_DE_FABRICA = {
+  tendencias: { orden: ["tendencia_saldo", "gasto_por_dia", "flujo_efectivo"], ocultos: ["gasto_por_dia", "flujo_efectivo"] },
+  planificacion: { orden: ["pagos_planificados", "presupuestos"], ocultos: [] },
+} as const;
+
 export interface ListaDelPanel {
   orden: string[];
   ocultos: string[];
@@ -49,8 +69,12 @@ export interface PreferenciasDelPanel {
   ocultas: string[];
   /** El orden de las ordenables; vacío = el de la app. */
   orden: string[];
-  /** Los widgets de Planificación (`scheduledPayments`, `budgets`). */
+  /** Las tarjetas de Tendencias (`TARJETAS_TENDENCIAS`). */
+  tendencias: ListaDelPanel;
+  /** Las de Planificación (`TARJETAS_PLANIFICACION`), con los nombres viejos de la web ya traducidos. */
   planificacion: ListaDelPanel;
+  /** Planificación está guardada con los nombres viejos: el siguiente guardado los corrige aunque no se toque nada suyo. */
+  nombresViejos: boolean;
   distribucion: ListaDelPanel;
 }
 
@@ -177,12 +201,16 @@ export function leerPreferencias(filas: PreferenceRow[]): Preferencias {
   const d = Number(m.get("decimalPlaces"));
   const decimales: 0 | 1 | 2 = d === 0 || d === 1 || d === 2 ? d : 2;
   const p = Number(m.get("firstWeekday"));
-  const clavesDelPanel = ["panelSectionsHidden", "panelSectionsOrder", "panelPlanificacionOrder", "panelPlanificacionHidden", "panelDistribucionOrder", "panelDistribucionHidden"];
+  const clavesDelPanel = ["panelSectionsHidden", "panelSectionsOrder", "panelTendenciasOrder", "panelTendenciasHidden", "panelPlanificacionOrder", "panelPlanificacionHidden", "panelDistribucionOrder", "panelDistribucionHidden"];
+  const plan = [lista(m.get("panelPlanificacionOrder")), lista(m.get("panelPlanificacionHidden"))] as const;
+  const delIPhone = (l: readonly string[]) => [...new Set(l.map((w) => NOMBRE_VIEJO[w] ?? w))];
   const panel: PreferenciasDelPanel | null = clavesDelPanel.some((k) => m.has(k))
     ? {
         ocultas: lista(m.get("panelSectionsHidden")),
         orden: lista(m.get("panelSectionsOrder")),
-        planificacion: { orden: lista(m.get("panelPlanificacionOrder")), ocultos: lista(m.get("panelPlanificacionHidden")) },
+        tendencias: { orden: lista(m.get("panelTendenciasOrder")), ocultos: lista(m.get("panelTendenciasHidden")) },
+        planificacion: { orden: delIPhone(plan[0]), ocultos: delIPhone(plan[1]) },
+        nombresViejos: plan.some((l) => l.some((w) => w in NOMBRE_VIEJO)),
         distribucion: { orden: lista(m.get("panelDistribucionOrder")), ocultos: lista(m.get("panelDistribucionHidden")) },
       }
     : null;
@@ -224,12 +252,14 @@ export async function preferencias(ctx: ToolContext): Promise<Preferencias> {
 
 /**
  * Las claves que la web puede escribir: la misma lista blanca que `web_pref_keys()` de
- * `webapp/supabase/web7_03_preferencias_escritura.sql`. La base la vuelve a comprobar; aquí se rechaza antes de gastar
+ * `webapp/supabase/web9_02_paridad_panel.sql` (web7_03 y las dos de Tendencias). La base la vuelve a comprobar; aquí se rechaza antes de gastar
  * una llamada. Fuera a propósito: el idioma (`appLanguageOverride`), la zona y los consentimientos (los escribe la app).
  */
 export const CLAVES_ESCRIBIBLES = [
   "panelSectionsHidden",
   "panelSectionsOrder",
+  "panelTendenciasOrder",
+  "panelTendenciasHidden",
   "panelPlanificacionOrder",
   "panelPlanificacionHidden",
   "defaultCurrencyCode",
@@ -246,14 +276,20 @@ export const CLAVES_ESCRIBIBLES = [
 ] as const;
 export type ClaveEscribible = (typeof CLAVES_ESCRIBIBLES)[number];
 
+/** Las que una base sin web9_02 rechaza: no conoce las de Tendencias ni los nombres del iPhone en las de Planificación. */
+const CLAVES_DE_WEB9_02: readonly string[] = ["panelTendenciasOrder", "panelTendenciasHidden", "panelPlanificacionOrder", "panelPlanificacionHidden"];
+
 const SECCIONES_RE = "(accounts|health|tendencias|distribucion|planificacion|latestRecords|tools)";
 const MOVIBLES_RE = "(tendencias|distribucion|planificacion|latestRecords|tools)";
-const PLANIFICACION_RE = "(scheduledPayments|budgets)";
+const TENDENCIAS_RE = `(${TARJETAS_TENDENCIAS.join("|")})`;
+const PLANIFICACION_RE = `(${TARJETAS_PLANIFICACION.join("|")})`;
 const listaDe = (x: string) => new RegExp(`^(${x}(,${x})*)?$`);
 const esBool = (v: string) => v === "true" || v === "false";
 const VALOR: Record<ClaveEscribible, (v: string) => boolean> = {
   panelSectionsHidden: (v) => listaDe(SECCIONES_RE).test(v),
   panelSectionsOrder: (v) => listaDe(MOVIBLES_RE).test(v),
+  panelTendenciasOrder: (v) => listaDe(TENDENCIAS_RE).test(v),
+  panelTendenciasHidden: (v) => listaDe(TENDENCIAS_RE).test(v),
   panelPlanificacionOrder: (v) => listaDe(PLANIFICACION_RE).test(v),
   panelPlanificacionHidden: (v) => listaDe(PLANIFICACION_RE).test(v),
   defaultCurrencyCode: (v) => /^[A-Z]{3}$/.test(v) && divisaConocida(v) !== null,
@@ -301,7 +337,8 @@ export function preferenciaValida(clave: string, valor: unknown): valor is strin
  *
  * Todo se valida antes de llamar: una clave que no vale es 400 `entrada` con su `campo` y no se guarda ninguna. Si la base
  * falla a mitad, lo ya guardado se queda (cada clave es independiente, como en `/prefs/push`) y la respuesta es el error:
- * la página vuelve a leer `/api/preferencias`. Sin web7_03, 409 `escritura_apagada`.
+ * la página vuelve a leer `/api/preferencias`. Sin web7_03, 409 `escritura_apagada`. Con web7_03 y sin web9_02, la base dice
+ * que no a las claves de `CLAVES_DE_WEB9_02`: las demás se guardan y esas vuelven en `sin_guardar`, para que la página lo diga.
  */
 /**
  * Lo que la ruta usa de `PeticionDeEscritura` (`rutasEscritura.ts`), escrito aquí de forma estructural: este fichero lo
@@ -314,7 +351,7 @@ export interface PeticionDePreferencias<E extends string> {
 }
 
 export type RespuestaDePreferencias<E extends string> =
-  | { ok: true; body: { guardadas: string[]; aplicadas: string[] } }
+  | { ok: true; body: { guardadas: string[]; aplicadas: string[]; sin_guardar?: string[] } }
   | { ok: false; error: E | "invalid"; campo?: string };
 
 export async function guardarPreferencias<E extends string>(p: PeticionDePreferencias<E>): Promise<RespuestaDePreferencias<E>> {
@@ -327,10 +364,17 @@ export async function guardarPreferencias<E extends string>(p: PeticionDePrefere
     if (!preferenciaValida(clave, valor)) return { ok: false, error: "invalid", campo: clave };
   }
   const aplicadas: string[] = [];
+  const sinGuardar: string[] = [];
   for (const [clave, valor] of pares) {
     const r = await p.rpc("web_apply_pref", { p_key: clave, p_value: valor, p_hlc: p.reloj.siguiente() });
+    // El valor ya pasó la misma validación que hace la base: si lo rechaza, es que aún no tiene web9_02.
+    if (!r.ok && r.error === "invalid" && CLAVES_DE_WEB9_02.includes(clave)) {
+      sinGuardar.push(clave);
+      continue;
+    }
     if (!r.ok) return { ok: false, error: r.error };
     if (r.value.applied === true) aplicadas.push(clave);
   }
-  return { ok: true, body: { guardadas: pares.map(([k]) => k), aplicadas } };
+  const guardadas = pares.map(([k]) => k).filter((k) => !sinGuardar.includes(k));
+  return { ok: true, body: { guardadas, aplicadas, ...(sinGuardar.length > 0 ? { sin_guardar: sinGuardar } : {}) } };
 }
