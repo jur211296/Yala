@@ -1,18 +1,35 @@
 /**
- * Un pendiente (o un archivado) de la Bandeja, en lectura (lote 14 de la auditoría del 16-dic-2026). Se abre dentro de la
- * propia hoja de la Bandeja como un paso del historial («Atrás», el del navegador y Esc vuelven a la lista), y enseña lo que el iPhone sabe de él: de dónde llegó (y, si se unió, por dónde
- * más), qué le falta, lo que llegó tal cual (la evidencia), la confianza de lo que se leyó, sus etiquetas y, si es de un
- * grupo, el grupo y quién lo registró.
+ * Un pendiente (o un archivado) de la Bandeja: de dónde llegó (y, si se unió, por dónde más), lo que llegó tal cual (la
+ * evidencia), la confianza de lo que se leyó, sus etiquetas y, si es de un grupo, el grupo y quién lo registró. Por encima
+ * de 1.120 px va al costado de la lista; hasta ahí, en una hoja.
  *
- * Escritura directa, parte 3: un pendiente se completa aquí mismo (`EditorBorrador`): Gasto o Ingreso, monto, cuenta,
- * categoría (el selector de «Nuevo registro»), fecha y descripción. «Aprobar» lo pasa a tus registros al momento,
- * «Guardar cambios» lo deja corregido en la Bandeja de todos tus aparatos y «Descartar» (con un segundo toque, sin
- * diálogos del navegador) lo manda a Archivados. Los de un grupo siguen en el iPhone: se completan desde el grupo.
+ * Un pendiente se completa aquí mismo (`EditorBorrador`): Gasto o Ingreso, monto, fecha, cuenta, categoría y descripción.
+ * «Guardar» lo pasa a tus registros al momento, «Dejar para después» lo deja corregido en la Bandeja de todos tus aparatos
+ * y «Descartar» (con un segundo toque, sin diálogos del navegador) lo manda a Archivados. Al que llegó sin categoría, la
+ * Gota le propone las que ya usaste con ese nombre. Los de un grupo siguen en el iPhone: se completan desde el grupo.
  *
  * También exporta lo que la lista comparte con el detalle: el nombre del origen, lo que falta y el círculo de la fila.
  */
-import { useState } from "react";
-import { Check, ChevronLeft, Trash2 } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import {
+  AudioLines,
+  CalendarClock,
+  Camera,
+  Check,
+  CreditCard,
+  FileText,
+  Globe,
+  Image,
+  Inbox,
+  Landmark,
+  Mail,
+  Mic,
+  PencilLine,
+  Sparkles,
+  Users,
+  Zap,
+  type LucideIcon,
+} from "lucide-react";
 import type { Borrador, Falta, Origen } from "../../worker/lecturas/bandeja";
 import { deArea } from "../i18n/areas/comun";
 import { MARCAS, TEXTOS, type TextosBandeja } from "../i18n/areas/bandeja";
@@ -21,21 +38,17 @@ import { tCuentas } from "../i18n/areas/cuentas";
 import { texts } from "../i18n";
 import { dayLabel, money, shortDate, todayKey } from "./format";
 import { Monto } from "./Monto";
-import { Pildora } from "./FilaRegistro";
 import { simboloPorNombre, type Simbolo } from "./categorias";
-import {
-  aprobarBorrador,
-  descartarBorrador,
-  editarBorrador,
-  motivoDeEscritura,
-  type CambiosBorrador,
-  type Categoria,
-  type Cuenta,
-} from "./api";
+import { aprobarBorrador, descartarBorrador, editarBorrador, getJson, motivoDeEscritura, type CambiosBorrador, type Categoria, type Cuenta, type Movimiento } from "./api";
+import type { FilaParaSugerir } from "./apuntar/sugerencias";
+import { aprobacionDe, busquedasPara, editableEnLaWeb, gruposDe, importeDe, proponer, subValida, valoresDe, type Edicion, type Valores } from "./bandejaMotor";
 import { importeDeLaCuenta } from "./importe";
+import { GotaDice } from "./mascota/GotaDice";
 import { SelectorCategoria } from "./apuntar/SelectorCategoria";
 import "./apuntar/apuntar.css";
 import { colorSeguro, COLOR_POR_DEFECTO, iconoLucide } from "./simbolos";
+
+export { importeDe } from "./bandejaMotor";
 
 const t = texts();
 const tb = deArea(TEXTOS);
@@ -73,8 +86,16 @@ export function textoUnido(b: Borrador): string | null {
   return b.unidoCon ? tb.llegoPor(b.unidoCon.map((f) => nombreDeOrigen(f.origen)).join(", ")) : null;
 }
 
+/** El nombre de la categoría elegida aquí y sin guardar, o la que trae el borrador. */
+export function categoriaDe(b: Borrador, cats: readonly Categoria[] | null, ed?: Edicion): string | null {
+  if (ed?.sub === undefined) return b.categoria;
+  for (const c of cats ?? []) for (const s of c.subcategorias) if (s.id.toLowerCase() === ed.sub) return s.nombre;
+  return null;
+}
+
 /** El ícono y el color de la fila: los de su subcategoría si la nube deja leerlos; si no, por el nombre. */
-export function simboloDe(b: Borrador, cats: readonly Categoria[] | null): Simbolo {
+export function simboloDe(b: Borrador, cats: readonly Categoria[] | null, ed?: Edicion): Simbolo {
+  if (ed?.sub !== undefined) return simboloPorNombre(cats, categoriaDe(b, cats, ed), { primero: "subcategoria" });
   const porNombre = simboloPorNombre(cats, b.categoria, { primero: "subcategoria" });
   if (!b.icono && !b.color) return porNombre;
   const sf = b.icono ?? porNombre.sf;
@@ -91,11 +112,6 @@ export function Circulo({ sim }: { sim: Simbolo }) {
       <sim.Icono size={20} strokeWidth={2.2} aria-hidden={true} focusable={false} />
     </span>
   );
-}
-
-export function importeDe(raw: number | string | null): number | null {
-  const n = typeof raw === "string" ? Number(raw) : raw;
-  return n == null || !Number.isFinite(n) ? null : n;
 }
 
 /** «Ya registrado el 15 dic» y su resumen para lectores de pantalla («Wong · S/ 89.90 · 15 dic»), como la fila del iPhone. */
@@ -123,11 +139,6 @@ function Dato({ etiqueta, children }: { etiqueta: string; children: React.ReactN
   );
 }
 
-/** Se puede completar desde la web: pendiente y no de un grupo (esos se completan desde el grupo, en el iPhone). */
-export function editableEnLaWeb(b: Borrador): boolean {
-  return !b.estado && !b.esDeGrupo;
-}
-
 /** El texto de por qué no se guardó, con los casos propios de la Bandeja. */
 export function textoDeFallo(err: unknown): string {
   const m = motivoDeEscritura(err);
@@ -144,26 +155,57 @@ function yaNoPendiente(err: unknown): boolean {
   return m === "conflicto" || m === "no_existe";
 }
 
-type Hecho = (mensaje: string, opciones?: { cerrar?: boolean }) => void;
+/** Lo que se ve de un origen, en la cabecera del detalle y en el vacío. */
+export const ICONO_DE_ORIGEN: Record<Origen["tipo"], LucideIcon> = {
+  voice: Mic,
+  receiptPhoto: Camera,
+  screenshotList: Image,
+  screenshotSingle: Image,
+  emailAlert: Mail,
+  scheduledPayment: CalendarClock,
+  subscription: CalendarClock,
+  applePay: CreditCard,
+  automation: Zap,
+  siri: AudioLines,
+  groupExpense: Users,
+  groupSettlement: Users,
+  manual: PencilLine,
+  groupScheduledExpense: Users,
+  aiConnector: Sparkles,
+  bankStatement: FileText,
+  web: Globe,
+  ia: Sparkles,
+  aviso: Landmark,
+  desconocido: Inbox,
+};
 
 export function BandejaDetalle({
   b,
   cats,
   cuentas = null,
-  onBack,
+  edicion,
+  onEdicion,
   onHecho,
+  cerrar,
 }: {
   b: Borrador;
   cats: readonly Categoria[] | null;
   /** Las cuentas para elegir; `null`: aún no llegaron. */
   cuentas?: readonly Cuenta[] | null;
-  onBack: () => void;
-  /** Tras escribir: el aviso y, salvo `cerrar: false`, volver a la lista. Sin él, el detalle es solo de lectura. */
-  onHecho?: Hecho;
+  /** Lo corregido y sin guardar. Lo guarda la Bandeja: pasar a otro borrador no lo pierde. */
+  edicion?: Edicion;
+  onEdicion?: (cambio: Edicion) => void;
+  /** Tras escribir: el aviso y si ya no está pendiente. Sin él, el detalle es solo de lectura. */
+  onHecho?: (mensaje: string, resuelto: boolean) => void;
+  /** El botón de cerrar, cuando el detalle va en una hoja. */
+  cerrar?: ReactNode;
 }) {
-  const editable = !!onHecho && editableEnLaWeb(b);
-  const n = importeDe(b.amount);
-  const falta = textoFalta(b.falta);
+  const editable = !!onHecho && !!onEdicion && editableEnLaWeb(b);
+  const hoy = todayKey();
+  const v = { ...valoresDe(b, hoy), ...(editable ? edicion : undefined) };
+  // El importe de arriba es el que se guardará: sigue a lo escrito.
+  const escrito = editable ? importeDeLaCuenta(v.importe) : null;
+  const n = escrito == null ? importeDe(b.amount) : v.tipo === "ingreso" ? escrito : -escrito;
   const unido = textoUnido(b);
   const ya = textoYaRegistrado(b);
   const confianzas = (
@@ -174,56 +216,48 @@ export function BandejaDetalle({
       [tb.categoria, b.confianza.categoria],
     ] as const
   )
-    .map(([k, v]) => [k, porcentaje(v)] as const)
-    .filter(([, v]) => v != null);
+    .map(([k, x]) => [k, porcentaje(x)] as const)
+    .filter(([, x]) => x != null);
   const grupo = b.grupo;
   // «Lo registró Lucía en Viaje a Cusco» si llegó de otro miembro (`InboxDraft.originReason`); si no, el nombre del grupo.
   const lineaGrupo =
     grupo?.quien && grupo.nombre && grupo.motivo === "groups.bridge.draftReasonRemoteCreate" ? tb.registroDe(grupo.quien, grupo.nombre) : (grupo?.nombre ?? null);
-  const titulo = b.note?.trim() || b.categoria || tb.sinDescripcion;
+  const titulo = v.nota.trim() || b.categoria || tb.sinDescripcion;
+  const IconoOrigen = ICONO_DE_ORIGEN[b.origen.tipo];
+  const datos = [
+    !editable && b.cuenta ? <Dato key="cuenta" etiqueta={tb.cuenta}>{b.cuenta}</Dato> : null,
+    !editable && b.categoria ? <Dato key="categoria" etiqueta={tb.categoria}>{b.categoria}</Dato> : null,
+    // Sin fecha, `dia` es el de llegada: sirve para ordenar la lista, pero no es la fecha del gasto.
+    !editable && b.date && b.dia ? <Dato key="fecha" etiqueta={tb.fecha}>{dayLabel(b.dia)}</Dato> : null,
+    b.etiquetas.length ? <Dato key="etiquetas" etiqueta={tb.etiquetas}>{b.etiquetas.join(", ")}</Dato> : null,
+    lineaGrupo ? <Dato key="grupo" etiqueta={tb.grupo}>{lineaGrupo}</Dato> : null,
+  ].filter(Boolean);
 
   return (
     <section className="bd" aria-labelledby="bd-titulo">
-      <button type="button" className="btn-s bd-atras" onClick={onBack}>
-        <ChevronLeft size={16} aria-hidden={true} focusable={false} />
-        {tb.atras}
-      </button>
+      <header className="bd-h">
+        <h2>{nombreDeOrigen(b.origen)}</h2>
+        {b.estado ? <span className="bd-estado">{b.estado === "guardado" ? tb.guardado : tb.descartado}</span> : null}
+        {cerrar ?? <IconoOrigen className="bd-origen" aria-hidden={true} focusable={false} />}
+      </header>
       <div className="bd-cab">
-        <Circulo sim={simboloDe(b, cats)} />
-        <div className="bd-cab-t">
-          <h3 id="bd-titulo">{titulo}</h3>
-          <span className="bd-origen">
-            <Pildora color="var(--acc)">{nombreDeOrigen(b.origen)}</Pildora>
-            {b.estado ? <span className="bd-estado">{b.estado === "guardado" ? tb.guardado : tb.descartado}</span> : null}
-          </span>
-        </div>
-        {n == null ? (
-          <span className="bd-sinmonto">{tb.sinMonto}</span>
-        ) : (
-          <Monto importe={n} divisa={b.divisa} signo className={`amt bd-monto${n > 0 ? " in" : ""}`} />
-        )}
+        <Circulo sim={simboloDe(b, cats, editable ? edicion : undefined)} />
+        <h3 id="bd-titulo">{titulo}</h3>
+        {n == null ? <span className="bd-sinmonto">{tb.sinMonto}</span> : <Monto importe={n} divisa={b.divisa} signo className={`amt monto grande${n > 0 ? " in" : ""}`} />}
+        {b.cuotas ? <p className="bd-linea">{tb.enCuotas(b.cuotas)}</p> : null}
+        {unido ? <p className="bd-linea">{unido}</p> : null}
+        {ya ? (
+          <p className="bd-ya" aria-label={ya.largo}>
+            {ya.corto}
+          </p>
+        ) : null}
       </div>
 
-      {b.cuotas ? <p className="bd-linea">{tb.enCuotas(b.cuotas)}</p> : null}
-      {falta ? <p className="band-falta">{falta}</p> : null}
-      {unido ? <p className="bd-linea">{unido}</p> : null}
-      {ya ? (
-        <p className="bd-ya" aria-label={ya.largo}>
-          {ya.corto}
-        </p>
+      {editable ? (
+        <EditorBorrador key={b.sync_id} b={b} v={v} edicion={edicion} cats={cats} cuentas={cuentas} onEdicion={onEdicion} onHecho={onHecho} />
       ) : null}
 
-      {editable && onHecho ? <EditorBorrador key={b.sync_id} b={b} cats={cats} cuentas={cuentas} onHecho={onHecho} /> : null}
-
-      <dl className="bd-datos">
-        <Dato etiqueta={tb.origenLabel}>{nombreDeOrigen(b.origen)}</Dato>
-        {!editable && b.cuenta ? <Dato etiqueta={tb.cuenta}>{b.cuenta}</Dato> : null}
-        {!editable && b.categoria ? <Dato etiqueta={tb.categoria}>{b.categoria}</Dato> : null}
-        {/* Sin fecha, `dia` es el de llegada: sirve para ordenar la lista, pero no es la fecha del gasto. */}
-        {!editable && b.date && b.dia ? <Dato etiqueta={tb.fecha}>{dayLabel(b.dia)}</Dato> : null}
-        {b.etiquetas.length ? <Dato etiqueta={tb.etiquetas}>{b.etiquetas.join(", ")}</Dato> : null}
-        {lineaGrupo ? <Dato etiqueta={tb.grupo}>{lineaGrupo}</Dato> : null}
-      </dl>
+      {datos.length ? <dl className="bd-datos">{datos}</dl> : null}
 
       {/* La evidencia de la web, de tu IA y de un aviso es solo el nombre del origen, que ya está arriba. */}
       {b.evidence && b.origen.tipo !== "web" && b.origen.tipo !== "ia" && b.origen.tipo !== "aviso" ? (
@@ -237,92 +271,121 @@ export function BandejaDetalle({
         <div className="bd-bloque">
           <h4>{tb.confianza}</h4>
           <dl className="bd-datos">
-            {confianzas.map(([k, v]) => (
+            {confianzas.map(([k, x]) => (
               <Dato key={k} etiqueta={k}>
-                {v}
+                {x}
               </Dato>
             ))}
           </dl>
         </div>
       ) : null}
 
-      {b.estado || editable ? null : <p className="band-nota">{tb.soloLectura}</p>}
+      {b.estado || editable ? null : <p className="bd-pista">{tb.soloLectura}</p>}
     </section>
   );
 }
 
+/** Lo ya propuesto, por nombre y lado: volver a un borrador no lo pide otra vez. */
+const propuestas = new Map<string, FilaParaSugerir[][]>();
+
+/** Las categorías que esta persona ya usó con ese nombre. Son una ayuda: si no llegan, se elige a mano. */
+function usePropuestas(b: Borrador, v: Valores, cats: readonly Categoria[] | null, pedir: boolean): { id: string; nombre: string }[] {
+  const textos = busquedasPara(b.note);
+  const clave = textos.join("\n");
+  const [, repintar] = useState(0);
+  useEffect(() => {
+    if (!pedir || !clave || propuestas.has(clave)) return;
+    let vivo = true;
+    void (async () => {
+      const halladas: FilaParaSugerir[][] = [];
+      try {
+        for (const x of clave.split("\n")) {
+          const { movimientos } = await getJson<{ movimientos: Movimiento[] }>(`/api/registros?nota=${encodeURIComponent(x)}&limite=200`);
+          halladas.push(movimientos);
+          if (movimientos.some((m) => m.subcategoria_id)) break;
+        }
+      } catch {
+        return;
+      }
+      propuestas.set(clave, halladas);
+      if (vivo) repintar((x) => x + 1);
+    })();
+    return () => {
+      vivo = false;
+    };
+  }, [clave, pedir]);
+  if (!pedir) return [];
+  for (const [i, filas] of (propuestas.get(clave) ?? []).entries()) {
+    const p = proponer(filas, textos[i]!, v.tipo, cats);
+    if (p.length) return p;
+  }
+  return [];
+}
+
+/** Lo guardado cambió: lo propuesto se vuelve a leer. */
+export function olvidarPropuestas(): void {
+  propuestas.clear();
+}
+
 /**
- * El formulario de un pendiente. Arranca con lo que el borrador trae; «Aprobar» manda lo que se ve, y «Guardar cambios»
- * solo lo que cambió. El importe va en positivo: el signo lo pone Gasto o Ingreso.
+ * El formulario de un pendiente. Enseña lo que el borrador trae y lo corregido; «Guardar» manda lo que se ve y «Dejar para
+ * después», solo lo que cambió. El importe va en positivo: el signo lo pone Gasto o Ingreso.
  */
-function EditorBorrador({ b, cats, cuentas, onHecho }: { b: Borrador; cats: readonly Categoria[] | null; cuentas: readonly Cuenta[] | null; onHecho: Hecho }) {
-  const n = importeDe(b.amount);
-  const ini = {
-    tipo: n != null && n > 0 ? ("ingreso" as const) : ("gasto" as const),
-    importe: n == null ? "" : Math.abs(n).toFixed(2),
-    cuenta: b.account_ref?.toLowerCase() ?? "",
-    sub: b.subcategory_ref?.toLowerCase() ?? "",
-    // Sin fecha propia, la de llegada: la que usa el iPhone al aprobar (`effectiveDate`).
-    fecha: b.dia ?? todayKey(),
-    nota: b.note?.trim() ?? "",
-  };
-  const [tipo, setTipo] = useState<"gasto" | "ingreso">(ini.tipo);
-  const [importe, setImporte] = useState(ini.importe);
-  const [cuenta, setCuenta] = useState(ini.cuenta);
-  const [sub, setSub] = useState(ini.sub);
-  const [fecha, setFecha] = useState(ini.fecha);
-  const [nota, setNota] = useState(ini.nota);
+function EditorBorrador({
+  b,
+  v,
+  edicion,
+  cats,
+  cuentas,
+  onEdicion,
+  onHecho,
+}: {
+  b: Borrador;
+  v: Valores;
+  edicion: Edicion | undefined;
+  cats: readonly Categoria[] | null;
+  cuentas: readonly Cuenta[] | null;
+  onEdicion: (cambio: Edicion) => void;
+  onHecho: (mensaje: string, resuelto: boolean) => void;
+}) {
+  const hoy = todayKey();
+  const ini = valoresDe(b, hoy);
   const [ocupado, setOcupado] = useState<null | "aprobar" | "guardar" | "descartar">(null);
   const [error, setError] = useState<string | null>(null);
   const [confirmando, setConfirmando] = useState(false);
 
-  const valor = importeDeLaCuenta(importe);
-  const grupos = (cats ?? []).filter((c) => !c.oculta && c.es_ingreso === (tipo === "ingreso"));
-  // Una categoría del otro lado no vale: al cambiar Gasto/Ingreso se vacía.
-  const subValida = !!sub && grupos.some((c) => c.subcategorias.some((x) => x.id.toLowerCase() === sub));
+  const valor = importeDeLaCuenta(v.importe);
+  const grupos = gruposDe(cats, v.tipo);
+  const conCategoria = subValida(v, cats);
   // Las visibles, más la del borrador si se archivó después (se conserva y se enseña como archivada).
   const opcionesCuenta = (cuentas ?? []).filter((c) => !c.archivada || c.id.toLowerCase() === ini.cuenta);
-  const hoy = todayKey();
+  const sugeridas = usePropuestas(b, v, cats, cats !== null && !conCategoria);
 
   const cambios: CambiosBorrador = {};
-  if (tipo !== ini.tipo) cambios.tipo = tipo;
-  if (valor != null && importe !== ini.importe) cambios.importe = valor;
-  if (cuenta !== ini.cuenta) cambios.cuenta = cuenta || null;
-  if (sub !== ini.sub) cambios.subcategoria = sub || null;
-  if (fecha !== ini.fecha) cambios.fecha = fecha;
-  if (nota.trim() !== ini.nota) cambios.nota = nota.trim();
+  if (v.tipo !== ini.tipo) cambios.tipo = v.tipo;
+  if (valor != null && v.importe !== ini.importe) cambios.importe = valor;
+  if (v.cuenta !== ini.cuenta) cambios.cuenta = v.cuenta || null;
+  if (v.sub !== ini.sub) cambios.subcategoria = v.sub || null;
+  if (v.fecha !== ini.fecha) cambios.fecha = v.fecha;
+  if (v.nota.trim() !== ini.nota) cambios.nota = v.nota.trim();
   const sucio = Object.keys(cambios).length > 0;
   // El día lo valida el Worker con la zona de la persona: el «hoy» del navegador puede ser otro.
-  const listo = valor != null && !!cuenta && subValida && !!fecha;
+  const datos = aprobacionDe(b, edicion, cats, hoy);
 
-  const correr = async (que: "aprobar" | "guardar" | "descartar", fn: () => Promise<unknown>, mensaje: string, cerrar = true) => {
+  const correr = async (que: "aprobar" | "guardar" | "descartar", fn: () => Promise<unknown>, mensaje: string, resuelto = true) => {
     setOcupado(que);
     setError(null);
     try {
       await fn();
-      onHecho(mensaje, { cerrar });
+      onHecho(mensaje, resuelto);
     } catch (err) {
-      if (yaNoPendiente(err)) onHecho(textoDeFallo(err));
+      if (yaNoPendiente(err)) onHecho(textoDeFallo(err), true);
       else setError(textoDeFallo(err));
     } finally {
       setOcupado(null);
       setConfirmando(false);
     }
   };
-  const aprobar = () =>
-    correr(
-      "aprobar",
-      () =>
-        aprobarBorrador(b.sync_id, {
-          tipo,
-          importe: valor!,
-          cuenta,
-          subcategoria: sub,
-          fecha,
-          ...(cambios.nota !== undefined ? { nota: cambios.nota } : {}),
-        }),
-      tb.aprobado,
-    );
   const guardar = () => correr("guardar", () => editarBorrador(b.sync_id, cambios), tb.cambiosGuardados, false);
   const descartar = () => correr("descartar", () => descartarBorrador(b.sync_id), t.app.descartadoToast);
 
@@ -336,23 +399,27 @@ function EditorBorrador({ b, cats, cuentas, onHecho }: { b: Borrador; cats: read
       aria-labelledby="bd-titulo"
       onSubmit={(e) => {
         e.preventDefault();
-        if (listo && !ocupado) void aprobar();
+        if (datos && !ocupado) void correr("aprobar", () => aprobarBorrador(b.sync_id, datos), tb.aprobado);
       }}
     >
+      {sugeridas.length ? (
+        <GotaDice
+          estado="propone"
+          acciones={sugeridas.map((s) => (
+            <button key={s.id} className="btn-s" type="button" onClick={() => onEdicion({ sub: s.id })}>
+              {s.nombre}
+            </button>
+          ))}
+        >
+          <b>{v.tipo === "ingreso" ? tb.dondeIngreso : tb.dondeGasto}</b> {tb.propongo}
+        </GotaDice>
+      ) : null}
       <div className="bd-campos">
         <div className="bd-campo">
           <span>{t.app.tipo}</span>
           <span className="seg" role="group" aria-label={t.app.tipo}>
             {(["gasto", "ingreso"] as const).map((x) => (
-              <button
-                key={x}
-                type="button"
-                aria-pressed={tipo === x}
-                onClick={() => {
-                  setTipo(x);
-                  if (x !== tipo) setSub("");
-                }}
-              >
+              <button key={x} type="button" aria-pressed={v.tipo === x} onClick={() => (x === v.tipo ? undefined : onEdicion({ tipo: x, sub: "" }))}>
                 {x === "gasto" ? t.app.gasto : t.app.ingreso}
               </button>
             ))}
@@ -362,17 +429,22 @@ function EditorBorrador({ b, cats, cuentas, onHecho }: { b: Borrador; cats: read
           <span>{tb.monto}</span>
           <input
             id={`${id}-monto`}
+            className="amt-campo"
             inputMode="decimal"
             autoComplete="off"
-            value={importe}
+            value={v.importe}
             placeholder="0.00"
-            aria-invalid={importe !== "" && valor == null}
-            onChange={(e) => setImporte(e.target.value)}
+            aria-invalid={v.importe !== "" && valor == null}
+            onChange={(e) => onEdicion({ importe: e.target.value })}
           />
+        </label>
+        <label className="bd-campo" htmlFor={`${id}-fecha`}>
+          <span>{tb.fecha}</span>
+          <input id={`${id}-fecha`} type="date" value={v.fecha} max={hoy} onChange={(e) => onEdicion({ fecha: e.target.value })} />
         </label>
         <label className="bd-campo" htmlFor={`${id}-cuenta`}>
           <span>{tb.cuenta}</span>
-          <select id={`${id}-cuenta`} value={cuenta} onChange={(e) => setCuenta(e.target.value)} disabled={cuentas === null}>
+          <select id={`${id}-cuenta`} value={v.cuenta} onChange={(e) => onEdicion({ cuenta: e.target.value })} disabled={cuentas === null}>
             <option value="">{cuentas === null ? "…" : "—"}</option>
             {opcionesCuenta.map((c) => (
               <option key={c.id} value={c.id.toLowerCase()}>
@@ -383,15 +455,11 @@ function EditorBorrador({ b, cats, cuentas, onHecho }: { b: Borrador; cats: read
         </label>
         <div className="bd-campo bd-campo-cat">
           <span>{tb.categoria}</span>
-          <SelectorCategoria grupos={grupos} valor={subValida ? sub : ""} onCambio={setSub} deshabilitado={cats === null} />
+          <SelectorCategoria grupos={grupos} valor={conCategoria ? v.sub : ""} onCambio={(sub) => onEdicion({ sub })} deshabilitado={cats === null} />
         </div>
-        <label className="bd-campo" htmlFor={`${id}-fecha`}>
-          <span>{tb.fecha}</span>
-          <input id={`${id}-fecha`} type="date" value={fecha} max={hoy} onChange={(e) => setFecha(e.target.value)} />
-        </label>
         <label className="bd-campo" htmlFor={`${id}-nota`}>
           <span>{tb.descripcion}</span>
-          <input id={`${id}-nota`} value={nota} maxLength={120} autoComplete="off" onChange={(e) => setNota(e.target.value)} />
+          <input id={`${id}-nota`} value={v.nota} maxLength={120} autoComplete="off" onChange={(e) => onEdicion({ nota: e.target.value })} />
         </label>
       </div>
 
@@ -399,7 +467,7 @@ function EditorBorrador({ b, cats, cuentas, onHecho }: { b: Borrador; cats: read
         <p className="err" role="alert">
           {error}
         </p>
-      ) : !listo ? (
+      ) : !datos ? (
         <p className="bd-pista">{tb.faltaAprobar}</p>
       ) : null}
 
@@ -415,19 +483,18 @@ function EditorBorrador({ b, cats, cuentas, onHecho }: { b: Borrador; cats: read
         </div>
       ) : (
         <div className="bd-acciones">
-          <button className="btn-s bd-descartar" type="button" disabled={!!ocupado} onClick={() => setConfirmando(true)}>
-            <Trash2 size={15} aria-hidden={true} focusable={false} />
+          <button className="btn-s" type="button" disabled={!!ocupado} onClick={() => setConfirmando(true)}>
             {t.app.descartar}
           </button>
+          <button className="btn-p" type="submit" disabled={!datos || !!ocupado} aria-busy={ocupado === "aprobar"}>
+            <Check aria-hidden={true} focusable={false} />
+            {tb.aprobar}
+          </button>
           {sucio ? (
-            <button className="btn-s" type="button" disabled={!!ocupado || (cambios.importe === undefined && importe !== ini.importe)} onClick={() => void guardar()}>
+            <button className="btn-s bd-luego" type="button" disabled={!!ocupado || (cambios.importe === undefined && v.importe !== ini.importe)} onClick={() => void guardar()}>
               {tb.guardarCambios}
             </button>
           ) : null}
-          <button className="btn-p bd-aprobar" type="submit" disabled={!listo || !!ocupado} aria-busy={ocupado === "aprobar"}>
-            <Check size={16} aria-hidden={true} focusable={false} />
-            {tb.aprobar}
-          </button>
         </div>
       )}
     </form>

@@ -1,5 +1,5 @@
 /**
- * La hoja: lo que se abre encima de la pantalla (Nuevo registro, la Bandeja, un detalle, la búsqueda, un pago de grupo).
+ * La hoja: lo que se abre encima de la pantalla (Nuevo registro, un detalle, la búsqueda, un pago de grupo).
  * Todas usan esta, y una nueva también, así que esto vale para todas:
  *
  * - El foco entra en la hoja (en `inicial`, o en su primer control), no sale de ella con el tabulador y al cerrarla vuelve
