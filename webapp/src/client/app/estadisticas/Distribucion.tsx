@@ -7,7 +7,7 @@
  */
 import { useEffect, useState, type ReactNode } from "react";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
-import { locale, texts } from "../../i18n";
+import { localeNumeros, texts } from "../../i18n";
 import { TEXTOS as TEXTOS_BANDEJA } from "../../i18n/areas/bandeja";
 import { deArea } from "../../i18n/areas/comun";
 import { tEstadisticas as te } from "../../i18n/areas/estadisticas";
@@ -21,6 +21,7 @@ import { GotaDice } from "../mascota/GotaDice";
 import { COLOR_NECESIDAD } from "../FilaRegistro";
 import { Monto } from "../Monto";
 import { COLOR_POR_DEFECTO, colorSeguro, iconoLucide } from "../simbolos";
+import { magnitudDelCambio, textoDelCambio } from "./cambio";
 import { Chips, Tarjeta } from "./Piezas";
 import { Recorrido } from "./Sankey";
 import { DE_LA_LISTA, LADOS, repartoDe, type DeLaLista, type Dimension, type Estadisticas, type Lado, type Reparto, type Trozo } from "./tipos";
@@ -39,12 +40,12 @@ const NOMBRE_LADO: Record<Lado, string> = { gasto: tr.gastos, ingreso: tr.ingres
 const ROTULO: Record<Lado, string> = { gasto: te.gastado, ingreso: tr.ingresos, ambos: te.total };
 
 export function pct(v: number): string {
-  return `${new Intl.NumberFormat(locale(), { maximumFractionDigits: 1 }).format(v)} %`;
+  return `${new Intl.NumberFormat(localeNumeros(), { maximumFractionDigits: 1 }).format(v)} %`;
 }
 
 /** El porcentaje de una fila: entero, y «<1 %» en vez de «0 %». */
 function pctCorto(v: number): string {
-  const f = new Intl.NumberFormat(locale(), { maximumFractionDigits: 0 });
+  const f = new Intl.NumberFormat(localeNumeros(), { maximumFractionDigits: 0 });
   return v > 0 && v < 1 ? `<${f.format(1)} %` : `${f.format(v)} %`;
 }
 
@@ -91,16 +92,15 @@ export function Variacion({ valor, subir }: { valor: number | null; subir: Subir
 /** Cuánto cambió: con su flecha, en ámbar lo que empeora y en turquesa lo que mejora. */
 export function Cambio({ valor, subir }: { valor: number | null; subir: Subir }) {
   if (valor === null) return null;
-  // Lo que se va a leer como «0 %» no sube ni baja.
-  const v = Math.abs(valor) < 0.5 ? 0 : valor;
-  if (v === 0) return <span className="var est-cambio">{tReportes.igual}</span>;
-  const tono = subir === "igual" ? "" : v > 0 === (subir === "peor") ? " bad" : " good";
-  const Flecha = v > 0 ? ArrowUpRight : ArrowDownRight;
+  const magnitud = magnitudDelCambio(valor);
+  if (magnitud === "igual") return <span className="var est-cambio">{tReportes.igual}</span>;
+  const tono = subir === "igual" || magnitud === "menor" ? "" : valor > 0 === (subir === "peor") ? " bad" : " good";
+  const Flecha = valor > 0 ? ArrowUpRight : ArrowDownRight;
   return (
     <span className={`var est-cambio${tono}`}>
       <Flecha size={15} strokeWidth={2.4} aria-hidden={true} focusable={false} />
-      <span className="solo-lectores">{v > 0 ? "+" : "−"}</span>
-      {pctCorto(Math.abs(v))}
+      <span className="solo-lectores">{valor > 0 ? "+" : "−"}</span>
+      {textoDelCambio(valor)}
     </span>
   );
 }

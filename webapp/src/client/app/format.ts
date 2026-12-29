@@ -1,68 +1,92 @@
 /** Importes, días y tiempos en el idioma de la página. */
-import { lang, locale, texts } from "../i18n";
+import { lang, locale, localeNumeros, texts } from "../i18n";
+import { simboloDeDivisa } from "./divisa";
 import { prefs } from "./preferencias";
 
 const t = texts();
 
 /**
  * Un importe en trozos, para que `Monto` dibuje como la app el símbolo y los decimales más pequeños que el entero.
- * Unidos, son exactamente el texto de `money()`: `signo + antes + entero + decimales + despues`.
+ * Unidos, son exactamente el texto de `money()`: `antes + signo + entero + decimales`.
  */
 export interface MoneyParts {
-  signo: string;
-  /** Símbolo de la divisa y su espacio, si va delante («S/ », «$»). */
+  /** Símbolo de la divisa y su espacio, que no se parte entre dos líneas («S/ », «€ »). Vacío sin divisa. */
   antes: string;
+  /** Va entre el símbolo y la cifra, como en la app: «S/ -20.00». */
+  signo: string;
   /** El entero con sus separadores de miles («55,997»). */
   entero: string;
   /** El separador decimal y los decimales («.65»). */
   decimales: string;
-  /** Símbolo de la divisa y su espacio, si va detrás (« €» en alemán). */
-  despues: string;
+}
+
+export interface OpcionesDeMonto {
+  /** «+» delante de los positivos (los negativos llevan «-» siempre). */
+  sign?: boolean;
+  /**
+   * Dos decimales siempre, elija lo que elija la persona (`forceFullPrecision` de la app). Para una operación concreta: un
+   * registro, un gasto de grupo, una cuota, un pago. Los totales y las gráficas siguen lo elegido (AJU-02).
+   */
+  completa?: boolean;
 }
 
 /**
- * Con los decimales y el formato que la persona eligió en la app (`prefs()`; de fábrica, dos y el símbolo) y los miles
- * desde cuatro cifras en todos los idiomas, como `CurrencyFormattingHelper` (`minimumGroupingDigits = 1`). Lo que se pinta
- * como cero no lleva signo. El CSV no pasa por aquí: sigue con dos (`csv.ts`).
+ * La forma de la app (`CurrencyFormattingHelper`), en todos los idiomas: símbolo, espacio, signo y cifra. Con los decimales y
+ * el formato que la persona eligió en la app (`prefs()`; de fábrica, dos y el símbolo), los separadores de la región del
+ * navegador y los miles desde cuatro cifras (`minimumGroupingDigits = 1`). Lo que se pinta como cero no lleva signo. El CSV
+ * no pasa por aquí: sigue con dos (`csv.ts`).
  */
-export function moneyParts(amount: number | null | undefined, currency: string | null | undefined, opts: { sign?: boolean } = {}): MoneyParts | null {
+export function moneyParts(amount: number | null | undefined, currency: string | null | undefined, opts: OpcionesDeMonto = {}): MoneyParts | null {
   if (amount == null || !Number.isFinite(amount)) return null;
-  const { decimales, formato } = prefs();
+  const { decimales: elegidos, formato } = prefs();
+  const decimales = opts.completa ? 2 : elegidos;
   const code = currency && /^[A-Z]{3}$/.test(currency) ? currency : null;
-  const abs = Math.abs(amount);
-  const cero = Number(abs.toFixed(decimales)) === 0;
-  const signo = cero ? "" : amount < 0 ? "−" : opts.sign && amount > 0 ? "+" : "";
-  const out: MoneyParts = { signo, antes: "", entero: "", decimales: "", despues: "" };
+  const out: MoneyParts = {
+    antes: code ? `${formato === "codigo" ? code : simboloDeDivisa(code)}\u00a0` : "",
+    signo: "",
+    entero: "",
+    decimales: "",
+  };
   // «always»: miles también en «1.000» en español de España o polaco, donde `Intl` agrupa desde cinco cifras. La versión de
-  // TypeScript del proyecto aún tipa `useGrouping` como booleano.
-  const cifras: Intl.NumberFormatOptions = { minimumFractionDigits: decimales, maximumFractionDigits: decimales, useGrouping: "always" as unknown as boolean };
-  try {
-    const parts = code
-      ? new Intl.NumberFormat(locale(), { style: "currency", currency: code, currencyDisplay: formato === "codigo" ? "code" : "narrowSymbol", ...cifras }).formatToParts(abs)
-      : new Intl.NumberFormat(locale(), cifras).formatToParts(abs);
-    for (const p of parts) {
-      // Como en la app: los soles con «S/» en todos los idiomas (en inglés `Intl` escribe «PEN»); con el código, «PEN».
-      const value = p.type === "currency" && code === "PEN" && formato !== "codigo" ? "S/" : p.value;
-      if (p.type === "integer" || p.type === "group") out.entero += value;
-      else if (p.type === "decimal" || p.type === "fraction") out.decimales += value;
-      else if (out.entero === "") out.antes += value;
-      else out.despues += value;
-    }
-    // «S/» o el código pegados a la cifra llevan un espacio, como en la app.
-    if (out.antes === "S/" || /^[A-Z]{3}$/.test(out.antes)) out.antes += " ";
-  } catch {
-    const [entero, fraccion] = abs.toFixed(decimales).split(".");
-    out.entero = entero ?? "";
-    out.decimales = fraccion ? `.${fraccion}` : "";
-    out.despues = code ? ` ${code}` : "";
+  // TypeScript del proyecto no tipa ninguna de las dos opciones.
+  // `halfEven`: el redondeo de `NumberFormatter`, el de la app.
+  const cifras = { minimumFractionDigits: decimales, maximumFractionDigits: decimales, useGrouping: "always", roundingMode: "halfEven" } as unknown as Intl.NumberFormatOptions;
+  for (const p of new Intl.NumberFormat(localeNumeros(), cifras).formatToParts(Math.abs(amount))) {
+    if (p.type === "decimal" || p.type === "fraction") out.decimales += p.value;
+    else out.entero += p.value;
   }
+  const cero = !/[1-9]/.test(out.entero + out.decimales);
+  out.signo = cero ? "" : amount < 0 ? "-" : opts.sign ? "+" : "";
   return out;
 }
 
-export function money(amount: number | null | undefined, currency: string | null | undefined, opts: { sign?: boolean } = {}): string {
+export function money(amount: number | null | undefined, currency: string | null | undefined, opts: OpcionesDeMonto = {}): string {
   const p = moneyParts(amount, currency, opts);
   if (!p) return "—";
-  return p.signo + p.antes + p.entero + p.decimales + p.despues;
+  return p.antes + p.signo + p.entero + p.decimales;
+}
+
+/** `money()` con sus dos decimales siempre: para una operación concreta, no para un total (`OpcionesDeMonto.completa`). */
+export function moneyCompleto(amount: number | null | undefined, currency: string | null | undefined, opts: OpcionesDeMonto = {}): string {
+  return money(amount, currency, { ...opts, completa: true });
+}
+
+/**
+ * La cifra corta de un eje, como la app (`YalaFormatter.axisK`): «850», «1.5K», «12K», siempre con punto, en todos los
+ * idiomas (AJU-47). `paso`: lo que hay entre marca y marca, para que dos no digan lo mismo; sin él, un decimal en los miles y en lo
+ * que no llega a 10.
+ */
+export function cifraDeEje(valor: number, paso?: number): string {
+  const abs = Math.abs(valor);
+  const escala = abs >= 1_000 ? 1_000 : 1;
+  let decimales = escala > 1 || abs < 10 ? 1 : 0;
+  if (paso !== undefined && paso > 0) {
+    const p = paso / escala;
+    decimales = 0;
+    while (decimales < 3 && Math.abs(Number(p.toFixed(decimales)) - p) > 1e-9) decimales += 1;
+  }
+  const cifra = String(Number((abs / escala).toFixed(decimales)));
+  return `${valor < 0 && cifra !== "0" ? "-" : ""}${cifra}${escala > 1 ? "K" : ""}`;
 }
 
 function localDay(d: Date): string {

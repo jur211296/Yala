@@ -10,7 +10,7 @@
  */
 import { useMemo, useState } from "react";
 import { Download, Share2, TriangleAlert } from "lucide-react";
-import { locale, texts } from "../i18n";
+import { locale, localeNumeros, texts } from "../i18n";
 import { tGrupoEst as te } from "../i18n/areas/grupo-estadisticas";
 import {
   conversorDeTasas,
@@ -26,7 +26,7 @@ import {
 } from "../../worker/lecturas/grupoEstadisticas";
 import { diaDe, type GrupoDetalle } from "./api";
 import { simboloPorNombre, useCategorias } from "./categorias";
-import { money, todayKey } from "./format";
+import { money, moneyCompleto, todayKey } from "./format";
 import { Barras } from "./estadisticas/Grafica";
 import "./estadisticas/tendencias.css";
 import "./grupo-estadisticas.css";
@@ -217,7 +217,7 @@ function Categorias({ lista, divisa, convertido }: { lista: CategoriaDeGrupo[]; 
                     <i style={{ background: color }} aria-hidden="true" />
                     {nombre(c)}
                   </th>
-                  <td className="gest-pct">{new Intl.NumberFormat(locale(), { maximumFractionDigits: 0 }).format(c.porcentaje)}%</td>
+                  <td className="gest-pct">{new Intl.NumberFormat(localeNumeros(), { maximumFractionDigits: 0 }).format(c.porcentaje)}%</td>
                   <td className="amt">{aprox(money(c.importe, divisa), convertido)}</td>
                 </tr>
               ))}
@@ -346,7 +346,7 @@ export function EstadisticasDelGrupo({ data, onResumen }: { data: GrupoDetalle; 
               <span>{te.totalGastado}</span>
               {est.totales.map((x) => (
                 <b key={x.divisa} className="amt">
-                  {money(x.total, x.divisa)}
+                  {moneyCompleto(x.total, x.divisa)}
                 </b>
               ))}
               <small>{NOMBRE_PERIODO[periodo]}</small>

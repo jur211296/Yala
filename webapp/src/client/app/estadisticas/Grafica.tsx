@@ -8,7 +8,8 @@
  *   oculta.
  */
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import { locale } from "../../i18n";
+import { localeNumeros } from "../../i18n";
+import { cifraDeEje } from "../format";
 
 export interface Serie {
   nombre: string;
@@ -55,10 +56,6 @@ export function dominio(valores: readonly number[], ajustada = false): { min: nu
 /** Con `limpia`, sitio para la cifra sobre la barra destacada. */
 const ARRIBA_LIMPIA = 24;
 const MARGEN = { arriba: 12, abajo: 22, izq: 6, der: 6 };
-
-function compacto(v: number): string {
-  return new Intl.NumberFormat(locale(), { notation: "compact", maximumFractionDigits: 1 }).format(v);
-}
 
 /** El ancho de la caja, medido. */
 export function useAncho(): [React.RefObject<HTMLDivElement | null>, number] {
@@ -189,11 +186,11 @@ export function Lineas(props: Props) {
           <svg width={ancho} height={alto} aria-hidden={true} focusable={false}>
             <line className="tg-cero" x1={MARGEN.izq} x2={ancho - MARGEN.der} y1={y(conCero ? 0 : min)} y2={y(conCero ? 0 : min)} />
             <text className="tg-y" x={ancho - MARGEN.der} y={MARGEN.arriba - 2} textAnchor="end">
-              {compacto(max)}
+              {cifraDeEje(max)}
             </text>
             {min < 0 || ajustada ? (
               <text className="tg-y" x={minAIzquierda ? MARGEN.izq : ancho - MARGEN.der} y={alto - MARGEN.abajo - 3} textAnchor={minAIzquierda ? "start" : "end"}>
-                {compacto(min)}
+                {cifraDeEje(min)}
               </text>
             ) : null}
             {series.map((s) => {
@@ -258,12 +255,12 @@ export function Barras(props: Props) {
             <line className="tg-cero" x1={MARGEN.izq} x2={ancho - MARGEN.der} y1={arriba + h} y2={arriba + h} />
             {limpia ? null : (
               <text className="tg-y" x={ancho - MARGEN.der} y={arriba - 2} textAnchor="end">
-                {compacto(max)}
+                {cifraDeEje(max)}
               </text>
             )}
             {limpia && destacado !== null && activo === null ? (
               <text className="tg-y fuerte" x={x(destacado)} y={arriba + h - (Math.max(0, series[0]!.valores[destacado] ?? 0) / max) * h - 5} textAnchor="middle">
-                {new Intl.NumberFormat(locale(), { maximumFractionDigits: 0 }).format(series[0]!.valores[destacado] ?? 0)}
+                {new Intl.NumberFormat(localeNumeros(), { maximumFractionDigits: 0 }).format(series[0]!.valores[destacado] ?? 0)}
               </text>
             ) : null}
             {Array.from({ length: n }, (_, i) =>

@@ -8,7 +8,7 @@
  * 3. Sin preferencias, todo como antes: Panel en su orden, dos decimales, el símbolo.
  * 4. El Panel: secciones ocultas y orden de la app. El perfil: avatar con sus caídas y tarjeta con texto legible.
  */
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { LANGS, loadTexts } from "../src/client/i18n";
 import { buildCsv } from "../src/client/app/csv";
 import { money } from "../src/client/app/format";
@@ -105,7 +105,7 @@ describe("leer las preferencias de la app", () => {
 describe("los importes", () => {
   it("sin preferencias, dos decimales y el símbolo, como antes", async () => {
     await idioma("es");
-    expect(plano(money(-1420.3, "PEN"))).toBe("−S/ 1,420.30");
+    expect(plano(money(-1420.3, "PEN"))).toBe("S/ -1,420.30");
     expect(plano(money(26183, "USD"))).toBe("$ 26,183.00");
   });
 
@@ -131,11 +131,12 @@ describe("los importes", () => {
     expect(money(1234.56, "PEN")).not.toContain("S/");
   });
 
-  it("miles desde cuatro cifras también en español de España y en polaco", async () => {
-    await idioma("es-ES");
-    expect(money(1000, "EUR")).toMatch(/^1\.000,00/);
-    await idioma("pl");
-    expect(money(1000, "PLN").replace(/\s/g, " ")).toMatch(/^1 000,00/);
+  it("miles desde cuatro cifras también con región de España y de Polonia", () => {
+    vi.stubGlobal("navigator", { languages: ["es-ES"] });
+    expect(plano(money(1000, "EUR"))).toBe("€ 1.000,00");
+    vi.stubGlobal("navigator", { languages: ["pl-PL"] });
+    expect(plano(money(1000, "PLN"))).toBe("zł 1 000,00");
+    vi.unstubAllGlobals();
   });
 
   it("lo que se pinta como cero no lleva signo", async () => {

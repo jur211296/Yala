@@ -39,10 +39,10 @@ import { tBoleta as tb } from "../i18n/areas/grupos";
 import { enviarDesdeHoja, useHojaViva } from "./envioDesdeHoja";
 import { ApiError, boletaDeFoto, boletaDeVoz, estadoDeCaptura, postJson, type GrupoDetalle, type RespuestaDeBoleta } from "./api";
 import { fotoReducida, nombreDeAudio, textoDeEstadoCaptura, VOZ_MAX_SEGUNDOS, zonaDelNavegador } from "./apuntar/CapturaIA";
-import { instantFor, money, todayKey } from "./format";
+import { instantFor, moneyCompleto, todayKey } from "./format";
 import { Hoja } from "./Hoja";
 import { importeValido } from "./importe";
-import { Monto } from "./Monto";
+import { MontoCompleto } from "./Monto";
 
 const t = texts();
 
@@ -315,7 +315,7 @@ export function DividirBoleta({ destino, onClose, onDone }: { destino: Destino; 
     await enviarDesdeHoja({
       viva,
       titulo: tb.titulo,
-      detalle: `${cuerpo.descripcion} · ${money(cuerpo.importe, divisa)}`,
+      detalle: `${cuerpo.descripcion} · ${moneyCompleto(cuerpo.importe, divisa)}`,
       enviar: async () => {
         await postJson("/api/grupos/gasto-exacto", cuerpo);
         onDone(t.grp.gastoHecho);
@@ -336,7 +336,7 @@ export function DividirBoleta({ destino, onClose, onDone }: { destino: Destino; 
     await enviarDesdeHoja({
       viva,
       titulo: tb.titulo,
-      detalle: `${cuerpo.descripcion} · ${money(cuerpo.importe, divisa)}`,
+      detalle: `${cuerpo.descripcion} · ${moneyCompleto(cuerpo.importe, divisa)}`,
       enviar: async () => {
         await postJson("/api/borradores", cuerpo);
         onDone(tb.enBandeja);
@@ -622,10 +622,10 @@ export function DividirBoleta({ destino, onClose, onDone }: { destino: Destino; 
 
           <div className="bol-total">
             <span>{tb.total}</span>
-            <Monto importe={total / 100} divisa={divisa} className="amt" />
+            <MontoCompleto importe={total / 100} divisa={divisa} className="amt" />
           </div>
           {impreso !== null && leida !== centimos(impreso) ? (
-            <p className="gaviso bol-aviso">{tb.noCuadra(money(impreso, divisa), money(leida / 100, divisa))}</p>
+            <p className="gaviso bol-aviso">{tb.noCuadra(moneyCompleto(impreso, divisa), moneyCompleto(leida / 100, divisa))}</p>
           ) : null}
           {consumoDeBoleta(lineas) === 0 || total <= 0 ? (
             <p className="note-y">{tb.nadaQueRepartir}</p>
@@ -645,16 +645,16 @@ export function DividirBoleta({ destino, onClose, onDone }: { destino: Destino; 
               <div className="row" key={p.clave}>
                 <span className="t">
                   <b>{p.nombre}</b>
-                  {p.clave === pagadoPor ? <span>{`${tb.pago} ${money(total / 100, divisa)}`}</span> : null}
+                  {p.clave === pagadoPor ? <span>{`${tb.pago} ${moneyCompleto(total / 100, divisa)}`}</span> : null}
                 </span>
-                <Monto importe={parteDe(p.clave) / 100} divisa={divisa} className="amt" />
+                <MontoCompleto importe={parteDe(p.clave) / 100} divisa={divisa} className="amt" />
               </div>
             ))}
             <div className="row bol-suma">
               <span className="t">
                 <b>{tb.total}</b>
               </span>
-              <Monto importe={total / 100} divisa={divisa} className="amt" />
+              <MontoCompleto importe={total / 100} divisa={divisa} className="amt" />
             </div>
           </section>
 
@@ -691,7 +691,7 @@ export function DividirBoleta({ destino, onClose, onDone }: { destino: Destino; 
                         <span className="t">
                           <b>{p.nombre}</b>
                         </span>
-                        <Monto importe={parteDe(p.clave) / 100} divisa={divisa} className="amt owed" />
+                        <MontoCompleto importe={parteDe(p.clave) / 100} divisa={divisa} className="amt owed" />
                       </div>
                     ))}
                   </>
@@ -700,7 +700,7 @@ export function DividirBoleta({ destino, onClose, onDone }: { destino: Destino; 
                     <span className="t">
                       <b>{tb.leDebes(nombreDe(pagadoPor))}</b>
                     </span>
-                    <Monto importe={miParte / 100} divisa={divisa} className="amt owe" />
+                    <MontoCompleto importe={miParte / 100} divisa={divisa} className="amt owe" />
                   </div>
                 )}
               </section>
@@ -711,7 +711,7 @@ export function DividirBoleta({ destino, onClose, onDone }: { destino: Destino; 
           {error}
           {enGrupo || miParte > 0 ? (
             <button className="btn-p" type="submit" disabled={ocupado}>
-              {ocupado ? t.grp.guardando : enGrupo ? tb.usar : tb.registrar(money(miParte / 100, divisa))}
+              {ocupado ? t.grp.guardando : enGrupo ? tb.usar : tb.registrar(moneyCompleto(miParte / 100, divisa))}
             </button>
           ) : null}
         </>

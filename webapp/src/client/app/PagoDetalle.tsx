@@ -20,9 +20,9 @@ import type { DetalleDePago, FechaDelDetalle } from "../../worker/lecturas/pagos
 import { borrarPlanificacion, getJson, guardarPago, leerEditable, type DatosPago, type PagoEditable } from "./api";
 import { BotonBorrar, Campo, Campos, Interruptor, numeroDe, Segmentos, textoDeFallo, useOpciones } from "./formulario";
 import "./formulario.css";
-import { money, named } from "./format";
+import { moneyCompleto, named } from "./format";
 import { Hoja } from "./Hoja";
-import { Monto } from "./Monto";
+import { MontoCompleto } from "./Monto";
 import { fechaLarga, textoEstado } from "./PagosCalendario";
 import { NoCargo } from "./Shell";
 
@@ -63,7 +63,7 @@ function FilaHistorial({ h, d }: { h: FechaDelDetalle; d: DetalleDePago }) {
         {h.pagado_con?.dia && h.pagado_con.dia !== h.dia ? <small>{tp.pagadoEl(fechaCorta(h.pagado_con.dia, d.hoy))}</small> : null}
       </span>
       <span className="pdet-v">
-        {h.pagado_con ? <span className="amt-s">{money(h.pagado_con.importe, h.pagado_con.divisa)}</span> : null}
+        {h.pagado_con ? <span className="amt-s">{moneyCompleto(h.pagado_con.importe, h.pagado_con.divisa)}</span> : null}
         <span className={`pest e-${h.estado}`}>{textoEstado({ estado: h.estado, movimiento: d.movimiento })}</span>
       </span>
     </div>
@@ -137,7 +137,7 @@ export function PagoDetalle({ id, lado, onClose, alCambiar }: { id: string; lado
       {d ? (
         <>
           <div className="pdet-top">
-            <Monto importe={d.importe} divisa={d.divisa} signo={ingreso} tam="grande" className={`amt${ingreso ? " in" : ""}`} />
+            <MontoCompleto importe={d.importe} divisa={d.divisa} signo={ingreso} tam="grande" className={`amt${ingreso ? " in" : ""}`} />
             <span className="pdet-chips">
               {d.estimado ? <span className="pest">{tp.estimado}</span> : null}
               {d.estado !== "activo" ? <span className="pest e-saltado">{d.estado === "pausado" ? tp.pausado : tp.terminado}</span> : null}
@@ -168,7 +168,7 @@ export function PagoDetalle({ id, lado, onClose, alCambiar }: { id: string; lado
                 {d.proximas.map((p) => (
                   <div className="det-row" key={p}>
                     <span>{fechaLarga(p)}</span>
-                    <span className="pdet-v amt-s">{money(d.importe, d.divisa)}</span>
+                    <span className="pdet-v amt-s">{moneyCompleto(d.importe, d.divisa)}</span>
                   </div>
                 ))}
               </div>
@@ -204,7 +204,7 @@ export function PagoDetalle({ id, lado, onClose, alCambiar }: { id: string; lado
                       {fechaCorta(r.dia ?? d.hoy, d.hoy)}
                       {r.nota || r.cuenta ? <small>{[r.nota, r.cuenta ? named(r.cuenta) : null].filter(Boolean).join(" · ")}</small> : null}
                     </span>
-                    <span className="pdet-v amt-s">{money(r.importe, r.divisa)}</span>
+                    <span className="pdet-v amt-s">{moneyCompleto(r.importe, r.divisa)}</span>
                   </div>
                 ))}
               </div>

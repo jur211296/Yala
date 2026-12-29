@@ -22,14 +22,14 @@ import { Fragment, useEffect, useId, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Pencil, Star, X } from "lucide-react";
 import { STATIC_RATES_PER_USD } from "../../../../shared-core/src/logic/fx-static";
 import { tCuentas } from "../i18n/areas/cuentas";
-import { locale, texts } from "../i18n";
+import { locale, localeNumeros, texts } from "../i18n";
 import { tPresupuestos as tb } from "../i18n/areas/presupuestos";
 import { tLimite as tl } from "../i18n/areas/presupuestos-limite";
 import type { DetalleDePresupuesto, PeriodoDelHistorial, PresupuestoDeLaLista } from "../../worker/lecturas/presupuestos";
 import { borrarPlanificacion, getJson, guardarPresupuesto, leerEditable, olvidarCacheIA, type DatosPresupuesto, type Necesidad, type PresupuestoEditable, type ReglaPresupuesto } from "./api";
 import { BotonBorrar, Campo, Campos, Interruptor, numeroDe, Segmentos, SelectorMultiple, textoDeFallo, useOpciones } from "./formulario";
 import { simboloPorNombre, useCategorias } from "./categorias";
-import { money, named } from "./format";
+import { money, moneyCompleto, named } from "./format";
 import { Hoja } from "./Hoja";
 import { GotaDice } from "./mascota/GotaDice";
 import { Monto } from "./Monto";
@@ -51,7 +51,7 @@ const utc = (dia: string) => {
 const fmt = (dia: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale(), { ...o, timeZone: "UTC" }).format(utc(dia));
 
 function pct(v: number): string {
-  return `${new Intl.NumberFormat(locale(), { maximumFractionDigits: 0 }).format(v)} %`;
+  return `${new Intl.NumberFormat(localeNumeros(), { maximumFractionDigits: 0 }).format(v)} %`;
 }
 
 /**
@@ -726,7 +726,7 @@ function Cuerpo({
                       {g.categoria ? <small>{g.categoria}</small> : null}
                       <i className="bdet-sub-bar" style={{ width: `${(g.importe / maxSub) * 100}%`, background: s.color }} aria-hidden="true" />
                     </span>
-                    <span className="amt">{money(g.importe, d.divisa)}</span>
+                    <span className="amt">{moneyCompleto(g.importe, d.divisa)}</span>
                   </button>
                 );
               })}
@@ -755,8 +755,8 @@ function Cuerpo({
                   <small>{[fmt(r.dia, { day: "numeric", month: "short" }), r.nota ? r.subcategoria : null, r.cuenta ? named(r.cuenta) : null].filter(Boolean).join(" · ")}</small>
                 </span>
                 <span>
-                  <span className="amt">{money(-r.importe, d.divisa)}</span>
-                  {r.divisa_original !== d.divisa || Math.abs(Math.abs(r.original) - r.importe) > 0.005 ? <small className="amt">{money(r.original, r.divisa_original)}</small> : null}
+                  <span className="amt">{moneyCompleto(-r.importe, d.divisa)}</span>
+                  {r.divisa_original !== d.divisa || Math.abs(Math.abs(r.original) - r.importe) > 0.005 ? <small className="amt">{moneyCompleto(r.original, r.divisa_original)}</small> : null}
                 </span>
               </div>
             ))}

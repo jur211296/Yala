@@ -126,7 +126,6 @@ export const ZH_HANS: Texts = {
     ingreso: "收入",
     descripcion: "描述",
     descripcionPh: "午餐",
-    eligeCategoria: "在 iPhone 上选择",
     eligeCuenta: "在 iPhone 上选择",
     apuntarNota: "它会进入你 iPhone 的收件箱。在那里轻点一下确认，就会计入你的余额。",
     enviar: "发送到收件箱",

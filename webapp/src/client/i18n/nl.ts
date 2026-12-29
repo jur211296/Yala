@@ -126,7 +126,6 @@ export const NL: Texts = {
     ingreso: "Inkomsten",
     descripcion: "Omschrijving",
     descripcionPh: "Lunch",
-    eligeCategoria: "Kiezen op je iPhone",
     eligeCuenta: "Kiezen op je iPhone",
     apuntarNota: "Het gaat naar de Inbox op je iPhone. Daar bevestig je het met één tik en telt het mee in je saldi.",
     enviar: "Naar Inbox sturen",

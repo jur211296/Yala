@@ -27,7 +27,7 @@ import {
   type Filtros,
   type OpcionesRegistros,
 } from "./api";
-import { money } from "./format";
+import { money, moneyParts } from "./format";
 import { Hoja } from "./Hoja";
 import { tipoALaVista } from "./registro";
 import { NoCargo } from "./Shell";
@@ -132,7 +132,7 @@ export function SelectorPeriodo({ periodo, cal, onChange }: { periodo: Periodo; 
 const TIPOS: Record<string, string> = { gasto: tr.gastos, ingreso: tr.ingresos, transferencia: tr.transferencia };
 
 function simbolo(divisa: string | null): string {
-  return money(0, divisa).replace(/[\d.,\s]/g, "");
+  return moneyParts(0, divisa)?.antes.trim() ?? "";
 }
 
 /** El nombre de una cuenta; si otra se llama igual, con su divisa. */

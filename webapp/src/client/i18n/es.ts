@@ -127,7 +127,6 @@ export const ES = {
     ingreso: "Ingreso",
     descripcion: "Descripción",
     descripcionPh: "Almuerzo",
-    eligeCategoria: "Elegir en el iPhone",
     eligeCuenta: "Elegir en el iPhone",
     apuntarNota: "Va a la Bandeja de tu iPhone. Ahí lo confirmas con un toque y entra en tus saldos.",
     enviar: "Enviar a la Bandeja",

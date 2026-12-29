@@ -12,26 +12,35 @@ export function Monto({
   divisa,
   signo,
   tam,
+  completa,
   className,
 }: {
   importe: number | null | undefined;
   divisa: string | null | undefined;
-  /** «+» delante de los positivos (los negativos llevan «−» siempre). */
+  /** «+» delante de los positivos (los negativos llevan «-» siempre). */
   signo?: boolean;
+  /** Dos decimales siempre: una operación concreta, no un total (`OpcionesDeMonto.completa`). */
+  completa?: boolean;
   tam?: "hero" | "grande" | "media";
   className?: string;
 }) {
-  const p = moneyParts(importe, divisa, { sign: signo });
+  const p = moneyParts(importe, divisa, { sign: signo, completa });
   // «principal» y no «hero»: `.hero` ya es la tarjeta que la contiene (columna flexible).
   const cls = ["monto", tam === "hero" ? "principal" : tam ?? "", className ?? ""].filter(Boolean).join(" ");
   if (!p) return <span className={cls}>—</span>;
   return (
     <span className={cls}>
-      {p.signo ? <span className="m-i">{p.signo}</span> : null}
       {p.antes ? <span className="m-c">{p.antes}</span> : null}
-      <span className="m-i">{p.entero}</span>
+      <span className="m-i">
+        {p.signo}
+        {p.entero}
+      </span>
       {p.decimales ? <span className="m-d">{p.decimales}</span> : null}
-      {p.despues ? <span className="m-c m-tras">{p.despues}</span> : null}
     </span>
   );
+}
+
+/** Un `Monto` con sus dos decimales siempre: registros, gastos de grupo, cuotas, metas, pagos y Bandeja (AJU-02). */
+export function MontoCompleto(props: Omit<Parameters<typeof Monto>[0], "completa">) {
+  return <Monto {...props} completa />;
 }

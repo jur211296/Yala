@@ -19,7 +19,7 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNod
 import { Check, Minus, Pencil, Plus, X } from "lucide-react";
 import { tCuentas } from "../i18n/areas/cuentas";
 import { tPresupuestos } from "../i18n/areas/presupuestos";
-import { locale, texts } from "../i18n";
+import { locale, localeNumeros, texts } from "../i18n";
 import { avisosAlPie } from "../i18n/areas/comun";
 import { tMetas as tm, tMetasRitmo as tr } from "../i18n/areas/metas";
 import { tNavegacion } from "../i18n/areas/navegacion";
@@ -27,7 +27,7 @@ import type { MetaLeida, Metas as Data, MovimientoDeMeta } from "../../worker/le
 import { borrarPlanificacion, getJson, guardarMeta, leerEditable, moverEnMeta, type DatosMeta, type MetaEditable } from "./api";
 import { BotonBorrar, Campo, Campos, numeroDe, Segmentos, SelectorColor, SelectorMultiple, textoDeFallo, useOpciones } from "./formulario";
 import "./formulario.css";
-import { money, named } from "./format";
+import { money, moneyCompleto, named } from "./format";
 import { Hoja } from "./Hoja";
 import { GotaDice } from "./mascota/GotaDice";
 import { Vacio } from "./mascota/Vacio";
@@ -50,7 +50,7 @@ const mes = conFormato({ month: "short", year: "numeric" });
 const mesLargo = conFormato({ month: "long", year: "numeric" });
 const mesCorto = conFormato({ month: "short" });
 const dia = conFormato({ day: "numeric", month: "short", year: "numeric" });
-const porcentaje = (v: number) => new Intl.NumberFormat(locale(), { style: "percent", maximumFractionDigits: 2 }).format(v);
+const porcentaje = (v: number) => new Intl.NumberFormat(localeNumeros(), { style: "percent", maximumFractionDigits: 2 }).format(v);
 
 /** Las iniciales del círculo de la meta (`MetaFilaTexto.iniciales`). */
 export function iniciales(nombre: string): string {
@@ -88,7 +88,7 @@ export function fraseProyeccion(m: MetaLeida): string {
   if (!m.fecha) return m.llegas ? tm.detailArrives(mesLargo(m.llegas)) : tm.detailNever;
   const objetivo = m.fecha.slice(0, 7);
   if (m.llegas && m.llegas <= objetivo) return tm.detailEarly(mesLargo(m.llegas));
-  return tm.detailNeeds(mesLargo(objetivo), money(m.necesitas ?? 0, m.divisa));
+  return tm.detailNeeds(mesLargo(objetivo), moneyCompleto(m.necesitas ?? 0, m.divisa));
 }
 
 // ─── Piezas ────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -114,7 +114,7 @@ function Circulo({ m }: { m: MetaLeida }) {
 }
 
 /** Hacia abajo: 99.9 % no es 100 %. */
-const enteroAbajo = (v: number) => new Intl.NumberFormat(locale(), { style: "percent", maximumFractionDigits: 0 }).format(Math.floor(v * 100 + 1e-9) / 100);
+const enteroAbajo = (v: number) => new Intl.NumberFormat(localeNumeros(), { style: "percent", maximumFractionDigits: 0 }).format(Math.floor(v * 100 + 1e-9) / 100);
 
 /** Toda la tarjeta abre el detalle (el botón del nombre la cubre); «Agregar» va encima. */
 function TarjetaMeta({ m, abierta, onOpen, onAgregar }: { m: MetaLeida; abierta: boolean; onOpen: () => void; onAgregar: () => void }) {
@@ -181,8 +181,8 @@ function Lista({ d, abierta, abrir, agregar }: { d: Data; agregar: (m: MetaLeida
   const casi = laQueCasiLlega(activas);
   return (
     <>
-      {d.baja ? <p className="note-y amt-s">{tm.dropNotice(money(d.baja.faltan, d.baja.divisa), nombreDe(d.baja.cuenta))}</p> : null}
-      {d.sin_asignar ? <p className="met-aviso amt-s">{tm.unassigned(money(d.sin_asignar.monto, d.sin_asignar.divisa), nombreDe(d.sin_asignar.cuenta))}</p> : null}
+      {d.baja ? <p className="note-y amt-s">{tm.dropNotice(moneyCompleto(d.baja.faltan, d.baja.divisa), nombreDe(d.baja.cuenta))}</p> : null}
+      {d.sin_asignar ? <p className="met-aviso amt-s">{tm.unassigned(moneyCompleto(d.sin_asignar.monto, d.sin_asignar.divisa), nombreDe(d.sin_asignar.cuenta))}</p> : null}
       {activas.length > 0 ? <div className="met-grid">{activas.map(fila)}</div> : null}
       {casi ? (
         <GotaDice estado="hito">
@@ -248,14 +248,14 @@ function Proyeccion({ m }: { m: MetaLeida }) {
           {m.barras.map((b) => (
             <tr key={b.mes}>
               <th scope="row">{b.proyectada ? `${mesLargo(`${b.mes}-01`)} (${tm.proyectado})` : mesLargo(`${b.mes}-01`)}</th>
-              <td>{money(b.monto, m.divisa)}</td>
+              <td>{moneyCompleto(b.monto, m.divisa)}</td>
             </tr>
           ))}
         </tbody>
       </table>
       <figcaption>
         <span className="amt-s">{frase}</span>
-        <small className="fade amt-s">{tm.detailRhythm(money(m.ritmo, m.divisa))}</small>
+        <small className="fade amt-s">{tm.detailRhythm(moneyCompleto(m.ritmo, m.divisa))}</small>
       </figcaption>
     </figure>
   );
@@ -286,7 +286,7 @@ function Detalle({ m }: { m: MetaLeida }) {
         <span className="fade">{tm.detailHero}</span>
         <Monto importe={m.actual} divisa={m.divisa} className="amt det-amt" />
         <Barra m={m} />
-        <span className="fade amt-s">{m.fecha ? tm.detailOfFor(money(m.objetivo, m.divisa), mes(m.fecha)) : tm.detailOfNoDate(money(m.objetivo, m.divisa))}</span>
+        <span className="fade amt-s">{m.fecha ? tm.detailOfFor(moneyCompleto(m.objetivo, m.divisa), mes(m.fecha)) : tm.detailOfNoDate(moneyCompleto(m.objetivo, m.divisa))}</span>
       </div>
       {m.cumplida ? <p className="met-aviso">{tm.detailDoneNotice}</p> : null}
       {donde.length > 0 ? (
@@ -309,7 +309,7 @@ function Detalle({ m }: { m: MetaLeida }) {
         </>
       ) : null}
       <h3 className="met-h3">{tm.detailMonthly}</h3>
-      <p className="det-list met-mensual amt-s">{m.mensual > 0 ? tm.perMonth(money(m.mensual, m.divisa)) : money(0, m.divisa)}</p>
+      <p className="det-list met-mensual amt-s">{m.mensual > 0 ? tm.perMonth(moneyCompleto(m.mensual, m.divisa)) : moneyCompleto(0, m.divisa)}</p>
       {m.movimientos.length > 0 ? (
         <>
           <h3 className="met-h3">{tm.movimientos}</h3>
@@ -320,7 +320,7 @@ function Detalle({ m }: { m: MetaLeida }) {
                   <b>{nombreDelMovimiento(x)}</b>
                   <span>{[x.tipo === "entro" ? mes(x.fecha) : dia(x.fecha), x.cuenta ? named(x.cuenta) : null].filter(Boolean).join(" · ")}</span>
                 </span>
-                <span className={`amt${x.monto > 0 ? " in" : ""}`}>{money(x.monto, x.divisa, { sign: true })}</span>
+                <span className={`amt${x.monto > 0 ? " in" : ""}`}>{moneyCompleto(x.monto, x.divisa, { sign: true })}</span>
               </li>
             ))}
           </ol>
@@ -787,7 +787,7 @@ function HojaMover({ m, tipo: inicial, d, onCerrar, onMovido }: { m: MetaLeida; 
             <input id={`${uid}-m`} ref={montoRef} inputMode="decimal" value={monto} placeholder="0.00" autoComplete="off" onChange={(e) => setMonto(e.target.value)} />
           </Campo>
         </Campos>
-        <p className="fm-nota">{tf.disponible(money(tope, divisaCuenta))}</p>
+        <p className="fm-nota">{tf.disponible(moneyCompleto(tope, divisaCuenta))}</p>
         {error ? (
           <p className="fm-error" role="alert">
             {error}

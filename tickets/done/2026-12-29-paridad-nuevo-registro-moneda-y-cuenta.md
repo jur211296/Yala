@@ -1,6 +1,6 @@
 ---
 id: 2026-12-29-paridad-nuevo-registro-moneda-y-cuenta
-status: backlog
+status: done
 priority: high
 area: "web, records"
 created: 2026-12-29
@@ -92,3 +92,14 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución
+
+Hecho en la web (YAL-825). Decisiones de Jürgen del 29-dic: en el menú de moneda, primero «Tus cuentas» y debajo «Otras monedas».
+
+- NUEVO-01: una moneda de tus cuentas pasa a la cuenta que la tiene (la línea de su tarjeta, si es una tarjeta); otra deja el gasto en la elegida.
+- NUEVO-02 y 26: la categoría es obligatoria en la hoja, en «Registrar ahora», en la captura con IA y en el servidor. «Sin categoría» queda solo al editar uno que ya no la tenía, en un borrador de la Bandeja y en un favorito.
+- NUEVO-10 y 11: «≈ S/…», tipo de cambio editable y «Llegan» calculado.
+- NUEVO-12 y 13: la cuenta del filtro o la última usada, y una sugerencia no pisa lo elegido.
+
+Pruebas: `webapp/test/paridad-nuevo-registro-y-montos/hoja.test.ts` y `guardar.test.ts`.

@@ -24,11 +24,11 @@ import { TEXTOS as TEXTOS_BANDEJA } from "../i18n/areas/bandeja";
 import type { Archivados, Borrador } from "../../worker/lecturas/bandeja";
 import { ApiError, aprobarBorrador, devolverBorrador, eliminarBorrador, esEsePago, getJson, motivoDeEscritura, postJson, unirBorradores, type Categoria, type Cuenta, type Enviado } from "./api";
 import type { Preguntas } from "../../worker/lecturas/bandejaLazos";
-import { ago, dayLabel, money, shortDate, todayKey } from "./format";
+import { ago, dayLabel, moneyCompleto, shortDate, todayKey } from "./format";
 import { completos, faltaAhora, type Edicion } from "./bandejaMotor";
 import { apuntarDistintos, clavesAlSeparar, clavesDelNo, conPreguntas, leerDistintos, preguntasAhora, type Pregunta } from "./bandejaPreguntas";
 import { Hoja } from "./Hoja";
-import { Monto } from "./Monto";
+import { MontoCompleto } from "./Monto";
 import { Gota } from "./mascota/Gota";
 import { capaDe, nav, usePaso } from "./navegacion";
 import { simboloPorNombre, useCategorias, type Simbolo } from "./categorias";
@@ -550,7 +550,7 @@ function Enviados({ lista, cats, onEdit, onToast, reload }: { lista: readonly En
                 <b>{d.descripcion || (ingreso ? t.app.ingreso : t.app.gasto)}</b>
                 <span>{t.app.enviado(ago(d.enviado / 1000))}</span>
               </span>
-              <Monto importe={ingreso ? d.importe : -d.importe} divisa={d.divisa} signo={ingreso} className={`amt${ingreso ? " in" : ""}`} />
+              <MontoCompleto importe={ingreso ? d.importe : -d.importe} divisa={d.divisa} signo={ingreso} className={`amt${ingreso ? " in" : ""}`} />
               <span className="row-acts">
                 {confirming === d.id ? (
                   <>
@@ -586,7 +586,7 @@ function TarjetaPregunta({ p, ocupado, onContestar, fila }: { p: Pregunta; ocupa
   const id = useId();
   const mismo = p.tipo === "mismo";
   const Icono = mismo ? Copy : CalendarCheck;
-  const importe = p.tipo === "pago" ? money(Math.abs(p.pago.importe), p.pago.divisa) : "";
+  const importe = p.tipo === "pago" ? moneyCompleto(Math.abs(p.pago.importe), p.pago.divisa) : "";
   return (
     <section className="preg" aria-labelledby={id}>
       <h3 id={id}>
@@ -661,7 +661,7 @@ function FilaBorrador({
         ) : null}
       </span>
       {estado}
-      {n == null ? <span className="band-sinmonto">{tb.sinMonto}</span> : <Monto importe={n} divisa={b.divisa} signo className={`amt${n > 0 ? " in" : ""}`} />}
+      {n == null ? <span className="band-sinmonto">{tb.sinMonto}</span> : <MontoCompleto importe={n} divisa={b.divisa} signo className={`amt${n > 0 ? " in" : ""}`} />}
     </button>
   );
 }

@@ -65,6 +65,8 @@ export interface DatosRegistro {
   cuenta: string;
   cuenta_destino?: string | null;
   importe_destino?: number | null;
+  /** Unidades de tu divisa por una de la del importe, si la persona la escribió. Sin ella, la del día. */
+  tasa?: number;
   subcategoria?: string | null;
   /** Al editar, sin `nota` la nota no se toca. */
   nota?: string;
@@ -164,14 +166,14 @@ export function favoritosDelTipo(lista: readonly Favorito[], tipo: Favorito["tip
 }
 
 /**
- * Un favorito se registra en un toque si trae monto y una cuenta viva (no archivada); una transferencia, además, un
- * destino vivo y distinto. Si no, solo rellena el formulario.
+ * Un favorito se registra en un toque si trae monto, una cuenta viva (no archivada) y su categoría; una transferencia, en vez de
+ * la categoría, un destino vivo y distinto. Si no, solo rellena el formulario.
  */
 export function listoParaRegistrar(f: Favorito, cuentas: readonly { id: string; archivada: boolean }[]): boolean {
   const viva = (id: string | null) => !!id && cuentas.some((c) => c.id === id && !c.archivada);
   if (f.importe === null || f.importe <= 0 || !viva(f.cuenta)) return false;
   if (f.tipo === "transferencia") return viva(f.destino) && f.destino !== f.cuenta;
-  return true;
+  return !!f.subcategoria;
 }
 
 /**
@@ -595,6 +597,8 @@ export interface Cuenta {
   icono: string;
   /** «#RRGGBB» o `null` (la app usa su índigo). */
   color: string | null;
+  /** Una línea de una tarjeta con varias divisas: el id de su tarjeta. Solo en `/api/panel`. */
+  linea_de?: string;
 }
 
 /** Necesidad de un registro, con los valores de la app (`SubcategoryNeed`). */

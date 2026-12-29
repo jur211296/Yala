@@ -138,7 +138,6 @@ export const PL: Texts = {
     ingreso: "Dochód",
     descripcion: "Opis",
     descripcionPh: "Obiad",
-    eligeCategoria: "Wybierz na iPhonie",
     eligeCuenta: "Wybierz na iPhonie",
     apuntarNota: "Trafi do Skrzynki na Twoim iPhonie. Tam potwierdzisz to jednym dotknięciem i wejdzie do Twoich sald.",
     enviar: "Wyślij do Skrzynki",

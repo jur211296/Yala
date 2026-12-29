@@ -2,7 +2,7 @@
  * Lo que la fila de un registro decide sin pintar nada (lote 4 de «Yala web como la app»): qué título lleva, si enseña la
  * píldora de necesidad y lo gastado en un día. Aparte de `FilaRegistro.tsx` para probarlo sin navegador, como `csv.ts`.
  */
-import { locale, texts } from "../i18n";
+import { localeNumeros, texts } from "../i18n";
 import { tRegistrosDetalle as td } from "../i18n/areas/registros-detalle";
 import { money } from "./format";
 
@@ -64,7 +64,7 @@ export function etiquetasVisibles(etiquetas: readonly string[]): { vistas: strin
 
 /**
  * Una tasa como la escribe la app (`ExchangeRateDisplayFormatter`): desde 1, entre 2 y 4 decimales («3,80», «3,7512»);
- * por debajo, las cifras que hagan falta para ver 4 significativas («0,2667», «0,00004082»). Separadores del idioma.
+ * por debajo, las cifras que hagan falta para ver 4 significativas («0,2667», «0,00004082»). Separadores de `idioma`.
  */
 export function formatoTasa(tasa: number, idioma: string): string {
   if (!Number.isFinite(tasa) || tasa <= 0) return "";
@@ -84,8 +84,8 @@ export function tipoALaVista(f: { tipo?: string }): "" | "gasto" | "ingreso" | n
 /** Por debajo de medio céntimo un día no tiene gasto ni ingreso (`RecordsCalendarDaySummaryLogic.minimumAmount`). */
 export const MINIMO = 0.005;
 
-/** La cifra corta de la celda (`CompactAmountFormatter`): «850», «1,2k», «3M», con el separador decimal del idioma. */
-export function cifraCorta(valor: number, idioma = locale()): string {
+/** La cifra corta de la celda (`CompactAmountFormatter`): «850», «1,2k», «3M», con el separador decimal de la región. */
+export function cifraCorta(valor: number, idioma = localeNumeros()): string {
   const v = Math.abs(valor);
   if (v < 1_000) return String(Math.round(v));
   const [escala, sufijo] = v < 1_000_000 ? [v / 1_000, "k"] : [v / 1_000_000, "M"];

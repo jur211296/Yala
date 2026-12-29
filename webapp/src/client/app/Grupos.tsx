@@ -25,12 +25,12 @@ import { ArrowLeftRight, Check, ChevronDown, ChevronLeft, CircleAlert, Plus, Rec
 import type { PersonaTarjeta } from "../../worker/groups";
 import { texts } from "../i18n";
 import { ApiError, buscarGastos, getJson, porDia, postJson, tuParteDe, type Dinero, type GrupoDetalle, type GrupoTarjeta, type GruposLista } from "./api";
-import { dayLabel, instantFor, money, shortDate, todayKey } from "./format";
+import { dayLabel, instantFor, moneyCompleto, shortDate, todayKey } from "./format";
 import { cerrarAvisoDeEnvio, enviarDesdeHoja, envioFallidoActual, seguirEnvio, useHojaViva } from "./envioDesdeHoja";
 import { Hoja } from "./Hoja";
 import { importeValido } from "./importe";
 import { capaDe, escribirDireccion, nav, usePaso, type Capa, type Direccion, type Sec } from "./navegacion";
-import { Monto } from "./Monto";
+import { MontoCompleto } from "./Monto";
 import { simboloPorNombre, useCategorias } from "./categorias";
 import { COLOR_POR_DEFECTO, colorSeguro, iconoLucide } from "./simbolos";
 import { Desactualizado, ultimoPedido } from "./Shell";
@@ -82,7 +82,7 @@ export function who(n: string): string {
 }
 
 export function joinMoney(list: Dinero[]): string {
-  return list.map((d) => money(d.importe, d.divisa)).join(" · ");
+  return list.map((d) => moneyCompleto(d.importe, d.divisa)).join(" · ");
 }
 
 export function Skeleton() {
@@ -132,7 +132,7 @@ export function SaldoDeFila({ teDeben, debes, dice }: { teDeben: Dinero[]; debes
       <span className="gru-q">
         <small>{rotulo}</small>
         {lista.map((d) => (
-          <Monto key={d.divisa} importe={d.importe} divisa={d.divisa} className={clase} />
+          <MontoCompleto key={d.divisa} importe={d.importe} divisa={d.divisa} className={clase} />
         ))}
       </span>
     ) : null;
@@ -164,7 +164,7 @@ export function Cabecera({ resumen, accion }: { resumen: GruposLista["resumen"];
     <div>
       <span>{rotulo}</span>
       {lista.map((d) => (
-        <Monto key={d.divisa} importe={d.importe} divisa={d.divisa} tam="media" className={clase} />
+        <MontoCompleto key={d.divisa} importe={d.importe} divisa={d.divisa} tam="media" className={clase} />
       ))}
     </div>
   );
@@ -352,7 +352,7 @@ function ExpenseSheet({ data, onClose, onDone }: { data: GrupoDetalle; onClose: 
     await enviarDesdeHoja({
       viva,
       titulo: t.grp.nuevoGasto,
-      detalle: `${cuerpo.descripcion} · ${money(n, divisa)}`,
+      detalle: `${cuerpo.descripcion} · ${moneyCompleto(n, divisa)}`,
       enviar: async () => {
         await postJson("/api/grupos/gasto", cuerpo);
         onDone(t.grp.gastoHecho);
@@ -394,7 +394,7 @@ function ExpenseSheet({ data, onClose, onDone }: { data: GrupoDetalle; onClose: 
             <label className="who" key={m.clave}>
               <input type="checkbox" checked={on} onChange={() => setEntre((xs) => (on ? xs.filter((x) => x !== m.clave) : [...xs, m.clave]))} />
               <span className="t">{label(m)}</span>
-              <span className="amt">{on && part !== undefined ? money(part, divisa) : ""}</span>
+              <span className="amt">{on && part !== undefined ? moneyCompleto(part, divisa) : ""}</span>
             </label>
           );
         })}
@@ -460,7 +460,7 @@ export function SettleSheet({ data, inicial, onClose, onDone }: { data: DatosDeP
     await enviarDesdeHoja({
       viva,
       titulo: t.grp.saldar,
-      detalle: `${nameOf(de)} → ${nameOf(a)} · ${money(n, divisa)}`,
+      detalle: `${nameOf(de)} → ${nameOf(a)} · ${moneyCompleto(n, divisa)}`,
       enviar: async () => {
         await postJson("/api/grupos/pago", cuerpo);
         onDone(hecho);
@@ -658,7 +658,7 @@ function ladoDelGasto(g: GrupoDetalle["gastos"][number]): ReactNode {
   return (
     <>
       <small>{rotulo}</small>
-      <Monto importe={importe} divisa={g.divisa} className={clase} />
+      <MontoCompleto importe={importe} divisa={g.divisa} className={clase} />
     </>
   );
 }
@@ -676,7 +676,7 @@ export function FilaGasto({ g, donde, onOpen }: { g: GrupoDetalle["gastos"][numb
       <span className="t">
         <b>{g.descripcion || g.categoria || t.app.gasto}</b>
         <span>
-          {quien} <span className="amt-s">{money(g.importe, g.divisa)}</span>
+          {quien} <span className="amt-s">{moneyCompleto(g.importe, g.divisa)}</span>
           {[onOpen ? null : shortDate(g.fecha), g.saldoInicial ? t.grp.saldoInicial : null, g.saldado ? t.grp.saldado : null].filter(Boolean).map((x) => ` · ${x}`)}
         </span>
         {donde ? <span>{donde}</span> : null}
@@ -706,7 +706,7 @@ export function FilaPago({ p, donde, marca }: { p: GrupoDetalle["pagos"][number]
         <span>{[marca, shortDate(p.fecha), p.nota, p.confirmado ? null : t.grp.porConfirmar].filter(Boolean).join(" · ")}</span>
         {donde ? <span>{donde}</span> : null}
       </span>
-      <Monto importe={p.importe} divisa={p.divisa} className={p.aTi ? "amt in" : "amt"} />
+      <MontoCompleto importe={p.importe} divisa={p.divisa} className={p.aTi ? "amt in" : "amt"} />
     </div>
   );
 }
@@ -715,7 +715,7 @@ export function FilaPago({ p, donde, marca }: { p: GrupoDetalle["pagos"][number]
 function GotaDeSaldos({ deudas }: { deudas: readonly Deuda[] }) {
   const f = fraseDeSaldos(deudas);
   if (f.caso === "claras") return <Vacio de="cuentasClaras" />;
-  const de = (d: Dinero) => money(d.importe, d.divisa);
+  const de = (d: Dinero) => moneyCompleto(d.importe, d.divisa);
   const [idea, resto] =
     f.caso === "aMano"
       ? [ts.tuAMano, ts.faltanOtros(f.faltan)]
@@ -741,7 +741,7 @@ function FilaDeuda({ d, onRecordar, onSaldar }: { d: Deuda; onRecordar?: () => v
         <b>{nombre}</b>
         {mia ? <span>{d.aTi ? ts.teDebe : ts.leDebes}</span> : null}
       </span>
-      <Monto importe={d.importe} divisa={d.divisa} className={d.aTi ? "amt in" : "amt"} />
+      <MontoCompleto importe={d.importe} divisa={d.divisa} className={d.aTi ? "amt in" : "amt"} />
       {onRecordar || onSaldar ? (
         <span className="gru-deuda-b">
           {onRecordar ? (
@@ -889,7 +889,7 @@ function Detail({ id, tab, url, tarjeta, refresco, onSaved, onBack, onLeft }: {
   const { debo, meDeben, otros } = repartirDeudas(data.deudas);
   /** Copia un recordatorio para quien te debe. Si el navegador no deja copiar, lo enseña para copiarlo a mano. */
   const recordar = async (d: Deuda) => {
-    const mensaje = ts.mensaje(who(d.de), money(d.importe, d.divisa), data.nombre || t.grp.sinNombre);
+    const mensaje = ts.mensaje(who(d.de), moneyCompleto(d.importe, d.divisa), data.nombre || t.grp.sinNombre);
     try {
       await navigator.clipboard.writeText(mensaje);
       setHecho(ts.mensajeCopiado(who(d.de)));
@@ -1008,8 +1008,8 @@ function Detail({ id, tab, url, tarjeta, refresco, onSaved, onBack, onLeft }: {
           ) : null}
           {pendientes.map((p) => (
             <p className="gaviso pend" key={p.id}>
-              <b>{p.aTi ? tg.diceQueTePago(who(p.de), money(p.importe, p.divisa)) : tg.faltaQue(tuO(p.a, p.aTi))}</b>
-              <span>{p.aTi ? tg.confirmalo : [tuO(p.de, p.deTi), "→", tuO(p.a, p.aTi), money(p.importe, p.divisa)].join(" ")}</span>
+              <b>{p.aTi ? tg.diceQueTePago(who(p.de), moneyCompleto(p.importe, p.divisa)) : tg.faltaQue(tuO(p.a, p.aTi))}</b>
+              <span>{p.aTi ? tg.confirmalo : [tuO(p.de, p.deTi), "→", tuO(p.a, p.aTi), moneyCompleto(p.importe, p.divisa)].join(" ")}</span>
             </p>
           ))}
         </div>
@@ -1045,10 +1045,10 @@ function Detail({ id, tab, url, tarjeta, refresco, onSaved, onBack, onLeft }: {
                   <span className="t">
                     <b>{name(s.nombre, s.esTu)}</b>
                     <span>
-                      {t.grp.pago} {money(s.pago, s.divisa)} · {t.grp.leToca} {money(s.leToca, s.divisa)}
+                      {t.grp.pago} {moneyCompleto(s.pago, s.divisa)} · {t.grp.leToca} {moneyCompleto(s.leToca, s.divisa)}
                     </span>
                   </span>
-                  <span className={`amt${s.neto > 0.005 ? " in" : ""}`}>{money(s.neto, s.divisa, { sign: true })}</span>
+                  <span className={`amt${s.neto > 0.005 ? " in" : ""}`}>{moneyCompleto(s.neto, s.divisa, { sign: true })}</span>
                 </div>
               ))}
             </div>
@@ -1062,9 +1062,9 @@ function Detail({ id, tab, url, tarjeta, refresco, onSaved, onBack, onLeft }: {
               {data.saldos.map((s, i) => (
                 <div className="tr" role="row" key={i}>
                   <span role="cell">{name(s.nombre, s.esTu)}</span>
-                  <span role="cell" className="amt">{money(s.pago, s.divisa)}</span>
-                  <span role="cell" className="amt">{money(s.leToca, s.divisa)}</span>
-                  <span role="cell" className={`amt${s.neto > 0.005 ? " in" : ""}`}>{money(s.neto, s.divisa, { sign: true })}</span>
+                  <span role="cell" className="amt">{moneyCompleto(s.pago, s.divisa)}</span>
+                  <span role="cell" className="amt">{moneyCompleto(s.leToca, s.divisa)}</span>
+                  <span role="cell" className={`amt${s.neto > 0.005 ? " in" : ""}`}>{moneyCompleto(s.neto, s.divisa, { sign: true })}</span>
                 </div>
               ))}
             </div>

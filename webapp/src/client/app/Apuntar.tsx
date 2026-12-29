@@ -6,21 +6,26 @@
  * apagada…) se dice con su texto (`tApuntar.noGuardado`).
  *
  * Transferencia: «De la cuenta» y «A la cuenta»; el monto va en la divisa de la de origen y, si la de destino tiene
- * otra, «Llegan» deja escribir lo que llegó (vacío: lo convierte el Worker con la tasa del día). La nota por defecto de
- * cada pata («Transferencia a X», «Transferencia de X») va en el idioma de la página.
+ * otra, «Llegan» trae la cifra ya calculada con la tasa a la vista, y se puede cambiar cualquiera de las dos. La nota por
+ * defecto de cada pata («Transferencia a X», «Transferencia de X») va en el idioma de la página.
+ *
+ * Paridad con la app (29-dic-2026, YAL-825): abre con la cuenta del filtro o la última usada (`apuntar/cuentas.ts`); elegir una
+ * moneda pasa a la cuenta que la tiene; un gasto en otra moneda enseña su equivalencia y el tipo de cambio, que se puede
+ * corregir (`apuntar/tasa.tsx`); la categoría es obligatoria; y una descripción sugerida solo rellena aquello en lo que coinciden
+ * todos los registros con ese texto, sin pisar lo elegido a mano.
  *
  * Antes de la parte 2, lo apuntado iba a la Bandeja del iPhone:
  * Con `editar` (lote 3) cambia un borrador que la web dejó y el iPhone aún no recogió: llega con sus datos y guarda en
  * `/api/borradores/editar`. Si el iPhone ya lo recogió, lo dice.
  *
  * El orden es el de la maqueta aprobada (28-dic-2026): el monto grande y la descripción; debajo, con su nombre, la fecha, la
- * categoría (hasta tres sugeridas, las subcategorías de tus últimos registros, y el selector) y la cuenta. Sin Mi parte, Favorito,
- * Recurrente ni Etiquetas: el borrador de la web no los guarda. El foco abre en el monto e Intro envía.
+ * categoría (hasta tres sugeridas, las subcategorías de tus últimos registros, y el selector) y la cuenta. Sin Mi parte, Favorito
+ * ni Recurrente. Las etiquetas salen si las trae un favorito o una sugerencia, y se pueden quitar. El foco abre en el monto e Intro envía.
  *
  * Lote 18 de la auditoría del 16-dic-2026, para apuntar más rápido:
  * - Hoy, Ayer y Anteayer a un toque; el calendario, para otro día.
- * - La divisa se elige entre las 54 de la app. Sigue a la cuenta hasta que la persona la cambia a mano.
- * - Descripciones que ya usaste (`apuntar/sugerencias.ts`, el orden de la app), con su categoría y su cuenta.
+ * - La divisa se elige entre las de tus cuentas y, debajo, las demás de la app: esas dejan el registro en la cuenta elegida.
+ * - Descripciones que ya usaste (`apuntar/sugerencias.ts`, el orden de la app), con su cuenta, su categoría y sus etiquetas.
  * - Sumar y restar en el monto («12+8,50»), con el resultado debajo (`evaluarImporte`).
  * - La categoría se elige con un buscador con íconos y colores (`apuntar/SelectorCategoria.tsx`).
  * - «Enviar y registrar otro» (también ⌘/Ctrl+Intro) deja la hoja abierta para el siguiente.
@@ -58,15 +63,19 @@ import {
   type Enviado,
   type Favorito,
   type Movimiento,
+  type OpcionesRegistros,
 } from "./api";
-import { dayLabel, money, moneyParts, todayKey } from "./format";
+import { dayLabel, moneyCompleto, moneyParts, todayKey } from "./format";
 import { Hoja } from "./Hoja";
 import { evaluarImporte, importeDeLaCuenta } from "./importe";
 import { COLOR_POR_DEFECTO, colorSeguro, iconoLucide } from "./simbolos";
 import { SelectorCategoria } from "./apuntar/SelectorCategoria";
 import { CapturaIA, type ModoCaptura } from "./apuntar/CapturaIA";
 import { EditorFavorito, FilaFavoritos, HojaFavoritos, useFavoritos, type InicialFavorito } from "./Favoritos";
-import { indice, normalizar, sugerir, MIN_LETRAS, type FilaParaSugerir, type Sugerencia } from "./apuntar/sugerencias";
+import { cuentaAlAbrir, cuentaParaMoneda, destinoAlAbrir, monedasDeTusCuentas, recordarCuenta, SIN_FILTRO, ultimaCuenta, type FiltroDeCuentas } from "./apuntar/cuentas";
+import { CapsulaTasa, useTasa, useTasaDelRegistro } from "./apuntar/tasa";
+import { convertido } from "./apuntar/tasaEscrita";
+import { indice, loQueRellena, normalizar, SIN_CONSENSO, sugerir, MIN_LETRAS, type Consenso, type FilaParaSugerir, type Sugerencia } from "./apuntar/sugerencias";
 import "./apuntar/apuntar.css";
 
 const t = texts();
@@ -119,6 +128,7 @@ export function Apuntar({
   editar,
   registro,
   recientes,
+  filtro = SIN_FILTRO,
 }: {
   /** `null`: todavía no llegaron. */
   cuentas: Cuenta[] | null;
@@ -135,6 +145,8 @@ export function Apuntar({
   registro?: Movimiento;
   /** Los últimos registros (los del Panel): de ellos salen las categorías sugeridas. */
   recientes?: Movimiento[];
+  /** El filtro de cuentas de la pantalla desde la que se abrió. */
+  filtro?: FiltroDeCuentas;
 }) {
   const todas = cuentas ?? [];
   const visibles = todas.filter((c) => !c.archivada);
@@ -159,9 +171,15 @@ export function Apuntar({
   const [importe, setImporte] = useState(previo ? previo.importe.toFixed(2) : "");
   const [descripcion, setDescripcion] = useState(previo?.descripcion ?? "");
   const [subcategoria, setSubcategoria] = useState(previo?.subcategoria ?? "");
-  const [cuenta, setCuenta] = useState(previo ? previo.cuenta : (visibles[0]?.id ?? ""));
+  /** La cuenta con la que abre: la del filtro, la última usada (en este navegador o, si no, en tus últimos registros) o ninguna. */
+  const usadas = [ultimaCuenta(), ...(recientes ?? []).filter((m) => m.tipo === "gasto" || m.tipo === "ingreso").map((m) => m.cuenta_id)].filter((x): x is string => !!x);
+  const primera = previo ? "" : cuentaAlAbrir(todas, filtro, usadas);
+  const [cuenta, setCuenta] = useState(previo ? previo.cuenta : primera);
   const [destino, setDestino] = useState("");
-  const [llegan, setLlegan] = useState("");
+  /** Lo escrito en «Llegan»; `null`: la cifra calculada con la tasa. */
+  const [llegan, setLlegan] = useState<string | null>(null);
+  /** La tasa que puso la persona (en la cápsula o escribiendo lo que llegó). `null`: la del día. */
+  const [tasaPuesta, setTasaPuesta] = useState<number | null>(null);
   const [fecha, setFecha] = useState(previo?.fecha ?? todayKey());
   /** La divisa elegida a mano (o la del borrador o registro que se edita); `null`: la de la cuenta. */
   const [divisaElegida, setDivisaElegida] = useState<string | null>(previo?.divisa || null);
@@ -173,16 +191,17 @@ export function Apuntar({
   /** Favoritos (solo en un registro nuevo): la lista, el último usado, sus etiquetas y las hojas abiertas encima. */
   const favs = useFavoritos(conIA);
   const [favElegido, setFavElegido] = useState<string | null>(null);
-  const [etiquetasFav, setEtiquetasFav] = useState<string[]>([]);
+  const [etiquetas, setEtiquetas] = useState<string[]>([]);
   const [verFavoritos, setVerFavoritos] = useState(false);
   const [nuevoFavorito, setNuevoFavorito] = useState<InicialFavorito | null>(null);
   const amountRef = useRef<HTMLInputElement>(null);
   const dateRef = useRef<HTMLInputElement>(null);
   /** La persona ya eligió cuenta (o «Cuenta», ninguna): no se le cambia al llegar la lista. */
   const eligio = useRef(false);
-  /** La persona cambió la divisa a mano en esta hoja: elegir otra cuenta ya no se la cambia. */
+  /** La persona eligió una de «Otras monedas» en esta hoja: elegir otra cuenta ya no se la cambia. */
   const eligioDivisa = useRef(false);
-  const primera = visibles[0]?.id ?? "";
+  /** Lo que puso la última sugerencia: otra puede cambiarlo; lo que eligió la persona, no. */
+  const rellenado = useRef<Consenso>(SIN_CONSENSO);
   useEffect(() => {
     if (!previo && !eligio.current) setCuenta((c) => c || primera);
   }, [primera, previo === null]);
@@ -201,12 +220,26 @@ export function Apuntar({
   // El símbolo de la divisa, como lo escribe la app junto al monto («S/», «$», «€»); sin símbolo conocido, el código.
   const simbolo = useMemo(() => {
     const p = moneyParts(1, divisa);
-    return (p?.antes || p?.despues || divisa).trim();
+    return (p?.antes || divisa).trim();
   }, [divisa]);
-  const divisas = useMemo(() => {
+  // Primero las monedas de tus cuentas, cada una con la cuenta a la que lleva; debajo, las demás.
+  const monedas = useMemo(() => {
+    const tuyas = monedasDeTusCuentas(cuentas ?? [], divisa);
     const lista = DIVISAS.includes(divisa) ? DIVISAS : [divisa, ...DIVISAS];
-    return lista.map((c) => ({ codigo: c, nombre: nombreDivisa(c) }));
-  }, [divisa]);
+    return {
+      tuyas: tuyas.map((c) => ({ codigo: c, cuenta: cuentas?.find((x) => x.id === cuentaParaMoneda(cuentas, cuenta, c))?.nombre ?? "" })),
+      otras: lista.filter((c) => !tuyas.includes(c)).map((c) => ({ codigo: c, nombre: nombreDivisa(c) })),
+    };
+  }, [cuentas, cuenta, divisa]);
+
+  // ─── El tipo de cambio ───────────────────────────────────────────────────────────────────────────────────────
+  /** Un gasto o un ingreso en otra moneda que la tuya. Un borrador de la Bandeja no guarda tasa. */
+  const otraQueLaTuya = enLaNube && !esTransferencia && divisa !== divisaPreferida;
+  /** Al editar sin cambiar de día ni de moneda se queda la tasa con la que se guardó. */
+  const conLaSuya = otraQueLaTuya && !!registro && divisa === registro.divisa && fecha === registro.fecha;
+  const tasaSuya = useTasaDelRegistro(conLaSuya ? registro.id : null, divisaPreferida);
+  const tasaDelDia = useTasa(divisa, otraDivisa ? divisaDestino : divisaPreferida, fecha, otraDivisa || (otraQueLaTuya && (!conLaSuya || tasaSuya === "sin_tasa")));
+  const tasa = tasaPuesta ?? (conLaSuya && typeof tasaSuya === "number" ? tasaSuya : tasaDelDia);
   const grupos = useMemo(
     () => (categorias ?? []).filter((c) => !c.oculta && c.es_ingreso === (tipo === "ingreso") && c.subcategorias.some((s) => !s.oculta)),
     [categorias, tipo],
@@ -260,18 +293,70 @@ export function Apuntar({
   }, [descripcion]);
   const descSugeridas = elegidaDesc === descripcion ? [] : sugerir(descripcion, tipo === "ingreso", base);
 
+  /** Los nombres de las etiquetas: los registros los traen sin su identificador. Solo se piden si hacen falta. */
+  const [catalogo, setCatalogo] = useState<OpcionesRegistros["etiquetas"] | null>(null);
+  const faltanNombres = catalogo === null && (etiquetas.length > 0 || base.some((s) => s.etiquetas));
+  useEffect(() => {
+    if (!conIA || !faltanNombres) return;
+    let vigente = true;
+    getJson<OpcionesRegistros>("/api/registros/filtros").then(
+      (r) => vigente && setCatalogo(r.etiquetas),
+      // Sin los nombres no se proponen etiquetas; lo demás se rellena igual.
+      () => vigente && setCatalogo([]),
+    );
+    return () => {
+      vigente = false;
+    };
+  }, [conIA, faltanNombres]);
+
   const elegirDescripcion = (s: Sugerencia) => {
     setDescripcion(s.texto);
     setElegidaDesc(s.texto);
-    if (s.subcategoria && subVisibles.has(s.subcategoria)) setSubcategoria(s.subcategoria);
-    if (s.cuenta && visibles.some((c) => c.id === s.cuenta)) cambiarCuenta(s.cuenta);
     amountRef.current?.focus();
+    // Al editar, una sugerencia solo completa el texto (como la app).
+    if (!conIA) return;
+    // De nombres a identificadores. Con una que ya no está, o dos que se llaman igual, no se pone ninguna.
+    const ids = (s.etiquetas ?? []).map((n) => (catalogo ?? []).filter((e) => e.nombre === n)).map((l) => (l.length === 1 ? l[0]!.id : null));
+    const posible: Consenso = {
+      cuenta: s.cuenta && visibles.some((c) => c.id === s.cuenta) ? s.cuenta : null,
+      subcategoria: s.subcategoria && subVisibles.has(s.subcategoria) ? s.subcategoria : null,
+      etiquetas: ids.length > 0 && ids.every((x): x is string => x !== null) ? ids : null,
+    };
+    const pone = loQueRellena(posible, { cuentaAMano: eligio.current, subcategoria, etiquetas, antes: rellenado.current });
+    if (pone.cuenta) ponerCuenta(pone.cuenta);
+    if (pone.subcategoria) setSubcategoria(pone.subcategoria);
+    if (pone.etiquetas) setEtiquetas(pone.etiquetas);
+    rellenado.current = {
+      cuenta: pone.cuenta ?? rellenado.current.cuenta,
+      subcategoria: pone.subcategoria ?? rellenado.current.subcategoria,
+      etiquetas: pone.etiquetas ?? rellenado.current.etiquetas,
+    };
   };
 
-  const cambiarCuenta = (id: string) => {
-    eligio.current = true;
+  const olvidarTasa = () => {
+    setTasaPuesta(null);
+    setLlegan(null);
+  };
+
+  /** Otra cuenta: la moneda la sigue, y la tasa escrita era de la anterior. */
+  const ponerCuenta = (id: string) => {
     setCuenta(id);
     if (!eligioDivisa.current) setDivisaElegida(null);
+    if (id !== cuenta) olvidarTasa();
+    if (esTransferencia && (!destino || destino === id)) setDestino(destinoAlAbrir(todas, filtro, id));
+  };
+  const cambiarCuenta = (id: string) => {
+    eligio.current = true;
+    ponerCuenta(id);
+  };
+
+  /** Una moneda de tus cuentas pasa a la cuenta que la tiene; otra se queda en la elegida, con su tipo de cambio. */
+  const elegirMoneda = (codigo: string) => {
+    const suya = cuentaParaMoneda(todas, cuenta, codigo);
+    eligioDivisa.current = suya === null;
+    if (suya !== null) cambiarCuenta(suya);
+    setDivisaElegida(suya === null ? codigo : null);
+    olvidarTasa();
   };
 
   /**
@@ -283,24 +368,25 @@ export function Apuntar({
     setTipo(f.tipo);
     setError(null);
     setFavElegido(f.id);
+    olvidarTasa();
     if (f.importe !== null && f.importe > 0) setImporte(f.importe.toFixed(2));
     const viva = (id: string | null) => !!id && visibles.some((c) => c.id === id);
     if (viva(f.cuenta)) cambiarCuenta(f.cuenta!);
     if (f.tipo === "transferencia") {
       setSubcategoria("");
       setDestino(viva(f.destino) && f.destino !== f.cuenta ? f.destino! : "");
-      setEtiquetasFav([]);
+      setEtiquetas([]);
     } else {
       // La divisa del favorito si no es la de su cuenta (como la app: el importe la conserva); si no, la de la cuenta.
       const cuentaFav = visibles.find((c) => c.id === f.cuenta);
       const otra = !!f.divisa && !!cuentaFav && f.divisa !== cuentaFav.divisa;
-      eligioDivisa.current = otra;
+      eligioDivisa.current = false;
       setDivisaElegida(otra ? f.divisa : null);
       const sigue = (categorias ?? []).some(
         (c) => !c.oculta && c.es_ingreso === (f.tipo === "ingreso") && c.subcategorias.some((s) => !s.oculta && s.id === f.subcategoria),
       );
       setSubcategoria(sigue ? f.subcategoria! : "");
-      setEtiquetasFav(f.etiquetas);
+      setEtiquetas(f.etiquetas);
     }
     if (f.nota?.trim()) {
       setDescripcion(f.nota.trim());
@@ -322,13 +408,20 @@ export function Apuntar({
       subcategoria: esTransferencia ? null : subcategoria || null,
       nota: descripcion.trim() || null,
       divisa: esTransferencia ? (laCuenta?.divisa ?? null) : divisa,
-      etiquetas: esTransferencia ? [] : etiquetasFav,
+      etiquetas: esTransferencia ? [] : etiquetas,
     });
   };
 
   // ─── El monto ────────────────────────────────────────────────────────────────────────────────────────────────
   const cuentaEscrita = evaluarImporte(importe);
-  const resultado = cuentaEscrita?.cuenta && cuentaEscrita.valor > 0 ? money(cuentaEscrita.valor, divisa) : null;
+  const resultado = cuentaEscrita?.cuenta && cuentaEscrita.valor > 0 ? moneyCompleto(cuentaEscrita.valor, divisa) : null;
+  const monto = importeDeLaCuenta(importe);
+  /** «≈ S/ 44.38»: lo que es ese importe en tu moneda, con la tasa a la vista. */
+  const equivale = otraQueLaTuya && tasa !== null && monto !== null ? moneyCompleto(convertido(monto, tasa), divisaPreferida) : null;
+  /** Lo que llega, calculado; menos de un céntimo no es un importe. */
+  const llegaCalculado = otraDivisa && tasa !== null && monto !== null ? Math.max(0.01, convertido(monto, tasa)) : null;
+  /** Un registro viejo sin categoría se puede corregir sin ponérsela; uno nuevo, o uno que la tenía, la lleva siempre. */
+  const pideCategoria = enLaNube && !esTransferencia && !(registro && !registro.subcategoria_id && tipo === registro.tipo);
 
   const abrirCalendario = () => {
     const el = dateRef.current;
@@ -361,19 +454,23 @@ export function Apuntar({
       setError(tApuntar.noGuardado.cuenta);
       return;
     }
+    if (pideCategoria && !subcategoria) {
+      setError(tApuntar.faltaCategoria);
+      return;
+    }
     let destinoLlega: number | null = null;
     if (esTransferencia && !pataFija) {
       if (!destino || destino === cuenta) {
         setError(tApuntar.noGuardado.cuenta_destino);
         return;
       }
-      if (otraDivisa && llegan.trim()) {
+      if (otraDivisa && llegan?.trim()) {
         destinoLlega = importeDeLaCuenta(llegan);
         if (destinoLlega === null) {
           setError(tApuntar.noGuardado.importe_destino);
           return;
         }
-      }
+      } else if (llegan === null) destinoLlega = llegaCalculado;
     }
     setSending(true);
     setError(null);
@@ -404,23 +501,26 @@ export function Apuntar({
               subcategoria: subcategoria || null,
               nota: descripcion.trim(),
               fecha,
-              // Las etiquetas de un favorito usado (la hoja a mano no tiene su propio selector).
-              ...(!registro && etiquetasFav.length > 0 ? { etiquetas: etiquetasFav } : {}),
+              ...(otraQueLaTuya && tasaPuesta !== null ? { tasa: tasaPuesta } : {}),
+              ...(!registro && etiquetas.length > 0 ? { etiquetas } : {}),
             };
         // Al editar, la nota solo viaja si cambió: una nota del iPhone con saltos de línea o más larga que el
         // campo no se reescribe por cambiar el importe.
         if (registro && descripcion.trim() === (registro.nota ?? "").trim()) delete datos.nota;
         if (registro) await editarMovimiento(registro.id, datos);
         else await crearMovimiento(datos);
+        recordarCuenta(cuenta);
         if (otro) {
           // El siguiente, con el mismo tipo, día, cuenta y divisa: lo que suele repetirse al apuntar varios seguidos.
           setImporte("");
-          setLlegan("");
+          olvidarTasa();
+          eligio.current = false;
+          rellenado.current = SIN_CONSENSO;
           setDescripcion("");
           setElegidaDesc(null);
           setSubcategoria("");
           setFavElegido(null);
-          setEtiquetasFav([]);
+          setEtiquetas([]);
           amountRef.current?.focus();
         }
         onSent(otro);
@@ -536,7 +636,10 @@ export function Apuntar({
                 setSubcategoria("");
                 setError(null);
                 setFavElegido(null);
-                setEtiquetasFav([]);
+                setEtiquetas([]);
+                rellenado.current = { ...rellenado.current, subcategoria: null, etiquetas: null };
+                olvidarTasa();
+                if (x === "transferencia" && !destino) setDestino(destinoAlAbrir(todas, filtro, cuenta));
               }}
             >
               {x === "gasto" ? t.app.gasto : x === "ingreso" ? t.app.ingreso : tApuntar.transferencia}
@@ -569,17 +672,25 @@ export function Apuntar({
               aria-label={`${tApuntar.divisa}: ${divisa}`}
               value={divisa}
               disabled={esTransferencia}
-              onChange={(e) => {
-                eligioDivisa.current = true;
-                setDivisaElegida(e.target.value);
-              }}
+              onChange={(e) => elegirMoneda(e.target.value)}
               onKeyDown={alTeclear}
             >
-              {divisas.map((d) => (
-                <option key={d.codigo} value={d.codigo}>
-                  {d.nombre ? `${d.codigo} · ${d.nombre}` : d.codigo}
-                </option>
-              ))}
+              {monedas.tuyas.length > 0 ? (
+                <optgroup label={tApuntar.tusCuentas}>
+                  {monedas.tuyas.map((d) => (
+                    <option key={d.codigo} value={d.codigo}>
+                      {d.cuenta ? `${d.codigo} · ${d.cuenta}` : d.codigo}
+                    </option>
+                  ))}
+                </optgroup>
+              ) : null}
+              <optgroup label={tApuntar.otrasMonedas}>
+                {monedas.otras.map((d) => (
+                  <option key={d.codigo} value={d.codigo}>
+                    {d.nombre ? `${d.codigo} · ${d.nombre}` : d.codigo}
+                  </option>
+                ))}
+              </optgroup>
             </select>
           </label>
           <input
@@ -591,7 +702,11 @@ export function Apuntar({
             aria-describedby={resultado ? "nr-resultado" : undefined}
             placeholder="0.00"
             value={importe}
-            onChange={(e) => setImporte(e.target.value)}
+            onChange={(e) => {
+              setImporte(e.target.value);
+              // Lo que llega se vuelve a calcular con la tasa, también si salió de escribir la cifra a mano.
+              if (tasaPuesta !== null) setLlegan(null);
+            }}
             onKeyDown={alTeclear}
             readOnly={pataFija}
             maxLength={40}
@@ -604,23 +719,45 @@ export function Apuntar({
             = {resultado}
           </span>
         ) : null}
+        {equivale ? <span className="nr-equivale">≈ {equivale}</span> : null}
+        {otraQueLaTuya && tasa !== null ? <CapsulaTasa de={divisa} a={divisaPreferida} tasa={tasa} escrita={tasaPuesta} dia={fecha} onCambio={setTasaPuesta} /> : null}
       </div>
 
       {otraDivisa ? (
-        <label className="nr-llegan">
-          <span>{tApuntar.llegan(divisaDestino)}</span>
-          <input
-            inputMode="decimal"
-            autoComplete="off"
-            value={llegan}
-            onChange={(e) => setLlegan(e.target.value)}
-            onKeyDown={alTeclear}
-            placeholder="0.00"
-            maxLength={40}
-            aria-describedby="nr-llegan-pista"
-          />
-          <small id="nr-llegan-pista">{tApuntar.llegaPista}</small>
-        </label>
+        <div className="nr-llega">
+          <label className="nr-llegan">
+            <span>{tApuntar.llegan(divisaDestino)}</span>
+            <input
+              inputMode="decimal"
+              autoComplete="off"
+              value={llegan ?? llegaCalculado?.toFixed(2) ?? ""}
+              onChange={(e) => {
+                setLlegan(e.target.value);
+                const n = importeDeLaCuenta(e.target.value);
+                if (n !== null && monto !== null) setTasaPuesta(n / monto);
+                else if (!e.target.value.trim()) setTasaPuesta(null);
+              }}
+              onKeyDown={alTeclear}
+              placeholder="0.00"
+              maxLength={40}
+              aria-describedby={tasa === null ? "nr-llegan-pista" : undefined}
+            />
+            {tasa === null ? <small id="nr-llegan-pista">{tApuntar.llegaPista}</small> : null}
+          </label>
+          {tasa !== null ? (
+            <CapsulaTasa
+              de={divisa}
+              a={divisaDestino}
+              tasa={tasa}
+              escrita={tasaPuesta}
+              dia={fecha}
+              onCambio={(x) => {
+                setTasaPuesta(x);
+                setLlegan(null);
+              }}
+            />
+          ) : null}
+        </div>
       ) : null}
 
       <input
@@ -673,7 +810,10 @@ export function Apuntar({
             {sugeridas.map((sc) => {
               const Icono = iconoLucide(sc.icono);
               return (
-                <button key={sc.id} type="button" className="nr-chip" aria-pressed={subcategoria === sc.id} onClick={() => setSubcategoria(subcategoria === sc.id ? "" : sc.id)}>
+                <button key={sc.id} type="button" className="nr-chip" aria-pressed={subcategoria === sc.id} onClick={() => {
+                    setSubcategoria(subcategoria === sc.id ? "" : sc.id);
+                    setError(null);
+                  }}>
                   <span className="nr-chip-ic" style={{ background: colorSeguro(sc.color, COLOR_POR_DEFECTO) }} aria-hidden="true">
                     <Icono size={13} strokeWidth={2.4} aria-hidden={true} focusable={false} />
                   </span>
@@ -681,10 +821,35 @@ export function Apuntar({
                 </button>
               );
             })}
-            <SelectorCategoria grupos={grupos} valor={subcategoria} onCambio={setSubcategoria} deshabilitado={categorias === null} />
+            <SelectorCategoria
+              grupos={grupos}
+              valor={subcategoria}
+              onCambio={(id) => {
+                setSubcategoria(id);
+                setError(null);
+              }}
+              deshabilitado={categorias === null}
+              ninguna={pideCategoria ? undefined : t.app.sinCategoria}
+              falta={error === tApuntar.faltaCategoria && !subcategoria}
+            />
           </div>
         </Campo>
       )}
+
+      {etiquetas.length > 0 && catalogo ? (
+        <Campo nombre={t.app.etiquetas}>
+          <div className="nr-sug" role="group" aria-label={t.app.etiquetas}>
+            {catalogo
+              .filter((e) => etiquetas.includes(e.id))
+              .map((e) => (
+                <button key={e.id} type="button" className="nr-chip" aria-pressed={true} onClick={() => setEtiquetas(etiquetas.filter((x) => x !== e.id))}>
+                  #{e.nombre}
+                  <X size={14} aria-hidden={true} focusable={false} />
+                </button>
+              ))}
+          </div>
+        </Campo>
+      ) : null}
 
       <div className="nr-dos">
         <Campo nombre={esTransferencia && !pataFija ? tApuntar.desde : t.app.cuenta}>
@@ -713,7 +878,10 @@ export function Apuntar({
           <Campo nombre={tApuntar.hacia}>
             <label className={`cap-sel${destino ? " on" : ""}`}>
               <CreditCard aria-hidden={true} focusable={false} />
-              <select aria-label={tApuntar.hacia} value={destino} disabled={cuentas === null} title={elDestino?.nombre} onChange={(e) => setDestino(e.target.value)} onKeyDown={alTeclear}>
+              <select aria-label={tApuntar.hacia} value={destino} disabled={cuentas === null} title={elDestino?.nombre} onChange={(e) => {
+                  setDestino(e.target.value);
+                  olvidarTasa();
+                }} onKeyDown={alTeclear}>
                 <option value="">{tApuntar.hacia}</option>
                 {visibles
                   .filter((c) => c.id !== cuenta)

@@ -13,7 +13,7 @@
  */
 import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { ArrowLeftRight, ChevronRight, Coins, Globe2 } from "lucide-react";
-import { lang, locale, texts } from "../i18n";
+import { lang, locale, localeNumeros, texts } from "../i18n";
 import { tDivisas as td } from "../i18n/areas/divisas";
 import type { ResumenCambio } from "../../worker/lecturas/cambio";
 import type { Divisas as DatosDivisas, Motivo, SerieDivisas, Tasa } from "../../worker/lecturas/divisas";
@@ -91,12 +91,12 @@ export function cifraTasa(v: number): string {
   const m = Math.abs(v);
   let max = 4;
   if (m > 0 && m < 1) max = Math.min(12, Math.max(2, -Math.floor(Math.log10(m)) + 3));
-  return new Intl.NumberFormat(locale(), { minimumFractionDigits: 2, maximumFractionDigits: max }).format(v);
+  return new Intl.NumberFormat(localeNumeros(), { minimumFractionDigits: 2, maximumFractionDigits: max }).format(v);
 }
 
 /** «1 USD = 3,75 PEN»; por debajo de 0,01, al revés («1 PEN = 2.117,49 PYG»), como `ExchangeRateRowLogic`. */
 export function textoTasa(divisa: string, tasa: number, principal: string): string {
-  if (tasa < 0.01) return `1 ${principal} = ${new Intl.NumberFormat(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(1 / tasa)} ${divisa}`;
+  if (tasa < 0.01) return `1 ${principal} = ${new Intl.NumberFormat(localeNumeros(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(1 / tasa)} ${divisa}`;
   return `1 ${divisa} = ${cifraTasa(tasa)} ${principal}`;
 }
 
@@ -121,7 +121,7 @@ export function porQue(motivos: readonly Motivo[]): string[] {
   return motivos.map((m) => (m.desde ? td.aproxDesde(m.divisa, diaEscrito(m.desde)) : td.aproxFija(m.divisa)));
 }
 
-const porcentaje = (v: number) => new Intl.NumberFormat(locale(), { style: "percent", maximumFractionDigits: 1 }).format(Math.abs(v));
+const porcentaje = (v: number) => new Intl.NumberFormat(localeNumeros(), { style: "percent", maximumFractionDigits: 1 }).format(Math.abs(v));
 
 // ─── Ajustes › Moneda y tipo de cambio ─────────────────────────────────────────────────────────────────────────
 

@@ -11,6 +11,7 @@
 import { NOT_DELETED, YalaReader } from "../../../shared-core/src/data";
 import { COLUMNS } from "../../../shared-core/src/data";
 import { addDays, addMonths, dayInZone, InvalidInputError, monthStart, zonedDayStartUtc } from "../../../shared-core/src/logic/dates";
+import { lineNode, resolveLines } from "../../../shared-core/src/logic/accountLines";
 import { skipKey, skippedKeys, upcomingPayments, type ScheduleRow } from "../../../shared-core/src/logic/schedule";
 import {
   firstWeekday,
@@ -77,7 +78,23 @@ export async function panel(ctx: ToolContext) {
     core("buscar_movimientos").run(c, { limite: 5 }),
     distribucionDelMes(c).catch(() => null),
   ]);
-  return { cuentas, mes, ultimos, distribucion };
+  return { cuentas: await conTarjetas(c, cuentas), mes, ultimos, distribucion };
+}
+
+/**
+ * A cada línea de una tarjeta con varias divisas, `linea_de`: el id de su tarjeta. Con eso Nuevo registro sabe a qué línea lleva
+ * elegir dólares. Las cuentas ya se leyeron para los saldos: es la misma lectura.
+ */
+async function conTarjetas(c: ToolContext, r: unknown): Promise<unknown> {
+  const lista = (r as { cuentas?: { id: string }[] }).cuentas;
+  if (!lista) return r;
+  const { accounts } = await loadLookup(c);
+  const roles = resolveLines([...accounts.values()].map(lineNode));
+  const cuentas = lista.map((x) => {
+    const rol = roles.get(x.id.toLowerCase());
+    return rol?.kind === "line" ? { ...x, linea_de: rol.principalId } : x;
+  });
+  return { ...(r as object), cuentas };
 }
 
 /**

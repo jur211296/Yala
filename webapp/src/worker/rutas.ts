@@ -16,6 +16,7 @@ import type { Env } from "./env";
 import { archivados, pendientes as leerPendientes } from "./lecturas/bandeja";
 import { cuentas, detalleDeCuenta } from "./lecturas/cuentas";
 import { cuentaEditable } from "./escrituraCatalogos";
+import { tasaDelDia } from "./escrituraMovimientos";
 import { planificacionEditable } from "./escrituraPlanificacion";
 import { catalogos } from "./lecturas/catalogos";
 import { comparativa } from "./lecturas/comparativa";
@@ -104,6 +105,7 @@ const RUTAS = new Map<string, RutaDeLectura>([
   ["/api/divisas", completa((l) => divisas(l.lector))],
   ["/api/divisas/serie", completa((l) => serieDivisas(l.lector, l.q))],
   ["/api/divisas/cambio", completa((l) => cambio(l.lector))],
+  ["/api/tasa", completa((l) => tasaDelDia(l.lector, l.q, l.nowMs))],
   // Yala Pro: de la D1, no de la nube; también para una cuenta «solo Grupos».
   ["/api/ajustes/plan", { alcance: "viva", leer: (l) => plan(l.env.DRAFTS_DB, l.sub, l.nowMs) }],
 ]);

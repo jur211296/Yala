@@ -13,7 +13,7 @@ import { lang, locale, texts } from "../i18n";
 import { tImportar as ti } from "../i18n/areas/importar";
 import { ApiError, confirmarLoteDeImportacion, motivoDeEscritura, previsualizarImportacion, type Cuenta, type Categoria } from "./api";
 import { cargarCategorias } from "./categorias";
-import { money } from "./format";
+import { moneyCompleto } from "./format";
 import { Hoja } from "./Hoja";
 import { Gota } from "./mascota/Gota";
 import {
@@ -390,7 +390,7 @@ export function HojaImportar({ cuentas, onClose, onHecho }: { cuentas: Cuenta[];
                         {fechaCorta(f.fecha)} · {activas.find((c) => c.id === f.cuenta)?.nombre ?? ""}
                       </small>
                     </span>
-                    <span className={f.importe < 0 ? "imp-f-m" : "imp-f-m ing"}>{money(f.importe, f.divisa, { sign: f.importe > 0 })}</span>
+                    <span className={f.importe < 0 ? "imp-f-m" : "imp-f-m ing"}>{moneyCompleto(f.importe, f.divisa, { sign: f.importe > 0 })}</span>
                   </li>
                 ))}
               </ul>

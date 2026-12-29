@@ -16,9 +16,9 @@ import { diaDe, tuParteDe, type GrupoDetalle, type TuParte } from "./api";
 import { Avatar } from "./Avatar";
 import { tonoDe } from "./saldosDeGrupo";
 import { simboloPorNombre, useCategorias } from "./categorias";
-import { dayLabel, money } from "./format";
+import { dayLabel, moneyCompleto } from "./format";
 import { Hoja } from "./Hoja";
-import { Monto } from "./Monto";
+import { MontoCompleto } from "./Monto";
 import "./grupos-detalle.css";
 
 const t = texts();
@@ -69,7 +69,7 @@ export function etiquetaDeReparto(r: GastoDeGrupo["reparto"]): string {
 
 function FilaParte({ p, g }: { p: Parte; g: GastoDeGrupo }) {
   const n = nombre(p.nombre, p.esTu);
-  const total = money(g.importe, g.divisa);
+  const total = moneyCompleto(g.importe, g.divisa);
   return (
     <div className="gg-parte">
       <Avatar nombre={nombre(p.nombre, false)} tono={tonoDe(p.clave ?? p.nombre)} />
@@ -77,7 +77,7 @@ function FilaParte({ p, g }: { p: Parte; g: GastoDeGrupo }) {
         <b>{n}</b>
         {p.pago ? <span>{p.esTu ? tg.pagaste(total) : tg.pago(total)}</span> : null}
       </span>
-      <Monto importe={p.importe} divisa={g.divisa} className="amt" />
+      <MontoCompleto importe={p.importe} divisa={g.divisa} className="amt" />
     </div>
   );
 }
@@ -100,7 +100,7 @@ export function GastoGrupoHoja({ g, onClose, pie }: { g: GastoDeGrupo; onClose: 
         <span className="circ" style={{ background: sim.color }} aria-hidden="true">
           <sim.Icono size={22} strokeWidth={2.2} aria-hidden={true} focusable={false} />
         </span>
-        <Monto importe={g.importe} divisa={g.divisa} className="amt det-amt" />
+        <MontoCompleto importe={g.importe} divisa={g.divisa} className="amt det-amt" />
         <span className="gg-linea">{[g.descripcion || null, dia || null].filter(Boolean).join(" · ")}</span>
         {g.saldado || g.saldoInicial ? (
           <span className="gg-chips">
@@ -116,7 +116,7 @@ export function GastoGrupoHoja({ g, onClose, pie }: { g: GastoDeGrupo; onClose: 
             <span>{tg.tuParte}</span>
             <b>{fraseDeTuParte(tu)}</b>
           </span>
-          {tu.importe !== null ? <Monto importe={tu.importe} divisa={g.divisa} tam="media" className={tu.caso === "leDebes" ? "amt" : "amt in"} /> : null}
+          {tu.importe !== null ? <MontoCompleto importe={tu.importe} divisa={g.divisa} tam="media" className={tu.caso === "leDebes" ? "amt" : "amt in"} /> : null}
         </div>
       </section>
 

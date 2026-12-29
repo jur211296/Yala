@@ -34,7 +34,7 @@ import { Barras, Lineas, type Serie } from "../estadisticas/Grafica";
 import { guardarEstado, repartoDe, type Dimension, type EstadoEst, type Estadisticas, type Trozo } from "../estadisticas/tipos";
 import { money, named } from "../format";
 import { Hoja } from "../Hoja";
-import { Monto } from "../Monto";
+import { Monto, MontoCompleto } from "../Monto";
 import { escribirDireccion, nav } from "../navegacion";
 import { freq } from "../Pagos";
 import { prefs, type WidgetPlanificacion } from "../preferencias";
@@ -640,7 +640,7 @@ export function SeccionPlanificacion({ widgets, onGo }: { widgets: WidgetPlanifi
                           {freq(x.frecuencia, x.cada)}
                         </span>
                       </span>
-                      <Monto importe={x.movimiento === "ingreso" ? x.importe : -Math.abs(x.importe)} divisa={x.divisa} signo={x.movimiento === "ingreso"} className={`amt${x.movimiento === "ingreso" ? " in" : ""}`} />
+                      <MontoCompleto importe={x.movimiento === "ingreso" ? x.importe : -Math.abs(x.importe)} divisa={x.divisa} signo={x.movimiento === "ingreso"} className={`amt${x.movimiento === "ingreso" ? " in" : ""}`} />
                     </li>
                   ))}
                 </ul>
@@ -718,7 +718,7 @@ export function PorRevisar({ pendientes, fallo, onRetry, onBandeja }: { pendient
                       <b>{b.note?.trim() || b.categoria || nombreDeOrigen(b.origen)}</b>
                       <span>{textoFalta(b.falta) ?? nombreDeOrigen(b.origen)}</span>
                     </span>
-                    {importe === null ? null : <Monto importe={importe} divisa={b.divisa} signo className={`amt${importe > 0 ? " in" : ""}`} />}
+                    {importe === null ? null : <MontoCompleto importe={importe} divisa={b.divisa} signo className={`amt${importe > 0 ? " in" : ""}`} />}
                     <ChevronRight className="pt-chev" aria-hidden={true} focusable={false} />
                   </button>
                 );

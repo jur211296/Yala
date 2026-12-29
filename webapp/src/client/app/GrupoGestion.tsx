@@ -13,7 +13,7 @@ import { Check, Copy, Settings, Trash2 } from "lucide-react";
 import { texts } from "../i18n";
 import { tGestion as tx } from "../i18n/areas/grupos";
 import { ApiError, diaDe, getJson, postJson, type GrupoDetalle } from "./api";
-import { instantFor, money, shortDate, todayKey } from "./format";
+import { instantFor, moneyCompleto, shortDate, todayKey } from "./format";
 import { importeValido } from "./importe";
 import { COLOR_POR_DEFECTO, colorSeguro, iconoLucide } from "./simbolos";
 import { enviarDesdeHoja, useHojaViva } from "./envioDesdeHoja";
@@ -427,7 +427,7 @@ export function EditarGastoHoja({ data, g, onClose, onDone }: { data: GrupoDetal
     await enviarDesdeHoja({
       viva,
       titulo: tx.editarGasto,
-      detalle: `${cuerpo.descripcion} · ${money(n, divisa)}`,
+      detalle: `${cuerpo.descripcion} · ${moneyCompleto(n, divisa)}`,
       enviar: async () => {
         await postJson("/api/grupos/gasto-editar", cuerpo);
         onDone(tx.gastoEditado);
@@ -469,7 +469,7 @@ export function EditarGastoHoja({ data, g, onClose, onDone }: { data: GrupoDetal
             <label className="who" key={m.clave}>
               <input type="checkbox" checked={on} onChange={() => setEntre((xs) => (on ? xs.filter((x) => x !== m.clave) : [...xs, m.clave]))} />
               <span className="t">{label(m)}</span>
-              <span className="amt">{on && part !== undefined ? money(part, divisa) : ""}</span>
+              <span className="amt">{on && part !== undefined ? moneyCompleto(part, divisa) : ""}</span>
             </label>
           );
         })}

@@ -11,6 +11,11 @@
  * - `exchange_rate`: |importe en tu divisa / importe| (1 si el importe es 0).
  * - `preferred_currency_code`: tu divisa principal.
  * - `is_exchange_rate_provisional`: la tasa no es la exacta de ese día (la de un día anterior o la tabla estática).
+ * Con `tasa` (un gasto o un ingreso en otra divisa) manda la que escribió la persona, que es la de su banco: es exacta por
+ * definición (`ForeignManualRateLogic` de la app). Al editar sin cambiar de día ni de divisa se queda la que tenía.
+ *
+ * Un gasto o un ingreso NUEVO lleva subcategoría siempre, como en la app (400 `subcategoria`). Editar uno viejo que no la
+ * tiene se deja.
  *
  * La fecha: hoy, con la hora de ahora; otro día, a mediodía de tu zona, lejos de los bordes del día. `local_day` es el
  * día elegido.
@@ -26,7 +31,7 @@
  * (borrarlo sí se puede).
  */
 import { NOT_DELETED } from "../../../shared-core/src/data";
-import { addDays, dayInZone, zonedDayStartUtc, type Day } from "../../../shared-core/src/logic/dates";
+import { addDays, dayInZone, InvalidInputError, zonedDayStartUtc, type Day } from "../../../shared-core/src/logic/dates";
 import { convertOn, utcDateKey, type RateBook } from "../../../shared-core/src/logic/fx";
 import { STATIC_RATES_PER_USD } from "../../../shared-core/src/logic/fx-static";
 import { num } from "../../../shared-core/src/logic/types";
@@ -41,6 +46,8 @@ export const KNOWN_CURRENCIES = new Set(Object.keys(STATIC_RATES_PER_USD));
 const UNSAFE_CHARS = /[\p{Cc}\u200E\u200F\u202A-\u202E\u2066-\u2069]/gu;
 export const NOTA_MAX = 120;
 const IMPORTE_MAX = 1_000_000_000;
+const TASA_MAX = 1_000_000_000;
+const ochoDecimales = (tasa: number) => Math.round(tasa * 1e8) / 1e8;
 const ETIQUETAS_MAX = 20;
 
 /**
@@ -79,6 +86,8 @@ export interface DatosMovimiento {
   cuentaDestino: string | null;
   /** Solo transferencias entre divisas distintas: lo que llegó. `null`: se convierte. */
   importeDestino: number | null;
+  /** Unidades de tu divisa por una de la del importe, escrita a mano. `null`: la del día. */
+  tasa: number | null;
   /** `undefined`: no se toca; `null`: sin subcategoría. */
   subcategoria: string | null | undefined;
   /** Al editar, `undefined`: la nota no se toca. */
@@ -145,6 +154,12 @@ export function leerDatos(cuerpo: unknown, edicion = false): { ok: true; value: 
       if (importeDestino === null) return entrada("importe_destino");
     }
   }
+  let tasa: number | null = null;
+  if (b.tasa !== undefined && b.tasa !== null) {
+    tasa = typeof b.tasa === "number" && Number.isFinite(b.tasa) ? b.tasa : 0;
+    // La base guarda ocho decimales: una tasa que ahí queda en cero no vale.
+    if (tipo === "transferencia" || ochoDecimales(tasa) <= 0 || tasa > TASA_MAX) return entrada("tasa");
+  }
   let subcategoria: string | null | undefined;
   if (b.subcategoria === undefined) subcategoria = undefined;
   else if (b.subcategoria === null || b.subcategoria === "") subcategoria = null;
@@ -172,7 +187,7 @@ export function leerDatos(cuerpo: unknown, edicion = false): { ok: true; value: 
     if (ids.some((x) => x === null)) return entrada("etiquetas");
     etiquetas = [...new Set(ids as string[])];
   }
-  return { ok: true, value: { tipo, importe, divisa, cuenta, cuentaDestino, importeDestino, subcategoria, nota, notaSalida, notaEntrada, fecha, etiquetas } };
+  return { ok: true, value: { tipo, importe, divisa, cuenta, cuentaDestino, importeDestino, tasa, subcategoria, nota, notaSalida, notaEntrada, fecha, etiquetas } };
 }
 
 // ─── Lo que hay que leer antes de escribir ────────────────────────────────────────────────────────────────────
@@ -210,9 +225,12 @@ interface TxExistente {
   split_expense_id: string | null;
   split_settlement_id: string | null;
   split_group_zone_id: string | null;
+  exchange_rate: number | string | null;
+  preferred_currency_code: string | null;
+  is_exchange_rate_provisional: boolean | null;
 }
 const COLS_TX =
-  "sync_id,date,local_day,amount,currency_code,note,category_ref,subcategory_ref,account_ref,transfer_pair_id,balance_adjustment_type,split_expense_id,split_settlement_id,split_group_zone_id";
+  "sync_id,date,local_day,amount,currency_code,note,category_ref,subcategory_ref,account_ref,transfer_pair_id,balance_adjustment_type,split_expense_id,split_settlement_id,split_group_zone_id,exchange_rate,preferred_currency_code,is_exchange_rate_provisional";
 const COLS_SUB = "sync_id,name,category_ref,is_system,is_default_seed";
 
 async function leerCuentas(ctx: ToolContext, ids: string[]): Promise<Map<string, CuentaFila>> {
@@ -304,8 +322,17 @@ export function instanteDe(fecha: string, c: Contexto, nowMs: number): string {
 
 export const claveDe = (instante: string) => utcDateKey(instante) ?? instante.slice(0, 10);
 
-/** El grupo `money` entero, con la tasa del día UTC del instante. */
-export function grupoMoney(amount: number, divisa: string, preferida: string, instante: string, book: RateBook): Record<string, unknown> {
+/** El grupo `money` entero, con la tasa del día UTC del instante o con `escrita`, la que puso la persona. */
+export function grupoMoney(amount: number, divisa: string, preferida: string, instante: string, book: RateBook, escrita: number | null = null): Record<string, unknown> {
+  if (escrita !== null && divisa !== preferida) {
+    return {
+      amount,
+      amount_in_preferred_currency: Math.round(amount * escrita * 10_000) / 10_000,
+      preferred_currency_code: preferida,
+      exchange_rate: ochoDecimales(escrita),
+      is_exchange_rate_provisional: false,
+    };
+  }
   const c = convertOn(amount, divisa, preferida, claveDe(instante), book);
   const enPreferida = c ? Math.round(c.value * 10_000) / 10_000 : amount;
   const tasa = Math.abs(amount) < 1e-9 ? 1 : Math.abs(enPreferida / amount);
@@ -313,7 +340,7 @@ export function grupoMoney(amount: number, divisa: string, preferida: string, in
     amount,
     amount_in_preferred_currency: enPreferida,
     preferred_currency_code: preferida,
-    exchange_rate: Math.round(tasa * 1e8) / 1e8,
+    exchange_rate: ochoDecimales(tasa),
     is_exchange_rate_provisional: !c || c.quality !== "exact",
   };
 }
@@ -321,6 +348,27 @@ export function grupoMoney(amount: number, divisa: string, preferida: string, in
 function convertir(importe: number, de: string, a: string, instante: string, book: RateBook): number {
   const c = convertOn(importe, de, a, claveDe(instante), book);
   return c ? Math.max(0.01, Math.round(c.value * 100) / 100) : importe;
+}
+
+/**
+ * `GET /api/tasa?de=USD&dia=AAAA-MM-DD[&a=PEN]`: cuánto vale una unidad de `de`, con la tasa que usaría el guardado de un
+ * registro de ese día. Sin `a`, en tu divisa principal. `tasa` es `null` si una divisa no es de las que la app conoce.
+ */
+export async function tasaDelDia(ctx: ToolContext, q: URLSearchParams, nowMs: number): Promise<{ de: string; a: string; dia: string; tasa: number | null }> {
+  const codigo = (k: "de" | "a") => {
+    const v = (q.get(k) ?? "").toUpperCase();
+    if (v !== "" && !KNOWN_CURRENCIES.has(v)) throw new InvalidInputError(`${k} no es válido`);
+    return v;
+  };
+  const [de, pedida] = [codigo("de"), codigo("a")];
+  if (!de) throw new InvalidInputError("de no es válido");
+  const c = await contexto(ctx, nowMs, []);
+  const dia = q.get("dia") ?? "";
+  if (!DAY_RE.test(dia) || Number.isNaN(Date.parse(dia)) || !fechaPermitida(dia, c)) throw new InvalidInputError("dia no es válido");
+  const a = pedida || c.preferida;
+  const instante = instanteDe(dia, c, nowMs);
+  const r = convertOn(1, de, a, claveDe(instante), await loadRates(ctx, claveDe(instante)));
+  return { de, a, dia, tasa: r && r.value > 0 ? r.value : null };
 }
 
 // ─── Las tres rutas ─────────────────────────────────────────────────────────────────────────────────────────
@@ -383,22 +431,19 @@ async function crear(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
   }
 
   const divisa = d.divisa ?? divOrigen;
-  let categoria: string | null = null;
-  if (d.subcategoria) {
-    const s = await leerSubcategoria(ctx, d.subcategoria);
-    if (!s || s.esIngreso !== (d.tipo === "ingreso")) return entrada("subcategoria");
-    categoria = s.categoria;
-  }
+  if (!d.subcategoria) return entrada("subcategoria");
+  const sub = await leerSubcategoria(ctx, d.subcategoria);
+  if (!sub || sub.esIngreso !== (d.tipo === "ingreso")) return entrada("subcategoria");
   const book = await loadRates(ctx, claveDe(instante));
   const amount = d.tipo === "gasto" ? -d.importe : d.importe;
   const paquete = empaquetar("tx_items", {
     date: instante,
     local_day: d.fecha,
-    ...grupoMoney(amount, divisa, c.preferida, instante, book),
+    ...grupoMoney(amount, divisa, c.preferida, instante, book, d.tasa),
     currency_code: divisa,
     note: d.nota || null,
-    category_ref: categoria,
-    subcategory_ref: d.subcategoria ?? null,
+    category_ref: sub.categoria,
+    subcategory_ref: d.subcategoria,
     account_ref: d.cuenta,
     ...(d.etiquetas ? { tag_refs: d.etiquetas } : {}),
     created_at: creado,
@@ -408,6 +453,13 @@ async function crear(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
   const r = await p.rpc("web_upsert_tx_item", { p_sync_id: id, p_fields: paquete.campos, p_row_hlc: p.reloj.siguiente() });
   if (!r.ok) return r;
   return { ok: true, status: 201, body: { id } };
+}
+
+/** La tasa exacta con que se guardó, si es a tu divisa de hoy. `null`: provisional o de otra divisa; se vuelve a convertir. */
+function tasaGuardada(tx: TxExistente, preferida: string): number | null {
+  const t = num(tx.exchange_rate);
+  const vale = t !== null && t > 0 && tx.is_exchange_rate_provisional === false && (tx.preferred_currency_code ?? "").toUpperCase() === preferida;
+  return vale && (tx.currency_code ?? "").toUpperCase() !== preferida ? t : null;
 }
 
 function mismoImporte(a: number | string | null, b: number): boolean {
@@ -493,10 +545,14 @@ async function editar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
   const devolucion = !pierdeCategoria && (await esDevolucion(ctx, tx, d.tipo));
   const signo = (d.tipo === "gasto" ? -1 : 1) * (devolucion ? -1 : 1);
   const amount = signo * d.importe;
-  if (!mismoImporte(tx.amount, amount) || divisa !== divisaAntes || cambiaFecha) {
-    // Otro importe, otra divisa u otro día: el grupo `money` entero, con la tasa del día nuevo.
+  const guardada = tasaGuardada(tx, c.preferida);
+  const cambiaTasa = d.tasa !== null && divisa !== c.preferida && (guardada === null || ochoDecimales(d.tasa) !== guardada);
+  if (!mismoImporte(tx.amount, amount) || divisa !== divisaAntes || cambiaFecha || cambiaTasa) {
+    // Otro importe, otra divisa, otro día u otra tasa: el grupo `money` entero. Con el mismo día y la misma divisa se queda la
+    // tasa que tenía, que es la que enseña la hoja (la de tu banco si la escribiste); si no, la del día nuevo.
     if (!KNOWN_CURRENCIES.has(divisa)) return entrada("divisa");
-    Object.assign(plano, grupoMoney(amount, divisa, c.preferida, instante, await loadRates(ctx, claveDe(instante))));
+    const escrita = d.tasa ?? (divisa === divisaAntes && !cambiaFecha ? guardada : null);
+    Object.assign(plano, grupoMoney(amount, divisa, c.preferida, instante, await loadRates(ctx, claveDe(instante)), escrita));
     if (divisa !== divisaAntes) plano.currency_code = divisa;
   }
   if (cambiaCuenta) plano.account_ref = d.cuenta;
