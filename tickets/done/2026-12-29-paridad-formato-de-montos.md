@@ -1,6 +1,6 @@
 ---
 id: 2026-12-29-paridad-formato-de-montos
-status: backlog
+status: done
 priority: medium
 area: "web, settings, statistics"
 created: 2026-12-29
@@ -89,3 +89,9 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución
+
+Hecho en la web (YAL-825). Decisión de Jürgen del 29-dic: la forma de la app en todo, con los separadores de la región del navegador.
+
+AJU-02, 16, 44, 45, 46, 47 y EST-52, un caso por diferencia en `webapp/test/paridad-nuevo-registro-y-montos/formato.test.ts`.
