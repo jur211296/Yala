@@ -1,6 +1,6 @@
 ---
 id: 2026-12-29-paridad-errores-de-la-app-1
-status: backlog
+status: done
 priority: high
 area: "web, app, scheduled-payments, statistics"
 created: 2026-12-29
@@ -59,3 +59,11 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-29, YAL-830)
+
+- **PAGO-07.** Eliminar un pago planificado ya no borra registros en la app: se quedan todos, sin el enlace al pago, y solo se van sus borradores pendientes. La web también quita el borrador pendiente (con las funciones de `web9_01`; sin ellas, se queda en la Bandeja) y ofrece «Deshacer» 5 segundos. Un borrador unido a otro aviso se queda en la web.
+- **EST-07.** En el flujo de la app una devolución resta: Ropa 70. Lo devuelto de más no se dibuja, como en la web.
+- **EST-08.** «Necesidades» suma el neto del período: Opcional 50. La barra de cada día sigue en positivo.
+
+Pruebas: `YalaTests/ParidadIphone/` y `webapp/test/paridad-iphone/`.

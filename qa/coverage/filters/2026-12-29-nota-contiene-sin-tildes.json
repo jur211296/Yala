@@ -1,0 +1,11 @@
+{
+  "scenarioIDs": [
+    "NOTA-CONTIENE-SIN-TILDES"
+  ],
+  "coverage": "unit:YalaTests/ParidadIphoneTests — «cafe» encuentra «Café con Ana» en Registros y en las tartas del Panel.",
+  "lastVerified": "2026-12-29",
+  "codeGlobs": [
+    "Yala/Services/FilterService.swift",
+    "Yala/App/ViewModels/PanelViewModel.swift"
+  ]
+}

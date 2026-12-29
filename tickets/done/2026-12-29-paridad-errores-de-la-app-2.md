@@ -1,6 +1,6 @@
 ---
 id: 2026-12-29-paridad-errores-de-la-app-2
-status: backlog
+status: done
 priority: high
 area: "app, panel, records, scheduled-payments, settings, statistics"
 created: 2026-12-29
@@ -77,3 +77,14 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-29, YAL-830)
+
+- **EST-02.** «Suscripciones» suma lo que cuesta cada una al mes y solo gastos: 45 + 30 = 75. La cifra que lee Yala IA, igual.
+- **EST-50.** Etiqueta, moneda y necesidad heredan el lado de la fila de arriba: Trabajo 3,000.
+- **REG-27.** «Nota contiene…» no distingue tildes, en Registros y en las tartas del Panel.
+- **PANEL-50.** La nota de la tasa de entrada dice lo mismo que la web, en los 16 idiomas.
+- **PAGO-64.** «Editar cuotas» guarda la TEA exacta si no la tocas: la cuota sigue en 572.22.
+- **AJU-33.** El aviso de navegador vinculado ya no dice «en lectura», en los 16 idiomas.
+
+Pruebas: `YalaTests/ParidadIphone/` y `webapp/test/paridad-iphone/`.

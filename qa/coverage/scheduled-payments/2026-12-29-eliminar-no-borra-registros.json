@@ -1,0 +1,11 @@
+{
+  "scenarioIDs": [
+    "ELIMINAR-PAGO-CONSERVA-REGISTROS"
+  ],
+  "coverage": "unit:YalaTests/ParidadIphoneTests + unit:YalaTests/GruposGuardadoFallidoTests — eliminar un pago deja sus registros sin enlace y quita solo sus borradores pendientes. La web: webapp/test/paridad-iphone/borrar-pago.test.ts.",
+  "lastVerified": "2026-12-29",
+  "codeGlobs": [
+    "Yala/Services/EntityDeletionService.swift",
+    "Yala/App/Views/Transactions/SavedRecordNotice.swift"
+  ]
+}
