@@ -1,0 +1,54 @@
+---
+id: 2026-12-29-paridad-grupos-administrar-2
+status: backlog
+priority: medium
+area: "web, app, groups"
+created: 2026-12-29
+updated: 2026-12-29
+source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
+toca:
+  - Yala/App/Views/Groups/GroupMembersView.swift
+  - gateway/src/web/groupsWriter.ts
+  - webapp/src/client/app/Configurar.tsx
+  - webapp/src/client/app/GrupoGestion.tsx
+  - webapp/src/client/app/Grupos.tsx
+  - webapp/src/worker/groups.ts
+---
+# Paridad app y web: Grupos: eliminar, salir y administrar (2 de 2)
+
+**Qué gana la persona.** Eliminar, ceder el grupo, nombrar administradores y avisar si quedan deudas.
+
+**Fuente.** `docs/web-app/auditoria-paridad-2026-12-29/index.html#lote-grupos-administrar-2`: ahí está cada diferencia con su captura.
+
+## Arreglos
+
+### Saldos iniciales (GRU-18, media)
+
+- **En el iPhone:** «Añadir saldo inicial» para empezar con lo que ya se debían; se edita y se quita.
+- **En la web:** Se ve el saldo inicial como un gasto, sin crear, cambiar ni borrar.
+- **Ejemplo, y prueba de cierre:** Bruno ya te debía S/ 150 antes de usar Yala: en la web no puedes ponerlo.
+- **Arreglo:** Añadir la hoja de saldo inicial y su escritura.
+- **Código iPhone:** `Yala/App/Views/Groups/GroupBalancesView.swift:603`, `Yala/App/Views/Groups/GroupMembersView.swift:596`, `Yala/Services/Groups/GroupExpenseService.swift:538`, `Yala/Services/Groups/GroupExpenseService.swift:760`, `Yala/Services/Groups/GroupExpenseService.swift:818`
+- **Código Web:** `webapp/src/client/app/GrupoGestion.tsx:487`, `gateway/src/web/groupsWriter.ts:820`
+
+### Quién puede invitar (GRU-22, baja)
+
+- **En el iPhone:** Solo puede invitar quien creó el grupo.
+- **En la web:** Le sale a cualquier administrador, aunque no haya creado el grupo.
+- **Ejemplo, y prueba de cierre:** Bruno es administrador pero no creó el grupo: invita en la web y no en la app.
+- **Arreglo:** Decidir la regla y usarla en los dos lados.
+- **Código iPhone:** `Yala/App/Views/Groups/GroupMembersView.swift:113`, `Yala/App/Views/Groups/GroupMembersView.swift:781`
+- **Código Web:** `webapp/src/worker/groups.ts:408`, `gateway/src/web/groupsWriter.ts:453`
+
+### Salir de todos tus grupos a la vez (GRU-63, baja)
+
+- **En el iPhone:** «Salir de todos mis grupos».
+- **En la web:** Grupo por grupo.
+- **Ejemplo, y prueba de cierre:** Con ocho grupos viejos son ocho salidas en la web.
+- **Arreglo:** Añadir la acción en Ajustes de la web.
+- **Código iPhone:** `Yala/App/Views/Groups/GroupsGlobalSettingsView.swift:108`, `Yala/App/Views/Groups/GroupsGlobalSettingsView.swift:112`
+- **Código Web:** `webapp/src/client/app/GrupoGestion.tsx:336`, `webapp/src/client/i18n/areas/grupos.ts:1560`
+
+## Cómo se sabe que está listo
+
+Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.

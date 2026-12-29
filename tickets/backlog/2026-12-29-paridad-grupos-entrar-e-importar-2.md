@@ -1,0 +1,43 @@
+---
+id: 2026-12-29-paridad-grupos-entrar-e-importar-2
+status: backlog
+priority: medium
+area: "web, groups"
+created: 2026-12-29
+updated: 2026-12-29
+source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
+toca:
+  - Web/src/pages/invite.astro
+  - gateway/src/web/groupsReader.ts
+  - gateway/src/web/groupsWriter.ts
+  - webapp/src/client/app/Grupos.tsx
+---
+# Paridad app y web: Grupos: invitar, entrar e importar (2 de 2)
+
+**Qué gana la persona.** Correo, entrar con una invitación e importar de Splitwise o Tricount.
+
+**Fuente.** `docs/web-app/auditoria-paridad-2026-12-29/index.html#lote-grupos-entrar-e-importar-2`: ahí está cada diferencia con su captura.
+
+## Arreglos
+
+### Entrar a un grupo con una invitación (GRU-39, media)
+
+- **En el iPhone:** Abres el enlace, pides entrar y ves «Esperando aprobación» o «Solicitud rechazada».
+- **En la web:** El enlace lleva a descargar o abrir la app. Un grupo al que pediste entrar no sale hasta que te aprueban.
+- **Ejemplo, y prueba de cierre:** Una amiga con Android recibe tu enlace y tiene cuenta web: no puede unirse.
+- **Arreglo:** Permitir aceptar la invitación en la web y listar los grupos en espera.
+- **Código iPhone:** `Yala/App/Views/Groups/GroupsContainerView.swift:1241`, `Yala/App/Views/Groups/GroupsContainerView.swift:537`, `Yala/App/Views/Groups/GroupCardView.swift:167`
+- **Código Web:** `gateway/src/web/groupsReader.ts:79`, `Web/src/pages/invite.astro:322`
+
+### Invitar: la web crea un enlace nuevo cada vez y solo deja copiarlo (GRU-21, baja)
+
+- **En el iPhone:** Reutiliza el enlace vigente y abre Compartir con un mensaje listo.
+- **En la web:** Genera otro enlace en cada apertura y ofrece «Copiar».
+- **Ejemplo, y prueba de cierre:** Abres Invitar tres veces: en la web quedan tres enlaces vivos.
+- **Arreglo:** Reutilizar el enlace vigente y compartir con el mensaje de la app.
+- **Código iPhone:** `Yala/App/Views/Groups/GroupMembersView.swift:780`, `Yala/App/ViewModels/GroupDetailViewModel.swift:676`
+- **Código Web:** `webapp/src/client/app/Grupos.tsx:519`, `gateway/src/web/groupsWriter.ts:448`
+
+## Cómo se sabe que está listo
+
+Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
