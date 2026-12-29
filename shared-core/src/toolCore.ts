@@ -620,7 +620,7 @@ const estadoPresupuestos: ToolCore = {
   plan: "gratis",
   description:
     "Devuelve cada presupuesto del usuario en su periodo actual: límite, gastado, porcentaje, lo que queda, días restantes " +
-    "y si va en camino, en riesgo (75 % o más) o excedido.",
+    "y si va en camino, en riesgo (desde el 80 %), al límite (gastado justo) o excedido. Los días restantes cuentan hoy.",
   async run(ctx, args) {
     const prefsP = loadPrefs(ctx);
     prefsP.catch(() => undefined); // si la zona falla antes de esperarla, que su rechazo no quede suelto

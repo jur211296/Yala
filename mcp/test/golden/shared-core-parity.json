@@ -1804,7 +1804,7 @@
       "desde": "2026-09-01",
       "hasta": "2026-09-30"
      },
-     "dias_restantes": 15,
+     "dias_restantes": 16,
      "estado": "excedido",
      "activo": true,
      "filtros": {
@@ -1830,7 +1830,7 @@
       "desde": "2026-09-01",
       "hasta": "2026-09-30"
      },
-     "dias_restantes": 15,
+     "dias_restantes": 16,
      "estado": "excedido",
      "activo": true,
      "filtros": {
@@ -1856,7 +1856,7 @@
       "desde": "2026-09-01",
       "hasta": "2026-09-30"
      },
-     "dias_restantes": 15,
+     "dias_restantes": 16,
      "estado": "excedido",
      "activo": true,
      "filtros": {
@@ -1884,7 +1884,7 @@
       "desde": "2026-09-01",
       "hasta": "2026-09-30"
      },
-     "dias_restantes": 15,
+     "dias_restantes": 16,
      "estado": "excedido",
      "activo": true,
      "filtros": {
@@ -1910,7 +1910,7 @@
       "desde": "2026-09-01",
       "hasta": "2026-09-30"
      },
-     "dias_restantes": 15,
+     "dias_restantes": 16,
      "estado": "excedido",
      "activo": true,
      "filtros": {
@@ -1936,7 +1936,7 @@
       "desde": "2026-09-01",
       "hasta": "2026-09-30"
      },
-     "dias_restantes": 15,
+     "dias_restantes": 16,
      "estado": "excedido",
      "activo": true,
      "filtros": {
@@ -1962,7 +1962,7 @@
       "desde": "2026-09-01",
       "hasta": "2026-09-30"
      },
-     "dias_restantes": 15,
+     "dias_restantes": 16,
      "estado": "excedido",
      "activo": true,
      "filtros": {
@@ -2021,7 +2021,7 @@
       "desde": "2026-09-01",
       "hasta": "2026-09-30"
      },
-     "dias_restantes": 15,
+     "dias_restantes": 16,
      "estado": "excedido",
      "activo": true,
      "filtros": {
@@ -2047,7 +2047,7 @@
       "desde": "2026-09-01",
       "hasta": "2026-09-30"
      },
-     "dias_restantes": 15,
+     "dias_restantes": 16,
      "estado": "excedido",
      "activo": true,
      "filtros": {
@@ -2073,7 +2073,7 @@
       "desde": "2026-09-01",
       "hasta": "2026-09-30"
      },
-     "dias_restantes": 15,
+     "dias_restantes": 16,
      "estado": "excedido",
      "activo": true,
      "filtros": {
@@ -2101,7 +2101,7 @@
       "desde": "2026-09-01",
       "hasta": "2026-09-30"
      },
-     "dias_restantes": 15,
+     "dias_restantes": 16,
      "estado": "excedido",
      "activo": true,
      "filtros": {
@@ -2127,7 +2127,7 @@
       "desde": "2026-09-01",
       "hasta": "2026-09-30"
      },
-     "dias_restantes": 15,
+     "dias_restantes": 16,
      "estado": "excedido",
      "activo": true,
      "filtros": {
@@ -2153,7 +2153,7 @@
       "desde": "2026-09-01",
       "hasta": "2026-09-30"
      },
-     "dias_restantes": 15,
+     "dias_restantes": 16,
      "estado": "excedido",
      "activo": true,
      "filtros": {
@@ -2179,7 +2179,7 @@
       "desde": "2026-09-01",
       "hasta": "2026-09-30"
      },
-     "dias_restantes": 15,
+     "dias_restantes": 16,
      "estado": "excedido",
      "activo": true,
      "filtros": {
@@ -3240,7 +3240,7 @@
       "desde": "2026-09-01",
       "hasta": "2026-09-30"
      },
-     "dias_restantes": 15,
+     "dias_restantes": 16,
      "estado": "excedido",
      "activo": true,
      "filtros": {
@@ -3294,7 +3294,7 @@
       "desde": "2026-09-01",
       "hasta": "2026-09-30"
      },
-     "dias_restantes": 15,
+     "dias_restantes": 16,
      "estado": "excedido",
      "activo": true,
      "filtros": {
@@ -4204,7 +4204,7 @@
       "desde": "2026-09-01",
       "hasta": "2026-09-30"
      },
-     "dias_restantes": 15,
+     "dias_restantes": 16,
      "estado": "en_riesgo",
      "activo": true,
      "filtros": {
@@ -4230,8 +4230,8 @@
       "desde": "2026-09-01",
       "hasta": "2026-09-30"
      },
-     "dias_restantes": 15,
-     "estado": "en_riesgo",
+     "dias_restantes": 16,
+     "estado": "en_camino",
      "activo": true,
      "filtros": {
       "cuentas": 1,
@@ -4256,7 +4256,7 @@
       "desde": "2026-09-01",
       "hasta": "2026-09-30"
      },
-     "dias_restantes": 15,
+     "dias_restantes": 16,
      "estado": "en_camino",
      "activo": true,
      "filtros": {
@@ -4282,7 +4282,7 @@
       "desde": "2026-09-01",
       "hasta": "2026-09-30"
      },
-     "dias_restantes": 15,
+     "dias_restantes": 16,
      "estado": "en_camino",
      "activo": true,
      "filtros": {
@@ -4336,7 +4336,7 @@
       "desde": "2026-09-01",
       "hasta": "2026-09-30"
      },
-     "dias_restantes": 15,
+     "dias_restantes": 16,
      "estado": "en_riesgo",
      "activo": true,
      "filtros": {
@@ -4362,8 +4362,8 @@
       "desde": "2026-09-01",
       "hasta": "2026-09-30"
      },
-     "dias_restantes": 15,
-     "estado": "en_riesgo",
+     "dias_restantes": 16,
+     "estado": "en_camino",
      "activo": true,
      "filtros": {
       "cuentas": 1,
@@ -4388,7 +4388,7 @@
       "desde": "2026-09-01",
       "hasta": "2026-09-30"
      },
-     "dias_restantes": 15,
+     "dias_restantes": 16,
      "estado": "en_camino",
      "activo": true,
      "filtros": {
@@ -4414,7 +4414,7 @@
       "desde": "2026-09-01",
       "hasta": "2026-09-30"
      },
-     "dias_restantes": 15,
+     "dias_restantes": 16,
      "estado": "en_camino",
      "activo": true,
      "filtros": {
@@ -5148,7 +5148,7 @@
       "desde": "2026-12-01",
       "hasta": "2026-12-31"
      },
-     "dias_restantes": 16,
+     "dias_restantes": 17,
      "estado": "en_camino",
      "activo": true,
      "filtros": {
@@ -5203,7 +5203,7 @@
       "desde": "2026-12-01",
       "hasta": "2026-12-31"
      },
-     "dias_restantes": 16,
+     "dias_restantes": 17,
      "estado": "en_camino",
      "activo": true,
      "filtros": {

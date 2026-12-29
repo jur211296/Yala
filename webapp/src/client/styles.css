@@ -32,6 +32,8 @@
   --radio-tarjeta: 20px;
   --radio-fila: 14px;
   --rosa: #ff0080;
+  /* El rosa como letra: más oscuro en claro y más claro en oscuro, para que se lea. */
+  --pinkt: color-mix(in srgb, var(--pink) 80%, var(--ink));
 }
 
 /* Claro: el gris plano de la app con tarjetas blancas de borde fino. Los valores son los de la maqueta aprobada; dos

@@ -242,7 +242,6 @@ export const ZH_HANS: Texts = {
     deLimite: (a: string, b: string) => `${a} / ${b}`,
     dias: (n: number) => (n === 1 ? "1 天" : `${n} 天`),
     diasRestantes: (n: number) => `剩余 ${n} 天`,
-    ultimoDia: "最后一天",
     cerrado: "已结束",
     periodos: { semanal: "每周", mensual: "每月", anual: "每年", unico: "一次性" } as Record<string, string>,
     estados: { en_camino: "进展正常", en_riesgo: "有风险", excedido: "已超出", sin_limite: "无上限", inactivo: "停用" } as Record<string, string>,

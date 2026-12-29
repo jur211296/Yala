@@ -603,7 +603,8 @@ describe("presupuestos (port de BudgetsViewModel.calculateSpending)", () => {
     const b = r.presupuestos[0]!;
     expect(b.gastado).toBeCloseTo(40 + 60 + 25 + 10 + 34);
     expect(b.periodo).toEqual({ tipo: "mensual", desde: "2026-09-01", hasta: "2026-09-30" });
-    expect(b.dias_restantes).toBe(4);
+    // Contando hoy, como la app.
+    expect(b.dias_restantes).toBe(5);
     expect(b.estado).toBe("en_riesgo");
     // La tasa salió de la fila de hoy: exacta.
     expect(b.aproximado).toBe(false);

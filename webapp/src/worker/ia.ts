@@ -14,16 +14,17 @@
  * El token que pasa es el de la sesión, con el rol de la web (`yala_web`). Uno emitido antes de web3_02 lleva el de solo
  * lectura: el gateway responde `role` y se renueva UNA vez por petición (aunque la ruta haga varias llamadas).
  */
-import { loadLookup, loadPrefs, TOOL_CORES, type ToolContext } from "../../../shared-core/src/toolCore";
+import { loadGroupAdjustment, loadLookup, loadPrefs, loadRates, loadTxInRange, todayUtcKey, TOOL_CORES, type ToolContext } from "../../../shared-core/src/toolCore";
 import { STATIC_RATES_PER_USD } from "../../../shared-core/src/logic/fx-static";
-import { addMonths, dayInZone, monthEnd, monthStart, type Day } from "../../../shared-core/src/logic/dates";
-import { NOT_DELETED } from "../../../shared-core/src/data";
+import { dayInZone, monthEnd, type Day } from "../../../shared-core/src/logic/dates";
+import { COLUMNS, NOT_DELETED } from "../../../shared-core/src/data";
 import type { BudgetRow } from "../../../shared-core/src/logic/types";
 import type { Env } from "./env";
 import { pagos } from "./data";
 import { estadisticas } from "./lecturas/estadisticas";
 import { tendencias, type Tendencias } from "./lecturas/tendencias";
-import { detalleDePresupuesto, listaDePresupuestos } from "./lecturas/presupuestos";
+import { listaDePresupuestos } from "./lecturas/presupuestos";
+import { ajusteDelLimite, finDeLaHistoria, gastadoPorMes, inicioDeLaHistoria, mesesConHistoria, redondearLimite } from "./lecturas/sugerenciaDeLimite";
 import type { Estadisticas } from "../client/app/estadisticas/tipos";
 
 // ─── El contrato con el gateway (espejo de `gateway/src/web/aiGateway.ts`) ────────────────────────────────────────
@@ -1037,7 +1038,7 @@ async function manejarCapturaDeVoz(p: PeticionDeIA): Promise<RespuestaDeIA> {
 
 /**
  * Los textos con IA de Estadísticas y Presupuestos del iPhone, en la web. Como allí, las CIFRAS las calcula el Worker con
- * las lecturas de siempre (`estadisticas`, `tendencias`, `pagos`, `listaDePresupuestos`, `detalleDePresupuesto`) y la IA
+ * las lecturas de siempre (`estadisticas`, `tendencias`, `pagos`, `listaDePresupuestos`) y la IA
  * solo las redacta. Los prompts son los de `InsightsLLMService`, `TrendsAIService` y `AntExpensesAIService`.
  *
  * - La página manda la MISMA consulta (`periodo` y filtros) con la que pidió la pantalla; el Worker la vuelve a leer. Nunca
@@ -1645,14 +1646,9 @@ async function manejarHormiga(p: PeticionDeIA): Promise<RespuestaDeIA> {
 
 // ── Presupuestos sugeridos ──
 
-/** `PresupuestosIACandidatas`: margen del ajuste, nuevos como mucho y peso mínimo de un nuevo. */
-export const MARGEN_AJUSTE = 0.1;
+/** `PresupuestosIACandidatas`: nuevos como mucho y peso mínimo de un nuevo. */
 export const NUEVOS_MAX = 3;
 export const PESO_MINIMO_NUEVO = 0.05;
-/** Meses completos que se miran para los nuevos (el iPhone mira hasta 6; aquí cada mes es una lectura). */
-export const MESES_PARA_NUEVOS = 3;
-/** Presupuestos que se revisan para ajustar: cada uno es una lectura de su historial. */
-export const AJUSTES_REVISADOS_MAX = 8;
 export const SUGERIDOS_MAX = 5;
 
 export interface Candidata {
@@ -1681,37 +1677,10 @@ export interface RespuestaDePresupuestosSugeridos {
   vacio: "poca_historia" | "nada" | null;
 }
 
-/** Hacia arriba, al múltiplo de 50 (de 10 por debajo de 200): «S/ 1,160» → «S/ 1,200». */
-export function redondearLimite(cifra: number): number {
-  if (!Number.isFinite(cifra) || cifra <= 0) return 0;
-  const paso = cifra < 200 ? 10 : 50;
-  return Math.ceil(cifra / paso - 1e-9) * paso;
-}
-
-/**
- * Lo típico de un mes: la media sin el mes aislado. Con tres meses o más, el que pasa del doble de la mediana no cuenta
- * (aproxima `PrediccionPorHistoria.mesesSinAislados` del iPhone, que la web no tiene).
- */
-export function tipicoDelMes(totales: readonly number[]): number | null {
-  if (totales.length === 0) return null;
-  let utiles = [...totales];
-  if (utiles.length >= 3) {
-    const o = [...utiles].sort((a, b) => a - b);
-    const m = Math.floor(o.length / 2);
-    const mediana = o.length % 2 === 0 ? (o[m - 1]! + o[m]!) / 2 : o[m]!;
-    if (mediana > 0) utiles = utiles.filter((t) => t <= 2 * mediana);
-  }
-  if (utiles.length === 0) return null;
-  return utiles.reduce((s, t) => s + t, 0) / utiles.length;
-}
-
 /** El ajuste de un presupuesto mensual (`PresupuestosIACandidatas.ajuste`): 2 meses completos y más del 10 % de diferencia. */
 export function candidataDeAjuste(id: string, nombre: string, limite: number, divisa: string, totales: readonly number[]): Candidata | null {
-  if (totales.length < 2 || limite <= 0) return null;
-  const tipico = tipicoDelMes(totales);
-  if (tipico === null || tipico <= 0 || Math.abs(tipico - limite) <= MARGEN_AJUSTE * limite) return null;
-  const monto = redondearLimite(tipico);
-  if (monto <= 0 || monto === limite) return null;
+  const monto = ajusteDelLimite(limite, totales);
+  if (monto === null) return null;
   return { id: `a-${id}`, clase: "ajuste", nombre, monto, limite_actual: limite, divisa, totales: totales.map((t) => Math.round(t * 100) / 100), presupuesto: id, subcategoria: null };
 }
 
@@ -1736,43 +1705,39 @@ export function candidatasNuevas(gastos: readonly { id: string; nombre: string; 
     .map((x) => x.c);
 }
 
-/** Los meses completos anteriores a hoy, del más viejo al más reciente, como período de la web (`desde_hasta`). */
-export function mesesCompletos(hoy: Day, n: number): { desde: Day; hasta: Day; periodo: string }[] {
-  const out: { desde: Day; hasta: Day; periodo: string }[] = [];
-  for (let i = n; i >= 1; i--) {
-    const desde = addMonths(monthStart(hoy), -i);
-    const hasta = monthEnd(desde);
-    out.push({ desde, hasta, periodo: `${desde}_${hasta}` });
-  }
-  return out;
-}
+/** Un mes entero como período de la web (`desde_hasta`). */
+export const periodoDelMes = (mes: Day): string => `${mes}_${monthEnd(mes)}`;
 
-/** Las candidatas de la persona, leídas de la nube. `meses`: cuántos meses completos con gastos hay. */
+/** Las candidatas de la persona, leídas de la nube. `meses`: cuántos meses completos con registros hay (`mesesConHistoria`). */
 async function candidatasDePresupuesto(lector: ToolContext): Promise<{ candidatas: Candidata[]; meses: number; divisa: string }> {
   const lista = await listaDePresupuestos(lector);
-  const meses = mesesCompletos(lista.hoy, MESES_PARA_NUEVOS);
-  const [porMes, filas] = await Promise.all([
-    Promise.all(meses.map((m) => estadisticas(lector, consultaDe(m.periodo)))),
-    lector.reader.all<Pick<BudgetRow, "sync_id" | "subcategory_ids" | "is_active">>("budgets", [["select", "sync_id,subcategory_ids,is_active"], NOT_DELETED]),
+  const { hoy, zona_horaria: tz } = lista;
+  const hoyUtc = todayUtcKey(lector);
+  const [txs, filas, lookup, tasas] = await Promise.all([
+    loadTxInRange(lector, inicioDeLaHistoria(hoy), finDeLaHistoria(hoy), tz),
+    lector.reader.all<BudgetRow>("budgets", [["select", COLUMNS.budgets], NOT_DELETED]),
+    loadLookup(lector),
+    loadRates(lector, hoyUtc),
   ]);
-  // Los meses de antes de empezar a apuntar no cuentan (sin un solo gasto).
-  const primero = porMes.findIndex((e) => e.resumen.gastos > 0);
-  const utiles = primero < 0 ? [] : porMes.slice(primero);
-  const divisa = porMes[porMes.length - 1]?.resumen.divisa ?? "USD";
+  const meses = mesesConHistoria(txs.rows, hoy, tz);
+  const utiles = await Promise.all(meses.map((m) => estadisticas(lector, consultaDe(periodoDelMes(m)))));
+  const divisa = utiles[utiles.length - 1]?.resumen.divisa ?? "USD";
 
-  // Ajustes: los presupuestos mensuales activos de la divisa principal, con su historial de períodos cerrados.
-  const mensuales = lista.presupuestos.filter((p) => p.activo && p.limite > 0 && p.periodo.tipo === "mensual" && p.divisa === divisa).slice(0, AJUSTES_REVISADOS_MAX);
-  const detalles = await Promise.all(
-    mensuales.map((b) => opcional("web_ia_presupuestos_sin_historial", () => detalleDePresupuesto(lector, new URLSearchParams({ id: b.id, desplazamiento: "-1" })))),
-  );
+  // Ajustes: los presupuestos mensuales activos de la divisa principal, con lo gastado en cada mes. Con una regla no se
+  // propone nada: el límite ya sale de lo que gana o gasta.
+  const mensuales = lista.presupuestos.filter((p) => p.activo && p.limite > 0 && p.periodo.tipo === "mensual" && p.divisa === divisa && !p.regla);
   const ajustes: Candidata[] = [];
-  mensuales.forEach((b, i) => {
-    const hist = detalles[i]?.presupuesto?.historial ?? [];
-    const totales = hist.map((h) => h.gastado);
-    const desde = totales.findIndex((t) => t > 0);
-    const c = desde < 0 ? null : candidataDeAjuste(b.id, b.nombre, b.limite, b.divisa, totales.slice(desde));
-    if (c) ajustes.push(c);
-  });
+  if (meses.length >= 2 && mensuales.length > 0) {
+    const groups = await loadGroupAdjustment(lector, txs.rows, lookup, tasas);
+    const porId = new Map(filas.rows.map((f) => [f.sync_id, f]));
+    for (const p of mensuales) {
+      const b = porId.get(p.id);
+      if (!b) continue;
+      const { totales } = gastadoPorMes(b, txs.rows, meses, lookup, { todayUtc: hoyUtc, tz, rates: tasas, groups });
+      const c = candidataDeAjuste(p.id, p.nombre, p.limite, p.divisa, totales);
+      if (c) ajustes.push(c);
+    }
+  }
 
   // Nuevos: las subcategorías de gasto sin presupuesto activo que las cubra.
   const cubiertas = new Set(filas.rows.filter((f) => f.is_active !== false).flatMap((f) => (f.subcategory_ids ?? []).map((s) => s.toLowerCase())));
@@ -1787,7 +1752,7 @@ async function candidatasDePresupuesto(lector: ToolContext): Promise<{ candidata
   });
   const gastoTipico = utiles.length ? utiles.reduce((s, e) => s + e.resumen.gastos, 0) / utiles.length : 0;
   const nuevos = candidatasNuevas([...porSub.values()], gastoTipico, divisa);
-  return { candidatas: [...(utiles.length >= 2 ? ajustes : []), ...nuevos], meses: utiles.length, divisa };
+  return { candidatas: [...ajustes, ...nuevos], meses: meses.length, divisa };
 }
 
 /** `budgets.suggest` (`InsightsLLMService.budgetSuggestionsSystemPrompt`). */

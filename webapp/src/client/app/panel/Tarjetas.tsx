@@ -573,11 +573,14 @@ function TarjetaGasto({ l, filtros }: { l: Lectura<GastoDelMes>; filtros: Filtro
 /** El presupuesto con su estrella: la lectura los manda (lote 9), aunque el tipo del cliente aún no lo diga. */
 type ConFavorito = Presupuesto & { favorito?: boolean; orden_favorito?: number };
 
-/** Los presupuestos del Panel: los favoritos en su orden; sin favoritos, los dos más gastados, como hasta ahora. */
+/** Como mucho, los favoritos que enseña la tarjeta grande de la app (Jürgen, 29-dic-2026). */
+export const FAVORITOS_EN_EL_PANEL = 5;
+
+/** Los presupuestos del Panel: los cinco primeros favoritos, en su orden; sin favoritos, los dos más gastados. */
 export function presupuestosDelPanel(lista: readonly ConFavorito[]): ConFavorito[] {
   const activos = lista.filter((p) => p.activo);
   const favoritos = activos.filter((p) => p.favorito === true).sort((a, b) => (a.orden_favorito ?? 0) - (b.orden_favorito ?? 0));
-  if (favoritos.length > 0) return favoritos;
+  if (favoritos.length > 0) return favoritos.slice(0, FAVORITOS_EN_EL_PANEL);
   return activos
     .filter((p) => p.porcentaje !== null)
     .sort((a, b) => (b.porcentaje ?? 0) - (a.porcentaje ?? 0))
@@ -589,7 +592,7 @@ export function proximosPagos(p: Pagos): Pagos["proximos"] {
   return p.proximos.filter((x) => !x.pagado).slice(0, 4);
 }
 
-/** La barra de un presupuesto. Pasado, se llena: hasta el límite en índigo y lo que se fue de más, en ámbar. */
+/** La barra de un presupuesto: ámbar en el límite. Pasado, se llena: hasta el límite en índigo y lo que se fue de más, en rosa. */
 function BarraPresupuesto({ p }: { p: Presupuesto }) {
   if (p.restante < 0 && p.gastado > 0) {
     const dentro = Math.min(97, Math.max(0, (p.limite / p.gastado) * 100));
@@ -602,7 +605,7 @@ function BarraPresupuesto({ p }: { p: Presupuesto }) {
   }
   return (
     <span className="bar">
-      <i style={{ width: `${Math.min(100, Math.max(3, p.porcentaje ?? 0))}%`, background: p.estado === "en_riesgo" || p.estado === "excedido" ? "var(--amb)" : undefined }} />
+      <i style={{ width: `${Math.min(100, Math.max(3, p.porcentaje ?? 0))}%`, background: p.estado === "en_riesgo" || p.estado === "al_limite" ? "var(--amb)" : undefined }} />
     </span>
   );
 }
@@ -656,7 +659,7 @@ export function SeccionPlanificacion({ widgets, onGo }: { widgets: WidgetPlanifi
                   <span key={p.id} className="plan-b">
                     <span className="plan-bn">
                       <b>{named(p.nombre)}</b>
-                      <span className={`amt-s${p.estado === "excedido" || p.estado === "en_riesgo" ? " pt-ojo" : ""}`}>
+                      <span className={`amt-s${p.estado === "excedido" ? " pt-pasado" : p.estado === "en_riesgo" || p.estado === "al_limite" ? " pt-ojo" : ""}`}>
                         {p.porcentaje === null ? money(p.gastado, p.divisa) : p.restante < 0 ? t.pre.tePasaste(money(-p.restante, p.divisa)) : t.pre.quedan(money(p.restante, p.divisa))}
                       </span>
                     </span>

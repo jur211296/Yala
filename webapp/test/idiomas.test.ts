@@ -76,6 +76,8 @@ const SPANISH_FORBIDDEN =
  * de prueba. Se comparan por su ruta.
  */
 const SAME_AS_SPANISH = new Set([
+  // «Usar S/ 650» es igual en portugués (`presupuestosIA.tarjeta.usar` de pt-BR y pt-PT).
+  "usarMonto",
   "app.beta",
   "app.ia",
   "app.origen.applePay",

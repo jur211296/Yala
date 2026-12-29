@@ -4,7 +4,7 @@
  * Lo que el encargo pide comprobar:
  * - la suma del desglose es lo gastado de la tarjeta (también con divisas y céntimos que no cuadran al redondear);
  * - el período anterior es `budgetPeriod` del núcleo aplicado a esa fecha;
- * - «Último día» y «Cerrado» salen del `hoy` del servidor en la zona guardada, no del reloj del navegador.
+ * - los días que quedan (hoy incluido) y «Cerrado» salen del `hoy` del servidor en la zona guardada, no del reloj del navegador.
  * Y además: favoritos y regla del límite en la lista, la lista sin ellos si esas columnas no se leen, y la ruta del detalle.
  *
  * El reloj de las rutas está en 2027-01-15 08:00 UTC (03:00 en Lima): hoy es el 15 de enero de 2027, un viernes.
@@ -244,7 +244,7 @@ describe("el período anterior es el del núcleo en esa fecha", () => {
     const txs = [tx("2026-11-10", -30), tx("2026-12-05", -620), tx("2027-01-02", -10)];
     const d = calcularDetalle(b, txs, LOOKUP, SIN_EXTRAS, CTX, -1);
     expect(d.historial.map((h) => h.desplazamiento)).toEqual([-6, -5, -4, -3, -2, -1]);
-    expect(d.historial.at(-1)).toEqual({ desplazamiento: -1, desde: "2026-12-01", hasta: "2026-12-31", gastado: 620, limite: 500 });
+    expect(d.historial.at(-1)).toEqual({ desplazamiento: -1, desde: "2026-12-01", hasta: "2026-12-31", gastado: 620, limite: 500, estado: "excedido" });
     expect(d.historial.at(-2)!.gastado).toBe(30);
     expect(d.estado).toBe("excedido");
     // Un período cerrado: sin cupo, y la línea llega al último día.
@@ -254,7 +254,7 @@ describe("el período anterior es el del núcleo en esa fecha", () => {
   });
 });
 
-describe("«Último día» y «Cerrado» con el hoy de la zona guardada", () => {
+describe("los días y «Cerrado» con el hoy de la zona guardada", () => {
   const t = texts();
 
   it("diasRestantes cuenta como `dias_restantes` del núcleo", () => {
@@ -268,7 +268,7 @@ describe("«Último día» y «Cerrado» con el hoy de la zona guardada", () => 
 
   it("la etiqueta sale del hoy que se le da, no del reloj", () => {
     const p = { desde: "2027-01-01", hasta: "2027-01-15" };
-    expect(etiquetaDias(p, "2027-01-15", 0)).toBe(t.pre.ultimoDia);
+    expect(etiquetaDias(p, "2027-01-15", 1)).toBe(t.pre.dias(1));
     expect(etiquetaDias(p, "2027-01-16", 0)).toBe(t.pre.cerrado);
     expect(etiquetaDias(p, "2027-01-10", 5)).toBe(t.pre.dias(5));
     expect(etiquetaDias({ desde: "2027-02-01", hasta: "2027-02-28" }, HOY, 0)).toBe(tPresupuestos.aunNoEmpieza);
@@ -286,7 +286,7 @@ describe("«Último día» y «Cerrado» con el hoy de la zona guardada", () => 
       const l = (await (await w.browser.request("/api/presupuestos")).json()) as ListaDePresupuestos;
       expect(l.hoy).toBe(hoy);
       const p = l.presupuestos[0]!;
-      expect(etiquetaDias(p.periodo, l.hoy, p.dias_restantes)).toBe(hoy === "2027-01-14" ? t.pre.ultimoDia : t.pre.cerrado);
+      expect(etiquetaDias(p.periodo, l.hoy, p.dias_restantes)).toBe(hoy === "2027-01-14" ? t.pre.dias(1) : t.pre.cerrado);
       const det = (await (await w.browser.request(`/api/presupuestos/detalle?id=${B1}`)).json()) as { presupuesto: DetalleDePresupuesto };
       expect(det.presupuesto.hoy).toBe(hoy);
       expect(det.presupuesto.dias_restantes).toBe(p.dias_restantes);
@@ -385,7 +385,7 @@ describe("la ruta del detalle", () => {
     expect(d.registros.map((x) => x.dia)).toEqual(["2027-01-15", "2027-01-03"]);
     expect(d.registros[1]).toEqual(expect.objectContaining({ nota: "Almuerzo", subcategoria_id: SUB1, subcategoria: "Comidas fuera", cuenta: "BCP", importe: 100.1, original: -100.1, divisa_original: "PEN" }));
     expect(d.favorito).toBe(true);
-    expect(d.cupo).toEqual(cupoDelDia(500, 120.3, 20.2, d.dias_restantes + 1));
+    expect(d.cupo).toEqual(cupoDelDia(500, 120.3, 20.2, d.dias_restantes));
     expect(d.historial).toHaveLength(6);
     expect(r.incompleto).toBe(false);
     const ant = (await (await w.browser.request(`/api/presupuestos/detalle?id=${B1}&desplazamiento=-1`)).json()) as { presupuesto: DetalleDePresupuesto };
@@ -454,10 +454,11 @@ describe("lo que queda entre todos (rediseño, pieza 7)", () => {
     expect(tramos(200)).toEqual({ hasta: 50, extra: 50 });
   });
 
-  it("lo pasado y lo vencido va en ámbar: ni rosa ni rojo, sin degradados y con los seis tamaños de letra", () => {
-    for (const f of ["presupuestos.css", "pagos.css"]) {
+  // Lo que te pasaste de un presupuesto va en rosa, como en la app (Jürgen, 29-dic-2026); un pago vencido sigue en ámbar.
+  it("lo pasado va en rosa y lo vencido en ámbar: nunca en rojo, sin degradados y con los seis tamaños de letra", () => {
+    for (const [f, prohibidos] of [["presupuestos.css", "owe|rosa|bad|aviso"], ["pagos.css", "owe|pinkt?|rosa|bad|aviso"]] as const) {
       const css = readFileSync(new URL(`../src/client/app/${f}`, import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
-      expect(css, f).not.toMatch(/var\(--(owe|pink|rosa|bad|aviso)\)|gradient\(|#[0-9a-f]{3,8}\b/i);
+      expect(css, f).not.toMatch(new RegExp(`var\\(--(${prohibidos})\\)|gradient\\(|#[0-9a-f]{3,8}\\b`, "i"));
       for (const m of css.matchAll(/font-size: (\d+)px/g)) expect([13, 15, 17, 22, 28, 44], f).toContain(Number(m[1]));
     }
   });

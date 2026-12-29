@@ -6,25 +6,27 @@
  * cuenta. Así el desglose suma lo mismo que la tarjeta aunque el núcleo cambie su filtro (cuentas, subcategorías,
  * etiquetas, necesidades, gastos compartidos, divisas, «tu parte» de un gasto de grupo).
  *
- * - Lista: la del núcleo, más `hoy` (en la zona guardada: «Último día» y «Cerrado» no miran el reloj del navegador), la
- *   estrella y el orden de favoritos y la regla del límite. Ordenada por nombre, como `BudgetsViewModel` dentro de cada
+ * - Lista: la del núcleo, más `hoy` (en la zona guardada: «Cerrado» no mira el reloj del navegador), la estrella y el orden
+ *   de favoritos, la regla del límite y el ícono de lo que cuenta (`BudgetsViewModel.calculateDisplayProperties`). Ordenada por nombre, como `BudgetsViewModel` dentro de cada
  *   sección (Excedidos, Activos, Inactivos, que arma la pantalla).
  * - Detalle (`/api/presupuestos/detalle?id=&desplazamiento=`): un período —el de hoy, o `desplazamiento` períodos antes
  *   o después, con `budgetPeriod` del núcleo aplicado a un día de ese período—, lo gastado, el cupo del día
  *   (`DailyAllowanceLogic.guide`), la línea acumulada, el desglose por subcategoría con sus registros, qué cuenta y el
  *   historial de 6 períodos que termina en el elegido (`BudgetsViewModel.historyPeriodCount`).
  *
- * El límite por regla (`limit_rule`, «Según lo que ganas» / «Según lo que gastas»): se lee y se dice, pero la cifra es el
- * monto escrito (`limit_amount`). La regla sale de la proyección del Flujo de caja (`LimiteDelPresupuesto`), que no está
- * portada: con una regla puesta el iPhone puede enseñar otro límite, y la pantalla lo avisa.
+ * El límite por regla (`limit_rule`, «Según lo que ganas» / «Según lo que gastas») lo calcula `limitePorRegla.ts` para cada
+ * mes, también los del historial: `limite`, `restante`, `porcentaje` y `estado` salen de ahí y `limite_escrito` guarda el
+ * monto que la persona escribió.
  *
  * Favoritos y regla se leen aparte: si el rol no ve esas columnas, la pantalla sale sin ellas.
  */
 import { COLUMNS, NOT_DELETED } from "../../../../shared-core/src/data";
-import { budgetPeriod, budgetStatuses, type BudgetStatus } from "../../../../shared-core/src/logic/budgets";
+import { budgetPeriod, budgetStatuses, daysLeftIn, limitFigures, type BudgetStatus } from "../../../../shared-core/src/logic/budgets";
 import { addDays, addMonths, dayInZone, InvalidInputError, monthStart, txDay, yearStart, type Day } from "../../../../shared-core/src/logic/dates";
 import { convertOn, type RateBook } from "../../../../shared-core/src/logic/fx";
 import { NO_GROUP_ADJUSTMENT, type GroupAdjustment } from "../../../../shared-core/src/logic/groups";
+import { marksApproximate } from "../../../../shared-core/src/logic/approx";
+import type { LimiteCalculado, NotaDelLimite } from "../../../../shared-core/src/logic/limitePresupuesto";
 import type { Lookup } from "../../../../shared-core/src/logic/lookup";
 import { num, round2, type BudgetRow, type TxRow } from "../../../../shared-core/src/logic/types";
 import {
@@ -42,15 +44,13 @@ import {
   zoneOf,
   type ToolContext,
 } from "../../../../shared-core/src/toolCore";
+import { leerLimites, reglaDe, type ReglaDelLimite } from "./limitePorRegla";
+
+import { inicioDeLaHistoria, propuestaDeLimite, type PropuestaDeLimite } from "./sugerenciaDeLimite";
+
+export { reglaDe, type ReglaDelLimite };
 
 // ─── Favoritos y regla ────────────────────────────────────────────────────────────────────────────────────────
-
-/** «Según lo que ganas» (un porcentaje de los ingresos del mes) o «Según lo que gastas». `null`: un monto fijo. */
-export interface ReglaDelLimite {
-  tipo: "segun_ingresos" | "segun_gasto";
-  /** El porcentaje de «según lo que ganas»; `null` en la otra. */
-  porcentaje: number | null;
-}
 
 export interface Extras {
   favorito: boolean;
@@ -68,17 +68,6 @@ interface FilaRegla {
   sync_id: string;
   limit_rule: string | null;
   limit_rule_percent: number | string | null;
-}
-
-/**
- * La regla como la lee la app (`LimiteDelPresupuesto.Regla(guardada:)`): lo que no entiende es «fijo». Solo un mensual
- * sigue una regla (`admiteRegla`): semanal, anual y único se quedan en el monto escrito.
- */
-export function reglaDe(raw: string | null | undefined, porcentaje: number | string | null | undefined, periodType: string | null): ReglaDelLimite | null {
-  if ((periodType ?? "monthly") !== "monthly") return null;
-  if (raw === "incomePercent") return { tipo: "segun_ingresos", porcentaje: Math.min(100, Math.max(0, num(porcentaje ?? null) ?? 0)) };
-  if (raw === "typicalSpending") return { tipo: "segun_gasto", porcentaje: null };
-  return null;
 }
 
 /** Favoritos y regla de los presupuestos, por id. Cada lectura puede fallar sola (una columna o un permiso que falta). */
@@ -110,7 +99,39 @@ export function extrasDe(id: string, periodType: string | null, e: { fav: Map<st
 
 // ─── La lista ─────────────────────────────────────────────────────────────────────────────────────────────────
 
-export type PresupuestoDeLaLista = BudgetStatus & Extras;
+/** Lo que la pantalla dice de un límite que sigue una regla. */
+export interface LimiteDeLaRegla {
+  /** `false`: la regla aún no tiene datos y se usa el monto escrito. */
+  siguio: boolean;
+  notas: NotaDelLimite[];
+  /** Los ingresos del mes que usó «según lo que ganas». */
+  ingresos: number | null;
+  aproximado: boolean;
+}
+
+const deLaRegla = (l: LimiteCalculado): LimiteDeLaRegla => ({ siguio: l.siguio, notas: l.notas, ingresos: l.ingresos, aproximado: marksApproximate(l.aproximado, l.limite) });
+
+/** El ícono y el color de lo que cuenta un presupuesto. */
+export interface Simbolo {
+  icono: string;
+  /** `null`: el índigo de la app. */
+  color: string | null;
+}
+
+/**
+ * `BudgetsViewModel.calculateDisplayProperties`: con una subcategoría, su ícono y el color de su categoría; con varias de la
+ * misma categoría, los de la categoría; sin filtro o con varias categorías, la torta índigo.
+ */
+export function simboloDelPresupuesto(subcategorias: readonly string[] | null | undefined, lookup: Lookup): Simbolo {
+  const subs = [...new Set(subcategorias ?? [])].map((id) => lookup.subcategories.get(id)).filter((x): x is NonNullable<typeof x> => !!x);
+  const cats = new Set(subs.map((x) => x.category_ref ?? null));
+  if (subs.length === 0 || cats.size > 1) return { icono: "chart.pie.fill", color: null };
+  type Look = { icon_name?: unknown; color_hex?: unknown };
+  const cat = lookup.categories.get(subs[0]!.category_ref ?? "") as Look | undefined;
+  return { icono: sfSymbol(((subs.length === 1 ? subs[0] : cat) as Look | undefined)?.icon_name) ?? "tag.fill", color: hexColor(cat?.color_hex) };
+}
+
+export type PresupuestoDeLaLista = BudgetStatus & Extras & { limite_escrito: number; limite_regla: LimiteDeLaRegla | null; simbolo: Simbolo };
 
 export interface ListaDePresupuestos {
   presupuestos: PresupuestoDeLaLista[];
@@ -131,12 +152,23 @@ const PERIODOS_DE_LA_FILA: Record<string, string> = { semanal: "weekly", mensual
 export async function listaDePresupuestos(ctx: ToolContext): Promise<ListaDePresupuestos> {
   const core = TOOL_CORES.find((c) => c.name === "estado_presupuestos");
   if (!core) throw new Error("shared-core: falta estado_presupuestos");
-  const [r, extras] = await Promise.all([
+  const [r, extras, filas, lookup] = await Promise.all([
     core.run(ctx, { solo_activos: false }) as Promise<{ presupuestos: BudgetStatus[]; avisos: string[]; zona_horaria: string }>,
     leerExtras(ctx),
+    ctx.reader.all<BudgetRow>("budgets", [["select", COLUMNS.budgets], NOT_DELETED, ["order", "sync_id.asc"]]),
+    loadLookup({ ...ctx, apariencia: true }),
   ]);
-  const presupuestos = r.presupuestos.map((p) => ({ ...p, ...extrasDe(p.id, PERIODOS_DE_LA_FILA[p.periodo.tipo] ?? null, extras) }));
-  return { ...r, presupuestos: ordenDeLaApp(presupuestos), hoy: dayInZone(ctx.now, r.zona_horaria) };
+  const hoy = dayInZone(ctx.now, r.zona_horaria);
+  const porId = new Map(filas.rows.map((b) => [b.sync_id, b]));
+  const conExtras = r.presupuestos.map((p) => ({ p, b: porId.get(p.id), e: extrasDe(p.id, PERIODOS_DE_LA_FILA[p.periodo.tipo] ?? null, extras) }));
+  // La regla lee sus propios movimientos, y solo si alguno la sigue.
+  const conRegla = conExtras.filter((x) => x.b && x.e.regla);
+  const limiteDe = conRegla.length > 0 ? await leerLimites(ctx, { hoy, tz: r.zona_horaria, desde: hoy, hasta: hoy, lookup, divisas: conRegla.map((x) => x.b!.currency_code) }) : null;
+  const presupuestos = conExtras.map(({ p, b, e }): PresupuestoDeLaLista => {
+    const l = b && e.regla && limiteDe ? limiteDe(b, e.regla, hoy) : null;
+    return { ...p, ...e, ...(l ? limitFigures(l.limite, p.gastado, p.activo) : {}), limite_escrito: p.limite, limite_regla: l ? deLaRegla(l) : null, simbolo: simboloDelPresupuesto(b?.subcategory_ids, lookup) };
+  });
+  return { ...r, presupuestos: ordenDeLaApp(presupuestos), hoy };
 }
 
 // ─── El detalle ───────────────────────────────────────────────────────────────────────────────────────────────
@@ -167,11 +199,8 @@ export function diaDelPeriodo(periodType: string | null, hoy: Day, n: number): D
   }
 }
 
-/** Los días que quedan, con la misma cuenta que `dias_restantes` del núcleo: 0 el último día y en un período cerrado. */
-export function diasRestantes(periodo: { desde: Day; hasta: Day }, hoy: Day): number {
-  if (periodo.hasta < hoy || periodo.desde > hoy) return 0;
-  return Math.max(0, Math.round((Date.parse(periodo.hasta) - Date.parse(hoy)) / 86_400_000));
-}
+/** Los días que quedan contando hoy, los de `dias_restantes` del núcleo: 1 el último día y 0 en un período cerrado. */
+export const diasRestantes = daysLeftIn;
 
 /**
  * El cupo del día, port de `DailyAllowanceLogic.guide`: lo que quedaba al empezar el día, repartido entre los días que
@@ -249,7 +278,9 @@ export interface PeriodoDelHistorial {
   desde: Day;
   hasta: Day;
   gastado: number;
+  /** El de ese período: con una regla, cada mes tiene el suyo. */
   limite: number;
+  estado: BudgetStatus["estado"];
 }
 
 export interface DetalleDePresupuesto {
@@ -263,6 +294,9 @@ export interface DetalleDePresupuesto {
   tipo_periodo: "semanal" | "mensual" | "anual" | "unico";
   periodo: { desde: Day; hasta: Day };
   limite: number;
+  /** El monto que la persona escribió; con una regla, el respaldo mientras no hay datos. */
+  limite_escrito: number;
+  limite_regla: LimiteDeLaRegla | null;
   gastado: number;
   porcentaje: number | null;
   restante: number;
@@ -289,6 +323,8 @@ export interface DetalleDePresupuesto {
   };
   favorito: boolean;
   regla: ReglaDelLimite | null;
+  /** Un límite más cercano a lo que gastas, si toca. Solo en el período de hoy de un mensual activo de monto fijo. */
+  propuesta: PropuestaDeLimite | null;
 }
 
 export interface Contexto {
@@ -298,6 +334,8 @@ export interface Contexto {
   fw: 1 | 2;
   tasas: RateBook;
   grupos?: GroupAdjustment;
+  /** El límite de la regla en el mes que empieza ese día; sin regla, no está. */
+  limiteDe?: (mes: Day) => LimiteCalculado;
 }
 
 const TIPOS: Record<string, DetalleDePresupuesto["tipo_periodo"]> = { weekly: "semanal", yearly: "anual", unique: "unico" };
@@ -311,10 +349,16 @@ function valorEnElPresupuesto(tx: TxRow, divisa: string, c: Contexto): number | 
   return out ? Math.abs(out.value) : null;
 }
 
-/** El estado del núcleo de un presupuesto en el período que contiene `dia`. */
-function estadoEn(b: BudgetRow, txs: TxRow[], lookup: Lookup, c: Contexto, dia: Day): BudgetStatus {
+/** El estado del núcleo de un presupuesto en el período que contiene `dia`, con el monto escrito como límite. */
+function nucleoEn(b: BudgetRow, txs: TxRow[], lookup: Lookup, c: Contexto, dia: Day): BudgetStatus {
   const r = budgetStatuses([b], txs, lookup, { today: dia, todayUtc: c.hoyUtc, tz: c.tz, rates: c.tasas, firstWeekday: c.fw, soloActivos: false, groups: c.grupos });
   return r.presupuestos[0]!;
+}
+
+/** El mismo estado, con el límite de la regla de ese mes si el presupuesto sigue una. */
+function estadoEn(b: BudgetRow, txs: TxRow[], lookup: Lookup, c: Contexto, dia: Day): BudgetStatus {
+  const e = nucleoEn(b, txs, lookup, c, dia);
+  return c.limiteDe ? { ...e, ...limitFigures(c.limiteDe(e.periodo.desde).limite, e.gastado, e.activo) } : e;
 }
 
 /** Lo que dice el detalle de un presupuesto en el período `n`, con los movimientos ya leídos. Pura: se prueba sin nube. */
@@ -331,7 +375,7 @@ export function calcularDetalle(b: BudgetRow, txs: TxRow[], lookup: Lookup, extr
   for (const tx of txs) {
     const d = txDay(tx, c.tz);
     if (!d || d < periodo.desde || d > periodo.hasta) continue;
-    if (estadoEn(b, [tx], lookup, c, dia).movimientos !== 1) continue;
+    if (nucleoEn(b, [tx], lookup, c, dia).movimientos !== 1) continue;
     const valor = valorEnElPresupuesto(tx, card.divisa, c);
     if (valor !== null) dentro.push({ tx, dia: d, valor });
   }
@@ -368,9 +412,10 @@ export function calcularDetalle(b: BudgetRow, txs: TxRow[], lookup: Lookup, extr
     })
     .sort((a, z) => z.importe - a.importe || (a.nombre ?? "￿").localeCompare(z.nombre ?? "￿"));
 
-  // La línea acumulada, día a día. En curso llega hasta hoy (o hasta el último registro, si hay alguno con fecha futura).
+  // La línea acumulada, día a día. En curso llega hasta hoy, aunque haya un gasto con fecha futura (`BudgetsViewModel`); en
+  // un período que aún no empieza, hasta su último registro.
   const ultimo = dentro.length > 0 ? dentro[0]!.dia : periodo.desde;
-  const corte = periodo.hasta < c.hoy ? periodo.hasta : periodo.desde > c.hoy ? (ultimo > periodo.desde ? ultimo : periodo.desde) : ultimo > c.hoy ? ultimo : c.hoy;
+  const corte = periodo.hasta < c.hoy ? periodo.hasta : periodo.desde > c.hoy ? ultimo : c.hoy;
   const porDia = new Map<Day, number>();
   for (const x of dentro) porDia.set(x.dia, (porDia.get(x.dia) ?? 0) + x.valor);
   const acumulado: { dia: Day; importe: number }[] = [];
@@ -386,14 +431,14 @@ export function calcularDetalle(b: BudgetRow, txs: TxRow[], lookup: Lookup, extr
   const dias = diasRestantes(periodo, c.hoy);
   const enCurso = periodo.desde <= c.hoy && c.hoy <= periodo.hasta;
   const gastadoHoy = dentro.filter((x) => x.dia === c.hoy).reduce((a, x) => a + x.valor, 0);
-  const cupo = card.activo && enCurso ? cupoDelDia(card.limite, card.gastado, gastadoHoy, dias + 1) : null;
+  const cupo = card.activo && enCurso ? cupoDelDia(card.limite, card.gastado, gastadoHoy, dias) : null;
 
   // Historial: 6 períodos que terminan en el elegido.
   const historial: PeriodoDelHistorial[] = [];
   if (movible) {
     for (let k = desplazamiento - PERIODOS_DEL_HISTORIAL + 1; k <= desplazamiento; k++) {
       const e = estadoEn(b, txs, lookup, c, diaDelPeriodo(tipo, c.hoy, k));
-      historial.push({ desplazamiento: k, desde: e.periodo.desde, hasta: e.periodo.hasta, gastado: e.gastado, limite: e.limite });
+      historial.push({ desplazamiento: k, desde: e.periodo.desde, hasta: e.periodo.hasta, gastado: e.gastado, limite: e.limite, estado: e.estado });
     }
   }
 
@@ -415,6 +460,8 @@ export function calcularDetalle(b: BudgetRow, txs: TxRow[], lookup: Lookup, extr
     tipo_periodo: TIPOS[tipo] ?? "mensual",
     periodo: { desde: periodo.desde, hasta: periodo.hasta },
     limite: card.limite,
+    limite_escrito: round2(num(b.limit_amount) ?? 0),
+    limite_regla: c.limiteDe ? deLaRegla(c.limiteDe(periodo.desde)) : null,
     gastado: card.gastado,
     porcentaje: card.porcentaje,
     restante: card.restante,
@@ -453,6 +500,8 @@ export function calcularDetalle(b: BudgetRow, txs: TxRow[], lookup: Lookup, extr
     },
     favorito: extras.favorito,
     regla: extras.regla,
+    // Con una regla no se propone nada: el límite ya sale de lo que ganas o gastas, y cambiar el monto escrito no lo mueve.
+    propuesta: desplazamiento === 0 && tipo === "monthly" && card.activo && !extras.regla ? propuestaDeLimite(b, card.limite, txs, c.hoy, lookup, { todayUtc: c.hoyUtc, tz: c.tz, rates: c.tasas, groups: c.grupos }) : null,
   };
 }
 
@@ -498,9 +547,13 @@ export async function detalleDePresupuesto(ctx: ToolContext, q: URLSearchParams)
     if (!desde || p.desde < desde) desde = p.desde;
     if (!hasta || p.hasta > hasta) hasta = p.hasta;
   }
+  // La propuesta de límite mira 6 meses completos: uno más que el historial.
+  if (n === 0 && tipo === "monthly") desde = inicioDeLaHistoria(hoy);
   const txs = await loadTxInRange(ctx, desde!, hasta!, tz);
   const grupos = await loadGroupAdjustment(ctx, txs.rows, lookup, tasas);
-  const c: Contexto = { hoy, hoyUtc, tz, fw, tasas, grupos };
-  const presupuesto = calcularDetalle(b, txs.rows, lookup, extrasDe(b.sync_id, b.period_type, extras), c, n);
+  const suyos = extrasDe(b.sync_id, b.period_type, extras);
+  const limites = suyos.regla ? await leerLimites(ctx, { hoy, tz, desde: desde!, hasta: hasta!, lookup, divisas: [b.currency_code] }) : null;
+  const c: Contexto = { hoy, hoyUtc, tz, fw, tasas, grupos, ...(limites ? { limiteDe: (mes: Day) => limites(b, suyos.regla!, mes) } : {}) };
+  const presupuesto = calcularDetalle(b, txs.rows, lookup, suyos, c, n);
   return { presupuesto, incompleto: txs.truncated || budgets.truncated, avisos: zoneNotice(zone) };
 }
