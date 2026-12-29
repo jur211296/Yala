@@ -1,6 +1,6 @@
 ---
 id: 2026-12-29-paridad-bandeja-guardar-sin-fallos-2
-status: backlog
+status: done
 priority: medium
 area: "web, inbox"
 created: 2026-12-29
@@ -53,3 +53,11 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-29, YAL-821)
+
+- **BAN-09.** «¿Es el mismo gasto?» con «Es el mismo» y «Son distintos», y «Separar» en el detalle de uno unido.
+- **BAN-10.** «¿Es tu pago «Netflix»?» enlaza el cargo con el pago planificado; la fila enseña el estimado de antes.
+- **BAN-12.** «Eliminar para siempre» en Archivados, en el detalle y en bloque, con confirmación.
+
+Necesita `webapp/supabase/web9_01_paridad_bandeja.sql` en staging y producción; sin él no salen las preguntas ni las acciones de Archivados. Pruebas: `webapp/test/paridad-bandeja/`.
