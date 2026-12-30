@@ -14,7 +14,7 @@ import { LANGS, loadLang } from "../src/client/i18n";
 import { TEXTOS } from "../src/client/i18n/areas/grupo-estadisticas";
 import {
   conversorDeTasas,
-  csvDeGrupo,
+  csvDeGrupos,
   desdeDelPeriodo,
   estadisticasDeGrupo,
   presupuestoDeGrupo,
@@ -557,15 +557,19 @@ describe("el CSV del grupo", () => {
   const t = { cabeceras: ["Grupo", "Tipo", "Fecha", "Descripción", "De", "Para", "Pagó", "Monto", "Mi parte", "Moneda"], gasto: "Gasto", pago: "Pago", miBalance: "Mi balance", nombre: (s: string) => s };
 
   it("gastos, pagos y mi balance, con el formato de la app", () => {
-    const csv = csvDeGrupo(
-      "Viaje, Cusco",
-      [{ dia: "2026-11-10", descripcion: 'Cena "buena"', pagadoPor: "Ana", importe: 99.99, miParte: 33.333, divisa: "PEN" }],
-      [{ dia: "2026-11-20", de: "Luis", a: "Ana", importe: 200, divisa: "PEN" }],
+    const csv = csvDeGrupos(
       [
-        { divisa: "USD", neto: -12.5 },
-        { divisa: "PEN", neto: -0.001 },
+        {
+          grupo: "Viaje, Cusco",
+          gastos: [{ dia: "2026-11-10", descripcion: 'Cena "buena"', pagadoPor: "Ana", importe: 99.99, miParte: 33.333, divisa: "PEN" }],
+          pagos: [{ dia: "2026-11-20", de: "Luis", a: "Ana", importe: 200, divisa: "PEN" }],
+          miBalance: [
+            { divisa: "USD", neto: -12.5 },
+            { divisa: "PEN", neto: -0.001 },
+          ],
+          esMiembro: true,
+        },
       ],
-      true,
       t,
     );
     expect(csv.split("\n")).toEqual([
@@ -578,7 +582,7 @@ describe("el CSV del grupo", () => {
   });
 
   it("sin ser miembro, sin mi parte ni mi balance", () => {
-    const csv = csvDeGrupo("G", [{ dia: null, descripcion: "x", pagadoPor: "Ana", importe: 10, miParte: null, divisa: "PEN" }], [], [{ divisa: "PEN", neto: 5 }], false, t);
+    const csv = csvDeGrupos([{ grupo: "G", gastos: [{ dia: null, descripcion: "x", pagadoPor: "Ana", importe: 10, miParte: null, divisa: "PEN" }], pagos: [], miBalance: [{ divisa: "PEN", neto: 5 }], esMiembro: false }], t);
     expect(csv.split("\n")).toEqual([t.cabeceras.join(","), "G,Gasto,,x,,,Ana,10.00,,PEN"]);
   });
 });

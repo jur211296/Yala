@@ -174,6 +174,40 @@ describe("crear un grupo", () => {
   });
 });
 
+describe("añadir una persona", () => {
+  const input = { id: "SplitGroup-0F8E2C1A-1111-4222-8333-444455556666", name: " Rosa ", currency: "PEN", color: "#14b8a6", displayName: "Ana" };
+
+  it("crea el grupo de dos con una clave nueva para su sitio", async () => {
+    const calls = stub(await world());
+    expect(await W.createWebPerson(env(), WEB, input)).toEqual({ ok: true, status: "applied", groupId: input.id });
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toEqual({
+      fn: "web_create_person",
+      body: {
+        p_group_id: input.id,
+        p_name: "Rosa",
+        p_currency_code: "PEN",
+        p_color_hex: "#14B8A6",
+        p_display_name: "Ana",
+        p_person_member_key: expect.stringMatching(/^[0-9a-f]{8}-[0-9a-f-]{27}$/),
+        p_key: "enc-key-unit-0123456789",
+      },
+    });
+  });
+
+  it("solo con el rol de la web y con nombre; sin el SQL en la base, apagada", async () => {
+    const w = await world();
+    w.answer.web_create_person = { rechazo: [404, "Could not find the function"] };
+    const calls = stub(w);
+    expect(await W.createWebPerson(env(), CONNECTOR, input)).toEqual({ ok: false, error: "role" });
+    expect(await W.createWebPerson(env(), PHONE, input)).toEqual({ ok: false, error: "role" });
+    expect(await W.createWebPerson(env(), WEB, { ...input, name: "x".repeat(81) })).toMatchObject({ error: "invalid", detail: "name" });
+    expect(await W.createWebPerson(env(), WEB, { ...input, id: "SplitGroup-1" })).toMatchObject({ error: "invalid", detail: "id" });
+    expect(calls).toHaveLength(0);
+    expect(await W.createWebPerson(env(), WEB, input)).toEqual({ ok: false, error: "disabled" });
+  });
+});
+
 describe("ajustes del grupo", () => {
   it("un administrador cambia nombre y color: solo viaja lo que cambia, por unidad y con un reloj", async () => {
     const calls = stub(await world());
@@ -211,11 +245,15 @@ describe("ajustes del grupo", () => {
     expect(calls.map((c) => c.body.p_fields)).toEqual([{ is_archived: { is_archived: false } }]);
   });
 
-  it("archivar sigue cerrando el resto de escrituras", async () => {
+  // GRU-29: la regla del iPhone. Archivado no admite nada nuevo; lo que ya tiene se corrige y se borra.
+  it("archivado: un pago apuntado se borra, y uno nuevo no entra", async () => {
     const w = await world();
     w.group.is_archived = true;
-    stub(w);
-    expect(await W.deleteWebSettlement(env(), WEB, { groupId: GID, id: PAY }, defer, NOW)).toEqual({ ok: false, error: "not_allowed", detail: "archived" });
+    w.settlements = [{ sync_id: PAY, is_confirmed: true, date: "2026-12-11T10:00:00.000Z", amount: "10.0000", currency_code: "PEN" }];
+    const calls = stub(w);
+    expect(await W.deleteWebSettlement(env(), WEB, { groupId: GID, id: PAY }, defer, NOW)).toEqual({ ok: true, status: "applied" });
+    expect(calls.map((c) => c.fn)).toEqual(["web_delete_group_settlement"]);
+    expect(await W.approveWebMember(env(), WEB, { groupId: GID, memberKey: "m-dani" })).toMatchObject({ error: "not_allowed", detail: "archived" });
   });
 });
 
@@ -251,6 +289,18 @@ describe("editar un gasto", () => {
     // Ana y Beto conservan su cuota; Caro, que entra, lleva la que le daría la app.
     expect(shares.map((s) => s.sync_id)).toEqual(["s-1", "s-2", await W.appShareId(EXP, await ref("m-caro"))]);
     expect(fanOut).toHaveBeenCalledTimes(1);
+  });
+
+  it("un gasto mal escrito de un grupo archivado se corrige y se borra (GRU-29)", async () => {
+    const w = await world();
+    w.group.is_archived = true;
+    const calls = stub(w);
+    expect(await W.editWebExpense(env(), WEB, edit(), defer, NOW)).toEqual({ ok: true, status: "applied" });
+    expect(await W.deleteWebExpense(env(), WEB, { groupId: GID, id: EXP }, defer, NOW)).toEqual({ ok: true, status: "applied" });
+    expect(calls.map((c) => c.fn)).toEqual(["web_update_group_expense", "web_delete_group_expense"]);
+    // Sin web9_28 la base lo cierra: se dice que aún no se puede, no que falte un permiso.
+    w.answer.web_delete_group_expense = { rechazo: [400, "yala_not_authorized"] };
+    expect(await W.deleteWebExpense(env(), WEB, { groupId: GID, id: EXP }, defer, NOW)).toEqual({ ok: false, error: "disabled" });
   });
 
   it("cuotas exactas: tienen que sumar el importe", async () => {

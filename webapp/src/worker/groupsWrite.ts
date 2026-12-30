@@ -84,6 +84,14 @@ export interface WebCreateGroupInput {
   displayName: string;
 }
 
+export interface WebCreatePersonInput {
+  id: string;
+  name: string;
+  currency: string;
+  color?: string;
+  displayName: string;
+}
+
 export interface WebUpdateGroupInput {
   groupId: string;
   name?: string;
@@ -154,6 +162,7 @@ export interface GroupsWriterBinding {
   createInvite(token: string, groupId: string): Promise<WebInviteResult>;
   moveRecord?(token: string, input: WebMoveRecordInput): Promise<WebWriteResult>;
   createGroup?(token: string, input: WebCreateGroupInput): Promise<WebCreateGroupResult>;
+  createPerson?(token: string, input: WebCreatePersonInput): Promise<WebCreateGroupResult>;
   updateGroup?(token: string, input: WebUpdateGroupInput): Promise<WebWriteResult>;
   editExpense?(token: string, input: WebEditExpenseInput): Promise<WebWriteResult>;
   deleteExpense?(token: string, input: WebRowRef): Promise<WebWriteResult>;
@@ -275,6 +284,13 @@ export function parseNewGroup(body: unknown): Parsed<WebCreateGroupInput> {
     out.color = s(b.color);
   }
   return { ok: true, value: out };
+}
+
+/** «Añadir persona» (GRU-46): los campos de un grupo nuevo, con el nombre de una persona y sin ícono que elegir. */
+export function parseNewPerson(body: unknown): Parsed<WebCreatePersonInput> {
+  const r = parseNewGroup({ ...((body ?? {}) as Record<string, unknown>), icono: undefined });
+  if (!r.ok) return r;
+  return chars(r.value.name) > 80 ? { ok: false, campo: "nombre" } : r;
 }
 
 /** Los ajustes del grupo: solo viaja lo que cambia. Sin ningún cambio, `campo: "cambios"`. */

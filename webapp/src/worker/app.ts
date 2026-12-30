@@ -20,6 +20,7 @@
  *   POST /api/ia/…              IA (partes 6 a 9): las rutas de `ia.ts`, por la entrada `WebAIGateway` del gateway
  *   GET  /api/grupos            Grupos (lote 3, lectura): resumen y una tarjeta por grupo, por el gateway
  *   GET  /api/grupos/detalle    un grupo (`?id=`): banda, deudas, saldos, gastos y pagos
+ *   GET  /api/grupos/exportar   los gastos, los pagos y tu balance de todos tus grupos sin archivar, para descargarlos juntos
  *   POST /api/grupos/gasto-exacto   un gasto con cuotas exactas por persona (dividir una boleta, paridad 4/9)
  *   GET  /api/sesiones          las sesiones web de la cuenta
  *   POST /api/sesiones/cerrar   cierra otra sesión web de la cuenta ({id}); `cerrar-otras` cierra todas menos esta
@@ -92,7 +93,7 @@ import { clienteCorreo } from "./correoBanco";
 import { permisosDeIA, SIN_PERMISOS } from "./lecturas/permisosIA";
 import { clienteIA, leerCuerpoDeIA, respuestaDeErrorIA, rutaDeIA, RUTAS_DE_IA, type MapaDeIA, type RutaDeIA } from "./ia";
 import { diaDelCupo, discardWebDraft, editWebDraft, insertWebDraft, parseWebDraft, WEB_DRAFTS_PER_DAY } from "./drafts";
-import { converterFor, groupDetail, groupsList, GroupsUnavailableError, unGrupo, type CorteDePersona } from "./groups";
+import { converterFor, groupDetail, groupsExport, groupsList, GroupsUnavailableError, unGrupo, type CorteDePersona } from "./groups";
 import { parseJoin, parseOpeningBalance, parseRole } from "./groupsAdmin";
 import { soloVentas } from "./lecturas/cuotas";
 import type { VentaALaPersona } from "./lecturas/personas";
@@ -107,6 +108,7 @@ import {
   parseMoveRecord,
   parseMyName,
   parseNewGroup,
+  parseNewPerson,
   parseRowRef,
   parseSettlement,
   writeErrorResponse,
@@ -278,6 +280,7 @@ async function route(request: Request, url: URL, ctx: Ctx): Promise<Response> {
           }),
         );
       if (path === "/api/grupos") return withLive(request, ctx, (live) => listGroups(ctx, live));
+      if (path === "/api/grupos/exportar") return withLive(request, ctx, (live) => groupsGuard(async () => json(await groupsExport(ctx.env.GATEWAY_GROUPS, live.session.access))));
       if (path === "/api/grupos/detalle") return withLive(request, ctx, (live) => oneGroup(ctx, live, url.searchParams.get("id")));
       if (path === "/api/grupos/invitaciones") return withLive(request, ctx, (live) => groupInvites(ctx, live, url.searchParams.get("id")));
       if (path === "/api/sesiones") return withLive(request, ctx, async (live) => json({ sesiones: await liveEntries(ctx, live.session.sub, live.session.pid) }));
@@ -811,6 +814,8 @@ const grupoDe = (body: unknown): { ok: true; value: string } | { ok: false; camp
 /** Cada ruta, su formulario y su operación del gateway. Ninguna manda deltas: el gateway los arma. */
 const GESTION_DE_GRUPOS: Record<string, Gestion> = {
   "/api/grupos/nuevo": { op: "nuevo", metodo: "createGroup", parse: parseNewGroup, call: (w, t, v) => w.createGroup!(t, v) },
+  // YAL-880: una persona, sin crear un grupo.
+  "/api/grupos/persona": { op: "persona", metodo: "createPerson", parse: parseNewPerson, call: (w, t, v) => w.createPerson!(t, v) },
   "/api/grupos/ajustes": { op: "ajustes", metodo: "updateGroup", parse: parseGroupSettings, call: (w, t, v) => w.updateGroup!(t, v) },
   "/api/grupos/gasto-editar": { op: "gasto_editar", metodo: "editExpense", parse: parseExpenseEdit, call: (w, t, v) => w.editExpense!(t, v) },
   "/api/grupos/gasto-borrar": { op: "gasto_borrar", metodo: "deleteExpense", parse: parseRowRef, call: (w, t, v) => w.deleteExpense!(t, v) },

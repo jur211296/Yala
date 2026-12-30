@@ -50,6 +50,10 @@ export function editableEnLaWeb(b: Borrador): boolean {
   return !b.estado && !b.esDeGrupo && (!b.enlazado || b.sePuede);
 }
 
+/** ¿Este pendiente se aprueba apuntándolo en su grupo? Sin saber de qué pago sale o de qué día es, se sigue completando en el iPhone. */
+export const seApuntaEnSuGrupo = (b: Pick<Borrador, "estado" | "completar" | "origen" | "pago" | "date" | "dia">): boolean =>
+  !b.estado && !b.completar && b.origen.tipo === "groupScheduledExpense" && b.pago !== null && b.date !== null && b.dia !== null;
+
 /** Lo que trae el borrador. Sin fecha propia, la de llegada: la que usa el iPhone al aprobar (`effectiveDate`). */
 export function valoresDe(b: Borrador, hoy: string): Valores {
   const n = importeDe(b.amount);

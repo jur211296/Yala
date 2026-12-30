@@ -1355,6 +1355,8 @@ export interface GrupoDetalle {
   banda: Banda;
   /** Lote 3, opción A: si la web deja añadir, saldar e invitar aquí, y con qué divisas. */
   puedeEscribir: boolean;
+  /** Corregir y borrar lo que ya está, también con el grupo archivado. */
+  puedeCorregir: boolean;
   puedeInvitar: boolean;
   divisas: string[];
   deudas: { de: string; a: string; deClave: string; aClave: string; deTi: boolean; aTi: boolean; importe: number; divisa: string }[];

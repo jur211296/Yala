@@ -21,8 +21,8 @@
  * pago. Una persona no es un grupo: no sale en esta lista.
  */
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { ArrowLeftRight, Check, ChevronDown, ChevronLeft, CircleAlert, Plus, ReceiptText, Search, UserPlus, X } from "lucide-react";
-import type { PersonaTarjeta } from "../../worker/groups";
+import { ArrowLeftRight, Check, ChevronDown, ChevronLeft, CircleAlert, Download, Plus, ReceiptText, Search, UserPlus, X } from "lucide-react";
+import type { GruposParaDescargar, PersonaTarjeta } from "../../worker/groups";
 import { texts } from "../i18n";
 import { ApiError, buscarGastos, buscarPagos, getJson, movimientosDe, porDia, postJson, tuParteDe, type Dinero, type GrupoDetalle, type GrupoTarjeta, type GruposLista } from "./api";
 import { dayLabel, instantFor, moneyCompleto, shortDate, todayKey } from "./format";
@@ -40,11 +40,13 @@ import { HojaActivar } from "./CuentaYala";
 import { DividirBoleta } from "./DividirBoleta";
 import { GastoGrupoHoja } from "./GastoGrupo";
 import { AccionesDeGasto, AjustesHoja, BorrarPago, BotonAjustes, Confirmar, EditarGastoHoja, MiembrosDelGrupo, NuevoGrupoHoja } from "./GrupoGestion";
-import { EstadisticasDelGrupo, PresupuestoDelGrupo } from "./GrupoEstadisticas";
+import { csvDeVarios, descargarArchivo, EstadisticasDelGrupo, PresupuestoDelGrupo } from "./GrupoEstadisticas";
 import { ResumenHoja } from "./GrupoResumen";
 import { tCuentaYala } from "../i18n/areas/cuenta-yala";
 import { tGrupoEst } from "../i18n/areas/grupo-estadisticas";
 import { tLista as tl } from "../i18n/areas/grupos-lista";
+import { tPersonaAcc } from "../i18n/areas/personas-acciones";
+import { tYalaIa } from "../i18n/areas/yala-ia";
 import { tSaldos as ts } from "../i18n/areas/grupos-saldos";
 import { Avatar } from "./Avatar";
 import { GotaDice } from "./mascota/GotaDice";
@@ -214,6 +216,39 @@ export function Cabecera({ resumen, accion }: { resumen: GruposLista["resumen"];
   );
 }
 
+/** «Descargar todos los grupos» (GRU-44): un solo archivo con los que no están archivados, como «Incluir grupos» al exportar en la app. */
+function DescargarTodos() {
+  const [estado, setEstado] = useState<{ texto: string; error: boolean } | null>(null);
+  const [bajando, setBajando] = useState(false);
+  const descargar = async () => {
+    setBajando(true);
+    setEstado(null);
+    try {
+      const { grupos } = await getJson<GruposParaDescargar>("/api/grupos/exportar");
+      const n = grupos.reduce((x, g) => x + g.gastos.length + g.pagos.length, 0);
+      if (n > 0) descargarArchivo(`Yala_${tl.compartido}_${todayKey()}.csv`, `\uFEFF${csvDeVarios(grupos)}`, "text/csv;charset=utf-8");
+      setEstado({ texto: n > 0 ? tPersonaAcc.descargados(n) : tPersonaAcc.sinMovimientos, error: false });
+    } catch {
+      setEstado({ texto: tPersonaAcc.descargaFallo, error: true });
+    } finally {
+      setBajando(false);
+    }
+  };
+  return (
+    <div className="gru-bajar">
+      <button className="btn-s btn-xs" type="button" disabled={bajando} aria-busy={bajando} onClick={() => void descargar()}>
+        <Download aria-hidden={true} focusable={false} />
+        {tPersonaAcc.descargarTodos}
+      </button>
+      {estado ? (
+        <p className={estado.error ? "err" : "ok-line"} role={estado.error ? "alert" : "status"}>
+          {estado.texto}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 function List({ data, open, onOpen }: { data: ListaGrupos; open: string | null; onOpen: (id: string) => void }) {
   const { grupos } = data;
   // Los archivados, en su sección plegable al final (`groups.settings.showArchivedCount` de la app). Se despliega sola si
@@ -247,12 +282,12 @@ function List({ data, open, onOpen }: { data: ListaGrupos; open: string | null; 
           </div>
         </section>
       ) : null}
+      {activos.length > 0 ? <DescargarTodos /> : null}
       {data.incompleto ? <p className="note-y">{t.grp.incompleto}</p> : null}
       <p className="gru-nota">{data.puedeEscribir ? t.grp.notaEscribe : t.grp.nota}</p>
     </div>
   );
 }
-
 
 // ─── Escribir (opción A) ───────────────────────────────────────────────────────────────────────────────────────
 
@@ -304,7 +339,7 @@ export function AvisoDeEnvio() {
   );
 }
 
-function errorText(err: unknown): string {
+export function errorText(err: unknown): string {
   const body = err instanceof ApiError ? err.body : {};
   const key = body.error === "limite" ? "limite" : body.error === "no_permitido" ? String(body.motivo ?? "otro") : typeof body.campo === "string" ? body.campo : "otro";
   return t.grp.errores[key] ?? t.grp.errores.otro!;
@@ -365,8 +400,11 @@ export interface GastoInicial {
   fecha: string;
 }
 
-export function ExpenseSheet({ data, inicial, preparar, onClose, onDone }: {
+export function ExpenseSheet({ data, grupos = [], onGrupo, inicial, preparar, onClose, onDone }: {
   data: GrupoDetalle;
+  /** Los grupos donde puede ir el gasto. Con más de uno se elige arriba, y `onGrupo` se lleva lo escrito. */
+  grupos?: readonly { id: string; nombre: string }[];
+  onGrupo?: (id: string, escrito: GastoInicial) => void;
   inicial?: GastoInicial;
   /** Lo que se comprueba antes de crear el gasto: da el id que llevará, o por qué no se puede. */
   preparar?: () => Promise<{ gasto: string } | { error: string }>;
@@ -423,6 +461,18 @@ export function ExpenseSheet({ data, inicial, preparar, onClose, onDone }: {
 
   return (
     <Sheet title={t.grp.nuevoGasto} onClose={onClose} onSubmit={() => void send()} inicial={amountRef}>
+      {grupos.length > 1 && onGrupo ? (
+        <label className="fld">
+          <span>{tYalaIa.enQueGrupo}</span>
+          <select value={data.id} onChange={(e) => onGrupo(e.target.value, { importe, divisa, descripcion, fecha })}>
+            {grupos.map((g) => (
+              <option key={g.id} value={g.id}>
+                {g.nombre}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
       <AmountField divisa={divisa} divisas={data.divisas} setDivisa={setDivisa} value={importe} onChange={setImporte} inputRef={amountRef} />
       <label className="fld">
         <span>{t.app.descripcion}</span>
@@ -616,7 +666,7 @@ export function SettleSheet({ data, inicial, deudas = [], onClose, onDone }: {
   );
 }
 
-function InviteSheet({ data, onClose }: { data: GrupoDetalle; onClose: () => void }) {
+export function InviteSheet({ data, cuerpo = t.grp.invitarCuerpo, onClose }: { data: Pick<GrupoDetalle, "id">; cuerpo?: string; onClose: () => void }) {
   const [link, setLink] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -637,7 +687,7 @@ function InviteSheet({ data, onClose }: { data: GrupoDetalle; onClose: () => voi
   };
   return (
     <Sheet title={t.grp.invitarTitulo} onClose={onClose}>
-      <p className="empty">{t.grp.invitarCuerpo}</p>
+      <p className="empty">{cuerpo}</p>
       {error ? (
         <p className="err" role="alert">
           {error}
@@ -664,6 +714,9 @@ export type Tab = (typeof TABS)[number];
 /** Las de un grupo, en el orden de la app: los pagos confirmados van entre los gastos de su día, sin pestaña propia. */
 export const TABS_GRUPO = ["gastos", "saldos", "estadisticas"] as const;
 export type TabGrupo = (typeof TABS_GRUPO)[number];
+/** Las de una persona: sus pagos conservan pestaña. */
+export const TABS_PERSONA = [...TABS, "estadisticas"] as const;
+export type TabPersona = (typeof TABS_PERSONA)[number];
 /** Donde se abre un grupo, como en la app. */
 export const TAB_DE_ENTRADA: TabGrupo = "gastos";
 const NOMBRE_TAB: Record<Tab | TabGrupo, string> = { saldos: t.grp.saldos, gastos: t.grp.gastos, pagos: t.grp.pagos, estadisticas: tGrupoEst.pestana };
@@ -732,7 +785,7 @@ export function Abierto({ titulo, volver, noExiste, error, load, onBack, hojas, 
 }
 
 /** Las pestañas de lo abierto. */
-export function Pestanas<T extends Tab | TabGrupo = Tab>({ tab, url, etiqueta, tabs = TABS as readonly (Tab | TabGrupo)[] as readonly T[] }: {
+export function Pestanas<T extends TabPersona | TabGrupo = Tab>({ tab, url, etiqueta, tabs = TABS as readonly (TabPersona | TabGrupo)[] as readonly T[] }: {
   tab: T;
   url: (tab: T) => string;
   etiqueta: string;
@@ -795,7 +848,7 @@ export function FilaGasto({ g, donde, onOpen }: { g: GrupoDetalle["gastos"][numb
       </span>
     </>
   );
-  // Abrirlo enseña su reparto (lote 10). Desde Personas la fila sigue siendo solo lectura.
+  // Abrirlo enseña su reparto (lote 10).
   return onOpen ? (
     <button className="row gg-fila" type="button" onClick={onOpen}>
       {contenido}
@@ -1034,7 +1087,7 @@ function Detail({ id, tab, url, tarjeta, refresco, onSaved, onBack, onLeft }: {
           pie={<AccionesDeGasto data={data} g={gastoAbierto} onEditar={() => nav().abrir({ tipo: "editarGasto", id: gastoAbierto.id })} onEliminado={done(verGasto)} />}
         />
       ) : null}
-      {data.puedeEscribir && gastoEditado && !gastoEditado.saldoInicial ? <EditarGastoHoja data={data} g={gastoEditado} onClose={cerrar} onDone={done(editar)} /> : null}
+      {data.puedeCorregir && gastoEditado && !gastoEditado.saldoInicial ? <EditarGastoHoja data={data} g={gastoEditado} onClose={cerrar} onDone={done(editar)} /> : null}
       {data.puedeGestionar && ajustes ? (
         <AjustesHoja
           data={data}
@@ -1214,7 +1267,7 @@ function Detail({ id, tab, url, tarjeta, refresco, onSaved, onBack, onLeft }: {
             onOpen={abrirGasto}
             pago={(p) => {
               const fila = <FilaPago p={p} marca={p.prestamo ? tg.prestamo : tg.pagoDeDeuda} entreGastos />;
-              return data.puedeEscribir ? (
+              return data.puedeCorregir ? (
                 <BorrarPago key={p.id} grupo={data.id} id={p.id} onEliminado={cambio}>
                   {fila}
                 </BorrarPago>

@@ -6,28 +6,34 @@
  * La lista viene con los grupos (`useListaGrupos`), así que la suma de las personas es la de la cabecera. El cálculo del detalle
  * es de `worker/lecturas/personas.ts`: el servidor manda las deudas del par en cada grupo y aquí se suman según lo que se mira.
  *
- * Saldar apunta un pago en UN grupo, con la hoja de siempre. Los préstamos son de lectura: se apuntan en el iPhone.
+ * Saldar apunta un pago en UN grupo, con la hoja de siempre; «Saldar todo», uno en cada grupo. Lo que se hace con una persona (añadirla,
+ * un gasto con ella, saldar todo, estadísticas) está en `PersonaAcciones.tsx`. Los préstamos son de lectura: se apuntan en el iPhone.
  */
 import "./personas.css";
-import { ChevronRight, ReceiptText } from "lucide-react";
-import { useState } from "react";
+import { ChevronRight, Plus, ReceiptText, UserPlus } from "lucide-react";
+import { useEffect, useState } from "react";
 import type { PersonaDetalle, PersonaTarjeta } from "../../worker/groups";
 import { cifra, divisasAproximadas, enFiltro, filtrosDe, filtroValido, neto, porSaldar, restoSinPrestamos, sentidosOpuestos, SIN_GRUPO, TODOS, ventasEnFiltro, type Prestamo } from "../../worker/lecturas/personas";
 import { texts } from "../i18n";
 import { tCuotas, tVender as tv } from "../i18n/areas/cuotas";
 import { tBoleta } from "../i18n/areas/grupos";
 import { tPersonas as tp } from "../i18n/areas/personas";
+import { tPersonaAcc as ta } from "../i18n/areas/personas-acciones";
 import { tSaldos as ts } from "../i18n/areas/grupos-saldos";
 import type { InicialDeRegistro } from "./Apuntar";
 import { Avatar } from "./Avatar";
 import { DividirBoleta } from "./DividirBoleta";
 import type { Dinero } from "./api";
 import { moneyCompleto, shortDate } from "./format";
-import { Abierto, Cabecera, EncabezadoDeLista, Failed, FilaGasto, FilaPago, ListaYDetalle, Pestanas, SaldoDeFila, SettleSheet, Skeleton, TABS, useAbierto, who, type ListaGrupos, type Pedido, type Tab } from "./Grupos";
+import { Abierto, Cabecera, EncabezadoDeLista, Failed, FilaGasto, FilaPago, ListaYDetalle, Pestanas, SaldoDeFila, SettleSheet, Skeleton, TABS_PERSONA, useAbierto, who, type ListaGrupos, type Pedido, type TabPersona } from "./Grupos";
+import { GastoGrupoHoja } from "./GastoGrupo";
+import { AccionesDeGasto } from "./GrupoGestion";
+import { AnadirPersonaHoja, EditarGastoConPersona, EstadisticasDePersona, NuevoGastoConPersona, quitarPagos, SaldarTodoHoja, type PagoApuntado } from "./PersonaAcciones";
+import { gruposParaGasto, planDeSaldarTodo, sePuedeSaldar } from "./reglasDePersona";
 import { GotaDice } from "./mascota/GotaDice";
 import { Vacio } from "./mascota/Vacio";
 import { MontoCompleto } from "./Monto";
-import { capaDe, escribirDireccion, nav, usePaso, type Direccion, type Sec } from "./navegacion";
+import { capaDe, escribirDireccion, nav, usePaso, type Capa, type Direccion, type Sec } from "./navegacion";
 
 const t = texts();
 
@@ -217,12 +223,15 @@ function Detalle({ id, dir, home, tarjeta, refresco, onSaved, onBack }: {
   const { data, error, load } = useAbierto<PersonaDetalle>(id, refresco);
   const paso = usePaso();
   const [hecho, setHecho] = useState<string | null>(null);
-  const tab = TABS.find((x) => x === dir.q.pestana) ?? "saldos";
+  /** Los pagos del último «Saldar todo», mientras se puedan deshacer. */
+  const [apuntados, setApuntados] = useState<PagoApuntado[]>([]);
+  const [deshaciendo, setDeshaciendo] = useState(false);
+  const tab = TABS_PERSONA.find((x) => x === dir.q.pestana) ?? "saldos";
   const marco = { titulo: data || tarjeta ? who((data ?? tarjeta)!.nombre) : tp.personas, volver: tp.personas, noExiste: tp.noExiste, error, load, onBack };
   if (!data) return <Abierto {...marco} />;
 
   const filtro = filtroValido(dir.q.grupo, data.cortes);
-  const url = (o: { tab?: Tab; filtro?: string }) => {
+  const url = (o: { tab?: TabPersona; filtro?: string }) => {
     const [x, f] = [o.tab ?? tab, o.filtro ?? filtro];
     return escribirDireccion({ sec: "personas", id, q: { pestana: x === "saldos" ? undefined : x, grupo: f === TODOS ? undefined : f } }, home);
   };
@@ -238,19 +247,76 @@ function Detalle({ id, dir, home, tarjeta, refresco, onSaved, onBack }: {
   const capa = capaDe(paso, "pago");
   // El importe no viaja en el historial: es el de lo que se está saldando.
   const saldando = capa ? porSaldar(data.cortes, TODOS).find((p) => p.corte.grupo === capa.grupo && p.divisa === capa.divisa) : undefined;
-  const hoja = saldando ? (
-    <SettleSheet
-      data={{ ...saldando.corte, id: saldando.corte.grupo }}
-      inicial={saldando}
-      onClose={() => nav().cerrar()}
-      onDone={(msg) => {
-        nav().cerrarSuya(capa);
-        setHecho(msg);
-        load();
-        onSaved();
-      }}
-    />
-  ) : null;
+  const cerrar = () => nav().cerrar();
+  const refrescar = () => {
+    load();
+    onSaved();
+  };
+  /** Se guardó lo de esa hoja. Tarda: si la persona ya la cerró, se queda donde está. */
+  const done = (suya: Capa | undefined) => (msg: string) => {
+    nav().cerrarSuya(suya);
+    setApuntados([]);
+    setHecho(msg);
+    refrescar();
+  };
+  /** La hoja va sobre la dirección de ESTA persona: en escritorio la primera se ve sin estar en ella. */
+  const abrir = (c: Parameters<ReturnType<typeof nav>["abrir"]>[0]) => {
+    nav().ir(url({}), { reemplazar: true });
+    nav().abrir(c);
+  };
+  const nuevoGasto = capaDe(paso, "gasto");
+  const puedeGasto = gruposParaGasto(data.cortes, filtro).grupos.length > 0;
+  const deCapa = (c: Capa | undefined) => (c ? data.gastos.find((g) => g.id === c.id && g.grupo === c.grupo) : undefined);
+  const verGasto = capaDe(paso, "gastoGrupo");
+  const gastoAbierto = deCapa(verGasto);
+  const corteDelGasto = data.cortes.find((c) => c.grupo === gastoAbierto?.grupo);
+  const editar = capaDe(paso, "editarGasto");
+  const gastoEditado = deCapa(editar);
+  const plan = planDeSaldarTodo(data.cortes, filtro);
+  const todo = capaDe(paso, "saldarTodo");
+  const deshacer = async () => {
+    setDeshaciendo(true);
+    const quedan = await quitarPagos(apuntados);
+    setDeshaciendo(false);
+    setApuntados(quedan);
+    setHecho(quedan.length > 0 ? ta.deshacerFallo(quedan.length) : ta.deshecho);
+    refrescar();
+  };
+  const hoja = (
+    <>
+      {saldando ? <SettleSheet data={{ ...saldando.corte, id: saldando.corte.grupo }} inicial={saldando} onClose={cerrar} onDone={done(capa)} /> : null}
+      {nuevoGasto && puedeGasto ? <NuevoGastoConPersona cortes={data.cortes} filtro={filtro} onClose={cerrar} onDone={done(nuevoGasto)} /> : null}
+      {gastoAbierto && corteDelGasto ? (
+        <GastoGrupoHoja
+          g={gastoAbierto}
+          onClose={cerrar}
+          pie={
+            <AccionesDeGasto
+              data={{ id: corteDelGasto.grupo, puedeCorregir: corteDelGasto.puedeCorregir }}
+              g={gastoAbierto}
+              onEditar={() => nav().abrir({ tipo: "editarGasto", id: gastoAbierto.id, grupo: gastoAbierto.grupo })}
+              onEliminado={done(verGasto)}
+            />
+          }
+        />
+      ) : null}
+      {gastoEditado && !gastoEditado.saldoInicial ? <EditarGastoConPersona grupo={gastoEditado.grupo} gasto={gastoEditado.id} onClose={cerrar} onDone={done(editar)} /> : null}
+      {todo && plan.length > 0 ? (
+        <SaldarTodoHoja
+          nombre={who(data.nombre)}
+          plan={plan}
+          onClose={cerrar}
+          onHecho={(pagos) => {
+            done(todo)(ta.saldado(pagos.length, who(data.nombre)));
+            setApuntados(pagos);
+          }}
+          onFallo={(quedaron) => {
+            if (quedaron > 0) refrescar();
+          }}
+        />
+      ) : null}
+    </>
+  );
   return (
     <Abierto {...marco} hojas={hoja}>
       <header className="gru-h">
@@ -271,14 +337,27 @@ function Detalle({ id, dir, home, tarjeta, refresco, onSaved, onBack }: {
             ))}
           </select>
         ) : null}
+        {puedeGasto ? (
+          <button className="btn-s" type="button" onClick={() => abrir({ tipo: "gasto" })}>
+            <Plus aria-hidden={true} focusable={false} />
+            {t.grp.nuevoGasto}
+          </button>
+        ) : null}
       </header>
       {hecho ? (
-        <p className="ok-line" role="status">
-          {hecho}
-        </p>
+        <div className="per-hecho">
+          <p className="ok-line" role="status">
+            {hecho}
+          </p>
+          {apuntados.length > 0 ? (
+            <button className="btn-s btn-xs" type="button" disabled={deshaciendo} onClick={() => void deshacer()}>
+              {ta.deshacer}
+            </button>
+          ) : null}
+        </div>
       ) : null}
 
-      <Pestanas tab={tab} url={(x) => url({ tab: x })} etiqueta={who(data.nombre)} />
+      <Pestanas tab={tab} url={(x) => url({ tab: x })} etiqueta={who(data.nombre)} tabs={TABS_PERSONA} />
 
       {tab === "saldos" ? (
         <>
@@ -288,7 +367,7 @@ function Detalle({ id, dir, home, tarjeta, refresco, onSaved, onBack }: {
             {pendientes.length === 0 ? <p className="empty">{t.grp.todoSaldado}</p> : null}
             {pendientes.map((p) => {
               // Archivado, o alguno de los dos ya no está en el grupo: se ve, pero el pago no se puede apuntar.
-              const puede = p.corte.puedeEscribir && [p.de, p.a].every((k) => p.corte.miembros.some((m) => m.clave === k));
+              const puede = sePuedeSaldar(p);
               return (
                 <div className="gru-deuda" key={`${p.corte.grupo}-${p.divisa}`}>
                   <span className="fila-t">
@@ -305,11 +384,7 @@ function Detalle({ id, dir, home, tarjeta, refresco, onSaved, onBack }: {
                         className={p.pagasTu ? "btn-p" : "btn-s"}
                         type="button"
                         aria-label={`${t.grp.saldar}: ${donde(p.corte.grupo)}, ${p.divisa}`}
-                        onClick={() => {
-                          // La hoja va sobre la dirección de ESTA persona: en escritorio la primera se ve sin estar en ella.
-                          nav().ir(url({}), { reemplazar: true });
-                          nav().abrir({ tipo: "pago", grupo: p.corte.grupo, divisa: p.divisa });
-                        }}
+                        onClick={() => abrir({ tipo: "pago", grupo: p.corte.grupo, divisa: p.divisa })}
                       >
                         {t.grp.saldar}
                       </button>
@@ -318,6 +393,14 @@ function Detalle({ id, dir, home, tarjeta, refresco, onSaved, onBack }: {
                 </div>
               );
             })}
+            {plan.length > 0 ? (
+              <div className="per-todo">
+                <button className="btn-p" type="button" onClick={() => abrir({ tipo: "saldarTodo" })}>
+                  {ta.saldarTodo}
+                </button>
+                <small>{ta.saldarNota}</small>
+              </div>
+            ) : null}
           </section>
           <Prestamos data={data} filtro={filtro} />
           <VentasALaPersona data={data} filtro={filtro} />
@@ -328,7 +411,7 @@ function Detalle({ id, dir, home, tarjeta, refresco, onSaved, onBack }: {
         <section className="cd">
           {gastos.length === 0 ? <p className="empty">{tp.sinGastos}</p> : null}
           {gastos.map((g) => (
-            <FilaGasto key={g.id} g={g} donde={donde(g.grupo)} />
+            <FilaGasto key={`${g.grupo}-${g.id}`} g={g} donde={donde(g.grupo)} onOpen={() => abrir({ tipo: "gastoGrupo", id: g.id, grupo: g.grupo })} />
           ))}
         </section>
       ) : null}
@@ -341,6 +424,8 @@ function Detalle({ id, dir, home, tarjeta, refresco, onSaved, onBack }: {
           ))}
         </section>
       ) : null}
+
+      {tab === "estadisticas" ? <EstadisticasDePersona data={data} filtro={filtro} /> : null}
 
       {data.incompleto ? <p className="note-y">{t.grp.incompleto}</p> : null}
     </Abierto>
@@ -367,7 +452,17 @@ export function Personas({
   const { data, error, load } = lista;
   const [verLiquidadas, setVerLiquidadas] = useState(false);
   const [hecho, setHecho] = useState<string | null>(null);
-  const boleta = capaDe(usePaso(), "boleta");
+  const paso = usePaso();
+  const boleta = capaDe(paso, "boleta");
+  const anadir = capaDe(paso, "anadirPersona");
+  /** La persona recién añadida se abre en cuanto sale en la lista. `lista`: con la que se añadió, que aún no la trae. */
+  const [recien, setRecien] = useState<string | null>(null);
+  const idRecien = recien && data ? [...data.personas.activas, ...data.personas.liquidadas].find((p) => p.propio === recien)?.id : undefined;
+  useEffect(() => {
+    if (!idRecien || anadir) return;
+    setRecien(null);
+    nav().ir(escribirDireccion({ sec: "personas", id: idRecien }, home), { reemplazar: dir.id !== null });
+  }, [idRecien, anadir]);
   if (error && !data) return <Failed message={t.grp.noDisponible} retry={load} />;
   if (!data) return <Skeleton />;
   const { activas, liquidadas } = data.personas;
@@ -375,6 +470,20 @@ export function Personas({
   const enLiquidadas = liquidadas.some((p) => p.id === dir.id);
   // La divisa con que nace la boleta: la de lo que te deben o debes; la persona la cambia en la hoja.
   const divisa = data.resumen.teDeben[0]?.divisa ?? data.resumen.debes[0]?.divisa ?? "PEN";
+  const botonAnadir = (clase: string) =>
+    data.puedeEscribir ? (
+      <button
+        className={clase}
+        type="button"
+        onClick={() => {
+          setHecho(null);
+          nav().abrir({ tipo: "anadirPersona" });
+        }}
+      >
+        <UserPlus aria-hidden={true} focusable={false} />
+        {ta.anadir}
+      </button>
+    ) : undefined;
   return (
     <>
       <EncabezadoDeLista
@@ -386,6 +495,8 @@ export function Personas({
               resumen={data.resumen}
               accion={
                 // «Dividir una boleta» (paridad 4/9): con quien sea, aunque no use Yala; se registra solo tu parte.
+                <div className="per-acc">
+                {botonAnadir("btn-s")}
                 <button
                   className="btn-s"
                   type="button"
@@ -398,6 +509,7 @@ export function Personas({
                   <ReceiptText aria-hidden={true} focusable={false} />
                   {tBoleta.titulo}
                 </button>
+                </div>
               }
             />
             {hecho ? (
@@ -410,7 +522,7 @@ export function Personas({
       />
       {todas.length === 0 ? (
         <div className="cd">
-          <Vacio estado="invita" titulo={tp.vacioTitulo} texto={tp.vacio} />
+          <Vacio estado="invita" titulo={data.puedeEscribir ? ta.vacioTitulo : tp.vacioTitulo} texto={data.puedeEscribir ? ta.vacio : tp.vacio} accion={botonAnadir("btn-p")} />
         </div>
       ) : null}
       <ListaYDetalle
@@ -431,6 +543,18 @@ export function Personas({
         <Detalle key={id} id={id} dir={dir} home={home} tarjeta={todas.find((p) => p.id === id)} refresco={refresco} onSaved={load} onBack={onBack} />
       )}
       />
+      {data.puedeEscribir && anadir ? (
+        <AnadirPersonaHoja
+          miNombre={data.miNombre ?? (miNombre || null)}
+          divisa={data.divisaPrincipal || divisa}
+          personas={todas}
+          onClose={() => nav().cerrar()}
+          onHecha={(grupo) => {
+            setRecien(grupo);
+            load();
+          }}
+        />
+      ) : null}
       {boleta ? (
         <DividirBoleta
           destino={{ tipo: "personas", divisa }}

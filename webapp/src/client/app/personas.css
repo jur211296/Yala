@@ -82,3 +82,38 @@
   font-size: 13px;
   font-weight: 500;
 }
+
+/* Las acciones de la lista (YAL-880): añadir a alguien y dividir una boleta. */
+.per-acc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+/* Lo que se acaba de hacer, con «Deshacer» al lado tras saldar todo. */
+.per-hecho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.per-hecho .ok-line {
+  margin: 0;
+}
+.per-todo {
+  display: grid;
+  gap: 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.per-todo small {
+  color: var(--ink2);
+  font-size: 13px;
+}
+.per-plan {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.per-plan .gru-deuda + .gru-deuda::before {
+  left: 0;
+}
