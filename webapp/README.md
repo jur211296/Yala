@@ -101,10 +101,12 @@ Worker puede pedir fuera (`src/worker/egress.ts`). Si la configuración está ma
   `inbox_drafts.source_scheduled_payment_ref`).
 - **Buscar en todo** (`src/client/app/Busqueda.tsx`): ⌘K / Ctrl+K o la lupa de la barra. Secciones, cuentas, categorías
   y presupuestos se filtran en la página; las notas de los registros, con `/api/registros?texto=`. Sin ruta nueva.
-- **Exportar a CSV** (`src/client/app/csv.ts`): «Exportar CSV» en Registros baja lo que se ve, de 200 en 200
-  (`/api/registros?limite=200`; cualquier otro `limite` se queda en 50), con tope de 5.000. El archivo es el del iPhone
-  (`TransactionsExportService.makeCSVData`): cabeceras fijas en inglés, coma, BOM, fechas `AAAA-MM-DD`, punto decimal,
-  etiquetas con «;». Se arma en el navegador.
+- **Exportar** (`src/client/app/registros/HojaExportar.tsx`, `csv.ts`, `xlsx.ts`): el archivo del iPhone, en Excel o CSV. La hoja abre en
+  «Todo», dice cuántos registros salen (`/api/registros?exportar=1&contar=1`) y los pide de 200 en 200, sin tope. Con `exportar=1` entran
+  también las cuentas excluidas de estadísticas y lo de grupos que Registros esconde. «Incluir mis grupos» baja un CSV aparte.
+- **Importar** (`src/client/app/Importar.tsx`, `importarArchivo.ts`, `importar/`): crea las cuentas y categorías que faltan, guarda de 25 en 25
+  y se puede deshacer 24 horas; los ids quedan en este navegador (`importar/apunte.ts`). «Empieza con tu último mes»
+  (`importar/UltimoMes.tsx`) lee el estado de cuenta del banco al terminar el alta o mientras no haya registros.
 - **Idiomas** (`src/client/i18n.ts` + `src/client/i18n/<código>.ts`): los 16 de la app. El español es el contrato
   (`Texts`); es-AR, es-ES y en-GB son parches sobre su base; es-419 = es y pt = pt-BR, como en la app. `main.tsx` carga
   el idioma antes de importar la página, así que el navegador solo baja el suyo. `test/idiomas.test.ts` repasa los 16:

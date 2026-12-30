@@ -9,8 +9,7 @@
  * segundos con «Deshacer» (`borradoAplazado.ts`): mientras, no sale en la lista ni suma arriba.
  *
  * Arriba, lo que entró, lo que salió y lo que te queda en el período CON los filtros puestos, y en cada día lo
- * gastado: las dos cifras las da el servidor (`/api/registros/resumen`) con los mismos filtros que la lista. «Exportar CSV»
- * baja lo que se está viendo con el formato del iPhone (`csv.ts`). La hoja «Filtros», los chips y las flechas del período
+ * gastado: las dos cifras las da el servidor (`/api/registros/resumen`) con los mismos filtros que la lista. La hoja «Filtros», los chips y las flechas del período
  * están en `RegistrosFiltros.tsx`.
  *
  * Cada día es una tarjeta con sus registros en columnas (rediseño del 28-dic-2026, pieza 5). En escritorio ancho el detalle
@@ -18,7 +17,8 @@
  * (hora, transferencia, tipo de cambio, tu parte, cuotas, pago y metas) llega aparte (`useDetalle`).
  *
  * Lote 15: junto a los filtros, Lista o Calendario (`RegistrosCalendario.tsx`): tocar un día pide la lista de ese día y el
- * resumen sigue siendo el del período. «Exportar» abre una hoja con el formato (Excel o CSV) y las columnas de la app.
+ * resumen sigue siendo el del período. «Exportar» abre su hoja (`registros/HojaExportar.tsx`): período, formato (Excel o CSV) y columnas,
+ * y cuántos registros salen, como la app (YAL-865).
  *
  * Al volver a la pestaña (`refresco`) se piden otra vez tantos registros como había en pantalla, sin vaciarla. Si falla la
  * carga o «Cargar más», se ofrece «Reintentar» y lo ya cargado se queda.
@@ -42,12 +42,14 @@ import {
   VARIOS_MAX,
   type Cuenta,
   type Filtros,
+  type GrupoDetalle,
+  type GruposLista,
   type Movimiento,
   type OpcionesRegistros,
   type PaginaRegistros,
   type ResumenRegistros,
 } from "./api";
-import { buildCsv, cabeceras, celdas, COLUMNAS, CSV_MAX_ROWS, type Columna } from "./csv";
+import { buildCsv, cabeceras, celdas, leerParaExportar } from "./csv";
 import { buildXlsx, nombreDelArchivo } from "./xlsx";
 import { RegistrosCalendario } from "./RegistrosCalendario";
 import { tRegistrosDetalle as td } from "../i18n/areas/registros-detalle";
@@ -56,6 +58,7 @@ import { todayKey } from "./format";
 import { DetalleRegistro, DiaRegistros, FilaRegistro } from "./FilaRegistro";
 import { gastadoDelDia, mesesDe, resumenDelDia, tipoALaVista, tituloDe } from "./registro";
 import type { ParaPartir } from "../../worker/recetaDeTuParte";
+import { tExportar } from "../i18n/areas/exportar";
 import { tApuntar } from "../i18n/areas/apuntar";
 import { tAcciones as ta } from "../i18n/areas/registros-acciones";
 import { tVarios as tv } from "../i18n/areas/registros-varios";
@@ -63,6 +66,9 @@ import { borradoAplazado, PLAZO_PARA_DESHACER_MS } from "./borradoAplazado";
 import { BarraDeEleccion, PreguntaDeBorrado } from "./registros/Elegir";
 import { CambiarCategoria } from "./registros/CambiarCategoria";
 import { EditarVarios } from "./registros/EditarVarios";
+import { csvDeMisGrupos } from "./registros/exportar";
+import { HojaExportar, type LoQueSale } from "./registros/HojaExportar";
+import { csvDelGrupo } from "./GrupoEstadisticas";
 import { HacerRecurrente } from "./registros/HacerRecurrente";
 import { MenuDeFila, type Accion, type AperturaDeMenu } from "./registros/MenuDeFila";
 import { PartirTuParte, usePartir } from "./registros/PartirTuParte";
@@ -78,7 +84,7 @@ import { tNavegacion } from "../i18n/areas/navegacion";
 import { tRegistros as tr } from "../i18n/areas/registros";
 import { Monto } from "./Monto";
 import { Vacio } from "./mascota/Vacio";
-import { ChipsFiltros, HojaFiltros, SelectorPeriodo, SelectorTipo, type SeccionFiltros } from "./RegistrosFiltros";
+import { ChipsFiltros, HojaFiltros, nombrePeriodo, nombresDeFiltros, SelectorPeriodo, SelectorTipo, type SeccionFiltros } from "./RegistrosFiltros";
 import { Desactualizado, NoCargo, ultimoPedido } from "./Shell";
 import { escribirPeriodo, leerPeriodo, limites, type Calendario, type Periodo } from "../../worker/lecturas/periodos";
 import { tPreferencias as tp } from "../i18n/areas/preferencias";
@@ -289,7 +295,7 @@ export function Registros({
 }) {
   const guardado = useMemo(() => desempaquetar(buscar, dir.q), [buscar, dir.q.cuenta, dir.q.categoria]);
   const estado = { ...guardado, periodo: leerPeriodo(dir.q.periodo) ?? periodoInicial() };
-  /** «Solo gastos» de la app: la lista, el resumen y el CSV, solo con gastos (como Registros en la app). */
+  /** «Solo gastos» de la app: la lista y el resumen, solo con gastos. El archivo de «Exportar» los lleva todos, como el de la app. */
   const { soloGastos } = prefs();
   const { filtros, periodo } = estado;
   const urlDe = (e: typeof estado, id?: string) => urlRegistros({ ...e.filtros, periodo: escribirPeriodo(e.periodo) }, id);
@@ -415,6 +421,8 @@ export function Registros({
     () => new URLSearchParams({ periodo: enDireccion, ...filtros, ...(soloGastos ? { tipo: "gasto" } : {}), ...(guardado.texto ? { texto: guardado.texto } : {}) }).toString(),
     [enDireccion, filtros, guardado.texto, soloGastos],
   );
+  /** Lo que «Exportar» puede aplicar: sin el recorte de «Solo gastos», que la app tampoco lleva al archivo (REG-06). */
+  const filtrosDelArchivo = useMemo((): Record<string, string> => ({ ...filtros, ...(guardado.texto ? { texto: guardado.texto } : {}) }), [filtros, guardado.texto]);
   // Otro período u otros filtros: el día elegido en el calendario se suelta y el mes vuelve al del período.
   useEffect(() => {
     setDia(null);
@@ -517,44 +525,53 @@ export function Registros({
       .finally(() => setLoadingMore(false));
   };
 
-  // Exportar: de 200 en 200 con lo que se ve en la lista, hasta el tope, con las columnas que solo sabe el servidor. El
-  // archivo se arma aquí.
-  const exportar = async (formato: "xlsx" | "csv", cols: readonly Columna[]) => {
+  // Exportar: lo que se eligió en su hoja, de 200 en 200 y sin tope, con las columnas que solo sabe el servidor. El archivo se
+  // arma aquí.
+  const exportar = async ({ formato, columnas, consulta, grupos }: LoQueSale) => {
     if (exportando !== null) return;
     setExportando(0);
     // `hojaExportar` es la de este clic: si se cierra a mitad, el archivo se descarga igual y no se sale de Registros.
-    const rows: Movimiento[] = [];
-    const extra: NonNullable<PaginaRegistros["columnas"]> = {};
-    let next: string | null = null;
-    let cut = false;
     try {
-      do {
-        const q = new URLSearchParams(queryLista);
-        q.set("limite", "200");
-        q.set("exportar", "1");
-        if (next) q.set("cursor", next);
-        const p: PaginaRegistros = await getJson<PaginaRegistros>(`/api/registros?${q}`);
-        rows.push(...p.movimientos);
-        Object.assign(extra, p.columnas ?? {});
-        next = p.siguiente_cursor;
-        setExportando(rows.length);
-        if (next && rows.length >= CSV_MAX_ROWS) cut = true;
-      } while (next && !cut);
-      if (rows.length === 0) {
+      const filas = await leerParaExportar<Movimiento>(
+        (cursorDelArchivo) => {
+          const q = new URLSearchParams(consulta);
+          q.set("limite", "200");
+          if (cursorDelArchivo) q.set("cursor", cursorDelArchivo);
+          return getJson<PaginaRegistros>(`/api/registros?${q}`);
+        },
+        {
+          alAvanzar: setExportando,
+          // El límite de peticiones se espera; un corte de la nube o de la red, unos segundos.
+          esperar: (err) => (err instanceof ApiError && err.status !== 429 && err.status !== 503 ? null : err instanceof ApiError && err.status === 429 ? 20_000 : 3_000),
+        },
+      );
+      if (filas.length === 0) {
         onToast?.(t.csv.vacio);
         return;
       }
-      const filas = rows.slice(0, CSV_MAX_ROWS).map((m) => ({ ...m, columnas: extra[m.id] }));
       if (formato === "xlsx") {
         download(
           nombreDelArchivo(td.archivo, cal.hoy, locale(), "xlsx"),
-          buildXlsx(cabeceras(cols), celdas(filas, cols), td.archivo),
+          buildXlsx(cabeceras(columnas), celdas(filas, columnas), td.archivo),
           "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         );
       } else {
-        download(nombreDelArchivo(td.archivo, cal.hoy, locale(), "csv"), buildCsv(filas, cols));
+        download(nombreDelArchivo(td.archivo, cal.hoy, locale(), "csv"), buildCsv(filas, columnas));
       }
-      onToast?.(cut ? t.csv.cortado(Math.min(rows.length, CSV_MAX_ROWS)) : t.csv.listo(rows.length));
+      // Los grupos, en un archivo aparte. Si falla, el de los registros ya bajó.
+      let aviso = t.csv.listo(filas.length);
+      if (grupos) {
+        try {
+          const lista = await getJson<GruposLista>("/api/grupos");
+          const detalles: GrupoDetalle[] = [];
+          for (const g of lista.grupos) if (!g.archivado) detalles.push(await getJson<GrupoDetalle>(`/api/grupos/detalle?${new URLSearchParams({ id: g.id })}`));
+          const csv = csvDeMisGrupos(detalles, csvDelGrupo);
+          if (csv) download(nombreDelArchivo(t.app.grupos, cal.hoy, locale(), "csv"), csv);
+        } catch {
+          aviso = tExportar.gruposFallo;
+        }
+      }
+      onToast?.(aviso);
       nav().cerrarSuya(hojaExportar);
     } catch {
       onToast?.(t.csv.error);
@@ -1027,7 +1044,23 @@ export function Registros({
           }}
         />
       ) : null}
-      {hojaExportar ? <HojaExportar ocupado={exportando} onExportar={(f, c) => void exportar(f, c)} onClose={() => nav().cerrar()} /> : null}
+      {hojaExportar ? (
+        <HojaExportar
+          ocupado={exportando}
+          // Con un día elegido en el calendario, lo que se ve es ese día.
+          vista={
+            dia && vista === "calendario"
+              ? { periodo: `${dia}_${dia}`, nombre: nombrePeriodo({ tipo: "rango", desde: dia, hasta: dia }, cal) }
+              : { periodo: enDireccion, nombre: nombrePeriodo(periodo, cal) }
+          }
+          filtros={filtrosDelArchivo}
+          nombresDeFiltros={[...nombresDeFiltros(filtros, opciones, cuentas), ...(guardado.texto ? [`“${guardado.texto}”`] : [])]}
+          sin={esperando && esperando.ids.length <= SIN_MAX ? esperando.ids.join(",") : ""}
+          soloGastos={soloGastos}
+          onExportar={(x) => void exportar(x)}
+          onClose={() => nav().cerrar()}
+        />
+      ) : null}
       {hojaFiltros ? (
         <HojaFiltros
           filtros={filtros}
@@ -1226,79 +1259,6 @@ function DetalleCompleto({ m, acciones, pie, refresco }: { m: Movimiento; accion
         ) : undefined
       }
     />
-  );
-}
-
-const NOMBRE_COLUMNA: Record<Columna, () => string> = {
-  date: () => td.cDate,
-  amount: () => td.cAmount,
-  currency: () => td.cCurrency,
-  account: () => td.cAccount,
-  category: () => td.cCategory,
-  subcategory: () => td.cSubcategory,
-  tags: () => td.cTags,
-  note: () => td.cNote,
-  split_total: () => td.cSplitTotal,
-  split_portion: () => td.cSplitPortion,
-  time: () => td.cTime,
-  exchange_rate: () => td.cExchangeRate,
-  need: () => td.cNeed,
-  kind: () => td.cKind,
-  transfer_id: () => td.cTransferID,
-};
-
-/** «Llévate tus registros», como la hoja de la app (`ExportRecordsSheet`): el formato y las columnas. */
-function HojaExportar({ ocupado, onExportar, onClose }: { ocupado: number | null; onExportar: (f: "xlsx" | "csv", c: Columna[]) => void; onClose: () => void }) {
-  const [formato, setFormato] = useState<"xlsx" | "csv">("xlsx");
-  const [cols, setCols] = useState<ReadonlySet<Columna>>(() => new Set(COLUMNAS));
-  const elegidas = COLUMNAS.filter((c) => cols.has(c));
-  const alternar = (c: Columna) =>
-    setCols((prev) => {
-      const n = new Set(prev);
-      if (n.has(c)) n.delete(c);
-      else n.add(c);
-      return n;
-    });
-  return (
-    <Hoja className="exp-sheet" etiquetadaPor="exp-titulo" onClose={onClose} onSubmit={() => elegidas.length > 0 && ocupado === null && onExportar(formato, elegidas)}>
-      <div className="det-h">
-        <h2 id="exp-titulo">{td.exportTitulo}</h2>
-        <button className="ib cerrar" type="button" onClick={onClose} aria-label={t.app.cerrar}>
-          <X aria-hidden={true} focusable={false} />
-        </button>
-      </div>
-      <p className="exp-sub">{td.exportSub}</p>
-      <fieldset className="exp-grupo">
-        <legend>{td.formato}</legend>
-        <label className="exp-op">
-          <input type="radio" name="exp-formato" checked={formato === "xlsx"} onChange={() => setFormato("xlsx")} />
-          <span>{td.excel}</span>
-          <span className="exp-rec">{td.recomendado}</span>
-        </label>
-        <label className="exp-op">
-          <input type="radio" name="exp-formato" checked={formato === "csv"} onChange={() => setFormato("csv")} />
-          <span>
-            {td.csv}
-            <small>{td.csvHint}</small>
-          </span>
-        </label>
-      </fieldset>
-      <fieldset className="exp-grupo">
-        <legend>{td.columnas}</legend>
-        <div className="exp-cols">
-          {COLUMNAS.map((c) => (
-            <label className="exp-op" key={c}>
-              <input type="checkbox" checked={cols.has(c)} onChange={() => alternar(c)} />
-              <span>{NOMBRE_COLUMNA[c]()}</span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
-      <button className="btn-p" type="submit" disabled={elegidas.length === 0 || ocupado !== null} aria-live="polite">
-        <Download aria-hidden={true} focusable={false} />
-        {ocupado === null ? td.exportar : t.csv.exportando(ocupado)}
-      </button>
-    </Hoja>
   );
 }
 

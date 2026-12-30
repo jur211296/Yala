@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-importar-crear-lo-que-falta-1
-status: backlog
+status: done
 priority: medium
 area: "web, records"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - webapp/src/client/app/Importar.tsx
@@ -50,3 +50,9 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-30, YAL-865)
+
+La web propone crear las cuentas que el archivo nombra y no existen; con el plan gratis lleno se eligen cuáles. «Crear categorías nuevas» crea
+categorías y subcategorías. La importación se puede deshacer durante 24 horas desde el resultado o desde la hoja: borra los registros y lo que
+creó si nada más lo usa. Entran archivos de hasta 20,000 filas y 20 MB. Pruebas: `webapp/test/paridad3-exportar-importar/importar.test.ts`.

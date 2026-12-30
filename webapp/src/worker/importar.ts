@@ -22,6 +22,8 @@
  *  - Las transferencias emparejadas van en `transferencias` y se guardan con sus dos patas juntas (`web_create_transfer`).
  *  - Los ajustes de saldo y las transferencias sin pareja necesitan web9_03 en la nube (`web_import_special`). `previsualizar` con
  *    `capacidades` le dice a la página si está; sin ella, las deja fuera y lo explica.
+ *  - `capacidades` trae también las cuentas a las que no se importa, archivadas y la de Grupos (`cerradas`, YAL-865): la página no
+ *    las tiene y propondría crear otra con el mismo nombre.
  *  - Una devolución (un importe contrario a su categoría) conserva su signo, y se admite cualquier fecha desde 1900: el archivo
  *    puede traer años enteros.
  *
@@ -113,7 +115,11 @@ async function previsualizar(p: PeticionDeEscritura): Promise<RespuestaDeEscritu
     const tarjetas = agrupar(cuentas.rows)
       .filter((g) => g.lineas.length > 0)
       .map((g) => [g.cuenta, ...g.lineas].map((a) => a.sync_id.toLowerCase()));
-    Object.assign(body, { tarjetas, especiales: especiales.ok && especiales.value.ready === true });
+    // A una archivada o a la de Grupos no se importa, y tampoco se crea otra con su nombre (`ImportAccountResolver.unavailable`).
+    const cerradas = cuentas.rows
+      .filter((a) => a.is_archived === true || a.is_system_account === true)
+      .map((a) => ({ id: a.sync_id, nombre: a.name?.trim() ?? "", divisa: a.currency_code }));
+    Object.assign(body, { tarjetas, cerradas, especiales: especiales.ok && especiales.value.ready === true });
   }
   return { ok: true, status: 200, body };
 }

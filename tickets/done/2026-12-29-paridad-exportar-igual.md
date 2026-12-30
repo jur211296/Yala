@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-exportar-igual
-status: backlog
+status: done
 priority: high
 area: "web, records"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - webapp/src/client/app/Registros.tsx
@@ -84,3 +84,10 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-30, YAL-865)
+
+El archivo de la web es el del iPhone: del registro más antiguo al más reciente, sin tope, con las cuentas excluidas de estadísticas, con los
+ingresos en «Solo gastos» (y su aviso) y con la columna «Tarjeta». La hoja abre en «Todo», deja elegir el período y dice «Saldrán N registros ·
+del X a hoy» antes de exportar; los filtros puestos en Registros se nombran y se pueden quitar. «Incluir mis grupos» baja el archivo aparte.
+Pruebas: `webapp/test/paridad3-exportar-importar/exportar.test.ts`.

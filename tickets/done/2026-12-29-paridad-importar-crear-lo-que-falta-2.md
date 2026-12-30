@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-importar-crear-lo-que-falta-2
-status: backlog
+status: done
 priority: medium
 area: "web, records"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - webapp/src/client/app/Importar.tsx
@@ -49,3 +49,11 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-30, YAL-865)
+
+«Empieza con tu último mes» sale al terminar el alta y en Importar mientras no haya registros: PDF, Excel o CSV, en tres pasos. El PDF se lee en
+el navegador, sin IA. La revisión dice cuánto suma, entre qué días, las columnas y hojas que no se leen, los importes dudosos, las fechas
+futuras y 10 errores. «Descargar plantilla» baja un Excel o CSV con las categorías de la persona. A la Bandeja se mandan hasta 30 registros,
+lo que su cola admite al día; un PDF con contraseña no se puede leer en la web. Pruebas: `importar.test.ts` y `ultimo-mes.test.ts` en
+`webapp/test/paridad3-exportar-importar/`.

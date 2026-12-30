@@ -201,3 +201,163 @@
     margin-left: 0;
   }
 }
+/* Lo que se crea, lo que suma y lo que se deshace (YAL-865). */
+.imp-suma {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin: 0;
+  color: var(--ink2);
+  font-size: 15px;
+}
+.imp-suma strong {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.imp-ojo h3 {
+  color: var(--ink);
+}
+.imp-elige {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-height: 32px;
+  cursor: pointer;
+}
+.imp-elige input {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--acc);
+}
+.imp-elige:has(input:disabled) {
+  opacity: 0.55;
+  cursor: default;
+}
+.imp-ancho,
+.imp-dos .btn-s {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.imp-ancho svg,
+.imp-dos svg {
+  width: 17px;
+  height: 17px;
+}
+.imp-dos {
+  display: flex;
+  gap: 8px;
+}
+.imp-dos .btn-s {
+  flex: 1;
+}
+.imp-ejemplo {
+  overflow-x: auto;
+  border-radius: 10px;
+}
+.imp-ejemplo table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.imp-ejemplo th,
+.imp-ejemplo td {
+  padding: 6px 6px 6px 0;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.imp-ejemplo th {
+  color: var(--acc);
+  font-weight: 700;
+}
+/* La guía «Empieza con tu último mes» (YAL-865). */
+.um-cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.um-tipos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.um-tipo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-height: 108px;
+  padding: 14px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radio-tarjeta);
+  background: var(--suave);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.um-tipo[aria-checked="true"] {
+  border-color: var(--acc);
+  background: var(--tinte);
+}
+.um-tipo:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}
+.um-tipo svg {
+  width: 24px;
+  height: 24px;
+  margin-bottom: auto;
+  color: var(--acc);
+}
+.um-tipo small {
+  color: var(--ink2);
+  font-size: 13px;
+}
+.um-privado {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.um-privado svg {
+  flex: 0 0 auto;
+  width: 15px;
+  height: 15px;
+  margin-top: 1px;
+}
+.imp-archivo {
+  position: relative;
+  cursor: pointer;
+}
+.imp-archivo input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+.imp-archivo:focus-within {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}
+.um-filas {
+  margin: 0;
+}
+.um-filas li {
+  gap: 16px;
+}
+/* El rótulo es largo: el saldo lleva su propio sitio. */
+.um-saldo > span {
+  flex: 1 1 auto;
+}
+.um-saldo > input {
+  flex: 0 0 124px;
+  min-width: 0;
+}

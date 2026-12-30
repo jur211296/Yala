@@ -6,7 +6,8 @@
  *   1 · Tu moneda principal (con buscador)
  *   2 · Tu primera cuenta: tipo, nombre y saldo inicial; «Agregar cuenta» suma hasta cuatro, las del plan gratis
  *   3 · Categorías para empezar: las de siempre (recomendado) o ninguna
- *   4 · Lista → «Empezar a usar Yala» recarga y entra al Panel
+ *   4 · Lista → «Subir estado de cuenta» abre la guía que trae el último mes del banco (`importar/UltimoMes.tsx`, YAL-865), y
+ *       «Empezar a usar Yala» recarga y entra al Panel
  *
  * Terminar (`/api/onboarding/completar`) va en el paso 3, todo de una vez. Si la persona sale a medias, la próxima entrada
  * la devuelve aquí (el Worker lo sabe por `web_onboarding_state`). Quien ya tenía la cuenta completa no ve nada de esto.
@@ -18,7 +19,9 @@ import { tApuntar } from "../i18n/areas/apuntar";
 import { tCuentaYala } from "../i18n/areas/cuenta-yala";
 import { tOnboarding } from "../i18n/areas/onboarding";
 import { DIVISAS, divisaSugerida, leerSaldo, nombreDivisa, TIPOS_DEL_ALTA } from "./alta";
-import { ApiError, activarAlta, completarAlta, postJson, type CuentaDelAlta } from "./api";
+import { tUltimoMes } from "../i18n/areas/ultimo-mes";
+import { ApiError, activarAlta, completarAlta, getJson, postJson, type Cuenta, type CuentaDelAlta, type Panel } from "./api";
+import { UltimoMes } from "./importar/UltimoMes";
 import { LIMITE_CUENTAS } from "./planGratis";
 import "./onboarding.css";
 
@@ -131,7 +134,7 @@ export function Onboarding({ deGrupos = false }: { deGrupos?: boolean }) {
         />
       ) : null}
       {paso === 3 ? <PasoCategorias ocupado={ocupado} onElegir={terminar} /> : null}
-      {paso === 4 ? <Lista /> : null}
+      {paso === 4 ? <Lista divisa={divisa} /> : null}
 
       {error ? (
         <p className="e-aviso" role="alert">
@@ -292,7 +295,19 @@ function PasoCategorias({ ocupado, onElegir }: { ocupado: boolean; onElegir: (ca
   );
 }
 
-function Lista() {
+const alPanel = () => window.location.replace("/");
+
+/** El alta terminó: las cuentas ya existen, y la guía puede traer el último mes a una de ellas. */
+function Lista({ divisa }: { divisa: string }) {
+  const [cuentas, setCuentas] = useState<Cuenta[] | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const abrirGuia = () => {
+    setOcupado(true);
+    // Si no llegan, la guía ofrece crear una.
+    getJson<Pick<Panel, "cuentas">>("/api/panel")
+      .then((p) => setCuentas(p.cuentas.cuentas), () => setCuentas([]))
+      .finally(() => setOcupado(false));
+  };
   return (
     <>
       <span className="ob-listo" aria-hidden="true">
@@ -300,9 +315,14 @@ function Lista() {
       </span>
       <h1 className="e-titulo">{t.listo}</h1>
       <p className="e-sub">{t.listoSub}</p>
-      <button type="button" className="e-btn fuerte" onClick={() => window.location.replace("/")}>
+      <p className="ob-nota">{tUltimoMes.elegirSub}</p>
+      <button type="button" className="e-btn fuerte" onClick={abrirGuia} disabled={ocupado}>
+        {tUltimoMes.subir}
+      </button>
+      <button type="button" className="e-btn" onClick={alPanel}>
         {t.empezar}
       </button>
+      {cuentas ? <UltimoMes cuentas={cuentas} principal={divisa} onSalir={alPanel} onHecho={alPanel} alTerminar={tUltimoMes.irAlPanel} /> : null}
     </>
   );
 }

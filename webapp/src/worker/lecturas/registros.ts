@@ -17,7 +17,7 @@
  * Con esos mismos filtros, «Seleccionar los N» (`seleccionables`) y los posibles repetidos (`repetidos`), YAL-849.
  */
 import { COLUMNS, NOT_DELETED, UpstreamError, type YalaReader } from "../../../../shared-core/src/data";
-import { linesByHead } from "../../../../shared-core/src/logic/accountLines";
+import { lineNode, linesByHead, resolveLines } from "../../../../shared-core/src/logic/accountLines";
 import { addDays, dayInZone, InvalidInputError, zonedDayStartUtc } from "../../../../shared-core/src/logic/dates";
 import { categoryOf, type Lookup } from "../../../../shared-core/src/logic/lookup";
 import { eligibleForStats, isIncomeOf, preferredAmount, storedConversionMissing, summarize } from "../../../../shared-core/src/logic/summary";
@@ -201,8 +201,11 @@ function condicionHormiga(raw: string, subcategorias: readonly { sync_id: string
   return [oDe([conNota(grupos.filter((g) => g.sub === null).flatMap((g) => g.notas)), ...porSub]), "amount.lt.0", "scheduled_payment_ref.is.null"];
 }
 
-/** Todo lo que se pide, como condiciones que se cumplen a la vez. La lista y el resumen usan estas mismas. */
-function condiciones(q: URLSearchParams, lookup: Lookup, lim: Limites | null, tz: string): string[] {
+/**
+ * Todo lo que se pide, como condiciones que se cumplen a la vez. La lista y el resumen usan estas mismas. `todasLasCuentas`: el
+ * archivo de «Exportar» lleva también las excluidas de estadísticas, como el de la app (REG-07).
+ */
+function condiciones(q: URLSearchParams, lookup: Lookup, lim: Limites | null, tz: string, todasLasCuentas = false): string[] {
   const out: string[] = [];
   const cuentas = [...lookup.accounts.values()];
   const categorias = [...lookup.categories.values()];
@@ -220,7 +223,7 @@ function condiciones(q: URLSearchParams, lookup: Lookup, lim: Limites | null, tz
   const sin = lados(q, "sin", (v) => UUID.test(v)).si;
   if (sin.length > 0) out.push(`sync_id.not.in.(${sin.join(",")})`);
 
-  const ocultas = cuentas.filter(ocultaSusRegistros).map((a) => a.sync_id);
+  const ocultas = todasLasCuentas ? [] : cuentas.filter(ocultaSusRegistros).map((a) => a.sync_id);
   if (ocultas.length > 0) out.push(fuera("account_ref", ocultas));
 
   const esId = (v: string) => UUID.test(v);
@@ -324,6 +327,12 @@ function limitesDe(q: URLSearchParams, cal: Calendario): Limites | null {
   return limites(p, cal);
 }
 
+/** Los del archivo: «Todo» va desde el primer registro, y no desde hace diez años (`allTimeDateInterval` de la app). */
+function limitesDelArchivo(q: URLSearchParams, cal: Calendario): Limites {
+  const lim = limitesDe(q, cal) ?? limites({ tipo: "todo" }, cal);
+  return (q.get("periodo") ?? "todo") === "todo" ? { ...lim, desde: "1900-01-01" } : lim;
+}
+
 // ─── La lista ──────────────────────────────────────────────────────────────────────────────────────────────────
 
 const buscarMovimientos = TOOL_CORES.find((t) => t.name === "buscar_movimientos")!;
@@ -373,26 +382,29 @@ function conY(params: [string, string][], extra: string[]): [string, string][] {
  */
 export async function registros(ctx: ToolContext, q: URLSearchParams) {
   let extra: string[] = [];
-  const captura = q.get("exportar") === "1" ? new Map<string, FilaDelArchivo>() : undefined;
+  const exporta = q.get("exportar") === "1";
+  if (exporta && q.get("contar") === "1") return cuantosSaldran(ctx, q);
+  const captura = exporta ? new Map<string, FilaDelArchivo>() : undefined;
   // El detalle de una categoría va con el interruptor de Estadísticas: su lista tiene que sumar lo que dice su cifra.
   const deEstadisticas = q.get("de") === "estadisticas";
   const lector = conCondiciones(deEstadisticas ? paraEstadisticas(ctx) : ctx, () => extra, captura);
   // Un registro por su id se abre siempre, también uno que la lista no enseña. Y `nota` son las sugerencias al escribir, que en
   // la app salen de todo lo guardado.
-  const [cal, lookup, ocultos] = await Promise.all([calendarioDe(lector), loadLookup(lector), q.get("id") || q.get("nota") || deEstadisticas ? [] : ocultoEnRegistros(ctx)]);
+  const [cal, lookup, ocultos] = await Promise.all([calendarioDe(lector), loadLookup(lector), q.get("id") || q.get("nota") || deEstadisticas || exporta ? [] : ocultoEnRegistros(ctx)]);
   const id = q.get("id")?.toLowerCase();
   if (id && !UUID.test(id)) throw new InvalidInputError("id no es válido");
-  const lim = limitesDe(q, cal);
-  extra = id ? [`sync_id.eq.${id}`] : [...condiciones(q, lookup, lim, cal.tz), ...ocultos];
+  const lim = exporta ? limitesDelArchivo(q, cal) : limitesDe(q, cal);
+  extra = id ? [`sync_id.eq.${id}`] : [...condiciones(q, lookup, lim, cal.tz, exporta), ...ocultos];
   const args: Record<string, unknown> = { limite: q.get("limite") === "200" ? 200 : 50 };
   for (const k of ["desde", "hasta", "cursor"]) if (q.get(k)) args[k] = q.get(k);
   const r = (await buscarMovimientos.run(lector, args)) as Record<string, unknown> & { movimientos: { id: string }[] };
   const out: Record<string, unknown> = { ...r, calendario: calendarioParaLaPagina(cal) };
   if (captura) {
     const columnas: Record<string, ColumnasDelArchivo> = {};
+    const tarjetas = nombresDeTarjeta(lookup);
     for (const m of r.movimientos) {
       const f = captura.get(m.id);
-      if (f) columnas[m.id] = columnasDelArchivo(f, lookup, cal.tz);
+      if (f) columnas[m.id] = columnasDelArchivo(f, lookup, cal.tz, tarjetas);
     }
     out.columnas = columnas;
   }
@@ -400,6 +412,41 @@ export async function registros(ctx: ToolContext, q: URLSearchParams) {
     out.detalle = await detalleDe(ctx, id, lookup, cal);
   }
   return out;
+}
+
+/** Cuántos saldrán en el archivo, desde qué día hasta cuál, y si hay una tarjeta con varias monedas (la columna «Tarjeta»). */
+export interface CuantosSaldran {
+  registros: number;
+  /** Del más antiguo al último día que se pide; `null` sin registros. */
+  desde: string | null;
+  hasta: string | null;
+  tarjetas: boolean;
+  /** Hay más de los que se cuentan: salen todos, y la hoja lo dice con «+». */
+  incompleto: boolean;
+  calendario: Calendario;
+}
+
+/** Filas que se cuentan: 1,000 por página, y un Worker tiene 50 llamadas por petición. */
+const CUENTA_MAX = 40_000;
+
+/** `GET /api/registros?exportar=1&contar=1&<filtros>`: la línea «Saldrán N registros · del X a hoy» de la hoja de exportar. */
+async function cuantosSaldran(ctx: ToolContext, q: URLSearchParams): Promise<CuantosSaldran> {
+  const [cal, lookup] = await Promise.all([calendarioDe(ctx), loadLookup(ctx)]);
+  const lim = limitesDelArchivo(q, cal);
+  const { rows, truncated } = await ctx.reader.all<{ sync_id: string; date: string | null; local_day: string | null }>(
+    "tx_items",
+    conY([["select", "sync_id,date,local_day"], NOT_DELETED, ["date", "not.is.null"], ["order", "date.asc,sync_id.asc"]], condiciones(q, lookup, lim, cal.tz, true)),
+    CUENTA_MAX,
+  );
+  const primera = rows[0];
+  return {
+    registros: rows.length,
+    desde: primera ? (primera.local_day ?? dayInZone(new Date(primera.date!), cal.tz)) : null,
+    hasta: primera ? lim.hasta : null,
+    tarjetas: nombresDeTarjeta(lookup).size > 0,
+    incompleto: truncated,
+    calendario: calendarioParaLaPagina(cal),
+  };
 }
 
 // ─── Elegir varios ─────────────────────────────────────────────────────────────────────────────────────────────
@@ -694,8 +741,21 @@ type FilaDelArchivo = TxRow & {
   split_divisor?: number | string | null;
 };
 
+/** El nombre de la tarjeta de cada cuenta que es parte de una con varias monedas (`AccountCardIndex.cardNamesByMember`). */
+export function nombresDeTarjeta(lookup: Lookup): Map<string, string> {
+  const cuentas = [...lookup.accounts.values()];
+  const nombres = new Map(cuentas.map((a) => [a.sync_id.toLowerCase(), a.name?.trim() ?? ""]));
+  const out = new Map<string, string>();
+  for (const [id, rol] of resolveLines(cuentas.map(lineNode))) {
+    if (rol.kind === "principal") for (const x of [id, ...rol.lineIds]) out.set(x, nombres.get(id) ?? "");
+  }
+  return out;
+}
+
 /** Las celdas de una fila que la página no puede armar sola. Vacías como en la app cuando no aplican. */
 export interface ColumnasDelArchivo {
+  /** La tarjeta con varias monedas de su cuenta (REG-53). */
+  card: string;
   time: string;
   exchange_rate: string;
   rate_currency: string;
@@ -736,7 +796,7 @@ export function porcionDelReparto(tipo: string | null | undefined, mia: number |
   return "";
 }
 
-export function columnasDelArchivo(f: FilaDelArchivo, lookup: Lookup, tz: string): ColumnasDelArchivo {
+export function columnasDelArchivo(f: FilaDelArchivo, lookup: Lookup, tz: string, tarjetas: ReadonlyMap<string, string> = nombresDeTarjeta(lookup)): ColumnasDelArchivo {
   const moneda = normalizeCode(f.currency_code ?? "USD") ?? "";
   const destino = normalizeCode(f.preferred_currency_code ?? "PEN") ?? "";
   const tasa = Math.abs(num(f.exchange_rate) ?? 0);
@@ -745,6 +805,7 @@ export function columnasDelArchivo(f: FilaDelArchivo, lookup: Lookup, tz: string
   const ajuste = f.balance_adjustment_type;
   const clase = ajuste && CLASE_DEL_ARCHIVO[ajuste] ? CLASE_DEL_ARCHIVO[ajuste]! : isIncomeOf(categoryOf(lookup, f), f) ? "income" : "expense";
   return {
+    card: tarjetas.get(f.account_ref?.toLowerCase() ?? "") ?? "",
     time: horaEn(f.date, tz),
     exchange_rate: conTasa ? numeroSinExponente(tasa) : "",
     rate_currency: conTasa ? destino : "",

@@ -201,9 +201,9 @@ describe("el reparto, la regla (`GroupExpenseBreakdownLogic.breakdown`)", () => 
 });
 
 describe("las columnas del archivo (`TransactionsExportService`)", () => {
-  it("las de la app, en su orden, sin «Tarjeta», y la tasa con su moneda", () => {
+  it("las de la app, en su orden, y la tasa con su moneda", () => {
     expect(cabeceras(COLUMNAS)).toEqual([
-      "date", "amount", "currency", "account", "category", "subcategory", "tags", "note", "split_total", "split_portion", "time", "exchange_rate", "rate_currency", "need", "kind", "transfer_id",
+      "date", "amount", "currency", "account", "card", "category", "subcategory", "tags", "note", "split_total", "split_portion", "time", "exchange_rate", "rate_currency", "need", "kind", "transfer_id",
     ]);
     expect(cabeceras(["note", "date"])).toEqual(["date", "note"]);
   });
@@ -234,7 +234,7 @@ describe("las columnas del archivo (`TransactionsExportService`)", () => {
   it("el CSV con columnas elegidas y las celdas del servidor", () => {
     const fila: CsvRow = {
       fecha: "2027-01-10", importe: -20, divisa: "usd", cuenta: "BCP", categoria: "Libros", subcategoria: null, etiquetas: ["a", "b"], nota: "Libro, usado",
-      columnas: { time: "12:00:00", exchange_rate: "3.75", rate_currency: "PEN", split_total: "", split_portion: "", need: "", kind: "expense", transfer_id: "" },
+      columnas: { card: "", time: "12:00:00", exchange_rate: "3.75", rate_currency: "PEN", split_total: "", split_portion: "", need: "", kind: "expense", transfer_id: "" },
     };
     expect(celdas([fila], ["date", "amount", "exchange_rate", "kind"])).toEqual([["2027-01-10", "-20.00", "3.75", "PEN", "expense"]]);
     expect(buildCsv([fila], ["date", "tags", "note"]).split("\n")).toEqual(["\uFEFFdate,tags,note", '2027-01-10,a;b,"Libro, usado"']);

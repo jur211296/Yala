@@ -2,11 +2,12 @@
 
 <!-- INDICE:inicio — generado por scripts/indexar_doc.py, no editar a mano -->
 
-## Índice (176 entradas)
+## Índice (177 entradas)
 
-> **No hace falta leer este fichero entero** — son 401 KB. Localiza la entrada
+> **No hace falta leer este fichero entero** — son 402 KB. Localiza la entrada
 > aquí y salta a ella.
 
+- `2026-12-30` [Dividir una boleta: la IA interpreta el dictado completo, y un descuento a toda la cuenta](#2026-12-30-dividir-una-boleta-la-ia-interpreta-el-dictado-completo-y-un-descuento-a-toda-la-cuenta)
 - `2026-12-29` [Paridad entre la app y la web: doce decisiones, y una sola regla para una categoría que no existe](#2026-12-29-paridad-entre-la-app-y-la-web-doce-decisiones-y-una-sola-regla-para-una-categora-que-no-existe)
 - `2026-12-29` [La web y el conector de IA pueden leer el plan de flujo de caja; con las Live Activities apagadas, a](#2026-12-29-la-web-y-el-conector-de-ia-pueden-leer-el-plan-de-flujo-de-caja-con-las-live-activities-apagadas-aviso-clsico-al-momento)
 - `2026-12-28` [Rediseño de la app web aprobado: identidad de 2.4, la Gota y catorce piezas](#2026-12-28-rediseo-de-la-app-web-aprobado-identidad-de-24-la-gota-y-catorce-piezas)
@@ -202,6 +203,16 @@ Cada decisión sigue esta estructura:
 ---
 
 ## Decisiones Activas
+
+### [2026-12-30] Dividir una boleta: la IA interpreta el dictado completo, y un descuento a toda la cuenta
+
+**Contexto:** Jürgen, 30-dic 07:29 (01MB3ETYJPVZ0FWQGQKFJTECR0). Los nombres dictados se quedaban sin reconocer cuando la voz los oía distinto.
+**Decisión:** la IA interpreta todo lo que llega del dictado —los nombres, también por fonética («Llano» es Gianno, «Raquel» es Raqs), y los
+productos— y elige entre las personas de la boleta, sea libre o de grupo. No se recuerdan elecciones anteriores. Y se agrega un descuento a toda
+la cuenta, en porcentaje o en monto, repartido entre todos los productos.
+**Sustituye** la regla de que los nombres no se mandan a la IA. **Estado:** registrada; la construye su propio encargo.
+
+---
 
 ### [2026-12-29] Paridad entre la app y la web: doce decisiones, y una sola regla para una categoría que no existe
 

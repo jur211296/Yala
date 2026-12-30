@@ -1869,6 +1869,8 @@ export interface Previsualizacion {
   /** Con `capacidades`: las tarjetas con sus líneas en otras divisas, y si la nube ya admite ajustes y transferencias sueltas. */
   tarjetas?: string[][];
   especiales?: boolean;
+  /** Con `capacidades`: las archivadas y la de Grupos, a las que no se importa. */
+  cerradas?: { id: string; nombre: string; divisa: string | null }[];
 }
 
 /** Sugiere columnas con las cabeceras y la muestra; con `desde` y `hasta`, trae también las huellas de ese rango. */
