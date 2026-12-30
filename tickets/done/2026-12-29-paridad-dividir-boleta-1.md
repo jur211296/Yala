@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-dividir-boleta-1
-status: backlog
+status: done
 priority: high
 area: "web, records"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - webapp/src/client/app/DividirBoleta.tsx
@@ -58,3 +58,14 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-30, YAL-854)
+
+Los cuatro arreglos están en la web. La propina se guarda como % y se recalcula sola, cada línea se parte en iguales,
+porciones, % o monto, el detalle de cada quien se despliega y el reparto se comparte como imagen o texto. A 390 px los tres
+botones de origen llevan el icono arriba.
+
+- Desde Personas la propina entra en proporción. En un grupo se sigue eligiendo cómo entra (Jürgen, 5-nov-2026).
+- La imagen tiene un solo diseño; el iPhone, tres.
+
+Pruebas: `webapp/test/paridad2-captura-boleta/boleta.test.ts`.
