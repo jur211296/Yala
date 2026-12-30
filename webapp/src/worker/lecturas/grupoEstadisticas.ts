@@ -14,9 +14,8 @@
  *
  * Y `csvDeGrupo`, el CSV de grupos de la app (`GroupsExportBuilder`), para un solo grupo.
  *
- * Diferencia declarada: en «Todas» las divisas, la app convierte las categorías a la divisa PREFERIDA de la persona; la
- * web, a la del grupo, que es el respaldo que la app usa cuando no hay preferida. El detalle de un grupo no conoce la
- * preferida (una cuenta «solo Grupos» ni la tiene).
+ * En «Todas» las divisas, las categorías van convertidas a la divisa PRINCIPAL de la persona, como en la app (`destino`,
+ * GRU-11). Una cuenta «solo Grupos» no la tiene: se usa la del grupo, el mismo respaldo de la app.
  */
 import { consolidate, consolidatedDebts, rawDebts, round2, simplify, type Debt, type LatestConverter } from "../../../../shared-core/src/logic/groupBalances";
 

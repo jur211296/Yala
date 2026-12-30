@@ -4,7 +4,7 @@ status: backlog
 priority: medium
 area: "web, app, groups"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - Yala/App/Views/Groups/GroupSettingsView.swift
@@ -81,3 +81,12 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Avance (2026-12-30, YAL-878, primera parte)
+
+Tres de seis arreglos cerrados. El servidor queda listo (SQL `web9_27`, gateway y Worker, con pruebas); **falta la pantalla** en la web, que va en la continuación.
+
+- **GRU-11** — hecho: las categorías con «Todas» van en tu moneda principal.
+- **GRU-40** — hecho: un grupo nuevo propone tu moneda principal.
+- **GRU-43** — hecho: la moneda solo la ve y la cambia quien creó el grupo, con «una sola moneda» encendida.
+- **GRU-12, GRU-13, GRU-34** — servidor listo, falta la pantalla.

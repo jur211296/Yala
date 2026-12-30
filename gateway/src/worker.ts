@@ -7,7 +7,7 @@
 import { campanasPublicadas, type ProCampaign } from "./ofertasPro/campanas";
 import { WorkerEntrypoint } from "cloudflare:workers";
 import type { Env } from "./env";
-import { readGroupsForWeb, type WebGroupsResult } from "./web/groupsReader";
+import { readGroupRequestsForWeb, readGroupsForWeb, type WebGroupRequestsResult, type WebGroupsResult } from "./web/groupsReader";
 import {
   addWebExpense,
   moveWebRecord,
@@ -25,6 +25,15 @@ import {
   renameWebMember,
   revokeWebInvite,
   updateWebGroup,
+  deleteWebGroup,
+  deleteWebOpeningBalance,
+  joinWebGroup,
+  saveWebOpeningBalance,
+  setWebMemberRole,
+  transferWebGroup,
+  type WebJoinInput,
+  type WebJoinResult,
+  type WebOpeningBalanceInput,
   type WebCreateGroupInput,
   type WebCreateGroupResult,
   type WebEditExpenseInput,
@@ -56,6 +65,11 @@ export { ConnectorDrafts } from "./connector/entrypoint";
 export class WebGroupsReader extends WorkerEntrypoint<Env> {
   async snapshot(token: string, only?: string): Promise<WebGroupsResult> {
     return readGroupsForWeb(this.env, typeof token === "string" ? token : "", typeof only === "string" && only ? only : undefined);
+  }
+
+  /** YAL-878: los grupos en los que la persona espera respuesta (`webapp/supabase/web9_27_paridad_grupos_administrar.sql`). */
+  async requests(token: string): Promise<WebGroupRequestsResult> {
+    return readGroupRequestsForWeb(this.env, typeof token === "string" ? token : "");
   }
 }
 
@@ -134,6 +148,31 @@ export class WebGroupsWriter extends WorkerEntrypoint<Env> {
 
   async revokeInvite(token: string, input: { groupId: string; token: string }): Promise<WebWriteResult> {
     return revokeWebInvite(this.env, this.tok(token), input);
+  }
+
+  // YAL-878: administrar y entrar (`webapp/supabase/web9_27_paridad_grupos_administrar.sql`).
+  async deleteGroup(token: string, groupId: string): Promise<WebWriteResult> {
+    return deleteWebGroup(this.env, this.tok(token), typeof groupId === "string" ? groupId : "", this.defer);
+  }
+
+  async transferGroup(token: string, input: WebMemberInput): Promise<WebWriteResult> {
+    return transferWebGroup(this.env, this.tok(token), input);
+  }
+
+  async setMemberRole(token: string, input: WebMemberInput & { admin: boolean }): Promise<WebWriteResult> {
+    return setWebMemberRole(this.env, this.tok(token), input);
+  }
+
+  async saveOpeningBalance(token: string, input: WebOpeningBalanceInput): Promise<WebWriteResult> {
+    return saveWebOpeningBalance(this.env, this.tok(token), input, this.defer);
+  }
+
+  async deleteOpeningBalance(token: string, input: WebRowRef): Promise<WebWriteResult> {
+    return deleteWebOpeningBalance(this.env, this.tok(token), input, this.defer);
+  }
+
+  async joinGroup(token: string, input: WebJoinInput): Promise<WebJoinResult> {
+    return joinWebGroup(this.env, this.tok(token), input);
   }
 
   /** YAL-859: eliminar la cuenta desde la web (`webapp/supabase/web9_18_paridad_ajustes.sql`). Ver `src/web/accountDelete.ts`. */

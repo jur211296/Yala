@@ -165,6 +165,10 @@ un permiso propio de la web, por el gateway, solo en staging hasta una revisión
   pago (confirmado si lo apunta quien paga o quien recibe; si no, pendiente, como `SettlementSaldar23Logic`) y crear un
   enlace con el formato de la app (7 días, 20 usos). Valida miembros activos, divisas que el grupo ya usa, céntimos y
   fechas. Los demás miembros reciben el aviso push de siempre.
+- **Administrar un grupo (YAL-878, `web9_27`):** eliminarlo, dejárselo a otra persona, administradores, saldos iniciales, entrar con
+  una invitación y los ajustes de deudas, reparto y presupuesto. Quién puede cada cosa lo decide la base; `groupsAdmin.ts` copia
+  la regla para no ofrecer lo que se negaría. Sin ese SQL, lo nuevo responde `escritura_apagada`. «Invitar» devuelve el enlace
+  vigente (al menos un día y un uso por delante) antes de crear otro. **Las pantallas van aparte**: hoy solo las rutas.
 - **Quién es quién (15-nov, barrido final de 2.3):** en gastos, cuotas y pagos la app no escribe la `member_key` del
   miembro sino el id local de su iPhone (SHA-256 de `SplitMemberBackend:<grupo>:<clave>`, o `SplitMember:` para claves de
   la era iCloud, en mayúsculas). La web traduce al leer y escribe esa forma (`shared-core/src/logic/groupMemberRef.ts`),
