@@ -805,6 +805,8 @@ export interface DatosMeta {
   fecha?: string | null;
   color?: string;
   cuentas?: string[];
+  /** Solo al crear: lo que aparta de lo que ya hay en cada cuenta, en la divisa de la cuenta. */
+  inicial?: Record<string, number>;
 }
 
 export function guardarMeta(id: string | null, datos: DatosMeta): Promise<Guardado> {
@@ -840,6 +842,36 @@ export interface DatosPago {
 export function guardarPago(id: string | null, datos: DatosPago): Promise<Guardado> {
   return postJson("/api/pagos/guardar", id ? { id, ...datos } : datos);
 }
+
+/** Lo que contesta «Apuntarlo ahora», tal como lo pide deshacerlo. */
+export interface PagoApuntado {
+  id: string;
+  registro: string;
+  deshacer: { antes: object; despues: object; borrador: string | null };
+}
+
+/** «Apuntarlo ahora»: el registro de esa fecha. La cuenta y la subcategoría, solo si al pago le faltan. */
+export const pagarFecha = (id: string, dia: string, monto: number, falta: { cuenta?: string; subcategoria?: string }): Promise<PagoApuntado> => postJson("/api/pagos/pagar", { id, dia, monto, ...falta });
+export const deshacerPago = (p: PagoApuntado): Promise<{ id: string }> => postJson("/api/pagos/pagar/deshacer", { id: p.id, registro: p.registro, ...p.deshacer });
+/** «Ya lo apunté»: ese registro pagó esa fecha. */
+export const asociarAPago = (id: string, dia: string, registro: string): Promise<{ id: string }> => postJson("/api/pagos/asociar", { id, dia, registro });
+/** «Ya no está pagado»: los registros de ese día se borran o se quedan sin el pago. */
+export const soltarPago = (id: string, registro: string, borrar: boolean): Promise<{ id: string }> => postJson("/api/pagos/soltar", { id, registro, borrar });
+export const saltarFecha = (id: string, dia: string, saltar: boolean): Promise<{ id: string }> => postJson("/api/pagos/saltar", { id, dia, saltar });
+
+/** Cuánto se puede apartar de cada cuenta al crear una meta, en su divisa. */
+export interface DisponibleEnCuenta {
+  id: string;
+  divisa: string;
+  disponible: number;
+}
+/** «Usar»: un gasto pagado con la meta. */
+export const usarMeta = (id: string, datos: { cuenta: string; importe: number; fecha: string; nota?: string; subcategoria?: string }): Promise<{ id: string }> => postJson("/api/metas/usar", { id, ...datos });
+/** De esta meta salió lo que la cuenta bajó de más. */
+export const salioDeMeta = (id: string, cuenta: string): Promise<{ id: string; descontado: number }> => postJson("/api/metas/salio", { id, cuenta });
+/** La TREA como fracción (0.045 es 4.5 %) y el día en que vence el plazo; `null` los quita. */
+export const guardarTasa = (cuenta: string, trea: number | null, vence: string | null): Promise<{ id: string }> => postJson("/api/metas/tasa", { cuenta, trea, vence });
+export const registrarInteres = (cuenta: string, importe: number, nota: string): Promise<{ id: string }> => postJson("/api/metas/interes", { cuenta, importe, nota });
 
 /** Borra un presupuesto, una meta o un pago planificado (en la nube queda como borrado y el iPhone lo quita). */
 export function borrarPlanificacion(que: "presupuestos" | "metas" | "pagos", id: string): Promise<{ id: string; borrada: true }> {

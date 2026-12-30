@@ -211,6 +211,20 @@ un permiso propio de la web, por el gateway, solo en staging hasta una revisión
   `bash test/paridad2-registros-acciones/sql/correr.sh`. Sin aplicarla, partir y pasar a un grupo contestan que no están
   disponibles y no escriben nada; duplicar, hacer recurrente y cambiar la categoría no la necesitan.
 
+## Planificación: pagar, saltar y usar el dinero de las metas (YAL-851)
+
+- **Una fecha de un pago** (`/api/pagos/pagar`, `/pagar/deshacer`, `/asociar`, `/soltar` y `/saltar`, `src/worker/escrituraPagos.ts`): las
+  reglas de fechas son las de la app y están en `src/worker/pagosFechas.ts` y `src/worker/bandejaPagos.ts`. Si la fecha tiene su pendiente en la
+  Bandeja, pagarla lo guarda por el camino de la Bandeja; si no, se crea el registro y se mueve el pago, y si lo segundo falla el registro se retira.
+- **Lo que la app hace al abrirse** (pasar de largo lo ya saltado o pagado) lo hace la web antes de pagar (`ponerAlDia`): quien solo usa la
+  web no tiene ese arranque.
+- **La etiqueta de arriba y a qué fecha van los botones** las da el servidor (`arriba` en `/api/pagos/detalle`, que acepta `mes`).
+- **El dinero de una meta** (`/api/metas/usar`, `/salio`, `/tasa` e `/interes`, `src/worker/escrituraMetas.ts`): «Usar» es un gasto con
+  `meta_ref = uso:<META>`, que los presupuestos no cuentan. Registrar un interés son varias escrituras: si una falla, se deshacen las anteriores.
+- **SQL:** `supabase/web9_12_paridad_pagos.sql`, después de web9_01; crea en la Bandeja el pendiente de un pago que vence hoy. Prueba:
+  `bash test/paridad2-pagos-metas/sql/correr.sh`. Sin aplicarla lo demás funciona igual, y ese pendiente lo crea el iPhone al abrirse.
+- **Queda en el iPhone:** los pagos de Grupos y los registros de un grupo, que la base no deja enlazar desde la web.
+
 ## Núcleo compartido
 
 Los cálculos y el lector de PostgREST viven en `shared-core/` (los usan el conector, el gateway y la web). La web lo

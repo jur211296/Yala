@@ -324,3 +324,56 @@
 .hideamt .met-fig .met-barras {
   filter: blur(7px);
 }
+
+/* ─── Usar, repartir y el interés de una cuenta (YAL-851) ─── */
+.met-con-accion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+}
+.met-con-accion > span {
+  flex: 1 1 220px;
+}
+button.met-cuenta {
+  width: calc(100% + 16px);
+  margin: 0 -8px;
+  padding-inline: 8px;
+  border-width: 0;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+button.met-cuenta:hover {
+  background: var(--suave);
+}
+button.met-cuenta:focus-visible {
+  outline: 2px solid var(--acc);
+}
+button.met-cuenta:last-child {
+  margin-bottom: -8px;
+  padding-bottom: 11px;
+}
+.met-cuenta .met-libre {
+  margin-left: auto;
+}
+.met-cuenta > svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--ink2);
+}
+.met-cuenta > .fila-t:nth-last-child(2) {
+  margin-right: auto;
+}
+.met-empezar label small {
+  display: block;
+  font-size: 13px;
+}
+.met-excede {
+  color: var(--bad) !important;
+}

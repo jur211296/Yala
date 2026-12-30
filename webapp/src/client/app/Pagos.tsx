@@ -13,7 +13,7 @@
  * Con «Solo gastos» el servidor no manda los ingresos: no salen en las listas, ni «Por cobrar», ni su filtro.
  *
  * Escritura directa, parte 5: «Nuevo pago», arriba, abre la hoja del pago (`HojaFormPago`); al crearlo se vuelve a pedir
- * el mes y se abre su detalle. Editar, pausar y borrar viven en el detalle. Marcar como pagado o saltar sigue en el iPhone.
+ * el mes y se abre su detalle. Editar, marcar como pagado, saltar, pausar y borrar viven en el detalle.
  * Borrar espera unos segundos con «Deshacer» (`borradoAplazado.ts`); mientras, el pago no sale ni cuenta en los totales. El
  * aviso flota abajo con su acción al lado, como Netflix («Quitaste X · Deshacer») y Chronicle en Mobbin: el botón de borrar
  * está al final del detalle, y un aviso arriba quedaba fuera de la vista.
@@ -36,6 +36,7 @@ import { Vacio } from "./mascota/Vacio";
 import { Monto, MontoCompleto } from "./Monto";
 import { leerDireccion, nav, usePaso } from "./navegacion";
 import { HojaFormPago, PagoDetalle } from "./PagoDetalle";
+import type { Hecho } from "./PagoFechas";
 import "./formulario.css";
 import { fechaLarga, PagosCalendario, textoEstado } from "./PagosCalendario";
 import { useAncho } from "./Registros";
@@ -190,7 +191,7 @@ function Lista({ titulo, nota, extra, clase, children }: { titulo: string; nota?
 const ANCHO_DETALLE = "(min-width: 1121px)";
 const ANCHO_COLUMNAS = "(min-width: 881px)";
 
-export function Pagos() {
+export function Pagos({ onCambio }: { onCambio: () => void }) {
   const paso = usePaso();
   const { sec, id } = leerDireccion(paso.url, "pagos");
   const abierto = sec === "pagos" ? id : null;
@@ -223,6 +224,13 @@ export function Pagos() {
     return () => clearTimeout(reloj);
   }, [falloAlBorrar]);
   const cats = useCategorias();
+  /** Lo último que se hizo con una fecha, para deshacerlo. */
+  const [hecho, setHecho] = useState<Hecho | null>(null);
+  useEffect(() => {
+    if (!hecho) return;
+    const reloj = setTimeout(() => setHecho(null), 8_000);
+    return () => clearTimeout(reloj);
+  }, [hecho]);
 
   useEffect(() => {
     recordado.mes = mes;
@@ -237,6 +245,21 @@ export function Pagos() {
     );
   }, [mes, intento, pedir, esperando]);
   const reintentar = () => setIntento((n) => n + 1);
+  /** Algo cambió: la lista, el detalle, los saldos y la Bandeja. */
+  const trasCambio = () => {
+    reintentar();
+    onCambio();
+  };
+  const alHacer = (h: Hecho) => {
+    setFalloAlBorrar(null);
+    setHecho(h);
+    trasCambio();
+  };
+  const deshacer = () => {
+    const f = hecho?.deshacer;
+    setHecho(null);
+    f?.().catch((err: unknown) => setFalloAlBorrar(textoDeFallo(err, {}))).finally(trasCambio);
+  };
   /** Cierra el detalle; al costado, el foco vuelve a su fila, que la ✕ desaparece. */
   const cerrar = () => {
     if (ancho) document.querySelector<HTMLElement>('.pgo[aria-current="true"]')?.focus({ preventScroll: true });
@@ -245,11 +268,12 @@ export function Pagos() {
   const [creando, setCreando] = useState(false);
   const alBorrar = (x: string) => {
     setFalloAlBorrar(null);
+    setHecho(null);
     borrado.pedir(x);
   };
   const hojas = (
     <>
-      {abierto && !(ancho && data?.hay_pagos) ? <PagoDetalle key={abierto} id={abierto} onClose={cerrar} alCambiar={reintentar} alBorrar={alBorrar} /> : null}
+      {abierto && !(ancho && data?.hay_pagos) ? <PagoDetalle key={abierto} id={abierto} mes={mes ?? undefined} version={intento} onClose={cerrar} alCambiar={trasCambio} alHacer={alHacer} alBorrar={alBorrar} /> : null}
       {creando ? (
         <HojaFormPago
           id={null}
@@ -258,7 +282,7 @@ export function Pagos() {
           onCerrar={() => setCreando(false)}
           onGuardado={(nuevo) => {
             setCreando(false);
-            reintentar();
+            trasCambio();
             nav().ir(urlPago(nuevo), { reemplazar: abierto !== null });
           }}
         />
@@ -282,6 +306,15 @@ export function Pagos() {
     <p className="toast" role="alert">
       {falloAlBorrar}
     </p>
+  ) : hecho ? (
+    <div className="toast pgo-aviso" role="status">
+      <span className="amt-s">{hecho.texto}</span>
+      {hecho.deshacer ? (
+        <button className="btn-s" type="button" onClick={deshacer}>
+          {tp.form.deshacer}
+        </button>
+      ) : null}
+    </div>
   ) : null;
 
   if (!data) {
@@ -492,7 +525,7 @@ export function Pagos() {
               {lista}
             </div>
             {ancho && abierto ? (
-              <PagoDetalle key={abierto} id={abierto} lado onClose={cerrar} alCambiar={reintentar} alBorrar={alBorrar} />
+              <PagoDetalle key={abierto} id={abierto} mes={mes ?? undefined} version={intento} lado onClose={cerrar} alCambiar={trasCambio} alHacer={alHacer} alBorrar={alBorrar} />
             ) : (
               <div className="plan-col">
                 {calendario}
