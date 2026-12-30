@@ -2133,10 +2133,14 @@ export function analizarConciliacion(cuenta: string, periodo?: string): Promise<
 }
 
 export interface ResultadoDeConciliacion {
-  resultados: { id: string; estado: "creado" | "ya_estaba" | "corregido" | "deshecho" | "error"; campo?: string }[];
+  resultados: { id: string; estado: "creado" | "ya_estaba" | "corregido" | "deshecho" | "convertido" | "movido" | "en_bandeja" | "ajustado" | "error"; campo?: string }[];
   creados: number;
   ya_estaban: number;
   corregidos: number;
+  convertidos?: number;
+  movidos?: number;
+  en_bandeja?: number;
+  ajustado?: boolean;
   /** Los nombres del banco que Yala recordará. */
   aprendidos?: number;
   errores: number;

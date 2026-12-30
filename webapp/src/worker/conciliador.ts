@@ -17,8 +17,19 @@
  *    reintentado no duplica. `corregir` son los «Usar el del banco» (`[id, monto]`): el monto nuevo con el grupo `money`
  *    entero, en el registro de esa línea; una transferencia, un gasto de grupo, un ajuste o un cambio de signo no se tocan.
  *
- * Emparejar no escribe: `tx_items` no tiene un campo de «conciliado», tampoco en la app. Fuera de esta parte (la app sí lo
- * hace): mandar a la Bandeja, mover «solo en Yala» a otra cuenta, la segunda pasada con IA y cerrar con un ajuste de saldo.
+ * Emparejar no escribe: `tx_items` no tiene un campo de «conciliado», tampoco en la app. Fuera de aquí (la app sí lo hace): la
+ * segunda pasada con IA.
+ *
+ * Desde YAL-868, `analizar` da en una tarjeta lo que hace falta para proponer cuotas (`contexto`: los gastos de los 36 meses de
+ * antes, desde cuándo hay registros y el último ajuste), de qué compra es cada interés que apuntó el iPhone (`interes`) y a qué
+ * cuentas se puede mover un registro (`destinos`). Y `aplicar` acepta además:
+ *  - `compras` (`[id, día, total, nota, subcategoría, cuotas, TEA, primer pago]`): la compra completa detrás de una cuota.
+ *  - `convertir` (`[id, cuotas, TEA, primer pago]`): un gasto de la tarjeta pasa a cuotas. Los intereses los apunta el iPhone.
+ *  - `mover` (`[id, cuenta]`): un registro que no está en el banco se va a otra cuenta de su moneda.
+ *  - `bandeja` (`[id, día, monto, nota, texto del banco, subcategoría, [cuotas, TEA, primer pago] | null]`): lo marcado se queda por
+ *    revisar, con origen «Estado de cuenta» (`web_new_statement_draft`, web9_21).
+ *  - `ajustar` (`[id, día, monto, nota]`): el ajuste de saldo del cierre, el último día del período a mediodía como la app, para que
+ *    la conciliación siguiente lo reconozca (`web_import_special`, web9_03).
  *
  * Desde YAL-822, `analizar` da además los registros de los 5 días de antes del período (`previos`), los comercios que la persona
  * ya registró (`comercios`, para sugerir la categoría en la página) y, con web9_03 en la nube, lo que Yala recuerda de cómo
@@ -37,13 +48,18 @@ import { NOT_DELETED } from "../../../shared-core/src/data";
 import { claveDeConciliacion, usoDelMes, vuelveLaGratis, type D1Cupo, type UsoDelMes } from "../../../shared-core/src/logic/conciliacionGratis";
 import { addDays, dayInZone, txDay, zonedDayStartUtc, type Day } from "../../../shared-core/src/logic/dates";
 import { num, type AccountRow } from "../../../shared-core/src/logic/types";
+import type { Lookup } from "../../../shared-core/src/logic/lookup";
 import { loadLookup, loadPrefs, loadRates, zoneOf } from "../../../shared-core/src/toolCore";
 import { canonico, DIAS_LIQUIDACION, esAjuste, pagoDelPeriodo, periodoPorDefecto, periodoQue, periodosElegibles, type Analisis, type LineaAnalizada, type RegistroYala } from "../client/app/conciliadorMotor";
 import { LOTE_MAX_FILAS, NOTA_IMPORTADA_MAX } from "../client/app/importarArchivo";
-import { claveDe, contexto, grupoMoney, KNOWN_CURRENCIES } from "./escrituraMovimientos";
+import { desdeDelHistorial, type ContextoDeCuotas } from "../client/app/conciliadorCuotas";
+import { columnas } from "./escrituraBandeja";
+import { subDelAjuste } from "./escrituraCatalogos";
+import { claveDe, contexto, grupoMoney, instanteDe, KNOWN_CURRENCIES } from "./escrituraMovimientos";
 import { empaquetar, respuestaDeError, type EscrituraError } from "./escrituraPersonal";
 import { CONFIRMAR_IMPORTACION } from "./importar";
 import type { CupoConciliador } from "../client/app/api";
+import { TEA_MAX } from "./escrituraCuotas";
 import { agrupar } from "./lecturas/cuentas";
 import { plan } from "./lecturas/plan";
 import { terminos } from "./lecturas/cuotasCalculo";
@@ -216,6 +232,33 @@ async function leerMemoria(p: PeticionDeEscritura): Promise<[string, string][] |
 
 const redondear = (v: number) => Math.round(v * 10_000) / 10_000;
 
+// ─── Las cuotas y las cuentas a las que se puede mover ─────────────────────────────────────────────────────────
+
+/** Los gastos de antes que se mandan como mucho, los más recientes primero: la página los busca por monto y nombre. */
+const HISTORIAL_MAX = 1_500;
+
+/** De qué compra y de qué cuota es cada interés que apuntó el iPhone (`InteresCuotasService`): `cuotaInteres:<ms de la compra>:<k>`. */
+async function leerIntereses(ctx: PeticionDeEscritura["lector"], enLista: string): Promise<Map<string, { marca: number; numero: number }>> {
+  const filas = await ctx.reader.all<{ sync_id: string; meta_ref: string | null }>("tx_items", [["select", "sync_id,meta_ref"], NOT_DELETED, ["account_ref", enLista], ["meta_ref", "not.is.null"], POR_ID]);
+  const out = new Map<string, { marca: number; numero: number }>();
+  for (const f of filas.rows) {
+    const m = /^cuotaInteres:(\d+):(\d+)$/.exec(f.meta_ref ?? "");
+    if (m) out.set(f.sync_id, { marca: Number(m[1]), numero: Number(m[2]) });
+  }
+  return out;
+}
+
+/** Las cuentas a las que se puede mover un registro de `linea` (`cuentasDestino`): de su moneda, activas, el efectivo primero. */
+function destinosDe(cuentas: readonly AccountRow[], linea: AccountRow, propias: ReadonlySet<string>): [string, string][] {
+  const divisa = (linea.currency_code ?? "").toUpperCase();
+  return cuentas
+    .filter((a) => esDestino(a, divisa) && !propias.has(a.sync_id.toLowerCase()))
+    .sort((a, b) => Number(b.type === EFECTIVO) - Number(a.type === EFECTIVO) || (a.name ?? "").localeCompare(b.name ?? ""))
+    .map((a) => [a.sync_id, a.name?.trim() ?? ""]);
+}
+const EFECTIVO = "Efectivo";
+const esDestino = (a: AccountRow, divisa: string) => a.is_archived !== true && a.is_system_account !== true && !a.parent_account_id && (a.currency_code ?? "").toUpperCase() === divisa;
+
 /** El grupo de líneas de la cuenta (la principal primero), o por qué no se concilia. */
 function grupoDe(cuentas: readonly AccountRow[], id: string): { lineas: AccountRow[] } | { error: EscrituraError } {
   const grupo = agrupar(cuentas).find((g) => [g.cuenta, ...g.lineas].some((a) => a.sync_id.toLowerCase() === id));
@@ -272,7 +315,15 @@ async function analizar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
   const cupo = await cupoDe(p, hoy, claveDeConciliacion(principal.sync_id, periodo.desde), null);
   if (!cupo) return AGOTADA(vuelveLaGratis(hoy));
   // Sin ninguno de los tres se concilia igual: sin sugerencias, sin memoria o sin deshacer el ajuste.
-  const [ajustes, comercios, memoria] = await Promise.all([leerAjustesDelCierre(ctx, ids, periodo.desde, tz), leerComercios(ctx).catch(() => []), leerMemoria(p)]);
+  const [ajustes, comercios, memoria, intereses, bandeja] = await Promise.all([
+    leerAjustesDelCierre(ctx, ids, periodo.desde, tz),
+    leerComercios(ctx).catch(() => []),
+    leerMemoria(p),
+    tarjeta ? leerIntereses(ctx, enLista).catch(() => new Map<string, { marca: number; numero: number }>()) : new Map<string, { marca: number; numero: number }>(),
+    p.rpc("web_statement_draft_ready", {}),
+  ]);
+  const desdeHistorial = desdeDelHistorial(periodo.desde);
+  const propias = new Set(ids.map((x) => x.toLowerCase()));
   const desdePrevios = addDays(periodo.desde, -DIAS_LIQUIDACION);
   const deCuotas = new Map(cuotas.map((c) => [c.sync_id, c]));
   const diaDe = (t: TxFila): Day | null => (t.date && Number.isFinite(Date.parse(t.date)) ? dayInZone(t.date, tz) : txDay(t, tz));
@@ -283,9 +334,13 @@ async function analizar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
     const registros: RegistroYala[] = [];
     const anteriores: RegistroYala[] = [];
     const previos: RegistroYala[] = [];
+    const historial: RegistroYala[] = [];
+    let cuentaDesde: Day | null = null;
+    let ultimoAjuste: Day | null = null;
     const suyos = ajustes.filter((x) => x.account_ref?.toLowerCase() === a.sync_id.toLowerCase());
-    for (const t of txs.rows) {
-      if (t.account_ref?.toLowerCase() !== a.sync_id.toLowerCase()) continue;
+    const deLaLinea = txs.rows.filter((t) => t.account_ref?.toLowerCase() === a.sync_id.toLowerCase());
+    const compraDe = (marca: number) => deLaLinea.find((t) => deCuotas.has(t.sync_id) && Math.abs(marcaDe(t.created_at) - marca) <= 1)?.sync_id;
+    for (const t of deLaLinea) {
       const monto = num(t.amount);
       if (monto === null) continue;
       const dia = diaDe(t);
@@ -296,6 +351,13 @@ async function analizar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
       if (enCuotas) r.cuotas = enCuotas;
       if (t.subcategory_ref) r.subcategoria = t.subcategory_ref.toLowerCase();
       if (t.transfer_pair_id || t.balance_adjustment_type || t.split_expense_id || t.split_settlement_id || t.split_group_zone_id) r.fijo = true;
+      const interes = intereses.get(t.sync_id);
+      const compra = interes ? compraDe(interes.marca) : undefined;
+      if (interes && compra) r.interes = { compra, numero: interes.numero };
+      if (dia && (!cuentaDesde || dia < cuentaDesde)) cuentaDesde = dia;
+      // Lo que te deben en un grupo (`receivable`) no fija el saldo de la tarjeta.
+      if (dia && r.ajuste && t.balance_adjustment_type !== "receivable" && dia <= periodo.hasta && (!ultimoAjuste || dia > ultimoAjuste)) ultimoAjuste = dia;
+      if (tarjeta && dia && dia < periodo.desde && dia >= desdeHistorial && monto < 0 && !r.ajuste && !enCuotas && !interes) historial.push(r);
       if (!dia || dia < periodo.desde) {
         inicial += monto;
         if (enCuotas && dia) anteriores.push(r);
@@ -305,7 +367,10 @@ async function analizar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
         }
       } else if (dia <= periodo.hasta) registros.push(r);
     }
-    return { id: a.sync_id, nombre: a.name?.trim() ?? "", divisa: (a.currency_code ?? "USD").toUpperCase(), saldo_inicial: redondear(inicial), registros, anteriores, previos };
+    return { id: a.sync_id, nombre: a.name?.trim() ?? "", divisa: (a.currency_code ?? "USD").toUpperCase(), saldo_inicial: redondear(inicial), registros, anteriores, previos,
+      destinos: destinosDe([...lookup.accounts.values()], a, propias),
+      ...(tarjeta ? { contexto: { historial: historial.sort((x, y) => (x.dia < y.dia ? 1 : x.dia > y.dia ? -1 : 0)).slice(0, HISTORIAL_MAX), cuentaDesde, ultimoAjuste, propone: true } satisfies ContextoDeCuotas } : {}),
+    };
   });
   const body: Analisis & { cupo: CupoConciliador } = {
     cuenta: { id: principal.sync_id, nombre: principal.name?.trim() ?? "", tarjeta },
@@ -318,6 +383,7 @@ async function analizar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
     comercios,
     memoria: memoria ?? [],
     aprende: memoria !== null,
+    bandeja: bandeja.ok && bandeja.value.ready === true,
     cupo,
   };
   return { ok: true, status: 200, body };
@@ -328,7 +394,7 @@ async function analizar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
 /** Lo que para el lote entero: es de la cuenta o de la nube, no de la fila. */
 const PARA_EL_LOTE: ReadonlySet<EscrituraError> = new Set(["reverting", "disabled", "role", "token", "rate", "upstream"]);
 
-type Resultado = { id: string; estado: "creado" | "ya_estaba" | "corregido" | "deshecho" | "error"; campo?: string };
+type Resultado = { id: string; estado: "creado" | "ya_estaba" | "corregido" | "deshecho" | "convertido" | "movido" | "en_bandeja" | "ajustado" | "error"; campo?: string };
 
 interface TxCorregible {
   sync_id: string;
@@ -344,6 +410,45 @@ interface TxCorregible {
 }
 
 const MONTO_MAX = 1_000_000_000;
+const EVIDENCIA_MAX = 500;
+/** El banco puede traer planes de 72 o 180 cuotas, aunque a mano se elijan hasta 60. */
+const CUOTAS_MAX = 360;
+
+const esId = (v: unknown): v is string => typeof v === "string" && UUID_RE.test(v);
+const esMonto = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v !== 0 && Math.abs(v) <= MONTO_MAX;
+const esNota = (v: unknown, max = NOTA_IMPORTADA_MAX): v is string => typeof v === "string" && [...v].length <= max;
+/** Cuotas, TEA (en fracción) y día del primer pago. */
+type DeCuotas = [number, number, Day];
+const esDeCuotas = (v: readonly unknown[]): v is DeCuotas =>
+  v.length === 3 && Number.isInteger(v[0]) && (v[0] as number) >= 2 && (v[0] as number) <= CUOTAS_MAX && typeof v[1] === "number" && Number.isFinite(v[1]) && v[1] >= 0 && v[1] <= TEA_MAX && esDia(v[2]);
+
+type Compra = [string, Day, number, string, number, ...DeCuotas];
+type AConvertir = [string, ...DeCuotas];
+type AlaBandeja = [string, Day, number, string, string, number, DeCuotas | null];
+type Ajuste = [string, Day, number, string];
+
+/** Lo de YAL-868 en un lote, validado en su forma. */
+interface Nuevas {
+  compras: Compra[];
+  convertir: AConvertir[];
+  mover: [string, string][];
+  bandeja: AlaBandeja[];
+  ajustar: Ajuste | null;
+}
+
+function leerNuevas(b: Record<string, unknown>, subs: number): Nuevas | string {
+  const lista = (k: string) => (b[k] ?? []) as unknown[];
+  for (const k of ["compras", "convertir", "mover", "bandeja"]) if (!Array.isArray(lista(k)) || lista(k).length > LOTE_MAX_FILAS) return k;
+  const esSub = (v: unknown, desde: number) => Number.isInteger(v) && (v as number) >= desde && (v as number) < subs;
+  // Una compra completa entra ya con su categoría; a la Bandeja se puede mandar sin ella.
+  if (!lista("compras").every((f) => Array.isArray(f) && f.length === 8 && esId(f[0]) && esDia(f[1]) && esMonto(f[2]) && f[2] > 0 && esNota(f[3]) && esSub(f[4], 0) && esDeCuotas(f.slice(5)))) return "compras";
+  if (!lista("convertir").every((f) => Array.isArray(f) && f.length === 4 && esId(f[0]) && esDeCuotas(f.slice(1)))) return "convertir";
+  if (!lista("mover").every((f) => Array.isArray(f) && f.length === 2 && f.every(esId))) return "mover";
+  if (!lista("bandeja").every((f) => Array.isArray(f) && f.length === 7 && esId(f[0]) && esDia(f[1]) && esMonto(f[2]) && esNota(f[3]) && esNota(f[4], EVIDENCIA_MAX) && esSub(f[5], -1) && (f[6] === null || (Array.isArray(f[6]) && esDeCuotas(f[6]))))) return "bandeja";
+  const a = b.ajustar;
+  if (a !== undefined && !(Array.isArray(a) && a.length === 4 && esId(a[0]) && esDia(a[1]) && esMonto(a[2]) && esNota(a[3]))) return "ajustar";
+  return { compras: lista("compras") as Compra[], convertir: lista("convertir") as AConvertir[], mover: lista("mover") as [string, string][], bandeja: lista("bandeja") as AlaBandeja[], ajustar: (a as Ajuste | undefined) ?? null };
+}
 
 async function aplicar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
   const b = p.cuerpo as Record<string, unknown> | null;
@@ -355,7 +460,7 @@ async function aplicar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
   const aprender = b.aprender ?? [];
   const deshacer = b.deshacer ?? [];
   const subs = b.subs ?? [];
-  const listas = [crear, corregir, aprender, deshacer];
+  const listas = [crear, corregir, aprender, deshacer, ...["compras", "convertir", "mover", "bandeja"].map((k) => b[k] ?? []), ...(b.ajustar === undefined ? [] : [[b.ajustar]])];
   if (!listas.every((x) => Array.isArray(x) && x.length <= LOTE_MAX_FILAS) || listas.every((x) => (x as unknown[]).length === 0)) return entrada("filas");
   if (!Array.isArray(crear) || !Array.isArray(corregir) || !Array.isArray(aprender) || !Array.isArray(deshacer)) return entrada("filas");
   if (!Array.isArray(subs) || subs.length > LOTE_MAX_FILAS || !subs.every((x) => typeof x === "string" && UUID_RE.test(x))) return entrada("subs");
@@ -373,6 +478,8 @@ async function aplicar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
     if (typeof id !== "string" || !UUID_RE.test(id) || !esDia(dia) || typeof monto !== "number" || !Number.isFinite(monto) || monto === 0 || Math.abs(monto) > MONTO_MAX) return entrada("crear");
     if (typeof nota !== "string" || [...nota].length > NOTA_IMPORTADA_MAX) return entrada("crear");
   }
+  const nuevas = leerNuevas(b, subs.length);
+  if (typeof nuevas === "string") return entrada(nuevas);
   const vistos = new Set<string>();
   for (const f of corregir) {
     if (!Array.isArray(f) || f.length !== 2) return entrada("corregir");
@@ -473,6 +580,14 @@ async function aplicar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
     }
   }
 
+  if (!detenido) {
+    const r = await aplicarNuevas(p, nuevas, { cuenta, principal: g.lineas[0]!, lookup, subs: subs as string[] }, resultados);
+    if (r) {
+      if (!resultados.some((x) => x.estado !== "error")) return r;
+      detenido = respuestaDeError(r).body.error as string;
+    }
+  }
+
   // Aprender es un extra: si la nube no puede (sin web9_03) o falla, lo guardado sigue bien y no se cuenta como error.
   let aprendidos = 0;
   if (aprender.length > 0 && !detenido) {
@@ -488,8 +603,167 @@ async function aplicar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
   return {
     ok: true,
     status: 200,
-    body: { resultados, creados: cuantos("creado"), ya_estaban: cuantos("ya_estaba"), corregidos: cuantos("corregido"), ...(aprender.length > 0 ? { aprendidos } : {}), errores: cuantos("error"), ...(detenido ? { detenido } : {}) },
+    body: {
+      resultados, creados: cuantos("creado"), ya_estaban: cuantos("ya_estaba"), corregidos: cuantos("corregido"),
+      ...(nuevas.convertir.length > 0 ? { convertidos: cuantos("convertido") } : {}),
+      ...(nuevas.mover.length > 0 ? { movidos: cuantos("movido") } : {}),
+      ...(nuevas.bandeja.length > 0 ? { en_bandeja: cuantos("en_bandeja") } : {}),
+      ...(nuevas.ajustar ? { ajustado: cuantos("ajustado") === 1 } : {}),
+      ...(aprender.length > 0 ? { aprendidos } : {}), errores: cuantos("error"), ...(detenido ? { detenido } : {}),
+    },
   };
+}
+
+type FalloDeLote = { ok: false; error: EscrituraError };
+
+/** Las compras completas, lo que pasa a cuotas, lo que se mueve, lo que va a la Bandeja y el ajuste. Devuelve lo que para el lote. */
+async function aplicarNuevas(p: PeticionDeEscritura, n: Nuevas, o: { cuenta: AccountRow; principal: AccountRow; lookup: Lookup; subs: readonly string[] }, resultados: Resultado[]): Promise<FalloDeLote | null> {
+  const ctx = p.lector;
+  const { cuenta, lookup } = o;
+  const linea = cuenta.sync_id.toLowerCase();
+  if (n.compras.length + n.convertir.length + n.mover.length + n.bandeja.length === 0 && !n.ajustar) return null;
+  const fallo = (id: string, campo: string) => void resultados.push({ id: id.toLowerCase(), estado: "error", campo });
+  /** Anota lo que contestó la nube; lo que es de la cuenta o de la nube entera se devuelve para parar. */
+  const anotarRespuesta = (id: string, r: Awaited<ReturnType<PeticionDeEscritura["rpc"]>>, estado: Resultado["estado"]): FalloDeLote | null => {
+    if (r.ok) resultados.push({ id: id.toLowerCase(), estado });
+    else if (PARA_EL_LOTE.has(r.error)) return { ok: false, error: r.error };
+    else fallo(id, r.error === "invalid" ? "fila" : r.error);
+    return null;
+  };
+  const c = await contexto(ctx, p.nowMs, [cuenta.currency_code]);
+  const divisa = (cuenta.currency_code ?? c.preferida).toUpperCase();
+  if (!KNOWN_CURRENCIES.has(divisa)) return { ok: false, error: "invalid" };
+  const esTarjeta = o.principal.type === TARJETA;
+  const deCuotas = ([cuotas, tea, primerPago]: DeCuotas) => ({
+    installment_count: cuotas,
+    installment_annual_rate: tea > 0 ? Math.round(tea * 1e8) / 1e8 : null,
+    installment_first_due_date: zonedDayStartUtc(primerPago, c.tz).toISOString(),
+  });
+  const guardar = (id: string, plano: Record<string, unknown>) => {
+    const paquete = empaquetar("tx_items", plano);
+    return paquete.ok ? p.rpc("web_upsert_tx_item", { p_sync_id: id.toLowerCase(), p_fields: paquete.campos, p_row_hlc: p.reloj.siguiente() }) : paquete.campo;
+  };
+
+  const tocados = [...n.convertir.map(([id]) => id), ...n.mover.map(([id]) => id)].map((x) => x.toLowerCase());
+  const [existentes, filas] = await Promise.all([
+    // Sin `NOT_DELETED`: un id borrado tampoco se reescribe (lo resucitaría).
+    n.compras.length ? ctx.reader.one<{ sync_id: string }>("tx_items", [["select", "sync_id"], ["sync_id", `in.(${n.compras.map(([id]) => id.toLowerCase()).join(",")})`]], n.compras.length) : [],
+    tocados.length
+      ? ctx.reader.one<TxCorregible & { installment_count?: number | null }>(
+          "tx_items",
+          [["select", `sync_id,date,amount,currency_code,account_ref,transfer_pair_id,balance_adjustment_type,split_expense_id,split_settlement_id,split_group_zone_id${n.convertir.length ? ",installment_count" : ""}`], NOT_DELETED, ["sync_id", `in.(${tocados.join(",")})`]],
+          tocados.length,
+        )
+      : [],
+  ]);
+  const yaEstan = new Set(existentes.map((x) => x.sync_id.toLowerCase()));
+  const porId = new Map(filas.map((f) => [f.sync_id.toLowerCase(), f]));
+  const esFijo = (t: TxCorregible) => !!(t.transfer_pair_id || t.balance_adjustment_type || t.split_expense_id || t.split_settlement_id || t.split_group_zone_id);
+
+  for (const [id, dia, total, nota, si, ...cuotas] of n.compras) {
+    if (yaEstan.has(id.toLowerCase())) {
+      resultados.push({ id: id.toLowerCase(), estado: "ya_estaba" });
+      continue;
+    }
+    const sub = lookup.subcategories.get(o.subs[si]!.toLowerCase());
+    const categoria = sub?.category_ref ? lookup.categories.get(sub.category_ref) : undefined;
+    if (!esTarjeta) fallo(id, "cuenta");
+    else if (dia > c.hoy) fallo(id, "fecha");
+    else if (!sub || !categoria || categoria.is_income === true) fallo(id, "subcategoria");
+    else {
+      const instante = instanteDe(dia, c, p.nowMs);
+      const r = await guardar(id, {
+        date: instante,
+        local_day: dia,
+        ...grupoMoney(-total, divisa, c.preferida, instante, await loadRates(ctx, claveDe(instante))),
+        currency_code: divisa,
+        note: nota.trim() || null,
+        category_ref: categoria.sync_id.toLowerCase(),
+        subcategory_ref: sub.sync_id.toLowerCase(),
+        account_ref: linea,
+        ...deCuotas(cuotas),
+        created_at: new Date(p.nowMs).toISOString(),
+      });
+      const para = typeof r === "string" ? fallo(id, r) : anotarRespuesta(id, r, "creado");
+      if (para) return para;
+    }
+  }
+
+  for (const [id, ...cuotas] of n.convertir) {
+    const tx = porId.get(id.toLowerCase());
+    if (!tx || tx.account_ref?.toLowerCase() !== linea || !esTarjeta) fallo(id, "cuenta");
+    else if (esFijo(tx) || (num(tx.amount) ?? 0) >= 0) fallo(id, "tipo");
+    // Ya está en esas cuotas: es un reintento. En otras, lo cambió la persona después de comparar.
+    else if (tx.installment_count != null) resultados.push(tx.installment_count === cuotas[0] ? { id: id.toLowerCase(), estado: "convertido" } : { id: id.toLowerCase(), estado: "error", campo: "cuotas" });
+    else {
+      const r = await guardar(id, deCuotas(cuotas));
+      const para = typeof r === "string" ? fallo(id, r) : anotarRespuesta(id, r, "convertido");
+      if (para) return para;
+    }
+  }
+
+  for (const [id, a] of n.mover) {
+    const tx = porId.get(id.toLowerCase());
+    const destino = [...lookup.accounts.values()].find((x) => x.sync_id.toLowerCase() === a.toLowerCase());
+    if (!destino || !esDestino(destino, divisa) || destino.sync_id.toLowerCase() === linea) fallo(id, "destino");
+    else if (tx?.account_ref?.toLowerCase() === destino.sync_id.toLowerCase()) resultados.push({ id: id.toLowerCase(), estado: "movido" });
+    else if (!tx || tx.account_ref?.toLowerCase() !== linea) fallo(id, "cuenta");
+    else if (esFijo(tx)) fallo(id, "tipo");
+    else if ((tx.currency_code ?? divisa).toUpperCase() !== divisa) fallo(id, "divisa");
+    else {
+      const r = await guardar(id, { account_ref: destino.sync_id.toLowerCase() });
+      const para = typeof r === "string" ? fallo(id, r) : anotarRespuesta(id, r, "movido");
+      if (para) return para;
+    }
+  }
+
+  for (const [id, dia, monto, nota, crudo, si, cuotas] of n.bandeja) {
+    const sub = si >= 0 ? lookup.subcategories.get(o.subs[si]!.toLowerCase()) : undefined;
+    // Como la app: lo que escribió el banco y, en una compra completa, sus cuotas en la última línea (`CuotasDelBorrador`).
+    const evidencia = [crudo.replace(/\s+/g, " ").trim(), ...(cuotas ? [`cuotas:${cuotas[0]}:${Math.round(cuotas[1] * 1e8) / 1e8}:${cuotas[2]}`] : [])].filter(Boolean).join("\n");
+    const cols = columnas({
+      note: nota.trim(),
+      amount: monto,
+      date: instanteDe(dia, c, p.nowMs),
+      account_ref: linea,
+      subcategory_ref: sub ? sub.sync_id.toLowerCase() : null,
+      tag_refs: [],
+      source_type_raw: "bankStatement",
+      evidence: evidencia || null,
+      confidence_amount: "1.0",
+      confidence_date: "1.0",
+      confidence_merchant: "1.0",
+      confidence_subcategory: sub ? "1.0" : null,
+      needs_user_input: sub ? [] : ["subcategory"],
+    });
+    if (!cols.ok) {
+      fallo(id, cols.campo);
+      continue;
+    }
+    const para = anotarRespuesta(id, await p.rpc("web_new_statement_draft", { p_sync_id: id.toLowerCase(), p_cols: cols.cols, p_row_hlc: p.reloj.siguiente() }), "en_bandeja");
+    if (para) return para;
+  }
+
+  if (n.ajustar) {
+    const [id, dia, monto, nota] = n.ajustar;
+    const ajuste = await subDelAjuste(ctx, "es");
+    // A mediodía en punto: es como la conciliación siguiente reconoce el ajuste con el que se cerró este período.
+    const instante = new Date(zonedDayStartUtc(dia, c.tz).getTime() + 12 * 3_600_000).toISOString();
+    const paquete = empaquetar("tx_items", {
+      date: instante,
+      local_day: dia,
+      ...grupoMoney(monto, divisa, c.preferida, instante, await loadRates(ctx, claveDe(instante))),
+      currency_code: divisa,
+      note: nota.trim() || null,
+      category_ref: ajuste?.categoria ?? null,
+      subcategory_ref: ajuste?.sub ?? null,
+      account_ref: linea,
+      created_at: new Date(p.nowMs).toISOString(),
+    });
+    if (!paquete.ok) fallo(id, paquete.campo);
+    else return anotarRespuesta(id, await p.rpc("web_import_special", { p_sync_id: id.toLowerCase(), p_type: "adjustment", p_fields: paquete.campos, p_row_hlc: p.reloj.siguiente() }), "ajustado");
+  }
+  return null;
 }
 
 /**

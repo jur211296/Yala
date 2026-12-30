@@ -86,13 +86,13 @@ describe("la compra que falta entera", () => {
     const b = fila(1, "2026-11-10", -200, "OECHSLE CUOTA 03/06");
     expect(comparar([b], [], { contexto: ctx({ historial: [reg("x", "2026-10-10", -200, "Oechsle")] }) }).propuestas[1]!.aviso).toEqual({ tipo: "sueltas", cuantas: 1 });
     expect(comparar([b], [], { contexto: ctx({ ultimoAjuste: "2026-10-31" }) }).propuestas[1]!.aviso).toEqual({ tipo: "antes_del_saldo" });
-    const otra = reg("y", "2026-09-10", -1500, "Oechsle", { cuotas: { monto: 1500, tea: 0, cuotas: 6, primeraCuota: "2026-09-10" } as RegistroYala["cuotas"] });
+    const otra = reg("y", "2026-09-10", -1500, "Oechsle", { cuotas: { monto: 1500, tea: 0, cuotas: 6, primerPago: "2026-09-10" } });
     expect(comparar([b], [], { cuotasAnteriores: [otra] }).propuestas[1]!.aviso).toEqual({ tipo: "parecido" });
   });
 });
 
 describe("el interés", () => {
-  const compra = (tea: number) => reg("c", "2026-10-09", -1200, "Saga", { cuotas: { monto: 1200, tea, cuotas: 6, primeraCuota: "2026-10-10" } as RegistroYala["cuotas"] });
+  const compra = (tea: number) => reg("c", "2026-10-09", -1200, "Saga", { cuotas: { monto: 1200, tea, cuotas: 6, primerPago: "2026-10-10" } });
 
   it("la cuota con un interés distinto del de Yala es la de esa compra, y se lleva el interés que apuntó el iPhone", () => {
     const interes = reg("i", "2026-11-10", -12, "Interés Saga", { interes: { compra: "c", numero: 2 } });

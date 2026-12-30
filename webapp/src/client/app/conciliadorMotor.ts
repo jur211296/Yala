@@ -140,6 +140,8 @@ export interface Analisis {
   memoria?: [string, string][];
   /** La nube puede aprender nombres (web9_03 aplicada). */
   aprende?: boolean;
+  /** La nube puede guardar en la Bandeja lo que se deja para revisar (web9_21 aplicada). */
+  bandeja?: boolean;
 }
 
 
@@ -1029,6 +1031,16 @@ export interface LoteDeAplicar {
   aprender?: [string, string, string][];
   /** `[ajuste del cierre anterior, registro que compensaba]`: esa parte del ajuste se deshace. */
   deshacer?: [string, string][];
+  /** La compra completa detrás de una cuota: `[id, día, total, nota, índice en subs, cuotas, TEA, primer pago]`. */
+  compras?: [string, Day, number, string, number, number, number, Day][];
+  /** Un gasto que pasa a cuotas: `[id, cuotas, TEA, primer pago]`. */
+  convertir?: [string, number, number, Day][];
+  /** `[registro, cuenta]`. */
+  mover?: [string, string][];
+  /** Lo que se deja para revisar: `[id, día, monto, nota, texto del banco, índice en subs, sus cuotas]`. */
+  bandeja?: [string, Day, number, string, string, number, [number, number, Day] | null][];
+  /** El ajuste de saldo del cierre: `[id, día, monto, nota]`. */
+  ajustar?: [string, Day, number, string];
 }
 
 /** Las filas que caben en un lote: el Worker no acepta cuerpos de más de 4 KB. */
@@ -1041,10 +1053,25 @@ const bytes = (v: unknown) => new TextEncoder().encode(JSON.stringify(v)).length
 /** La nota de un faltante: el texto del banco, de una línea y hasta 120 caracteres. */
 export const notaDe = (b: FilaBanco) => [...(b.crudo || b.nombre).replace(/[\p{Cc}]/gu, " ").replace(/\s+/g, " ").trim()].slice(0, NOTA_MAX).join("");
 
+/** Parte `filas` en lotes de hasta 25 y bajo el tope de bytes. */
+function partir<T>(filas: readonly T[], armar: (filas: T[]) => LoteDeAplicar): LoteDeAplicar[] {
+  const out: LoteDeAplicar[] = [];
+  let actual: T[] = [];
+  for (const f of filas) {
+    if (actual.length > 0 && (actual.length >= APLICAR_MAX_FILAS || bytes(armar([...actual, f])) > APLICAR_MAX_BYTES)) {
+      out.push(armar(actual));
+      actual = [];
+    }
+    actual.push(f);
+  }
+  if (actual.length > 0) out.push(armar(actual));
+  return out;
+}
+
 /**
  * Los lotes de una línea: primero lo que se crea, después lo que se corrige, los ajustes que se deshacen y al final los nombres
  * que se aprenden, cada uno en lotes de hasta 25 filas y bajo el tope de bytes. `ids` da el id de cada faltante (lo pone la página una vez, para que
- * reintentar no duplique) y `subcategoria`, la elegida para cada uno.
+ * reintentar no duplique), `subcategoria`, la elegida para cada uno, y `nota`, su nombre.
  */
 export function lotesDeAplicar(
   linea: string,
@@ -1054,25 +1081,64 @@ export function lotesDeAplicar(
   subcategoria: (b: FilaBanco) => string | null = () => null,
   aprender: readonly [string, string, string][] = [],
   deshacer: readonly [string, string][] = [],
+  nota: (b: FilaBanco) => string = notaDe,
 ): LoteDeAplicar[] {
-  const out: LoteDeAplicar[] = [];
-  const partir = <T>(filas: readonly T[], armar: (filas: T[]) => LoteDeAplicar) => {
-    let actual: T[] = [];
-    for (const f of filas) {
-      if (actual.length > 0 && (actual.length >= APLICAR_MAX_FILAS || bytes(armar([...actual, f])) > APLICAR_MAX_BYTES)) {
-        out.push(armar(actual));
-        actual = [];
-      }
-      actual.push(f);
-    }
-    if (actual.length > 0) out.push(armar(actual));
-  };
-  partir(crear, (filas) => {
-    const subs = [...new Set(filas.map(subcategoria).filter((x): x is string => !!x))];
-    return { linea, crear: filas.map((b) => [ids(b), b.dia, b.monto, notaDe(b), subs.indexOf(subcategoria(b) ?? "")]), ...(subs.length > 0 ? { subs } : {}) };
-  });
-  partir(corregir, (filas) => ({ linea, corregir: filas.map((m) => [m.yala.id, m.banco.monto]) }));
-  partir(deshacer, (filas) => ({ linea, deshacer: [...filas] }));
-  partir(aprender, (filas) => ({ linea, aprender: [...filas] }));
-  return out;
+  return [
+    ...partir(crear, (filas) => {
+      const subs = subsDe(filas, subcategoria);
+      return { linea, crear: filas.map((b) => [ids(b), b.dia, b.monto, nota(b), subs.indexOf(subcategoria(b) ?? "")]), ...(subs.length > 0 ? { subs } : {}) };
+    }),
+    ...partir(corregir, (filas) => ({ linea, corregir: filas.map((m) => [m.yala.id, m.banco.monto]) })),
+    ...partir(deshacer, (filas) => ({ linea, deshacer: [...filas] })),
+    ...partir(aprender, (filas) => ({ linea, aprender: [...filas] })),
+  ];
+}
+
+const subsDe = (filas: readonly FilaBanco[], subcategoria: (b: FilaBanco) => string | null) => [...new Set(filas.map(subcategoria).filter((x): x is string => !!x))];
+const terminosDe = (c: CompraPropuesta): [number, number, Day] => [c.cuotas, c.tea, c.primerPago];
+
+/**
+ * Los lotes de lo demás que la persona decidió (YAL-868): los registros que se mueven y los gastos que pasan a cuotas se guardan
+ * siempre; de lo marcado, `compras` son las que se registran completas y `bandeja`, lo que se deja para revisar (con su compra, si la
+ * lleva).
+ */
+export function lotesDeCuotasYBandeja(
+  linea: string,
+  o: {
+    mover: readonly [string, string][];
+    convertir: readonly Convertible[];
+    compras: readonly FilaBanco[];
+    bandeja: readonly FilaBanco[];
+    compraDe: (b: FilaBanco) => CompraPropuesta | undefined;
+    ids: (b: FilaBanco) => string;
+    subcategoria: (b: FilaBanco) => string | null;
+    nota: (b: FilaBanco) => string;
+  },
+): LoteDeAplicar[] {
+  const crudo = (b: FilaBanco) => [...b.crudo].slice(0, 300).join("");
+  return [
+    ...partir(o.mover, (filas) => ({ linea, mover: [...filas] })),
+    ...partir(o.convertir, (filas) => ({ linea, convertir: filas.map((c) => [c.yala.id, ...terminosDe(c.compra)]) })),
+    ...partir(
+      o.compras.flatMap((b) => {
+        const c = o.compraDe(b);
+        return c ? [{ b, c }] : [];
+      }),
+      (filas) => {
+        const subs = subsDe(filas.map((x) => x.b), o.subcategoria);
+        return { linea, compras: filas.map(({ b, c }) => [o.ids(b), c.fecha, c.monto, o.nota(b), subs.indexOf(o.subcategoria(b) ?? ""), ...terminosDe(c)]), ...(subs.length > 0 ? { subs } : {}) };
+      },
+    ),
+    ...partir(o.bandeja, (filas) => {
+      const subs = subsDe(filas, o.subcategoria);
+      return {
+        linea,
+        bandeja: filas.map((b) => {
+          const c = o.compraDe(b);
+          return [o.ids(b), c?.fecha ?? b.dia, c ? -c.monto : b.monto, o.nota(b), crudo(b), subs.indexOf(o.subcategoria(b) ?? ""), c ? terminosDe(c) : null];
+        }),
+        ...(subs.length > 0 ? { subs } : {}),
+      };
+    }),
+  ];
 }

@@ -13,6 +13,8 @@ import { casaConFila, DIAS_LIQUIDACION, marcaDeCuota, marcaDeFila, mismoMonto, n
 
 /** La TEA más alta con la que una cuota más cara que la de Yala se explica por el interés. */
 export const TEA_CREIBLE = 1.5;
+/** Una tasa de más de 1000 % no es de una tarjeta: es un monto mal leído. No se propone ni se guarda. */
+const TEA_TOPE = 10;
 
 /** Lo que el banco dice de una cuota en su tabla aparte. Lo que la tabla no trae, falta. */
 export interface CuotaDelBanco {
@@ -155,7 +157,7 @@ export function propuestaDe(b: FilaBanco, pago: Day | null, fin: Day): CompraPro
     monto = (total * (1 - Math.pow(1 + i, -n))) / i;
     tea = Math.pow(1 + i, 12) - 1;
   }
-  if (!Number.isFinite(monto) || !Number.isFinite(tea) || monto <= 0) return null;
+  if (!Number.isFinite(monto) || !(tea <= TEA_TOPE) || monto <= 0) return null;
   const antes = (d: Day) => sumarMeses(d, 1 - k);
   const fecha = banco?.fechaCompra ?? antes(b.dia);
   return {
@@ -177,7 +179,7 @@ export function corregirCompra(c: CompraPropuesta, monto: number, fecha: Day): C
   const nueva: CompraPropuesta = { ...c, fecha, fechaAproximada: false };
   if (monto === c.monto) return nueva;
   const d = teaDesdeCuota(monto, c.cuotaDelMes, c.cuotas);
-  return { ...nueva, monto, montoAproximado: false, tea: d.tipo === "tea" ? d.tea : 0 };
+  return { ...nueva, monto, montoAproximado: false, tea: d.tipo === "tea" && d.tea <= TEA_TOPE ? d.tea : 0 };
 }
 
 /** El interés de las cuotas que ya se cobraron, positivo. */
