@@ -58,4 +58,9 @@ wait $UNO
 aplicar "$RB" "la marcha atrás falla"
 aplicar "$RB" "la marcha atrás no es idempotente"
 aplicar "$SQL" "web9_08 no se vuelve a aplicar"
+# Con web9_03 puesta (aquí, solo el nombre de una de sus funciones), la marcha atrás le deja la memoria de comercios.
+$P -c "create function public.web_learn_merchants() returns void language sql as 'select'" > /dev/null
+aplicar "$RB" "la marcha atrás falla con web9_03"
+[ "$($P -At -c "select 'merchant_memory' = any (public.web_personal_entities())")" = t ] || { echo "FALLO: la marcha atrás le quita la tabla a web9_03"; exit 1; }
+aplicar "$SQL" "web9_08 no se aplica tras web9_03"
 echo "web9_08 · TODO VERDE ($(grep -cE '^select t_(ok|expect)' "$D/casos.sql") comprobaciones y dos carreras; aplicar ×2, marcha atrás ×2 y otra vez)"

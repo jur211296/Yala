@@ -65,8 +65,14 @@ export const WEB_RPCS_ALTA = ["web_activate_cloud_account", "web_onboarding_stat
  */
 export const WEB_RPCS_CUENTAS = ["web_account_contents", "web_correct_balance", "web_remove_account", "web_change_account_currency"] as const;
 
-/** El saldo y la vida de una cuenta: la de web8_01 (YAL-596), que pone el saldo inicial al crearla, y las de web9_07. */
-export const WEB_RPCS_SALDO = ["web_set_initial_balance", ...WEB_RPCS_CUENTAS] as const;
+/**
+ * Las cinco de web9_08 (YAL-848): lo que cuelga de una categoría o etiqueta, eliminarla, y crear una categoría con su primera
+ * subcategoría. Sin ella aplicada no sale «Eliminar», y crear una categoría son dos escrituras.
+ */
+export const WEB_RPCS_CATEGORIAS = ["web_category_contents", "web_remove_category", "web_create_category", "web_tag_contents", "web_remove_tag"] as const;
+
+/** Las cuentas y los catálogos: la de web8_01 (YAL-596), que pone el saldo inicial al crear una cuenta, y las de web9_07 y web9_08. */
+export const WEB_RPCS_SALDO = ["web_set_initial_balance", ...WEB_RPCS_CUENTAS, ...WEB_RPCS_CATEGORIAS] as const;
 
 /** La de web8_02 (YAL-598, YAL-606): cuántas de las últimas cuotas de una compra van adelantadas. */
 export const WEB_RPCS_CUOTAS = ["web_adelantar_cuotas"] as const;
@@ -85,14 +91,8 @@ export const WEB_RPCS_BANDEJA = [
   "web_separate_draft",
 ] as const;
 
-/**
- * Las cinco de web9_08 (YAL-848): lo que cuelga de una categoría o etiqueta, eliminarla, y crear una categoría con su primera
- * subcategoría. Sin ella aplicada no sale «Eliminar», y crear una categoría son dos escrituras.
- */
-export const WEB_RPCS_CATEGORIAS = ["web_category_contents", "web_remove_category", "web_create_category", "web_tag_contents", "web_remove_tag"] as const;
-
 /** Todas las funciones a las que la web puede llamar para escribir en la nube personal. */
-export const WEB_RPCS_TODAS = [...WEB_RPCS, ...WEB_RPCS_FAVORITOS, ...WEB_RPCS_PREFERENCIAS, ...WEB_RPCS_ALERTAS, ...WEB_RPCS_ALTA, ...WEB_RPCS_SALDO, ...WEB_RPCS_CUOTAS, ...WEB_RPCS_BANDEJA, ...WEB_RPCS_CATEGORIAS] as const;
+export const WEB_RPCS_TODAS = [...WEB_RPCS, ...WEB_RPCS_FAVORITOS, ...WEB_RPCS_PREFERENCIAS, ...WEB_RPCS_ALERTAS, ...WEB_RPCS_ALTA, ...WEB_RPCS_SALDO, ...WEB_RPCS_CUOTAS, ...WEB_RPCS_BANDEJA] as const;
 export type WebRpc = (typeof WEB_RPCS_TODAS)[number];
 
 /** Las tablas personales que la web escribe (las mismas que `web_personal_entities()` en la base). */

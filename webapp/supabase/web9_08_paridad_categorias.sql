@@ -36,7 +36,7 @@
 -- ERRORES (P0001 con `yala_*` en `message`, como web6_01).
 --
 -- PRODUCCIÓN. La aplica Dan DESPUÉS de web6_01 y web7_01: primero staging, después producción, antes de desplegar la web.
--- Idempotente. Si alguien vuelve a aplicar web6_01, web7_01 o la marcha atrás de web7_01, hay que volver a aplicar esta. Sin
+-- Idempotente. Si alguien vuelve a aplicar web6_01, web7_01 o la marcha atrás de web7_01 o de web9_03, hay que volver a aplicar esta. Sin
 -- ella la web sigue en pie: no sale «Eliminar» y lo demás funciona. Marcha atrás: web9_08_paridad_categorias_rollback.sql.
 
 do $$

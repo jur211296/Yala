@@ -2,7 +2,8 @@
 --
 -- Borra las cinco funciones de web9_08 y su maquinaria, y deja `web_upsert_category`, `web_upsert_subcategory` y
 -- `web_upsert_tag` como en web6_01 (copiadas tal cual; `webapp/test/paridad2-categorias/` comprueba que no diverjan). Saca
--- `merchant_memory` y `cashflow_lines` de `web_personal_entities()` y conserva el resto de la lista. No toca ninguna fila: lo
+-- `cashflow_lines` de `web_personal_entities()`, y `merchant_memory` salvo que la use web9_03 (`web_learn_merchants`), y conserva
+-- el resto de la lista. No toca ninguna fila: lo
 -- que ya se eliminó o se movió desde la web queda como si lo hubiera hecho un iPhone. La web sigue en pie: deja de salir
 -- «Eliminar» en categorías y etiquetas. Idempotente.
 
@@ -93,8 +94,12 @@ drop function if exists public.web_tag_inventory(uuid, uuid);
 
 do $$
 declare
-  v_list text[] := array_remove(array_remove(public.web_personal_entities(), 'merchant_memory'), 'cashflow_lines');
+  v_list text[] := array_remove(public.web_personal_entities(), 'cashflow_lines');
 begin
+  if not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+                  where n.nspname = 'public' and p.proname = 'web_learn_merchants') then
+    v_list := array_remove(v_list, 'merchant_memory');
+  end if;
   execute format(
     'create or replace function public.web_personal_entities() returns text[] language sql immutable '
     'set search_path = public as $body$ select %L::text[] $body$', v_list);
@@ -111,7 +116,7 @@ begin
                 or p.proname in ('web_remove_category', 'web_create_category', 'web_remove_tag'))) then
     raise exception 'web9_08_rollback verify: queda algo de web9_08';
   end if;
-  if public.web_personal_entities() && array['merchant_memory', 'cashflow_lines'] or not ('tx_items' = any (public.web_personal_entities())) then
+  if 'cashflow_lines' = any (public.web_personal_entities()) or not ('tx_items' = any (public.web_personal_entities())) then
     raise exception 'web9_08_rollback verify: web_personal_entities() no quedó como estaba';
   end if;
   foreach v_sig in array array['public.web_upsert_category(uuid,jsonb,text)', 'public.web_upsert_subcategory(uuid,jsonb,text)', 'public.web_upsert_tag(uuid,jsonb,text)'] loop
