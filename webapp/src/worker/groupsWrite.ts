@@ -91,7 +91,33 @@ export interface WebUpdateGroupInput {
   color?: string;
   currency?: string;
   archived?: boolean;
+  simplifyDebts?: boolean;
+  /** «Una sola moneda» y la moneda del grupo: solo quien lo creó. */
+  singleCurrency?: boolean;
+  defaultSplit?: string;
+  /** `null`: sin presupuesto. */
+  budget?: number | null;
 }
+
+// YAL-878: espejo de los tipos nuevos de `gateway/src/web/groupsWriter.ts`.
+export interface WebOpeningBalanceInput {
+  groupId: string;
+  id: string;
+  edit: boolean;
+  debtor: string;
+  creditor: string;
+  amount: number;
+  currency: string;
+  date: string;
+  description: string;
+  replaces?: string[];
+}
+export interface WebJoinInput {
+  invite: string;
+  displayName: string;
+  consent: number;
+}
+export type WebJoinResult = { ok: true; groupId: string; status: "active" | "pendingApproval"; already: boolean } | { ok: false; error: WebWriteError; detail?: string };
 
 export interface WebEditExpenseInput {
   groupId: string;
@@ -138,6 +164,12 @@ export interface GroupsWriterBinding {
   renameMember?(token: string, input: { groupId: string; name: string }): Promise<WebWriteResult>;
   listInvites?(token: string, groupId: string): Promise<WebInvitesResult>;
   revokeInvite?(token: string, input: { groupId: string; token: string }): Promise<WebWriteResult>;
+  deleteGroup?(token: string, groupId: string): Promise<WebWriteResult>;
+  transferGroup?(token: string, input: WebMemberInput): Promise<WebWriteResult>;
+  setMemberRole?(token: string, input: WebMemberInput & { admin: boolean }): Promise<WebWriteResult>;
+  saveOpeningBalance?(token: string, input: WebOpeningBalanceInput): Promise<WebWriteResult>;
+  deleteOpeningBalance?(token: string, input: WebRowRef): Promise<WebWriteResult>;
+  joinGroup?(token: string, input: WebJoinInput): Promise<WebJoinResult>;
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -218,6 +250,8 @@ const NEW_GROUP_RE = /^SplitGroup-[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4
 const ICON_RE = /^[a-z0-9.]{1,60}$/;
 const COLOR_RE = /^#[0-9A-Fa-f]{6}$/;
 const INVITE_RE = /^[0-9a-f]{32}$/;
+/** Los repartos que la app deja por defecto en un grupo (`SplitType`). */
+export const REPARTOS = ["equal", "exact", "percentage", "shares"] as const;
 const chars = (t: string) => Array.from(t).length;
 
 /** El formulario de «Nuevo grupo». */
@@ -269,6 +303,22 @@ export function parseGroupSettings(body: unknown): Parsed<WebUpdateGroupInput> {
   if (b.archivado !== undefined) {
     if (typeof b.archivado !== "boolean") return { ok: false, campo: "archivado" };
     out.archived = b.archivado;
+  }
+  if (b.menosPagos !== undefined) {
+    if (typeof b.menosPagos !== "boolean") return { ok: false, campo: "menosPagos" };
+    out.simplifyDebts = b.menosPagos;
+  }
+  if (b.unaSolaMoneda !== undefined) {
+    if (typeof b.unaSolaMoneda !== "boolean") return { ok: false, campo: "unaSolaMoneda" };
+    out.singleCurrency = b.unaSolaMoneda;
+  }
+  if (b.reparto !== undefined) {
+    if (!REPARTOS.includes(s(b.reparto) as (typeof REPARTOS)[number])) return { ok: false, campo: "reparto" };
+    out.defaultSplit = s(b.reparto);
+  }
+  if (b.presupuesto !== undefined) {
+    if (b.presupuesto !== null && !(n(b.presupuesto) > 0 && n(b.presupuesto) < 1e14)) return { ok: false, campo: "presupuesto" };
+    out.budget = b.presupuesto as number | null;
   }
   if (Object.keys(out).length === 1) return { ok: false, campo: "cambios" };
   return { ok: true, value: out };
@@ -357,6 +407,13 @@ const MOTIVOS: Record<string, string> = {
   self: "tu_mismo",
   status: "estado",
   record: "registro",
+  owner_only: "solo_dueno",
+  single_currency: "una_moneda",
+  debts: "deudas",
+  opening_pair: "saldo_repetido",
+  opening_locked: "saldo_bloqueado",
+  last_admin: "ultimo_admin",
+  no_account: "sin_cuenta",
 };
 
 /** Del error del gateway a la respuesta de la web: estado HTTP y cuerpo. `campo` traduce el detalle del gateway. */
@@ -383,6 +440,12 @@ export function writeErrorResponse(r: { error: WebWriteError; detail?: string })
     token: "enlace",
     fields: "cambios",
     record: "registro",
+    simplifyDebts: "menosPagos",
+    singleCurrency: "unaSolaMoneda",
+    defaultSplit: "reparto",
+    budget: "presupuesto",
+    consent: "acepto",
+    role: "admin",
   };
   switch (r.error) {
     case "invalid":

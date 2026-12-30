@@ -89,7 +89,7 @@ export function Formulario(p: FormularioProps) {
     case "favorito":
       return <Favorito {...p} />;
     case "grupo":
-      return <NuevoGrupoHoja miNombre={miNombre} inicial={dicho.nombre} onClose={onCerrar} onDone={con} />;
+      return <NuevoGrupoHoja miNombre={miNombre} inicial={dicho.nombre} divisaPrincipal={divisa} onClose={onCerrar} onDone={con} />;
     case "gasto_de_grupo":
       return dicho.grupo ? <GastoDeGrupo {...p} /> : null;
     case "categoria": {

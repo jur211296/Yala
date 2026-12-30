@@ -170,11 +170,11 @@ function SelectorDeMoneda({ valor, onChange, extra }: { valor: string; onChange:
 
 // ─── Nuevo grupo ─────────────────────────────────────────────────────────────────────────────────────────────────
 
-export function NuevoGrupoHoja({ miNombre, inicial = "", onClose, onDone }: { miNombre: string | null; /** El nombre que llega escrito. */ inicial?: string; onClose: () => void; onDone: (id: string, msg: string) => void }) {
+export function NuevoGrupoHoja({ miNombre, inicial = "", divisaPrincipal, onClose, onDone }: { miNombre: string | null; /** El nombre que llega escrito. */ inicial?: string; /** La moneda principal de la persona, que es la que se propone. */ divisaPrincipal?: string | null; onClose: () => void; onDone: (id: string, msg: string) => void }) {
   const [id] = useState(() => idDeGrupoNuevo());
   const [nombre, setNombre] = useState(inicial);
   const [yo, setYo] = useState(miNombre ?? "");
-  const [divisa, setDivisa] = useState("PEN");
+  const [divisa, setDivisa] = useState(divisaPrincipal || "PEN");
   const [icono, setIcono] = useState<string>(ICONO_NUEVO);
   const [color, setColor] = useState<string>(COLOR_NUEVO);
   const [error, setError] = useState<string | null>(null);
@@ -215,7 +215,7 @@ export function NuevoGrupoHoja({ miNombre, inicial = "", onClose, onDone }: { mi
         <input value={yo} onChange={(e) => setYo(e.target.value)} maxLength={80} required autoComplete="nickname" />
       </label>
       <p className="note-y">{tx.tuNombreNota}</p>
-      <SelectorDeMoneda valor={divisa} onChange={setDivisa} />
+      <SelectorDeMoneda valor={divisa} onChange={setDivisa} extra={divisaPrincipal} />
       <Fallo texto={error} />
       <button className="btn-p" type="submit" disabled={sending}>
         {sending ? t.grp.guardando : tx.crearGrupo}
@@ -228,8 +228,13 @@ export function NuevoGrupoHoja({ miNombre, inicial = "", onClose, onDone }: { mi
 
 type Pregunta = "archivar" | "salir" | null;
 
+/** La moneda del grupo la cambia quien lo creó y solo con «una sola moneda» encendida, como en la app (GRU-43). */
+export function puedeCambiarMoneda(data: Pick<GrupoDetalle, "soyDueno" | "unaSolaMoneda">): boolean {
+  return !!data.soyDueno && data.unaSolaMoneda !== null;
+}
+
 /**
- * Los ajustes: nombre, icono, color y moneda (un administrador, con el grupo sin archivar), tu nombre en el grupo, archivar o
+ * Los ajustes: nombre, icono y color (un administrador, con el grupo sin archivar), la moneda (`puedeCambiarMoneda`), tu nombre en el grupo, archivar o
  * desarchivar (un administrador) y salir. `onLeft`: saliste; el grupo ya no es tuyo.
  */
 export function AjustesHoja({ data, onClose, onDone, onLeft }: {
@@ -298,7 +303,7 @@ export function AjustesHoja({ data, onClose, onDone, onLeft }: {
             <span>{tx.nombre}</span>
             <input value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={120} required />
           </label>
-          <SelectorDeMoneda valor={divisa} onChange={setDivisa} extra={data.divisa} />
+          {puedeCambiarMoneda(data) ? <SelectorDeMoneda valor={divisa} onChange={setDivisa} extra={data.divisa} /> : null}
         </>
       ) : null}
       {!data.archivado ? (

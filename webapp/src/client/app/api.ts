@@ -1309,6 +1309,8 @@ export interface GruposLista {
   incompleto: boolean;
   /** Paridad 5/9: el nombre con que te ven en tus grupos, para proponerlo al crear uno. */
   miNombre?: string | null;
+  /** YAL-878: tu moneda principal, la que propone un grupo nuevo. `null` en una cuenta solo Grupos. */
+  divisaPrincipal?: string | null;
 }
 
 export interface GrupoDetalle {
@@ -1330,6 +1332,8 @@ export interface GrupoDetalle {
   color?: string | null;
   puedeGestionar?: boolean;
   soyAdmin?: boolean;
+  /** YAL-878: lo creaste tú o te lo pasaron. */
+  soyDueno?: boolean;
   banda: Banda;
   /** Lote 3, opción A: si la web deja añadir, saldar e invitar aquí, y con qué divisas. */
   puedeEscribir: boolean;
@@ -1364,6 +1368,8 @@ export interface GrupoDetalle {
   yo: string;
   /** Lo que vale 1 de cada divisa en la del grupo, con la tasa de hoy. */
   tasas: Record<string, number>;
+  /** YAL-878: tu moneda principal, a la que van las categorías con todas las monedas (como en la app). */
+  divisaPrincipal?: string | null;
   presupuesto: PresupuestoDeGrupo | null;
   resumen: ResumenDeGrupo;
   miBalance: { divisa: string; neto: number }[];

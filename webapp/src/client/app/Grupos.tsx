@@ -1343,6 +1343,7 @@ export function Grupos({ dir, home, refresco, lista }: { dir: Direccion; home: S
       {data.puedeEscribir && nuevo ? (
         <NuevoGrupoHoja
           miNombre={data.miNombre ?? null}
+          divisaPrincipal={data.divisaPrincipal}
           onClose={() => nav().cerrar()}
           onDone={(id) => {
             load();
