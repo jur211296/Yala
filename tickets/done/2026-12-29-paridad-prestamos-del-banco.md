@@ -57,4 +57,4 @@ Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuand
 - **PAGO-14:** «Terminar el préstamo» registra hoy un gasto por lo que debes, lo apaga y dice el interés que te ahorras.
 - **PAGO-68:** la fila de Planificados dice «Cuota 9 de 24 · Debes S/ 6,200.00», con etiqueta y barra, y abre el préstamo en Cuotas.
 - **Pruebas:** `webapp/test/paridad2-prestamos-banco/` (pantallas, Worker y SQL), con el ejemplo de `PrestamoFilaLogicTests` de la app.
-- **Para que funcione en producción:** Dan aplica `webapp/supabase/web9_15_paridad_prestamos.sql` antes de desplegar la web.
+- **Para que funcione en producción:** Dan aplica `webapp/supabase/web9_17_paridad_prestamos.sql` antes de desplegar la web.

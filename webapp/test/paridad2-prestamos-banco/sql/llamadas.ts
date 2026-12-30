@@ -40,5 +40,5 @@ select prueba.ok(prueba.prestamo('W') = 'Laptop · 488.39 · 2027-11-10 · 5000.
 ${sql[3]}
 reset role;
 select prueba.ok((select string_agg(note || ' ' || amount::numeric(10,2), ', ' order by amount) from public.tx_items where not deleted and account_ref = '${BCP}') = 'Pago final · Laptop -4267.30, Desembolso · Laptop d''or 5000.00', 'sus dos registros se quedan');
-select 'llamadas web9_15: verdes';
+select 'llamadas web9_17: verdes';
 `);

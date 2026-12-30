@@ -1,6 +1,6 @@
 /**
  * La nube de prueba de YAL-856: la de YAL-855 (`../paridad2-cuotas/nube.ts`) con cuatro préstamos del banco y las dos funciones de
- * web9_15, que aquí hacen lo justo para ver qué queda (las de verdad: `sql/correr.sh`). Hoy es el 15 de enero de 2027.
+ * web9_17, que aquí hacen lo justo para ver qué queda (las de verdad: `sql/correr.sh`). Hoy es el 15 de enero de 2027.
  */
 import type { Env } from "../../src/worker/env";
 import type { FakeSupabase, TestUser } from "../fakes";
@@ -42,7 +42,7 @@ function sembrarPrestamos(sb: FakeSupabase, ana: TestUser): void {
 
 const error = (message: string) => Response.json({ code: "P0001", message }, { status: 400 });
 
-export async function abrir(o: { sin9_15?: boolean; sinPrestamos?: boolean; env?: Partial<Env>; sembrarMas?: (sb: FakeSupabase, ana: TestUser) => void } = {}): Promise<Nube> {
+export async function abrir(o: { sin9_17?: boolean; sinPrestamos?: boolean; env?: Partial<Env>; sembrarMas?: (sb: FakeSupabase, ana: TestUser) => void } = {}): Promise<Nube> {
   const n = await abrirBase({
     env: o.env,
     sembrarMas: (sb, ana) => {
@@ -58,7 +58,7 @@ export async function abrir(o: { sin9_15?: boolean; sinPrestamos?: boolean; env?
   };
   const ok = (x: object = {}) => Response.json({ op: "upsert", noop: false, ...x });
   const falta = () => Response.json({ code: "PGRST202" }, { status: 404 });
-  const con = (f: (a: Fila) => Response) => (o.sin9_15 ? falta : f);
+  const con = (f: (a: Fila) => Response) => (o.sin9_17 ? falta : f);
   /** ¿La próxima fecha es la que leyó la web? */
   const movido = (p: Fila | undefined, visto: string | null) => (p ? Date.parse(p.next_due_date) : null) !== (visto ? Date.parse(visto) : null);
   n.forzar("web_save_loan", con((a) => {

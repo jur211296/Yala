@@ -1,4 +1,4 @@
--- web9_15_paridad_prestamos (2026-12-30, YAL-856 — staging primero)
+-- web9_17_paridad_prestamos (2026-12-30, YAL-856 — staging primero)
 --
 -- QUÉ GANA LA PERSONA. En Yala web anota un préstamo del banco, lo corrige y lo termina antes de tiempo, como en el iPhone. Hasta
 -- ahora la web solo los leía.
@@ -22,21 +22,21 @@
 --
 -- PRODUCCIÓN. La aplica Dan DESPUÉS de web6_01 (no depende de web9_14): primero staging, después producción, antes de desplegar la
 -- web. Idempotente. Sin ella la web sigue en pie: los préstamos se leen y se eliminan, y guardar o terminar contesta
--- `escritura_apagada`. Marcha atrás: web9_15_paridad_prestamos_rollback.sql.
+-- `escritura_apagada`. Marcha atrás: web9_17_paridad_prestamos_rollback.sql.
 
 do $$
 begin
   if to_regprocedure('public.web_personal_write_guard()') is null
      or to_regprocedure('public.web_personal_check_tx(jsonb,jsonb)') is null then
-    raise exception 'web9_15: falta web6_01 (web_personal_*). No se toca.';
+    raise exception 'web9_17: falta web6_01 (web_personal_*). No se toca.';
   end if;
   if (select count(*) from pg_attribute a where a.attrelid = 'public.scheduled_payments'::regclass and not a.attisdropped
         and a.attname in ('loan_principal', 'loan_annual_rate', 'loan_installment_count', 'loan_first_due_date', 'sale_total')) <> 5 then
-    raise exception 'web9_15: faltan las columnas loan_* o sale_total de scheduled_payments. No se toca.';
+    raise exception 'web9_17: faltan las columnas loan_* o sale_total de scheduled_payments. No se toca.';
   end if;
   if not exists (select 1 from pg_attribute a where a.attrelid = 'public.inbox_drafts'::regclass and not a.attisdropped
         and a.attname = 'source_scheduled_payment_ref') then
-    raise exception 'web9_15: falta source_scheduled_payment_ref de inbox_drafts. No se toca.';
+    raise exception 'web9_17: falta source_scheduled_payment_ref de inbox_drafts. No se toca.';
   end if;
 end $$;
 
@@ -251,23 +251,23 @@ begin
   foreach v_sig in array c_ops loop
     select p.prosecdef and p.proconfig::text like '%search_path=public%' into v_ok from pg_proc p where p.oid = to_regprocedure(v_sig);
     if not coalesce(v_ok, false) then
-      raise exception 'web9_15 verify: % falta o no es SECURITY DEFINER con search_path fijo', v_sig;
+      raise exception 'web9_17 verify: % falta o no es SECURITY DEFINER con search_path fijo', v_sig;
     end if;
     if not has_function_privilege('yala_web', v_sig, 'EXECUTE') then
-      raise exception 'web9_15 verify: yala_web no puede ejecutar %', v_sig;
+      raise exception 'web9_17 verify: yala_web no puede ejecutar %', v_sig;
     end if;
   end loop;
   foreach v_sig in array c_ops || c_common loop
     foreach v_role in array array['anon', 'authenticated', 'yala_mcp_reader'] loop
       if has_function_privilege(v_role, v_sig, 'EXECUTE') then
-        raise exception 'web9_15 verify: % puede ejecutar %', v_role, v_sig;
+        raise exception 'web9_17 verify: % puede ejecutar %', v_role, v_sig;
       end if;
     end loop;
   end loop;
   foreach v_sig in array c_common loop
     if has_function_privilege('yala_web', v_sig, 'EXECUTE') then
-      raise exception 'web9_15 verify: yala_web puede ejecutar % (es interna)', v_sig;
+      raise exception 'web9_17 verify: yala_web puede ejecutar % (es interna)', v_sig;
     end if;
   end loop;
-  raise notice 'web9_15 OK · préstamos del banco: guardar y terminar, solo para yala_web';
+  raise notice 'web9_17 OK · préstamos del banco: guardar y terminar, solo para yala_web';
 end $verify$;

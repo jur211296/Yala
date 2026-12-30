@@ -74,7 +74,7 @@ Deja el PR abierto y cierra la sesión tú mismo. En el resumen de cierre incluy
 
 Decisiones resueltas antes de escribir código (nocturno, sin nadie delante). Ninguna es vital.
 
-1. **¿Hace falta SQL?** → Sí, `web9_15_paridad_prestamos`: `web_save_loan` y `web_finish_loan`. Guardar puede llevar el desembolso y terminar escribe el gasto, el préstamo y los pendientes de la Bandeja: van juntos o no va nada. Descartado: encadenar las funciones que ya hay; un corte a medias dejaría el gasto apuntado y el préstamo vivo.
+1. **¿Hace falta SQL?** → Sí, `web9_17_paridad_prestamos`: `web_save_loan` y `web_finish_loan`. Guardar puede llevar el desembolso y terminar escribe el gasto, el préstamo y los pendientes de la Bandeja: van juntos o no va nada. Descartado: encadenar las funciones que ya hay; un corte a medias dejaría el gasto apuntado y el préstamo vivo.
 2. **¿Eliminar?** → La función que ya existe (`web_delete_scheduled_payment`) y la misma regla que un pago planificado: los registros se quedan (decisión 6 de Jürgen). La web pregunta antes y dice cuántas cuotas iban pagadas. Descartado: ofrecer borrar también lo pagado, que el iPhone no ofrece.
 3. **¿Qué pasa sin el SQL?** → Todo se lee igual y eliminar funciona. Guardar y terminar contestan `escritura_apagada`, sin dejar nada a medias.
 4. **¿Dos pestañas terminando a la vez?** → La base recibe la próxima fecha que vio la web y rechaza (`conflicto`) si ya cambió: no se paga dos veces.

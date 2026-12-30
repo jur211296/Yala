@@ -13,7 +13,7 @@
  * - `POST /api/prestamos/borrar {id}`: sus registros se quedan (decisión de Jürgen del 29-dic-2026).
  *
  * `visto` es la próxima fecha que enseñaba la página (`Prestamo.guardada`): si mientras tanto se pagó una cuota, `conflicto`.
- * Guardar y terminar escriben por web9_15, cada una entera o nada; sin ella, `escritura_apagada`.
+ * Guardar y terminar escriben por web9_17, cada una entera o nada; sin ella, `escritura_apagada`.
  */
 import { NOT_DELETED } from "../../../shared-core/src/data";
 import { convertOn } from "../../../shared-core/src/logic/fx";

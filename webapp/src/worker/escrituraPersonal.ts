@@ -127,7 +127,7 @@ export const WEB_RPCS_PAGOS = ["web_new_payment_draft"] as const;
 /** Las tres de web9_14 (YAL-855): guardar, cobrar y borrar una venta en cuotas. Sin ella aplicada, las ventas solo se leen. */
 export const WEB_RPCS_VENTAS = ["web_save_sale", "web_collect_sale", "web_delete_sale"] as const;
 
-/** Las dos de web9_15 (YAL-856): guardar y terminar un préstamo del banco. Sin ella aplicada, solo se leen y se eliminan. */
+/** Las dos de web9_17 (YAL-856): guardar y terminar un préstamo del banco. Sin ella aplicada, solo se leen y se eliminan. */
 export const WEB_RPCS_PRESTAMOS = ["web_save_loan", "web_finish_loan"] as const;
 
 /** Todas las funciones a las que la web puede llamar para escribir en la nube personal. */

@@ -176,9 +176,9 @@ describe("eliminar (PAGO-13)", () => {
   });
 });
 
-describe("sin web9_15 en la nube", () => {
+describe("sin web9_17 en la nube", () => {
   it("se leen y se eliminan; guardar y terminar dicen que la escritura está apagada", async () => {
-    const n = await abrir({ sin9_15: true });
+    const n = await abrir({ sin9_17: true });
     expect((await n.leer("/api/cuotas")).prestamos).toHaveLength(4);
     expect(await n.pedir("/api/prestamos/guardar", NUEVO)).toEqual([409, { error: "escritura_apagada" }]);
     expect(await n.pedir("/api/prestamos/terminar", { id: PRESTAMO.bcp, visto: "2027-01-20" })).toEqual([409, { error: "escritura_apagada" }]);

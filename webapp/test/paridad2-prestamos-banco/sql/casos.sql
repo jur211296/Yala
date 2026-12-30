@@ -1,4 +1,4 @@
--- Casos de web9_15 (YAL-856). Los corre `correr.sh` sobre una base efímera, NUNCA sobre Supabase. Las llamadas van como `yala_web`
+-- Casos de web9_17 (YAL-856). Los corre `correr.sh` sobre una base efímera, NUNCA sobre Supabase. Las llamadas van como `yala_web`
 -- con los claims de la web; lo escrito se comprueba como `postgres`. Cada fallo sale como «FALLO …».
 \pset tuples_only on
 \pset format unaligned
@@ -151,4 +151,4 @@ select public.web_delete_scheduled_payment(prueba.r('P')::uuid, prueba.h());
 select prueba.falla($$select prueba.guardar('P', '{"name":"x"}', '2027-11-10')$$, 'yala_', 'ya no está');
 select prueba.ok(prueba.regs() like '5000.00 suelto, -4267.30%', 'sus registros se quedan: ' || prueba.regs());
 reset role;
-\echo casos web9_15: verdes
+\echo casos web9_17: verdes
