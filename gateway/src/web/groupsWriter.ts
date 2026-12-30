@@ -89,6 +89,17 @@ export interface WebExpenseInput {
   parts?: { member: string; amount: number }[];
 }
 
+/**
+ * Un gasto que ya está en tus registros pasa al grupo (YAL-850): el mismo monto, moneda e instante del registro y pagado por ti;
+ * por eso no trae `paidBy`. La base comprueba que coincida (`web_move_record_to_group`, web9_10).
+ */
+export interface WebMoveRecordInput extends Omit<WebExpenseInput, "paidBy"> {
+  /** El `sync_id` del registro. */
+  record: string;
+  /** La subcategoría del registro, como la nombra la app (`SplitExpense.subcategoryName`). */
+  category?: string;
+}
+
 export interface WebSettlementInput {
   groupId: string;
   id: string;
@@ -222,7 +233,7 @@ function shaped(d: GroupSyncDelta): { fields: Record<string, Record<string, unkn
   return { fields: nestFieldsByUnit(d.entity_type, d.fields ?? {}), field_hlcs: d.field_hlcs ?? {} };
 }
 
-type RpcOutcome = { status: "applied" | "exists" } | { status: "rejected"; http: number };
+type RpcOutcome = { status: "applied" | "exists" } | { status: "rejected"; http: number; code?: string };
 
 /**
  * Una operación = una llamada = una transacción en la base (web3_02): `web_add_group_expense` escribe el gasto con TODAS
@@ -230,16 +241,26 @@ type RpcOutcome = { status: "applied" | "exists" } | { status: "rejected"; http:
  * iPhone busca gastos y pagos solo por id), que las personas son miembros activos y, en el gasto, que las cuotas suman
  * su importe. `exists`: ese id ya está en este grupo (un reenvío).
  */
-async function writeRpc(env: Env, ctx: Ctx, fn: "web_add_group_expense" | "web_add_group_settlement", args: Record<string, unknown>, what: string): Promise<RpcOutcome> {
+async function writeRpc(env: Env, ctx: Ctx, fn: "web_add_group_expense" | "web_move_record_to_group" | "web_add_group_settlement", args: Record<string, unknown>, what: string): Promise<RpcOutcome> {
   const { ok, status, body } = await callRpc(env, ctx.token, fn, { ...args, p_key: ctx.key });
   if (!ok) {
     console.log(`[web-groups-write] ${fn} upstream ${status}`);
     serverCanary(env, "webGroupsWriteRejected", `${what}/${status}`);
-    return { status: "rejected", http: status };
+    const message = (body as { message?: unknown } | null)?.message;
+    return { status: "rejected", http: status, code: typeof message === "string" ? message : undefined };
   }
   const outcome = body as { noop?: boolean; reason?: string } | null;
   if (outcome?.noop) return { status: "exists" };
   return { status: "applied" };
+}
+
+/** Por qué no se pudo pasar un registro. Un 404 es que la base aún no tiene web9_10. */
+function recordError(r: { http: number; code?: string }): Refused {
+  if (r.http === 404) return { ok: false, error: "disabled" };
+  if (r.code === "yala_not_allowed" || r.code === "yala_account_reverting") return { ok: false, error: "not_allowed", detail: "record" };
+  if (r.code === "yala_not_found") return { ok: false, error: "not_found" };
+  if (r.code === "yala_conflict") return { ok: false, error: "conflict" };
+  return r.http === 400 ? { ok: false, error: "invalid", detail: "record" } : { ok: false, error: "upstream" };
 }
 
 /** Un delta como los del iPhone: todas sus unidades con el mismo reloj (`DeltaEmitter.emit`). */
@@ -300,7 +321,23 @@ function splitInAppOrder(g: WebGroupRows, amount: number, participants: readonly
 /** Añadir un gasto pagado por `paidBy`: con reparto igual entre `participants` o con la parte exacta de cada uno (`parts`). */
 export async function addWebExpense(env: Env, token: string, input: WebExpenseInput, defer: Defer, nowMs = Date.now()): Promise<WebWriteResult> {
   const ctx = await open(env, token, input?.groupId);
+  return "group" in ctx ? writeExpense(env, ctx, input, defer, nowMs) : ctx;
+}
+
+/**
+ * Pasar un registro tuyo al grupo, como «Compartido» al editar un gasto en la app: el gasto se crea y el registro pasa a ser su
+ * parte real, en una sola transacción. La moneda es la del registro, aunque el grupo aún no la use (como en la app).
+ */
+export async function moveWebRecord(env: Env, token: string, input: WebMoveRecordInput, defer: Defer, nowMs = Date.now()): Promise<WebWriteResult> {
+  const record = str(input?.record);
+  const category = str(input?.category).trim();
+  if (!UUID_RE.test(record) || category.length > MAX_DESCRIPTION) return { ok: false, error: "invalid", detail: "record" };
+  const ctx = await open(env, token, input.groupId);
   if (!("group" in ctx)) return ctx;
+  return writeExpense(env, ctx, { ...input, paidBy: str(ctx.me.member_key) }, defer, nowMs, { id: record, category });
+}
+
+async function writeExpense(env: Env, ctx: Ctx, input: WebExpenseInput, defer: Defer, nowMs: number, record?: { id: string; category: string }): Promise<WebWriteResult> {
   const g = ctx.group;
   const id = str(input.id);
   if (!UUID_RE.test(id)) return { ok: false, error: "invalid", detail: "id" };
@@ -308,7 +345,7 @@ export async function addWebExpense(env: Env, token: string, input: WebExpenseIn
   if (!description || description.length > MAX_DESCRIPTION) return { ok: false, error: "invalid", detail: "description" };
   if (!isAmount(input.amount)) return { ok: false, error: "invalid", detail: "amount" };
   const currency = str(input.currency);
-  if (!CURRENCY_RE.test(currency) || !groupCurrencies(g).has(currency)) return { ok: false, error: "invalid", detail: "currency" };
+  if (!CURRENCY_RE.test(currency) || (!record && !groupCurrencies(g).has(currency))) return { ok: false, error: "invalid", detail: "currency" };
   const date = parseInstant(input.date, nowMs);
   if (!date) return { ok: false, error: "invalid", detail: "date" };
   const active = new Set(activeMembers(g).map((m) => str(m.member_key)));
@@ -330,7 +367,8 @@ export async function addWebExpense(env: Env, token: string, input: WebExpenseIn
   }
 
   // Si el gasto ya está, es un reenvío: no se toca nada (tampoco cuotas: un gasto solo nace con las suyas).
-  if (g.expenses.some((e) => str(e.sync_id) === id)) return { ok: true, status: "already" };
+  // Con un registro lo decide la base: que el gasto esté no dice que el registro sea el suyo.
+  if (!record && g.expenses.some((e) => str(e.sync_id) === id)) return { ok: true, status: "already" };
 
   const hlc = webHlc(nowMs, randomNode());
   const ref = (key: string) => appMemberRef(g.group_id, key);
@@ -344,6 +382,7 @@ export async function addWebExpense(env: Env, token: string, input: WebExpenseIn
     split_type: splitType,
     is_settled: false,
     is_opening_balance: false,
+    ...(record?.category ? { subcategory_name: record.category } : {}),
     last_edited_by_member_key: await ref(str(ctx.me.member_key)),
   }, hlc);
   const shares: GroupSyncDelta[] = [];
@@ -354,14 +393,16 @@ export async function addWebExpense(env: Env, token: string, input: WebExpenseIn
   const ss = shares.map(shaped);
   if (!e || ss.some((s) => s === null)) return { ok: false, error: "invalid", detail: "shape" };
 
-  const r = await writeRpc(env, ctx, "web_add_group_expense", {
+  const r = await writeRpc(env, ctx, record ? "web_move_record_to_group" : "web_add_group_expense", {
     p_group_id: g.group_id,
     p_expense_id: id,
     p_fields: e.fields,
     p_field_hlcs: e.field_hlcs,
     p_shares: shares.map((s, i) => ({ sync_id: s.sync_id, fields: ss[i]!.fields, field_hlcs: ss[i]!.field_hlcs })),
     p_row_hlc: hlc,
-  }, "expense");
+    ...(record ? { p_record_id: record.id, p_loan_id: crypto.randomUUID() } : {}),
+  }, record ? "record" : "expense");
+  if (r.status === "rejected" && record) return recordError(r);
   if (r.status === "rejected") return { ok: false, error: r.http === 400 ? "invalid" : "upstream", detail: r.http === 400 ? "id" : undefined };
   if (r.status === "exists") return { ok: true, status: "already" };
 
@@ -369,7 +410,7 @@ export async function addWebExpense(env: Env, token: string, input: WebExpenseIn
   for (const s of shares) rows[String(s.sync_id)] = { parent: id };
   const all = [expense, ...shares];
   notify(env, ctx, all, all.map((d) => ({ sync_id: String(d.sync_id), status: "applied" as const, outcome: { inserted: true } })), rows, defer);
-  serverCanary(env, "webGroupsWritten", splitType === "exact" ? "expense:exact" : "expense");
+  serverCanary(env, "webGroupsWritten", record ? "record" : splitType === "exact" ? "expense:exact" : "expense");
   return { ok: true, status: "applied" };
 }
 

@@ -24,6 +24,8 @@ import { CAMBIAR_MONEDA, CONTENIDO_DE_CUENTA, CORREGIR_SALDO, ELIMINAR_CUENTA, V
 import { ELIMINAR_CATEGORIA, ELIMINAR_ETIQUETA, VER_ELIMINACION_CATEGORIA, VER_ELIMINACION_ETIQUETA } from "./escrituraEliminarCatalogos";
 import { BORRAR_MOVIMIENTO, CREAR_MOVIMIENTO, EDITAR_MOVIMIENTO } from "./escrituraMovimientos";
 import { BORRAR_VARIOS, DESHACER_VARIOS, EDITAR_VARIOS, VER_VARIOS } from "./escrituraVarios";
+import { PARTIR, VER_PARTIR } from "./partirTuParte";
+import { RECURRENTE_DESDE_REGISTRO, VER_RECURRENTE, VINCULAR_A_PAGO } from "./recurrente";
 import { CONFIRMAR_IMPORTACION, PREVISUALIZAR_IMPORTACION } from "./importar";
 import { ANALIZAR_CONCILIACION, APLICAR_CONCILIACION, USAR_CONCILIACION } from "./conciliador";
 import { ADELANTAR_CUOTAS, CERRAR_CUOTAS, GUARDAR_CUOTAS } from "./escrituraCuotas";
@@ -80,6 +82,8 @@ export type MapaDeEscritura = ReadonlyMap<string, RutaDeEscritura>;
  * (`importar.ts`). Paridad 2: conciliar una cuenta con su estado de cuenta, analizar y aplicar (`conciliador.ts`).
  * Paridad 3: listar, crear, editar, ordenar y borrar favoritos (`escrituraFavoritos.ts`, funciones de web7_01).
  * YAL-849: ver, editar, deshacer y borrar varios registros a la vez, por las de web9_09 (`escrituraVarios.ts`).
+ * YAL-850: partir tu parte de un gasto de grupo, por las de web9_10 (`partirTuParte.ts`), y hacer recurrente un registro o
+ * vincularlo a un pago que ya existe (`recurrente.ts`).
  * Paridad 6: crear y editar una compra en cuotas y quitarle las cuotas (`escrituraCuotas.ts`); y adelantar cuotas
  * (YAL-606), por `web_adelantar_cuotas` de web8_02.
  * Paridad 7: guardar preferencias sincronizadas de la lista blanca (Panel, Personalización, tarjeta de perfil) por
@@ -99,6 +103,11 @@ export const RUTAS_DE_ESCRITURA: MapaDeEscritura = new Map<string, RutaDeEscritu
   ["/api/movimientos/varios/editar", EDITAR_VARIOS],
   ["/api/movimientos/varios/deshacer", DESHACER_VARIOS],
   ["/api/movimientos/varios/borrar", BORRAR_VARIOS],
+  ["/api/movimientos/partir/ver", VER_PARTIR],
+  ["/api/movimientos/partir", PARTIR],
+  ["/api/movimientos/recurrente/ver", VER_RECURRENTE],
+  ["/api/movimientos/recurrente", RECURRENTE_DESDE_REGISTRO],
+  ["/api/movimientos/vincular", VINCULAR_A_PAGO],
   ["/api/bandeja/aprobar", APROBAR_BORRADOR],
   ["/api/bandeja/editar", EDITAR_BORRADOR],
   ["/api/bandeja/descartar", DESCARTAR_BORRADOR],

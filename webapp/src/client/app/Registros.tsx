@@ -27,7 +27,7 @@
  * buscado y los demás filtros, no: van en el historial (`desempaquetar`, en `api.ts`). Un enlace a un registro que no está en la lista lo busca aparte (`useRegistro`).
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { CalendarDays, CopyCheck, CreditCard, Download, List, ListChecks, Upload, Pencil, Search, SlidersHorizontal, Tag, Trash2, X } from "lucide-react";
+import { CalendarDays, Copy, CopyCheck, CreditCard, Download, List, ListChecks, Repeat, Scissors, Upload, Pencil, Search, SlidersHorizontal, Tag, Trash2, X } from "lucide-react";
 import { locale, texts } from "../i18n";
 import {
   anotarReciente,
@@ -55,10 +55,18 @@ import type { DetalleRegistro as Extra, Elegible } from "../../worker/lecturas/r
 import { todayKey } from "./format";
 import { DetalleRegistro, DiaRegistros, FilaRegistro } from "./FilaRegistro";
 import { gastadoDelDia, mesesDe, resumenDelDia, tipoALaVista, tituloDe } from "./registro";
+import type { ParaPartir } from "../../worker/recetaDeTuParte";
+import { tApuntar } from "../i18n/areas/apuntar";
+import { tAcciones as ta } from "../i18n/areas/registros-acciones";
 import { tVarios as tv } from "../i18n/areas/registros-varios";
 import { borradoAplazado, PLAZO_PARA_DESHACER_MS } from "./borradoAplazado";
 import { BarraDeEleccion, PreguntaDeBorrado } from "./registros/Elegir";
+import { CambiarCategoria } from "./registros/CambiarCategoria";
 import { EditarVarios } from "./registros/EditarVarios";
+import { HacerRecurrente } from "./registros/HacerRecurrente";
+import { MenuDeFila, type Accion, type AperturaDeMenu } from "./registros/MenuDeFila";
+import { PartirTuParte, usePartir } from "./registros/PartirTuParte";
+import { accionesDe } from "./registros/acciones";
 import { Repetidos } from "./registros/Repetidos";
 import { alternar, mensajeDeBorrado, porDia, queSeBorra, textoDeFalloEnLote } from "./registros/seleccion";
 import { Hoja } from "./Hoja";
@@ -261,6 +269,7 @@ export function Registros({
   onToast,
   refresco,
   onEditar,
+  onDuplicar,
   onCambio,
 }: {
   /** Los filtros y el registro abierto. */
@@ -273,6 +282,8 @@ export function Registros({
   refresco: number;
   /** «Editar» del detalle: el Shell abre la hoja con el registro. Sin ella, el detalle solo se mira. */
   onEditar?: (m: Movimiento) => void;
+  /** «Duplicar»: el Shell abre la hoja de uno nuevo con lo de este. */
+  onDuplicar?: (m: Movimiento) => void;
   /** Se guardó o se borró algo: hay que volver a pedir lo que se ve. */
   onCambio?: () => void;
 }) {
@@ -317,6 +328,9 @@ export function Registros({
   /** Todos los del período con los filtros puestos; `null` hasta que llegan. */
   const [elegibles, setElegibles] = useState<{ registros: Elegible[]; divisa: string } | null>(null);
   const [verRepetidos, setVerRepetidos] = useState(false);
+  /** El menú de una fila (YAL-850), y lo que se abre desde él o desde el detalle. */
+  const [menu, setMenu] = useState<AperturaDeMenu | null>(null);
+  const [accion, setAccion] = useState<{ que: "categoria" | "recurrente" | "eliminar"; m: Movimiento } | { que: "partir"; p: ParaPartir } | null>(null);
   const [hojaVarios, setHojaVarios] = useState<"borrar" | "editar" | null>(null);
   /** «Cambiaste 3 registros · Deshacer», mientras dura. */
   const [avisoVarios, setAvisoVarios] = useState<{ texto: string; deshacer: () => void } | null>(null);
@@ -686,7 +700,7 @@ export function Registros({
           />
           <div className="reg-t">
             {g.rows.map((m) => (
-              <FilaRegistro key={m.id} m={m} ancha onOpen={abrir} abierta={abiertoId === m.id} eleccion={marcados ? { marcada: marcados.has(m.id), alternar: alternarUno } : undefined} />
+              <FilaRegistro key={m.id} m={m} ancha onOpen={abrir} abierta={abiertoId === m.id} onMenu={onCambio && !marcados ? (d) => setMenu({ m, ...d }) : undefined} eleccion={marcados ? { marcada: marcados.has(m.id), alternar: alternarUno } : undefined} />
             ))}
           </div>
         </div>
@@ -706,7 +720,23 @@ export function Registros({
     </section>
   );
 
-  /** Editar y Eliminar bajo el detalle de un registro ya cargado. */
+  /** Borra el registro, con «Deshacer», y suelta su detalle si es el abierto. */
+  const borrarUno = (m: Movimiento, extra: Extra | null) => {
+    const par = extra?.edicion.transferencia;
+    pedirBorrado([...new Set([m.id, ...(par ? [par.sale.id, par.entra.id] : [])])], tv.borraste(tituloDe(m) || td.esteRegistro));
+    if (dir.id !== m.id) return;
+    if (!ancho) nav().cerrar(urlDe(estado));
+    else nav().ir(urlDe(estado), { reemplazar: true, texto: buscar });
+  };
+  const elegirDelMenu = (que: Accion, m: Movimiento) => {
+    if (que === "editar") {
+      // Lo que manda el grupo entero no tiene hoja: su detalle dice dónde se cambia.
+      if (onEditar) onEditar(m);
+    } else if (que === "duplicar") onDuplicar?.(m);
+    else setAccion({ que, m });
+  };
+
+  /** Editar, Duplicar, Hacer recurrente, Partir tu parte y Eliminar bajo el detalle de un registro ya cargado. */
   const pieDe = (extra: Extra | null, m: Movimiento) =>
     onCambio ? (
       <AccionesRegistro
@@ -715,12 +745,12 @@ export function Registros({
         onEditar={
           onEditar && (() => onEditar(m))
         }
-        onBorrar={() => {
-          const par = extra?.edicion.transferencia;
-          pedirBorrado([...new Set([m.id, ...(par ? [par.sale.id, par.entra.id] : [])])], tv.borraste(tituloDe(m) || td.esteRegistro));
-          if (!ancho) nav().cerrar(urlDe(estado));
-          else if (dir.id !== null) nav().ir(urlDe(estado), { reemplazar: true, texto: buscar });
-        }}
+        extra={extra}
+        refresco={refresco}
+        onDuplicar={onDuplicar && (() => onDuplicar(m))}
+        onRecurrente={() => setAccion({ que: "recurrente", m })}
+        onPartir={(p) => setAccion({ que: "partir", p })}
+        onBorrar={() => borrarUno(m, extra)}
       />
     ) : undefined;
 
@@ -927,6 +957,55 @@ export function Registros({
           onCerrar={() => setHojaVarios(null)}
         />
       ) : null}
+      {menu ? <MenuDeFila apertura={menu} refresco={refresco} onElegir={elegirDelMenu} onCerrar={() => setMenu(null)} /> : null}
+      {accion?.que === "categoria" ? (
+        <CambiarCategoria
+          m={accion.m}
+          opciones={opciones}
+          fallo={opcionesFallo}
+          onReintentar={cargarOpciones}
+          onClose={() => setAccion(null)}
+          onHecho={(r) => {
+            setAccion(null);
+            trasEditarVarios(r);
+          }}
+        />
+      ) : null}
+      {accion?.que === "recurrente" ? (
+        <HacerRecurrente
+          m={accion.m}
+          onClose={() => setAccion(null)}
+          onHecho={(aviso) => {
+            setAccion(null);
+            onToast?.(aviso);
+            onCambio?.();
+          }}
+        />
+      ) : null}
+      {accion?.que === "partir" ? (
+        <PartirTuParte
+          p={accion.p}
+          opciones={opciones}
+          onClose={() => setAccion(null)}
+          onHecho={() => {
+            setAccion(null);
+            onToast?.(tApuntar.guardado);
+            onCambio?.();
+          }}
+        />
+      ) : null}
+      {accion?.que === "eliminar" ? (
+        <PreguntaDeBorrado
+          titulo={td.borrarTitulo(tituloDe(accion.m) || td.esteRegistro)}
+          mensaje={accion.m.tipo === "transferencia" ? `${td.borrarTransferencia} ${tv.tendrasUnosSegundos}` : tv.tendrasUnosSegundos}
+          accion={td.borrar}
+          onBorrar={() => {
+            setAccion(null);
+            borrarUno(accion.m, detalles.get(accion.m.id)?.v ?? null);
+          }}
+          onCerrar={() => setAccion(null)}
+        />
+      ) : null}
       {hojaVarios === "editar" ? <EditarVarios ids={idsElegidos} cuentas={cuentas} opciones={opciones} onClose={() => setHojaVarios(null)} onHecho={trasEditarVarios} /> : null}
       {aviso ? (
         <div className="toast eleg-aviso" role="status">
@@ -985,17 +1064,42 @@ function olvidar(id: string): void {
 }
 
 /**
- * «Editar» y «Eliminar» bajo el detalle. Eliminar pide confirmación ahí mismo, con los textos de la app (`records.l8`): el
+ * Lo que se puede hacer con el registro, bajo su detalle (`accionesDe`). Eliminar pide confirmación ahí mismo, con los textos de la app (`records.l8`): el
  * nombre del registro, que una transferencia se va entera y que habrá unos segundos para deshacerlo. Lo de un grupo se borra desde
  * el grupo, y se edita aquí solo si se puede clasificar.
  */
-function AccionesRegistro({ m, edicion, onEditar, onBorrar }: { m: Movimiento; edicion: Extra["edicion"] | null; onEditar?: () => void; onBorrar: () => void }) {
+function AccionesRegistro({ m, extra, edicion, refresco, onEditar, onDuplicar, onRecurrente, onPartir, onBorrar }: {
+  m: Movimiento;
+  extra: Extra | null;
+  edicion: Extra["edicion"] | null;
+  refresco: number;
+  onEditar?: () => void;
+  onDuplicar?: () => void;
+  onRecurrente: () => void;
+  onPartir: (p: ParaPartir) => void;
+  onBorrar: () => void;
+}) {
+  const puede = accionesDe(m, extra);
+  const partir = usePartir(m.id, m.gasto_de_grupo, refresco);
   const [confirmar, setConfirmar] = useState(false);
   useEffect(() => setConfirmar(false), [m.id]);
   const clase = edicion?.clase ?? (m.gasto_de_grupo ? null : "todo");
   // Un gasto de grupo del que aún no se sabe qué se puede cambiar: nada que ofrecer todavía.
   if (clase === null) return null;
-  if (clase === "nada") return <p className="note-y">{m.gasto_de_grupo ? tv.grupoNada : tv.grupoPago}</p>;
+  const botonPartir = partir ? (
+    <button className="btn-s" type="button" onClick={() => onPartir(partir)}>
+      <Scissors aria-hidden={true} focusable={false} />
+      {ta.partirTuParte}
+    </button>
+  ) : null;
+  if (clase === "nada") {
+    return (
+      <>
+        <p className="note-y">{m.gasto_de_grupo ? tv.grupoNada : tv.grupoPago}</p>
+        {botonPartir ? <div className="reg-acc">{botonPartir}</div> : null}
+      </>
+    );
+  }
   const deGrupo = clase === "pagado" || clase === "parte";
   if (confirmar) {
     return (
@@ -1024,6 +1128,19 @@ function AccionesRegistro({ m, edicion, onEditar, onBorrar }: { m: Movimiento; e
           <button className="btn-s" type="button" onClick={onEditar}>
             <Pencil aria-hidden={true} focusable={false} />
             {td.editar}
+          </button>
+        ) : null}
+        {botonPartir}
+        {onDuplicar && puede?.duplicar ? (
+          <button className="btn-s" type="button" onClick={onDuplicar}>
+            <Copy aria-hidden={true} focusable={false} />
+            {ta.duplicar}
+          </button>
+        ) : null}
+        {puede?.recurrente ? (
+          <button className="btn-s" type="button" onClick={onRecurrente}>
+            <Repeat aria-hidden={true} focusable={false} />
+            {ta.hacerRecurrente}
           </button>
         ) : null}
         {deGrupo ? null : (

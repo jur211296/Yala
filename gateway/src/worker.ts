@@ -9,6 +9,7 @@ import type { Env } from "./env";
 import { readGroupsForWeb, type WebGroupsResult } from "./web/groupsReader";
 import {
   addWebExpense,
+  moveWebRecord,
   addWebSettlement,
   approveWebMember,
   createWebGroup,
@@ -26,6 +27,7 @@ import {
   type WebCreateGroupResult,
   type WebEditExpenseInput,
   type WebExpenseInput,
+  type WebMoveRecordInput,
   type WebInviteResult,
   type WebInvitesResult,
   type WebMemberInput,
@@ -63,6 +65,11 @@ export class WebGroupsWriter extends WorkerEntrypoint<Env> {
 
   async addExpense(token: string, input: WebExpenseInput): Promise<WebWriteResult> {
     return addWebExpense(this.env, typeof token === "string" ? token : "", input, this.defer);
+  }
+
+  /** YAL-850: un registro tuyo pasa a ser un gasto del grupo (`webapp/supabase/web9_10_paridad_registros_acciones.sql`). */
+  async moveRecord(token: string, input: WebMoveRecordInput): Promise<WebWriteResult> {
+    return moveWebRecord(this.env, typeof token === "string" ? token : "", input, this.defer);
   }
 
   async addSettlement(token: string, input: WebSettlementInput): Promise<WebWriteResult> {

@@ -18,7 +18,8 @@ import { tCuentas } from "../i18n/areas/cuentas";
 import { locale, texts } from "../i18n";
 import { tPagos as tp } from "../i18n/areas/pagos";
 import type { DetalleDePago, FechaDelDetalle } from "../../worker/lecturas/pagos";
-import { getJson, guardarPago, leerEditable, type DatosPago, type PagoEditable } from "./api";
+import { tAcciones as ta } from "../i18n/areas/registros-acciones";
+import { getJson, guardarPago, guardarRecurrente, leerEditable, type DatosPago, type PagoDesdeRegistro, type PagoEditable } from "./api";
 import { BotonBorrar, Campo, Campos, Interruptor, numeroDe, Segmentos, textoDeFallo, useOpciones } from "./formulario";
 import "./formulario.css";
 import { moneyCompleto, named } from "./format";
@@ -320,6 +321,12 @@ export function borradorDePago(p: PagoEditable | null, divisa: string, hoy: stri
   };
 }
 
+/** El formulario de un pago que nace de un registro (YAL-850): lo suyo, cada mes en su día, como el editor de la app. */
+export function borradorDeRegistro(r: PagoDesdeRegistro): BorradorPago {
+  const base = borradorDePago(null, r.divisa, r.fecha);
+  return { ...base, nombre: r.nombre, monto: Number.isInteger(r.monto) ? String(r.monto) : r.monto.toFixed(2), tipo: r.tipo, cuenta: r.cuenta ?? "", subcategoria: r.subcategoria ?? "", nota: r.nota };
+}
+
 /** Los días que se mandan: solo los de su frecuencia. */
 function diasDeLaFrecuencia(b: BorradorPago): DatosPago {
   if (!b.recurrente) return {};
@@ -422,10 +429,10 @@ const nombreDelMes = (m: number) => new Intl.DateTimeFormat(locale(), { month: "
  * (monto con su moneda arriba, fecha y cuenta debajo), el «Se repite cada…» de Contra, y los días de la semana en fila de
  * Microsoft Teams y Bonsai. `hoy`: el de la persona, en la zona de su cuenta.
  */
-export function HojaFormPago({ id, divisa, hoy: hoyDado, onCerrar, onGuardado }: { id: string | null; divisa: string; hoy?: string; onCerrar: () => void; onGuardado: (id: string, mensaje: string) => void }) {
+export function HojaFormPago({ id, divisa, hoy: hoyDado, desde, onCerrar, onGuardado }: { id: string | null; divisa: string; hoy?: string; /** Nace de un registro, que será su primer pago. */ desde?: { registro: string; inicial: PagoDesdeRegistro }; onCerrar: () => void; onGuardado: (id: string, mensaje: string) => void }) {
   const hoy = hoyDado ?? hoyLocal();
   const [estado, setEstado] = useState<"cargando" | "error" | "listo">(id ? "cargando" : "listo");
-  const [b, setB] = useState<BorradorPago>(() => borradorDePago(null, divisa, hoy));
+  const [b, setB] = useState<BorradorPago>(() => (desde ? borradorDeRegistro(desde.inicial) : borradorDePago(null, divisa, hoy)));
   const [antes, setAntes] = useState<BorradorPago | null>(null);
   const [bloqueado, setBloqueado] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -469,15 +476,16 @@ export function HojaFormPago({ id, divisa, hoy: hoyDado, onCerrar, onGuardado }:
       nombreRef.current?.focus();
       return;
     }
-    const datos = datosDePago(b, antes, hoy);
+    // La fecha de uno que nace de un registro es la del registro, que puede haber pasado.
+    const datos = datosDePago(b, antes, desde ? undefined : hoy);
     if (typeof datos === "string") return setError(tf.errores[datos]);
     setOcupado(true);
     setError(null);
     try {
-      const r = await guardarPago(id, datos);
+      const r = desde ? await guardarRecurrente(desde.registro, datos) : await guardarPago(id, datos);
       onGuardado(r.id, r.creada ? tf.creado : tcf.guardada);
     } catch (err) {
-      setError(textoDeFallo(err, { nombre: tcf.errores.nombre, monto: tf.errores.monto, cuenta: tf.errores.cuenta, fecha: id ? tf.errores.fecha : tf.errores.fechaPasada, hasta: tf.errores.hasta, divisa: tcf.errores.divisa }));
+      setError(textoDeFallo(err, { nombre: tcf.errores.nombre, monto: tf.errores.monto, cuenta: tf.errores.cuenta, fecha: id || desde ? tf.errores.fecha : tf.errores.fechaPasada, hasta: tf.errores.hasta, divisa: tcf.errores.divisa }));
     } finally {
       setOcupado(false);
     }
@@ -486,7 +494,7 @@ export function HojaFormPago({ id, divisa, hoy: hoyDado, onCerrar, onGuardado }:
   return (
     <Hoja className="det-sheet fm-hoja" etiquetadaPor={`${uid}-t`} onClose={onCerrar} onSubmit={() => void enviar()} inicial={nombreRef}>
       <div className="det-h">
-        <h2 id={`${uid}-t`}>{id ? tf.tituloEditar : tf.tituloNuevo}</h2>
+        <h2 id={`${uid}-t`}>{id ? tf.tituloEditar : desde ? ta.hacerRecurrente : tf.tituloNuevo}</h2>
         <button className="ib cerrar" type="button" onClick={onCerrar} aria-label={t.app.cerrar}>
           <X aria-hidden={true} focusable={false} />
         </button>
@@ -623,7 +631,7 @@ export function HojaFormPago({ id, divisa, hoy: hoyDado, onCerrar, onGuardado }:
                 </Campo>
               ) : null}
               <Campo etiqueta={b.recurrente ? tf.primeraFecha : tf.fecha} htmlFor={`${uid}-f`}>
-                <input id={`${uid}-f`} type="date" value={b.fecha} min={id ? undefined : hoy} onChange={(e) => setB((x) => conFecha(x, e.target.value))} />
+                <input id={`${uid}-f`} type="date" value={b.fecha} min={id || desde ? undefined : hoy} onChange={(e) => setB((x) => conFecha(x, e.target.value))} />
               </Campo>
               {b.recurrente ? (
                 <Campo etiqueta={tf.hasta} htmlFor={`${uid}-h`}>

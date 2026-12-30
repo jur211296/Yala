@@ -1038,7 +1038,8 @@ async function detalleDe(ctx: ToolContext, id: string, lookup: Lookup, cal: { ho
     reparto = repartoDe(
       legs
         // La recarga de una línea (una transferencia) y lo cobrado de una venta no son patas del gasto.
-        .filter((l) => !l.balance_adjustment_type && !isCollectedLeg(l.split_lines_raw))
+        // Una recarga de tu parte partida en líneas va como transferencia y sigue siendo tu parte, como en la app.
+        .filter((l) => (!l.balance_adjustment_type || l.balance_adjustment_type === "transfer") && !isCollectedLeg(l.split_lines_raw))
         .map((l) => ({
           importe: num(l.amount) ?? 0,
           sistema: (l.account_ref ? lookup.accounts.get(l.account_ref)?.is_system_account : false) === true,

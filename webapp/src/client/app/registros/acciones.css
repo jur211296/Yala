@@ -1,0 +1,290 @@
+/* El menú de una fila, hacer recurrente, pasar a un grupo y partir tu parte (YAL-850). */
+
+/* ─── «⋯» al final de la fila ─────────────────────────────────────────────────────────────────────────────────── */
+
+.fila-con {
+  position: relative;
+}
+.reg-t .fila-con > .fila {
+  width: 100%;
+  padding-right: 50px;
+}
+.reg-t .fila-con + .fila-con > .fila::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 66px;
+  right: 14px;
+  height: 1px;
+  background: var(--line);
+}
+.reg-t .fila-con:is(:hover, :has([aria-current="true"])) > .fila::before,
+.reg-t .fila-con:is(:hover, :has([aria-current="true"])) + .fila-con > .fila::before {
+  opacity: 0;
+}
+.fila-menu {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  width: 38px;
+  height: 38px;
+  margin-top: -19px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink2);
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .fila-menu:hover {
+    background: var(--card);
+    color: var(--ink);
+  }
+}
+.fila-menu:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: -2px;
+}
+@media (max-width: 760px) {
+  .reg-t .fila-con > .fila {
+    padding-right: 46px;
+  }
+  .fila-menu {
+    right: 2px;
+    width: 42px;
+    height: 44px;
+    margin-top: -22px;
+  }
+}
+
+/* ─── El menú ─────────────────────────────────────────────────────────────────────────────────────────────────── */
+
+.fila-opciones {
+  position: fixed;
+  z-index: 25;
+  width: 236px;
+  padding: 6px;
+  border: 1px solid var(--card-borde);
+  border-radius: 16px;
+  background: var(--sheet);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.22);
+  outline: none;
+}
+.fila-opciones hr {
+  height: 1px;
+  margin: 6px 10px;
+  border: 0;
+  background: var(--line);
+}
+.fila-opciones .skel {
+  margin: 10px;
+}
+.fila-op {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 10px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+}
+.fila-op:is(:hover, :focus-visible):not([aria-disabled="true"]) {
+  background: var(--suave);
+}
+.fila-op:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: -2px;
+}
+.fila-op svg {
+  flex: none;
+  color: var(--ink2);
+}
+.fila-op small {
+  display: block;
+  margin-top: 1px;
+  color: var(--ink2);
+  font-size: 13px;
+}
+.fila-op.peligro:not([aria-disabled="true"]),
+.fila-op.peligro:not([aria-disabled="true"]) svg {
+  color: var(--bad);
+}
+.fila-op[aria-disabled="true"] {
+  color: var(--ink2);
+  cursor: default;
+}
+
+/* ─── Hojas ───────────────────────────────────────────────────────────────────────────────────────────────────── */
+
+.cat-rapida .nr-cats {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.cat-rapida .nr-cats-lista {
+  max-height: min(420px, 55vh);
+}
+.acc-hoja h3 {
+  margin: 4px 0 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+.acc-texto {
+  margin: 0;
+  color: var(--ink2);
+  font-size: 15px;
+}
+.acc-pago {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--suave);
+}
+.acc-pago .fila-t {
+  flex: 1;
+}
+.acc-botones {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.acc-grupos {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.acc-grupo {
+  min-height: 56px;
+  padding: 8px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+}
+.acc-grupo:is(:hover, :focus-visible) {
+  background: var(--suave);
+}
+.acc-grupo b {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}
+.acc-grupo > svg {
+  color: var(--ink2);
+}
+.nr-compartir {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 10px;
+}
+.nr-compartir .nr-pista,
+.nr-copia {
+  text-align: center;
+}
+
+/* ─── Partir tu parte ─────────────────────────────────────────────────────────────────────────────────────────── */
+
+.partir-cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.partir-cab h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.partir-cuadre {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--bad);
+  font-size: 15px;
+  font-weight: 500;
+}
+.partir-cuadre.si {
+  color: var(--in);
+}
+.partir-lineas {
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  list-style: none;
+}
+.partir-lineas > li {
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 1px solid var(--card-borde);
+  border-radius: 16px;
+  background: var(--card);
+}
+.partir-lineas .err {
+  margin: 0;
+}
+.partir-fila {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.partir-fila .nr-tipo {
+  flex: none;
+}
+.partir-monto {
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 14px;
+  background: var(--suave);
+  color: var(--ink2);
+}
+.partir-monto:focus-within {
+  box-shadow: 0 0 0 2px var(--acc);
+}
+.partir-monto input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 600;
+  text-align: right;
+}
+.partir-mas {
+  align-self: flex-start;
+}
+.partir-resumen {
+  text-align: center;
+}

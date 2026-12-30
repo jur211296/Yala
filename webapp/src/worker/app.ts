@@ -78,6 +78,7 @@ import {
 } from "./pairing";
 import { InvalidInputError, toolContext } from "./data";
 import { rutaDeLectura } from "./rutas";
+import { registroParaGrupo } from "./escrituraMovimientos";
 import { rutaDeEscritura, RUTAS_DE_ALTA, RUTAS_DE_ESCRITURA, type MapaDeEscritura, type PeticionDeEscritura, type RutaDeEscritura } from "./rutasEscritura";
 import { estadoDelAlta } from "./onboarding";
 import { conRenovacion, llamarRpc, nodoWeb, RelojHlc, respuestaDeError } from "./escrituraPersonal";
@@ -93,6 +94,7 @@ import {
   parseGroupSettings,
   parseInviteRef,
   parseMember,
+  parseMoveRecord,
   parseMyName,
   parseNewGroup,
   parseRowRef,
@@ -280,6 +282,7 @@ async function route(request: Request, url: URL, ctx: Ctx): Promise<Response> {
     if (path === "/api/borradores/descartar") return withFull(request, ctx, (live) => dropDraft(request, ctx, live));
     if (path === "/api/grupos/gasto") return withLive(request, ctx, (live) => groupWrite(request, ctx, live, "gasto"));
     if (path === "/api/grupos/gasto-exacto") return withLive(request, ctx, (live) => groupWrite(request, ctx, live, "exacto"));
+    if (path === "/api/grupos/registro") return withFull(request, ctx, (live) => moveRecord(request, ctx, live));
     if (path === "/api/grupos/pago") return withLive(request, ctx, (live) => groupWrite(request, ctx, live, "pago"));
     if (path === "/api/grupos/invitar") return withLive(request, ctx, (live) => groupWrite(request, ctx, live, "invitar"));
     const gestion = GESTION_DE_GRUPOS[path];
@@ -673,6 +676,24 @@ async function groupWrite(request: Request, ctx: Ctx, live: Live, op: "gasto" | 
     call = (token) => writer.createInvite(token, grupo);
   }
   return runGroupWrite(ctx, live, op, call);
+}
+
+/**
+ * Pasar un gasto tuyo a un grupo (YAL-850): el registro se lee aquí y el gateway crea el gasto y lo enlaza en una transacción. Un
+ * gateway anterior no conoce `moveRecord`: sin él, o sin web9_10 en la base, `escritura_apagada` y no se escribe nada.
+ */
+async function moveRecord(request: Request, ctx: Ctx, live: Live): Promise<Response> {
+  const writer = ctx.env.GATEWAY_GROUPS_WRITER;
+  if (!writer || typeof writer.moveRecord !== "function") return json({ error: "escritura_apagada" }, 409);
+  const body = await readJson(request);
+  if (body === null) return json({ error: "entrada" }, 400);
+  const registro = await registroParaGrupo(readCtx(ctx, live), (body as { registro?: unknown }).registro);
+  if (registro === "entrada") return json({ error: "entrada", campo: "registro" }, 400);
+  if (registro === null) return json({ error: "no_existe" }, 404);
+  if (registro === "no") return json({ error: "no_permitido", motivo: "registro" }, 403);
+  const parsed = parseMoveRecord(body, registro);
+  if (!parsed.ok) return json({ error: "entrada", campo: parsed.campo }, 400);
+  return runGroupWrite(ctx, live, "registro", (token) => writer.moveRecord!(token, parsed.value));
 }
 
 type AnyWriteResult = WebWriteResult | WebInviteResult | WebCreateGroupResult | WebInvitesResult;

@@ -197,6 +197,20 @@ un permiso propio de la web, por el gateway, solo en staging hasta una revisión
 - **SQL:** `supabase/web9_09_paridad_registros.sql`; su prueba, `bash test/paridad2-registros/sql/correr.sh`. Sin aplicarla, editar y
   borrar de uno en uno va por web6_01 y lo demás contesta `escritura_apagada`.
 
+## Registros: duplicar, repetir, pasar a un grupo y partir tu parte (YAL-850)
+
+- **Qué ofrece el menú de un registro** (clic derecho o «⋯») y su detalle: `accionesDe` en `src/client/app/registros/acciones.ts`, port
+  de `RecordContextActionLogic` de la app. Lo de un grupo no se duplica, no se repite y no se borra ahí.
+- **Hacer recurrente** (`/api/movimientos/recurrente…` y `/vincular`, `src/worker/recurrente.ts`): crea el pago planificado con el
+  registro como primer pago, o lo une a uno parecido que ya exista.
+- **Pasar a un grupo** (`/api/grupos/registro`): va por el gateway (`moveRecord` de `WebGroupsWriter`) porque escribe en Grupos. El
+  registro no se borra ni se copia: queda **enlazado** al gasto del grupo, con su cuenta y su categoría, en una sola transacción.
+- **Partir tu parte** (`/api/movimientos/partir…`, `src/worker/partirTuParte.ts`): la receta (`src/worker/recetaDeTuParte.ts`) es
+  la misma cadena que escribe el iPhone, con las claves ordenadas y los UUID en mayúsculas. Si cambia el orden, el iPhone la reescribe.
+- **SQL:** `supabase/web9_10_paridad_registros_acciones.sql`, después de web9_09; su marcha atrás va antes que la de web9_09. Prueba:
+  `bash test/paridad2-registros-acciones/sql/correr.sh`. Sin aplicarla, partir y pasar a un grupo contestan que no están
+  disponibles y no escriben nada; duplicar, hacer recurrente y cambiar la categoría no la necesitan.
+
 ## Núcleo compartido
 
 Los cálculos y el lector de PostgREST viven en `shared-core/` (los usan el conector, el gateway y la web). La web lo

@@ -122,6 +122,8 @@ const SAME_AS_SPANISH = new Set([
   "eliminar.registros",
   // «Eliminar etiqueta» es igual en portugués de Portugal (`tag.delete` de pt-PT; YAL-848).
   "eliminar.etiqueta.titulo",
+  // «Duplicar registro» es igual en portugués de Brasil (YAL-850).
+  "duplicarTitulo",
 ]);
 
 const ALL: Lang[] = LANGS.map((l) => l.code);

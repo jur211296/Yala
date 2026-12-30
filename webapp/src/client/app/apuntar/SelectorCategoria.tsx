@@ -48,6 +48,8 @@ export function SelectorCategoria({
   deshabilitado,
   ninguna,
   falta = false,
+  siempreAbierto = false,
+  vacio,
 }: {
   grupos: readonly Categoria[];
   valor: string;
@@ -57,10 +59,14 @@ export function SelectorCategoria({
   ninguna?: string;
   /** Se intentó guardar sin elegirla. */
   falta?: boolean;
+  /** Sin la cápsula: solo el buscador y la lista («Cambiar categoría»). Esc cierra la hoja. */
+  siempreAbierto?: boolean;
+  /** Lo que dice la cápsula sin elegir nada. */
+  vacio?: string;
 }) {
-  const [abierto, setAbierto] = useState(false);
+  const [abierto, setAbierto] = useState(siempreAbierto);
   const [q, setQ] = useState("");
-  const [activa, setActiva] = useState(0);
+  const [activa, setActiva] = useState(() => (siempreAbierto ? Math.max(0, opcionesDe(grupos).findIndex((o) => o.id === valor)) : 0));
   const boton = useRef<HTMLButtonElement>(null);
   const buscador = useRef<HTMLInputElement>(null);
   const lista = useRef<HTMLDivElement>(null);
@@ -80,6 +86,7 @@ export function SelectorCategoria({
   }, [activa, abierto]);
 
   const cerrar = (devolverFoco = true) => {
+    if (siempreAbierto) return;
     setAbierto(false);
     setQ("");
     if (devolverFoco) boton.current?.focus();
@@ -106,7 +113,7 @@ export function SelectorCategoria({
       // Intro elige; no envía el formulario.
       e.preventDefault();
       if (filas.length > 0) elegir(filas[Math.min(activa, filas.length - 1)] ?? null);
-    } else if (e.key === "Escape") {
+    } else if (e.key === "Escape" && !siempreAbierto) {
       // Esc cierra el panel y no la hoja: la hoja escucha en `document`, y aquí no llega.
       e.preventDefault();
       e.stopPropagation();
@@ -120,6 +127,7 @@ export function SelectorCategoria({
 
   return (
     <>
+      {siempreAbierto ? null : (
       <button
         ref={boton}
         type="button"
@@ -138,9 +146,10 @@ export function SelectorCategoria({
         ) : (
           <Tag aria-hidden={true} focusable={false} />
         )}
-        <span className="cap-txt">{elegida?.nombre ?? t.app.categoria}</span>
+        <span className="cap-txt">{elegida?.nombre ?? vacio ?? t.app.categoria}</span>
         <ChevronDown aria-hidden={true} focusable={false} />
       </button>
+      )}
       {abierto ? (
         <div className="nr-cats" id={`${id}-panel`}>
           <label className="nr-cats-buscar">

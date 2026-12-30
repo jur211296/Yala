@@ -32,6 +32,7 @@ import { texts } from "../i18n";
 import { avisosAlPie, deArea, TEXTOS } from "../i18n/areas/comun";
 import { getJson, valores, type Categoria, type Enviado, type Movimiento, type Panel as PanelData } from "./api";
 import { tApuntar } from "../i18n/areas/apuntar";
+import { tAcciones } from "../i18n/areas/registros-acciones";
 import { named, todayKey } from "./format";
 import { Icons } from "./icons";
 import { Gota, useGotaVisible } from "./mascota/Gota";
@@ -492,7 +493,7 @@ export function Shell({ me }: { me: Me }) {
     loadCats();
   };
   // «Editar registro» también: sin las categorías, la suya salía vacía.
-  const hojaAbierta = apuntar || idEditado !== undefined || hojaRegistro !== undefined;
+  const hojaAbierta = apuntar || idEditado !== undefined || hojaRegistro !== undefined || (full && capaDe(paso, "duplicar") !== undefined);
   useEffect(() => {
     if (hojaAbierta) loadHoja();
     // Solo al abrirla: si falla, lo vuelve a pedir su botón.
@@ -517,15 +518,21 @@ export function Shell({ me }: { me: Me }) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [full]);
+  /** «Duplicar» (YAL-850): la hoja de Nuevo registro con lo de otro y la fecha de hoy. */
+  const hojaDuplicar = full ? capaDe(paso, "duplicar") : undefined;
   const [registroEditado, setRegistroEditado] = useState<Movimiento | null>(null);
   const editarRegistro = (m: Movimiento) => {
     setRegistroEditado(m);
     nav().abrir({ tipo: "editar-registro", id: m.id });
   };
-  // Tras recargar la página no hay registro en memoria que editar: la hoja se cierra.
+  const duplicarRegistro = (m: Movimiento) => {
+    setRegistroEditado(m);
+    nav().abrir({ tipo: "duplicar", id: m.id });
+  };
+  // Tras recargar la página no hay registro en memoria que editar ni que copiar: la hoja se cierra.
   useEffect(() => {
-    if (hojaRegistro && registroEditado?.id !== hojaRegistro.id) nav().cerrarSuya(hojaRegistro);
-  }, [hojaRegistro, registroEditado]);
+    for (const h of [hojaRegistro, hojaDuplicar]) if (h && registroEditado?.id !== h.id) nav().cerrarSuya(h);
+  }, [hojaRegistro, hojaDuplicar, registroEditado]);
   /** Se guardó o se borró en la nube: saldos, Panel y listas se vuelven a pedir ya. */
   const trasEscribir = () => setRefresco((n) => n + 1);
   const openEdit = (d: Enviado) => {
@@ -770,6 +777,7 @@ export function Shell({ me }: { me: Me }) {
               onToast={setToast}
               refresco={refresco}
               onEditar={editarRegistro}
+              onDuplicar={duplicarRegistro}
               onCambio={trasEscribir}
             />
           ) : null}
@@ -860,8 +868,26 @@ export function Shell({ me }: { me: Me }) {
           {...hoja}
           registro={registroEditado ?? undefined}
           onClose={cerrar}
+          onPasado={(grupo) => {
+            nav().cerrarSuya(hojaRegistro);
+            setToast(tAcciones.pasado(grupo));
+            trasEscribir();
+          }}
           onSent={() => {
             nav().cerrarSuya(hojaRegistro);
+            setToast(tApuntar.guardado);
+            trasEscribir();
+          }}
+        />
+      ) : null}
+      {hojaDuplicar && registroEditado?.id === hojaDuplicar.id ? (
+        <Apuntar
+          {...hoja}
+          duplicar={registroEditado ?? undefined}
+          recientes={panel?.ultimos.movimientos}
+          onClose={cerrar}
+          onSent={() => {
+            nav().cerrarSuya(hojaDuplicar);
             setToast(tApuntar.guardado);
             trasEscribir();
           }}
@@ -888,6 +914,7 @@ export function Shell({ me }: { me: Me }) {
           onClose={cerrar}
           onGo={(k) => irDesdeBusqueda(k as Sec)}
           onRegistros={({ texto, ...q }) => desdeBusqueda(urlRegistros(texto ? { ...q, periodo: "todo" } : q), texto)}
+          onDuplicar={duplicarRegistro}
           onDetalle={(id) => nav().ir(urlRegistros({}, id), { debajo: urlVista, texto: paso.texto, capas: [...paso.capas, { tipo: "registro", id }] })}
         />
       ) : null}
