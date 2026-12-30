@@ -355,6 +355,82 @@ export function guardarCuenta(id: string | null, datos: DatosCuenta): Promise<Gu
   return postJson("/api/cuentas/guardar", id ? { id, ...datos } : datos);
 }
 
+// ─── Corregir el saldo, eliminar y cambiar la moneda (YAL-847, `worker/escrituraCuentas.ts`) ──────────────────────
+
+/** `/api/cuentas/contenido`: el saldo de hoy de la cuenta y de cada una de sus líneas, y si su moneda se puede cambiar. */
+export interface ContenidoDeCuenta {
+  hoy: string;
+  /**
+   * La cuenta y, detrás, sus líneas en otra moneda. `partida`: con cuánto empezó; `con_partida`, si tiene ese registro; `vacia`,
+   * si no tiene ninguno.
+   */
+  miembros: { id: string; nombre: string; divisa: string; saldo: number; partida: number; con_partida: boolean; vacia: boolean }[];
+  moneda: {
+    /** Es una línea de una tarjeta: su moneda no cambia. */
+    linea: boolean;
+    /** Lo que no se puede convertir. Vacío: se puede cambiar. */
+    bloqueos: ("transfer" | "group" | "settlement")[];
+    /** Las monedas de sus líneas: la tarjeta no puede pasar a ellas. */
+    ocupadas: string[];
+  };
+}
+
+export type DestinoDeCuenta = { id: string; nombre: string; divisa: string } & (
+  /** `saldo` es `null` si la cuenta tiene más registros de los que se leen: no se enseña una cifra a medias. */
+  | { puede: true; saldo: { antes: number; despues: number } | null; convierte: boolean; quitadas: number }
+  | { puede: false; motivo: "moneda" | "tasas" }
+);
+
+/** `/api/cuentas/eliminar/ver`: lo que hay dentro y qué se puede hacer con ello. */
+export interface EliminacionDeCuenta {
+  /** Lo que la persona vio: si cambia antes de confirmar, no se toca nada. */
+  huella: string;
+  nombre: string;
+  divisa: string;
+  saldo: number;
+  vacia: boolean;
+  registros: number;
+  pagos: number;
+  favoritos: number;
+  pendientes: number;
+  presupuestos: number;
+  presupuestos_solo_esta: number;
+  /** `false`: tiene registros de Grupos, que solo se mueven. */
+  puede_borrar: boolean;
+  con_transferencias: boolean;
+  destinos: DestinoDeCuenta[];
+}
+
+/** `/api/cuentas/moneda/ver`: cómo quedaría la cuenta en la moneda `a`. */
+export interface CambioDeMoneda {
+  huella: string;
+  de: string;
+  a: string;
+  /** Días sin tipo de cambio: con alguno no se puede convertir. */
+  faltan: number;
+  registros: number;
+  pendientes: number;
+  planes: { nombre: string; de: number; divisa: string; a: number }[];
+  planes_aproximados: boolean;
+  /** `null`: sin registros que convertir. */
+  saldo: { antes: number; despues: number } | null;
+  con_partida: boolean;
+}
+
+export const contenidoDeCuenta = (id: string): Promise<ContenidoDeCuenta> => postJson("/api/cuentas/contenido", { id });
+
+/** Corrige el saldo a `objetivo`. `vi`: el que se enseñó; si ya no es ese, 409 `conflicto`. */
+export function corregirSaldo(d: { id: string; modo: "ajuste" | "partida"; objetivo: number; vi: number; fecha?: string; nota?: string; idioma: string }): Promise<{ id: string; saldo?: number; sin_cambios?: boolean }> {
+  return postJson("/api/cuentas/saldo", d);
+}
+
+export const verEliminacion = (id: string): Promise<EliminacionDeCuenta> => postJson("/api/cuentas/eliminar/ver", { id });
+/** Con `a`, mueve todo a esa cuenta, en la moneda que se enseñó; con `null`, borra sus registros. */
+export const eliminarCuenta = (id: string, a: { id: string; divisa: string } | null, huella: string): Promise<{ id: string }> =>
+  postJson("/api/cuentas/eliminar", { id, a: a?.id ?? null, ...(a ? { divisa: a.divisa } : {}), huella });
+export const verCambioDeMoneda = (id: string, divisa: string): Promise<CambioDeMoneda> => postJson("/api/cuentas/moneda/ver", { id, divisa });
+export const cambiarMoneda = (id: string, divisa: string, huella: string): Promise<{ id: string; divisa: string }> => postJson("/api/cuentas/moneda", { id, divisa, huella });
+
 /** Archiva (o saca del archivo) una cuenta. No se borra: sus registros siguen ahí. */
 export function archivarCuenta(id: string, archivada: boolean): Promise<{ id: string; archivada: boolean }> {
   return postJson("/api/cuentas/archivar", { id, archivada });

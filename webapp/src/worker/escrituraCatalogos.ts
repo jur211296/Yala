@@ -6,8 +6,8 @@
  *
  * Lo que se escribe sigue al modelo de la app:
  * - cuenta: nombre (120), tipo con los valores que guarda la app (`AccountType`: «General», «Efectivo»…), divisa ISO que
- *   Yala conoce, color «#RRGGBB», ícono SF Symbol y «no contar en estadísticas». La divisa solo se elige al crear: con
- *   registros dentro, cambiarla cambiaría lo que valen. Si es una tarjeta de crédito, sus días de corte y de pago (1…28,
+ *   Yala conoce, color «#RRGGBB», ícono SF Symbol y «no contar en estadísticas». Aquí la divisa solo se elige al crear:
+ *   cambiarla después convierte su historial (`escrituraCuentas.ts`). Si es una tarjeta de crédito, sus días de corte y de pago (1…28,
  *   `CreditCardStatementLogic`), el aviso del pago con sus días de antelación (0, 1, 3 o 5) y el límite (positivo o sin
  *   límite, `LimiteTarjetaLogica`). El límite y los días solo los lleva la principal, nunca una línea en otra divisa.
  * - categoría: nombre (80), color, ícono, gasto o ingreso (solo al crear: sus registros cambiarían de lado), oculta y su
@@ -21,7 +21,7 @@
  * "initial_balance"`) que web6_01 no deja escribir; lo escribe `web_set_initial_balance` (web8_01) justo después de crear
  * la cuenta, como el alta de la web: el día 1 del mes en curso a medianoche de tu zona, en «Ajustes de saldo» si la tienes
  * y con la nota de la app. Si no se guarda (web8_01 sin aplicar, la nube caída), la cuenta queda creada y la respuesta lo
- * dice (`saldo: "no_guardado"`). Cambiar un saldo inicial sigue siendo del iPhone.
+ * dice (`saldo: "no_guardado"`). Corregir el saldo después, eliminar la cuenta y cambiar su moneda: `escrituraCuentas.ts`.
  *
  * Un nombre repetido (sin distinguir mayúsculas, entre las del mismo lado o la misma categoría) se rechaza con
  * `campo: nombre_repetido`: en los selectores de Apuntar dos iguales no se distinguen.
@@ -262,7 +262,7 @@ async function guardarCuenta(p: PeticionDeEscritura): Promise<RespuestaDeEscritu
   const fila = idLeido.v === null ? null : await leerCuenta(ctx, idLeido.v);
   if (!nueva && !fila) return { ok: false, error: "not_found" };
   if (fila?.is_system_account === true) return { ok: false, error: "not_allowed" };
-  // La divisa solo al crear: con registros dentro, cambiarla cambiaría lo que valen.
+  // La divisa, solo al crear: después se cambia convirtiendo el historial (`/api/cuentas/moneda`).
   if (fila && divisa.v && divisa.v !== (fila.currency_code ?? "").toUpperCase()) return entrada("divisa");
   const id = idLeido.v ?? crypto.randomUUID();
   const nombreFinal = nombre ?? fila?.name ?? "";
@@ -279,6 +279,10 @@ async function guardarCuenta(p: PeticionDeEscritura): Promise<RespuestaDeEscritu
   if (color.v !== undefined) deseado.color_hex = color.v;
   if (icono.v !== undefined) deseado.icon_name = icono.v;
   if (excluida.v !== undefined) deseado.exclude_from_statistics = excluida.v;
+  // Dejó de ser tarjeta: sin límite, ni corte, ni aviso, como al guardar en la app (`applyBaseAccountProperties`).
+  if (fila && tipoFinal !== TARJETA && (fila.type === TARJETA || fila.credit_card_payment_reminder === true || fila.credit_card_statement_day != null || fila.credit_limit != null)) {
+    Object.assign(deseado, { credit_card_statement_day: null, credit_card_payment_day: 1, credit_card_payment_reminder: false, credit_card_reminder_days_before: 0, credit_limit: null });
+  }
   if (nueva) {
     // Lo que la app pone al crear una cuenta (`Account`): sin archivar y contando en estadísticas si no se dice otra cosa.
     Object.assign(deseado, {
@@ -312,7 +316,7 @@ function fechaDelSaldoInicial(nowMs: number, zona: string): { date: string; loca
  * «Ajustes de saldo»: la que sembró la app o la web, por su nombre en cualquiera de los idiomas de la semilla (la nube no
  * guarda el papel `systemRole`). Primero la del idioma de la página. Sin ella, el saldo va sin categoría.
  */
-async function subDelAjuste(ctx: ToolContext, idioma: string): Promise<{ sub: string; categoria: string | null } | null> {
+export async function subDelAjuste(ctx: ToolContext, idioma: string): Promise<{ sub: string; categoria: string | null } | null> {
   const nombres = new Map(Object.entries(NOMBRES_SEMILLA).map(([l, n]) => [l, clave(n["subcategory.balanceAdjustment"])]));
   const todas = await leerTabla<{ sync_id: string; name: string | null; category_ref: string | null }>(ctx, "subcategories", "sync_id,name,category_ref").catch(() => []);
   const propia = nombres.get(idioma);

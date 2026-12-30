@@ -494,3 +494,181 @@ a.cuenta:focus-visible,
   font-size: 13px;
   color: var(--ink2);
 }
+
+/* ─── Corregir el saldo, eliminar y cambiar la moneda (YAL-847) ─── */
+.cta-dice.tachado {
+  color: var(--ink2);
+  text-decoration: line-through;
+}
+.cta-tienes label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cta-tienes label b {
+  color: var(--ink);
+}
+.cta-tienes small,
+.cta-dif small {
+  color: var(--ink2);
+  font-size: 13px;
+}
+.cta-monto {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--ink2);
+}
+.fm-campo .cta-monto input {
+  font-size: 22px;
+}
+.cta-dif {
+  gap: 4px;
+}
+.cta-dif-l {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.cta-dif .neg,
+.cta-cuantos {
+  color: var(--bad);
+}
+.cta-dif .pos {
+  color: var(--ok);
+}
+.cta-cuadra {
+  margin: 0;
+  color: var(--ink2);
+  font-size: 13px;
+}
+.cta-formas {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cta-forma {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1.5px solid var(--card-borde);
+  border-radius: var(--radio-tarjeta);
+  background: var(--card);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+}
+.cta-forma > span {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cta-forma small {
+  color: var(--ink2);
+  font-size: 13px;
+}
+.cta-forma svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--acc);
+}
+.cta-forma[aria-checked="true"] {
+  border-color: var(--acc);
+  background: var(--tinte);
+}
+.cta-forma.mal b,
+.cta-forma.mal svg {
+  color: var(--bad);
+}
+.cta-forma.mal[aria-checked="true"] {
+  border-color: var(--bad);
+  background: color-mix(in srgb, var(--bad) 8%, var(--card));
+}
+.cta-forma:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.cta-forma.mal:disabled b {
+  color: var(--ink);
+}
+.cta-forma:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}
+.cta-forma-d {
+  margin: 0;
+  border-radius: 14px;
+  background: var(--suave);
+  font-size: 13px;
+}
+.cta-destino > p {
+  margin: 0;
+  padding: 0 14px 10px;
+  color: var(--ink2);
+}
+.cta-queda {
+  margin: 4px 14px 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.cta-el-c {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cta-el-c > b {
+  font-size: 17px;
+}
+.cta-el-c > span,
+.cta-el-c > small {
+  color: var(--ink2);
+}
+.cta-el-t {
+  margin: 0;
+  font-size: 17px;
+}
+.cta-el-p,
+.cta-planes p {
+  margin: 0;
+  color: var(--ink2);
+  font-size: 15px;
+}
+.cta-planes {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.cta-notas {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--ink2);
+  font-size: 13px;
+}
+.cta-notas li {
+  display: flex;
+  gap: 6px;
+}
+.cta-notas svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin-top: 2px;
+}
+.fm-hoja .btn-s.danger {
+  color: var(--bad);
+}
+.cta-quitar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
