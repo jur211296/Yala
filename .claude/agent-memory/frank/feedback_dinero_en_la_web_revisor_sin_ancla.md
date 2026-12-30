@@ -17,3 +17,7 @@ y leer antes de tomar el candado.
 
 **How to apply:** en la hoja, lo reversible se guarda antes que lo irreversible. En SQL, el candado va antes de la primera lectura,
 y se prueba con dos sesiones (`webapp/test/paridad2-cuentas/sql/correr.sh`).
+
+**Segunda vez, YAL-848 (29-dic-2026), con el mismo resultado:** 71 casos SQL en verde y el revisor reprodujo cuatro fallos más. Dos
+que conviene probar siempre: una protección que depende de un NOMBRE se pierde al renombrar (la nube no guarda `systemRole`), y el
+candado consultivo por fila de `web_personal_apply` agota la tabla de candados con unas 12.000 filas (web9_07 sigue con él).
