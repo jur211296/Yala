@@ -137,6 +137,12 @@ function Campo({ nombre, children }: { nombre: string; children: ReactNode }) {
   );
 }
 
+export interface InicialDeRegistro {
+  importe: number;
+  divisa: string;
+  descripcion: string;
+}
+
 export function Apuntar({
   cuentas,
   divisaPreferida,
@@ -151,6 +157,8 @@ export function Apuntar({
   onPasado,
   recientes,
   filtro = SIN_FILTRO,
+  inicial,
+  onDividir,
 }: {
   /** `null`: todavía no llegaron. */
   cuentas: Cuenta[] | null;
@@ -160,8 +168,8 @@ export function Apuntar({
   fallo: boolean;
   onReintentar: () => void;
   onClose: () => void;
-  /** `otro`: se envió con «Enviar y registrar otro» y la hoja sigue abierta. */
-  onSent: (otro?: boolean) => void;
+  /** `otro`: se envió con «Enviar y registrar otro» y la hoja sigue abierta. `aviso`: lo que se dice en vez de «Guardado». */
+  onSent: (otro?: boolean, aviso?: string) => void;
   editar?: Enviado;
   /** Un registro que ya existe: la hoja lo edita en la nube. */
   registro?: Movimiento;
@@ -173,6 +181,10 @@ export function Apuntar({
   recientes?: Movimiento[];
   /** El filtro de cuentas de la pantalla desde la que se abrió. */
   filtro?: FiltroDeCuentas;
+  /** Un registro nuevo que nace con esto puesto: tu parte de una boleta dividida. La cuenta la pone la hoja, en esa moneda. */
+  inicial?: InicialDeRegistro;
+  /** Abrir «Dividir una boleta» desde la foto. */
+  onDividir?: () => void;
 }) {
   const todas = cuentas ?? [];
   const visibles = todas.filter((c) => !c.archivada);
@@ -207,12 +219,14 @@ export function Apuntar({
   /** Hasta que llega el detalle no se sabe qué se puede cambiar en estos tres. */
   const esperaDetalle = (!!registro && !detalle && (registro.tipo === "transferencia" || deGrupo || ajuste)) || (!!duplicar && !detalle && !detalleFallo);
   const [tipo, setTipo] = useState<"gasto" | "ingreso" | "transferencia">(previo?.tipo ?? "gasto");
-  const [importe, setImporte] = useState(previo ? previo.importe.toFixed(2) : "");
-  const [descripcion, setDescripcion] = useState(previo?.descripcion ?? "");
+  const [importe, setImporte] = useState(previo ? previo.importe.toFixed(2) : inicial ? inicial.importe.toFixed(2) : "");
+  const [descripcion, setDescripcion] = useState(previo?.descripcion ?? inicial?.descripcion ?? "");
   const [subcategoria, setSubcategoria] = useState(previo?.subcategoria ?? "");
   /** La cuenta con la que abre: la del filtro, la última usada (en este navegador o, si no, en tus últimos registros) o ninguna. */
   const usadas = [ultimaCuenta(), ...(recientes ?? []).filter((m) => m.tipo === "gasto" || m.tipo === "ingreso").map((m) => m.cuenta_id)].filter((x): x is string => !!x);
-  const primera = previo ? "" : cuentaAlAbrir(todas, filtro, usadas);
+  const alAbrir = previo ? "" : cuentaAlAbrir(todas, filtro, usadas);
+  // Con una moneda ya puesta, la cuenta es una en esa moneda: la de siempre si lo es y, si no, la primera que la tenga.
+  const primera = inicial && alAbrir ? (cuentaParaMoneda(todas, alAbrir, inicial.divisa) ?? alAbrir) : alAbrir;
   const [cuenta, setCuenta] = useState(previo ? previo.cuenta : primera);
   const [destino, setDestino] = useState("");
   /** Lo escrito en «Llegan»; `null`: la cifra calculada con la tasa. */
@@ -221,7 +235,7 @@ export function Apuntar({
   const [tasaPuesta, setTasaPuesta] = useState<number | null>(null);
   const [fecha, setFecha] = useState(previo?.fecha ?? todayKey());
   /** La divisa elegida a mano (o la del borrador o registro que se edita); `null`: la de la cuenta. */
-  const [divisaElegida, setDivisaElegida] = useState<string | null>(previo?.divisa || null);
+  const [divisaElegida, setDivisaElegida] = useState<string | null>(previo?.divisa || inicial?.divisa || null);
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   /** Apuntar con IA (solo en un registro nuevo): el modo elegido, o `null` para la hoja de siempre. */
@@ -704,10 +718,12 @@ export function Apuntar({
   const dias = [haceDias(0), haceDias(1), haceDias(2)];
   const otroDia = !dias.includes(fecha);
 
+  const cierreIA = useRef<(() => void) | null>(null);
+  const cerrarIA = () => (cierreIA.current ? cierreIA.current() : onClose());
   const cabecera = (
     <div className="nr-h">
       <h2>{modoIA ? tCaptura.conIA : titulo}</h2>
-      <button className="ib" type="button" onClick={onClose} aria-label={t.app.cancelar}>
+      <button className="ib" type="button" onClick={conIA && modoIA ? cerrarIA : onClose} aria-label={t.app.cancelar}>
         <X aria-hidden={true} focusable={false} />
       </button>
     </div>
@@ -715,7 +731,7 @@ export function Apuntar({
 
   if (conIA && modoIA) {
     return (
-      <Hoja className="nr" etiqueta={tCaptura.conIA} onClose={onClose}>
+      <Hoja className="nr" etiqueta={tCaptura.conIA} onClose={cerrarIA}>
         {cabecera}
         <CapturaIA
           modo={modoIA}
@@ -726,6 +742,10 @@ export function Apuntar({
           onGuardado={() => onSent(true)}
           onTerminado={() => onSent(false)}
           onAMano={() => setModoIA(null)}
+          onCerrar={onClose}
+          onEnBandeja={(n) => onSent(true, tCaptura.quedaronEnBandeja(n))}
+          onDividir={onDividir}
+          cierre={cierreIA}
         />
         {fallo ? (
           <p className="err" role="alert">

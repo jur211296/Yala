@@ -51,7 +51,8 @@ import { leerBandeja } from "./bandejaDeGrupos";
 import { Configurar } from "./Configurar";
 import { alNavegar, HojaCuenta, urlCuenta } from "./CuentaDetalle";
 import { Cuentas, PorQueEsteMonto } from "./Cuentas";
-import { Apuntar } from "./Apuntar";
+import { Apuntar, type InicialDeRegistro } from "./Apuntar";
+import { DividirBoleta } from "./DividirBoleta";
 import { Estadisticas } from "./Estadisticas";
 import { Reportes } from "./Reportes";
 import { Pagos } from "./Pagos";
@@ -498,7 +499,22 @@ export function Shell({ me }: { me: Me }) {
     if (hojaAbierta) loadHoja();
     // Solo al abrirla: si falla, lo vuelve a pedir su botón.
   }, [hojaAbierta]);
-  const openApuntar = () => nav().abrir({ tipo: "nuevo" });
+  /** Lo que «Nuevo registro» trae puesto al abrirse desde una boleta dividida, y a quién avisar cuando se guarde. */
+  const [parteDeBoleta, setParteDeBoleta] = useState<{ inicial: InicialDeRegistro; alGuardar: () => void } | null>(null);
+  const openApuntar = () => {
+    setParteDeBoleta(null);
+    nav().abrir({ tipo: "nuevo" });
+  };
+  const registrarParte = (inicial: InicialDeRegistro, alGuardar: () => void) => {
+    setParteDeBoleta({ inicial, alGuardar });
+    nav().abrir({ tipo: "nuevo" });
+  };
+  const hojaDividir = full ? capaDe(paso, "dividir") : undefined;
+  /** «Dividir una boleta» desde la foto: ocupa el sitio de «Nuevo registro», y al cerrarla se vuelve a la pantalla. */
+  const abrirDividir = () => {
+    const { url, debajo, texto } = nav().paso();
+    nav().ir(url, { reemplazar: true, debajo, texto, capas: [{ tipo: "dividir" }] });
+  };
   // N abre «Nuevo registro» desde cualquier sección, como la app con el teclado del iPad: sin modificadores, sin otra hoja
   // abierta y sin el foco en un campo (ahí la N se escribe).
   const abrirConN = useRef(openApuntar);
@@ -761,7 +777,7 @@ export function Shell({ me }: { me: Me }) {
                 {link("grupos", "pseg", vista === "grupos", <>{ICON.grupos}{t.app.grupos}</>)}
                 {link("personas", "pseg", vista === "personas", <>{ICON.personas}{tPersonas.personas}</>)}
               </div>
-              {vista === "grupos" ? <Grupos dir={dir} home={home} refresco={refresco} lista={listaGrupos} /> : <Personas dir={dir} home={home} refresco={refresco} lista={listaGrupos} />}
+              {vista === "grupos" ? <Grupos dir={dir} home={home} refresco={refresco} lista={listaGrupos} /> : <Personas dir={dir} home={home} refresco={refresco} lista={listaGrupos} miNombre={me.nombre} onRegistrarParte={full ? registrarParte : undefined} />}
             </>
           ) : null}
           {full && vista === "panel" ? (
@@ -854,16 +870,32 @@ export function Shell({ me }: { me: Me }) {
 
       {cuentaEncima ? <HojaCuenta dir={cuentaEncima} refresco={refresco} /> : null}
       {porQue ? <PorQueEsteMonto data={saldoDelPanel.d} error={saldoDelPanel.fallo} reintentar={saldoDelPanel.reintentar} aproximado={panel?.mes.aproximado === true} /> : null}
+      {hojaDividir ? (
+        <DividirBoleta
+          destino={{ tipo: "personas", divisa: hoja.divisaPreferida }}
+          miNombre={me.nombre}
+          onRegistrar={registrarParte}
+          onClose={cerrar}
+          onDone={(msg) => {
+            nav().cerrarSuya(hojaDividir);
+            setToast(msg);
+            loadBandeja();
+          }}
+        />
+      ) : null}
       {apuntar ? (
         <Apuntar
           {...hoja}
           recientes={panel?.ultimos.movimientos}
           filtro={filtroDeCuentas}
+          inicial={parteDeBoleta?.inicial}
+          onDividir={parteDeBoleta ? undefined : abrirDividir}
           onClose={cerrar}
-          onSent={(otro) => {
+          onSent={(otro, aviso) => {
             // «Guardar y registrar otro» deja la hoja abierta, vacía, para el siguiente.
             if (!otro) nav().cerrarSuya(hojaNuevo);
-            setToast(tApuntar.guardado);
+            setToast(aviso ?? tApuntar.guardado);
+            if (!aviso) parteDeBoleta?.alGuardar();
             trasEscribir();
           }}
         />

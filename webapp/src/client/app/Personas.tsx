@@ -17,6 +17,7 @@ import { texts } from "../i18n";
 import { tBoleta } from "../i18n/areas/grupos";
 import { tPersonas as tp } from "../i18n/areas/personas";
 import { tSaldos as ts } from "../i18n/areas/grupos-saldos";
+import type { InicialDeRegistro } from "./Apuntar";
 import { Avatar } from "./Avatar";
 import { DividirBoleta } from "./DividirBoleta";
 import type { Dinero } from "./api";
@@ -321,7 +322,23 @@ function Detalle({ id, dir, home, tarjeta, refresco, onSaved, onBack }: {
   );
 }
 
-export function Personas({ dir, home, refresco, lista }: { dir: Direccion; home: Sec; refresco: number; lista: Pedido<ListaGrupos> }) {
+export function Personas({
+  dir,
+  home,
+  refresco,
+  lista,
+  miNombre,
+  onRegistrarParte,
+}: {
+  dir: Direccion;
+  home: Sec;
+  refresco: number;
+  lista: Pedido<ListaGrupos>;
+  /** Cómo sales en la imagen de una boleta dividida, si tus grupos no lo saben. */
+  miNombre: string;
+  /** Abre «Nuevo registro» con tu parte de la boleta. Sin él, la cuenta es solo de Grupos y no registra gastos. */
+  onRegistrarParte?: (inicial: InicialDeRegistro, alGuardar: () => void) => void;
+}) {
   const { data, error, load } = lista;
   const [verLiquidadas, setVerLiquidadas] = useState(false);
   const [hecho, setHecho] = useState<string | null>(null);
@@ -392,6 +409,8 @@ export function Personas({ dir, home, refresco, lista }: { dir: Direccion; home:
       {boleta ? (
         <DividirBoleta
           destino={{ tipo: "personas", divisa }}
+          miNombre={data.miNombre ?? miNombre}
+          onRegistrar={onRegistrarParte}
           onClose={() => nav().cerrar()}
           onDone={(msg) => {
             nav().cerrarSuya(boleta);

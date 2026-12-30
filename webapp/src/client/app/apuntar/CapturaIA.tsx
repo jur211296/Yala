@@ -15,30 +15,42 @@
  * - 403 dice el plan (o la prueba agotada) y 429 el cupo, con el texto de la captura (`tCaptura`).
  */
 import { CandadoProIPhone } from "../CandadoProIPhone/CandadoProIPhone";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Camera, Check, ChevronDown, CreditCard, FileAudio, Mic, PenLine, RotateCcw, Sparkles, Square, Trash2 } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { Bookmark, Camera, Check, ChevronDown, CreditCard, FileAudio, Inbox, Mic, PenLine, ReceiptText, RotateCcw, Sparkles, Square, Trash2, X } from "lucide-react";
 import { lang, texts } from "../../i18n";
 import { tApuntar } from "../../i18n/areas/apuntar";
 import { tCaptura } from "../../i18n/areas/ia";
+import { tRegistros } from "../../i18n/areas/registros";
+import { reglaParaRecordar } from "../../../worker/lecturas/cuentaSola";
 import { STATIC_RATES_PER_USD } from "../../../../../shared-core/src/logic/fx-static";
 import {
   capturaDeFoto,
   capturaDeTexto,
   capturaDeVoz,
   crearMovimiento,
+  ApiError,
+  estadoCorreo,
   estadoDeCaptura,
+  getJson,
+  guardarEtiqueta,
+  guardarReglas,
   motivoDeEscritura,
+  postJson,
   type Categoria,
   type Cuenta,
   type EstadoCaptura,
+  type OpcionesRegistros,
   type Propuesta,
   type RespuestaDeCaptura,
 } from "../api";
-import { todayKey } from "../format";
+import { enviarDesdeHoja } from "../envioDesdeHoja";
+import { moneyCompleto, todayKey } from "../format";
 import { usePreferencias } from "../preferencias";
 import { propuestaALaVista } from "../soloGastos";
 import { importeDeLaCuenta } from "../importe";
 import { recordarCuenta } from "./cuentas";
+import { esNecesidad, SelectorEtiquetas, SelectorNecesidad } from "./edicion";
+import { alCerrar, borradorDe, cuerpoDeBandeja, recordarEn, sinGuardar, type Borrador } from "./propuestas";
 
 const t = texts();
 
@@ -130,36 +142,13 @@ export function textoDeEstadoCaptura(e: EstadoCaptura): string {
   }
 }
 
-/** Una propuesta mientras se revisa: los campos como los edita la persona, y su estado de guardado. */
-export interface Borrador {
-  clave: number;
-  tipo: "gasto" | "ingreso";
-  importe: string;
-  divisa: string | null;
-  fecha: string;
-  descripcion: string;
-  cuenta: string;
-  subcategoria: string;
-  etiquetas: string[];
-  estado: "editando" | "guardando" | "guardado";
-  error: string | null;
-}
-
-/** De la propuesta de la IA a la tarjeta: sin cuenta propuesta, la primera visible, como en la hoja a mano. */
-export function borradorDe(p: Propuesta, clave: number, cuentaPorDefecto: string, subVisibles: ReadonlySet<string>, hoy = todayKey()): Borrador {
-  return {
-    clave,
-    tipo: p.tipo,
-    importe: p.importe === null ? "" : p.importe.toFixed(2),
-    divisa: p.divisa,
-    fecha: p.fecha > hoy ? hoy : p.fecha,
-    descripcion: p.descripcion,
-    cuenta: p.cuenta ?? cuentaPorDefecto,
-    subcategoria: p.subcategoria && subVisibles.has(p.subcategoria) ? p.subcategoria : "",
-    etiquetas: p.etiquetas,
-    estado: "editando",
-    error: null,
-  };
+/** Por qué la hoja puso esa cuenta, en una frase. */
+function porqueEsaCuenta({ motivo, detalle }: NonNullable<Borrador["cuentaPor"]>): string {
+  if (motivo === "unica") return tCaptura.porqueUnica;
+  if (motivo === "ia" || !detalle) return tCaptura.porqueIA;
+  if (motivo === "regla") return tCaptura.porqueRegla(detalle);
+  if (motivo === "digitos") return tCaptura.porqueDigitos(detalle);
+  return motivo === "moneda" ? tCaptura.porqueMoneda(detalle) : tCaptura.porqueLeido(detalle);
 }
 
 export function CapturaIA({
@@ -171,6 +160,10 @@ export function CapturaIA({
   onGuardado,
   onTerminado,
   onAMano,
+  onCerrar,
+  onEnBandeja,
+  onDividir,
+  cierre,
 }: {
   modo: ModoCaptura;
   onModo: (m: ModoCaptura) => void;
@@ -184,6 +177,14 @@ export function CapturaIA({
   onTerminado: () => void;
   /** Volver a la hoja de siempre. */
   onAMano: () => void;
+  /** Cerrar la hoja, cuando ya no queda nada que perder. */
+  onCerrar: () => void;
+  /** `n` movimientos sin guardar quedaron en la Bandeja. */
+  onEnBandeja: (n: number) => void;
+  /** Abrir «Dividir una boleta» en vez de leer la foto como un gasto. */
+  onDividir?: () => void;
+  /** Lo que la hoja llama para cerrarse (la X, Esc o tocar fuera): antes se pone a salvo lo pendiente. */
+  cierre: RefObject<(() => void) | null>;
 }) {
   const { soloGastos } = usePreferencias();
   const [texto, setTexto] = useState("");
@@ -204,12 +205,29 @@ export function CapturaIA({
   const entradaAudio = useRef<HTMLInputElement>(null);
   const puedeGrabar = typeof MediaRecorder !== "undefined" && !!navigator.mediaDevices?.getUserMedia;
 
-  const cuentaPorDefecto = cuentas[0]?.id ?? "";
+  const cuentasVisibles = useMemo(() => new Set(cuentas.map((c) => c.id)), [cuentas]);
   const grupos = useMemo(() => (categorias ?? []).filter((c) => !c.oculta && c.subcategorias.some((s) => !s.oculta)), [categorias]);
   const subVisibles = useMemo(() => new Set(grupos.flatMap((c) => c.subcategorias.filter((s) => !s.oculta).map((s) => s.id))), [grupos]);
 
   // Al salir de la hoja, se suelta el micrófono.
   useEffect(() => () => parar(true), []);
+
+  /** Las etiquetas de la persona. Solo hacen falta con algo que revisar. */
+  const [catalogo, setCatalogo] = useState<OpcionesRegistros["etiquetas"] | null>(null);
+  const conPropuestas = borradores.length > 0;
+  useEffect(() => {
+    if (!conPropuestas || catalogo !== null) return;
+    let vigente = true;
+    getJson<OpcionesRegistros>("/api/registros/filtros").then(
+      (r) => vigente && setCatalogo(r.etiquetas),
+      () => vigente && setCatalogo([]),
+    );
+    return () => {
+      vigente = false;
+    };
+  }, [conPropuestas]);
+  /** Las creadas en esta hoja, por nombre: la misma dicha en dos movimientos se crea una vez. */
+  const creadas = useRef(new Map<string, Promise<string>>());
 
   const reiniciar = () => {
     setRespuesta(null);
@@ -219,9 +237,12 @@ export function CapturaIA({
   };
 
   const cambiarModo = (m: ModoCaptura) => {
+    if (m === modo) return;
     if (grabando) parar(true);
-    reiniciar();
-    onModo(m);
+    ponerASalvo(() => {
+      reiniciar();
+      onModo(m);
+    });
   };
 
   // ─── Leer ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -245,7 +266,7 @@ export function CapturaIA({
     try {
       const r = await pedido();
       setRespuesta(r);
-      setBorradores(r.propuestas.map((p, i) => borradorDe(propuestaALaVista(p, soloGastos), i, cuentaPorDefecto, subVisibles)));
+      setBorradores(r.propuestas.map((p, i) => borradorDe(propuestaALaVista(p, soloGastos), i, { cuentas: cuentasVisibles, subcategorias: subVisibles })));
     } catch (err) {
       const e = estadoDeCaptura(err);
       setAviso(textoDeEstadoCaptura(e));
@@ -329,6 +350,26 @@ export function CapturaIA({
     return tApuntar.noGuardado[(campo ?? motivo) as keyof typeof tApuntar.noGuardado] ?? tApuntar.noGuardado.otro;
   };
 
+  const divisaDe = (b: Borrador) => b.divisa ?? cuentas.find((c) => c.id === b.cuenta)?.divisa ?? divisaPreferida;
+
+  /** Las etiquetas dichas que no existían, creadas una sola vez. */
+  const crearEtiquetas = (nombres: readonly string[]): Promise<string[]> =>
+    Promise.all(
+      nombres.map((nombre) => {
+        const clave = nombre.toLocaleLowerCase();
+        const ya = creadas.current.get(clave);
+        if (ya) return ya;
+        const nueva = guardarEtiqueta(null, { nombre }).then((g) => {
+          setCatalogo((c) => [...(c ?? []), { id: g.id, nombre }]);
+          return g.id;
+        });
+        creadas.current.set(clave, nueva);
+        // Si no se pudo, el siguiente intento la vuelve a pedir.
+        nueva.catch(() => creadas.current.delete(clave));
+        return nueva;
+      }),
+    );
+
   /** Guarda una tarjeta. `true` si quedó guardada. */
   const guardarUno = async (b: Borrador): Promise<boolean> => {
     const n = importeDeLaCuenta(b.importe);
@@ -344,18 +385,21 @@ export function CapturaIA({
       poner(b.clave, { error: tApuntar.faltaCategoria });
       return false;
     }
-    const divisa = b.divisa ?? cuentas.find((c) => c.id === b.cuenta)?.divisa ?? divisaPreferida;
     poner(b.clave, { estado: "guardando", error: null });
     try {
+      const nuevas = await crearEtiquetas(b.etiquetasNuevas);
+      const etiquetas = [...new Set([...b.etiquetas, ...nuevas])];
+      if (nuevas.length) poner(b.clave, { etiquetas, etiquetasNuevas: [] });
       await crearMovimiento({
         tipo: b.tipo,
         importe: n,
-        divisa,
+        divisa: divisaDe(b),
         cuenta: b.cuenta,
         subcategoria: b.subcategoria,
         nota: b.descripcion.trim(),
         fecha: b.fecha,
-        ...(b.etiquetas.length ? { etiquetas: b.etiquetas } : {}),
+        ...(etiquetas.length ? { etiquetas } : {}),
+        ...(b.tipo === "gasto" && b.necesidad ? { necesidad: b.necesidad } : {}),
       });
       recordarCuenta(b.cuenta);
       poner(b.clave, { estado: "guardado" });
@@ -366,7 +410,7 @@ export function CapturaIA({
     }
   };
 
-  const pendientes = borradores.filter((b) => b.estado !== "guardado");
+  const pendientes = borradores.filter(sinGuardar);
 
   const guardar = async (b: Borrador) => {
     if (!(await guardarUno(b))) return;
@@ -385,7 +429,102 @@ export function CapturaIA({
   const descartar = (clave: number) => {
     const quedan = borradores.filter((b) => b.clave !== clave);
     setBorradores(quedan);
-    if (quedan.length > 0 && quedan.every((b) => b.estado === "guardado")) onTerminado();
+    if (quedan.length > 0 && !quedan.some(sinGuardar)) onTerminado();
+  };
+
+  // ─── Cerrar sin perder nada (NUEVO-41) ────────────────────────────────────────────────────────────────────
+  const [guardandoTodo, setGuardandoTodo] = useState(false);
+  const [avisadoSinMonto, setAvisadoSinMonto] = useState(false);
+  const ocupado = guardandoTodo || borradores.some((b) => b.estado === "guardando");
+
+  const mandarABandeja = async (b: Borrador): Promise<void> => {
+    const cuerpo = cuerpoDeBandeja(b, divisaDe(b));
+    if (cuerpo) await postJson("/api/borradores", cuerpo);
+  };
+  const porQueNoALaBandeja = (err: unknown): string =>
+    err instanceof ApiError && err.body.error === "tope_diario" ? (t.app.errores as Record<string, string>).tope_diario! : tCaptura.bandejaNo;
+
+  /**
+   * Manda a la Bandeja lo que queda sin guardar y sigue con `despues`. Lo que no tiene monto no cabe en la Bandeja: la
+   * primera vez se marca y la hoja se queda; la segunda, se deja ir. Si la Bandeja no lo acepta, la hoja sigue abierta.
+   */
+  const ponerASalvo = (despues: () => void) => {
+    if (ocupado) return;
+    const { aBandeja, sinMonto } = alCerrar(borradores);
+    if (aBandeja.length === 0 && (sinMonto.length === 0 || avisadoSinMonto)) return despues();
+    setGuardandoTodo(true);
+    void (async () => {
+      let puestos = 0;
+      let fallo: string | null = null;
+      for (const b of aBandeja) {
+        try {
+          await mandarABandeja(b);
+          puestos += 1;
+          poner(b.clave, { estado: "bandeja", error: null });
+        } catch (err) {
+          fallo = porQueNoALaBandeja(err);
+          break;
+        }
+      }
+      setGuardandoTodo(false);
+      if (puestos > 0) onEnBandeja(puestos);
+      if (fallo) return setAviso(fallo);
+      if (sinMonto.length > 0 && !avisadoSinMonto) {
+        setAvisadoSinMonto(true);
+        for (const b of sinMonto) poner(b.clave, { error: tCaptura.sinMontoAlCerrar });
+        return;
+      }
+      despues();
+    })();
+  };
+  cierre.current = () => ponerASalvo(onCerrar);
+
+  // Atrás del navegador quita la hoja sin preguntar: lo pendiente se manda igual, y si falla lo dice el aviso general.
+  const alIrse = useRef<() => void>(() => {});
+  alIrse.current = () => {
+    const { aBandeja } = alCerrar(borradores);
+    if (guardandoTodo || aBandeja.length === 0) return;
+    const faltan = [...aBandeja];
+    void enviarDesdeHoja({
+      viva: { current: false },
+      titulo: tCaptura.conIA,
+      detalle: aBandeja.map((b) => [b.descripcion.trim(), moneyCompleto(importeDeLaCuenta(b.importe) ?? 0, divisaDe(b))].filter(Boolean).join(" · ")).join(", "),
+      enviar: async () => {
+        while (faltan.length) {
+          await mandarABandeja(faltan[0]!);
+          faltan.shift();
+        }
+        onEnBandeja(aBandeja.length);
+      },
+      alFallar: () => {},
+      textoDe: porQueNoALaBandeja,
+    });
+  };
+  useEffect(
+    () => () => {
+      cierre.current = null;
+      alIrse.current();
+    },
+    [],
+  );
+
+  // ─── Recordar el medio de pago (NUEVO-47) ─────────────────────────────────────────────────────────────────
+  const [recuerdos, setRecuerdos] = useState<Record<number, { estado: "yendo" | "hecho" } | { estado: "otra"; nombre: string } | { estado: "no"; texto: string }>>({});
+  const recordar = async (b: Borrador, pasar = false) => {
+    const regla = reglaParaRecordar(b.pago);
+    const suya = cuentas.find((c) => c.id === b.cuenta);
+    if (!regla || !suya) return;
+    const marcar = (e: (typeof recuerdos)[number]) => setRecuerdos((r) => ({ ...r, [b.clave]: e }));
+    marcar({ estado: "yendo" });
+    try {
+      const que = recordarEn((await estadoCorreo()).cuentas, suya.linea_de ?? suya.id, regla);
+      if (que.que === "llena") return marcar({ estado: "no", texto: tCaptura.reglasLlenas });
+      if (que.que === "enOtra" && !pasar) return marcar({ estado: "otra", nombre: que.otra });
+      if (que.que !== "ya") for (const g of que.guardar) await guardarReglas(g.cuenta, g.reglas);
+      marcar({ estado: "hecho" });
+    } catch {
+      marcar({ estado: "no", texto: tCaptura.recordarNo });
+    }
   };
 
   // ─── La vista ─────────────────────────────────────────────────────────────────────────────────────────────
@@ -445,6 +584,15 @@ export function CapturaIA({
                 }}
               />
               <small>{tCaptura.fotoPista}</small>
+              {onDividir ? (
+                <button type="button" className="ia-dividir" onClick={onDividir} disabled={leyendo}>
+                  <ReceiptText aria-hidden={true} focusable={false} />
+                  <span>
+                    <b>{tCaptura.dividir}</b>
+                    <small>{tCaptura.dividirPista}</small>
+                  </span>
+                </button>
+              ) : null}
             </div>
           ) : (
             <div className="ia-voz">
@@ -495,14 +643,16 @@ export function CapturaIA({
               <strong>{tCaptura.entendi}:</strong> «{respuesta.transcripcion}»
             </p>
           ) : null}
+          {respuesta.repetidos.lectura > 0 ? <p className="ia-pista">{tCaptura.repetidos(respuesta.repetidos.lectura)}</p> : null}
+          {respuesta.repetidos.bandeja > 0 ? <p className="ia-pista">{tCaptura.repetidosBandeja(respuesta.repetidos.bandeja)}</p> : null}
           {borradores.length === 0 ? (
-            <p className="ia-pista">{tCaptura.nada}</p>
+            respuesta.repetidos.bandeja > 0 ? null : <p className="ia-pista">{tCaptura.nada}</p>
           ) : (
             <>
               <div className="ia-cabecera">
                 <h3>{tCaptura.encontrados(borradores.length)}</h3>
                 {pendientes.length > 1 ? (
-                  <button type="button" className="btn-p" onClick={() => void guardarTodos()} disabled={pendientes.some((b) => b.estado === "guardando")}>
+                  <button type="button" className="btn-p" onClick={() => void guardarTodos()} disabled={ocupado}>
                     <Check aria-hidden={true} focusable={false} />
                     {tCaptura.guardarTodos(pendientes.length)}
                   </button>
@@ -521,16 +671,27 @@ export function CapturaIA({
                     cuentas={cuentas}
                     grupos={grupos}
                     divisaPreferida={divisaPreferida}
-                    nombresDeEtiquetas={respuesta.etiquetas}
-                    onCambio={(c) => cambiar(b.clave, c)}
+                    catalogo={catalogo}
+                    recuerdo={recuerdos[b.clave]}
+                    onRecordar={(pasar) => void recordar(b, pasar)}
+                    onCambio={(c) => {
+                      cambiar(b.clave, c);
+                      if ("cuenta" in c) setRecuerdos(({ [b.clave]: _, ...otros }) => otros);
+                    }}
                     onGuardar={() => void guardar(b)}
                     onDescartar={() => descartar(b.clave)}
                   />
                 ))}
               </ul>
+              {pendientes.length > 0 ? (
+                <p className="ia-aviso">
+                  <Inbox aria-hidden={true} focusable={false} />
+                  {tCaptura.siCierras}
+                </p>
+              ) : null}
             </>
           )}
-          <button type="button" className="btn-s ia-otra" onClick={reiniciar}>
+          <button type="button" className="btn-s ia-otra" onClick={() => ponerASalvo(reiniciar)} disabled={ocupado}>
             <RotateCcw aria-hidden={true} focusable={false} />
             {tCaptura.otraVez}
           </button>
@@ -544,7 +705,7 @@ export function CapturaIA({
       ) : null}
       {aviso && avisoPro ? <CandadoProIPhone /> : null}
 
-      <button type="button" className="ia-amano" onClick={onAMano}>
+      <button type="button" className="ia-amano" onClick={() => ponerASalvo(onAMano)} disabled={ocupado}>
         {tCaptura.aMano}
       </button>
     </div>
@@ -557,7 +718,9 @@ function TarjetaPropuesta({
   cuentas,
   grupos,
   divisaPreferida,
-  nombresDeEtiquetas,
+  catalogo,
+  recuerdo,
+  onRecordar,
   onCambio,
   onGuardar,
   onDescartar,
@@ -567,17 +730,27 @@ function TarjetaPropuesta({
   cuentas: Cuenta[];
   grupos: Categoria[];
   divisaPreferida: string;
-  nombresDeEtiquetas: Record<string, string>;
+  /** Las etiquetas de la persona; `null`: aún no llegaron. */
+  catalogo: { id: string; nombre: string }[] | null;
+  /** En qué va «Recordar» de esta tarjeta. */
+  recuerdo: { estado: "yendo" | "hecho" } | { estado: "otra"; nombre: string } | { estado: "no"; texto: string } | undefined;
+  /** `pasar`: la regla estaba en otra cuenta y la persona dijo que la pase. */
+  onRecordar: (pasar?: boolean) => void;
   onCambio: (c: Partial<Borrador>) => void;
   onGuardar: () => void;
   onDescartar: () => void;
 }) {
-  const guardado = b.estado === "guardado";
+  const guardado = b.estado === "guardado" || b.estado === "bandeja";
   const bloqueado = guardado || b.estado === "guardando";
   const divisa = b.divisa ?? cuentas.find((c) => c.id === b.cuenta)?.divisa ?? divisaPreferida;
   const divisas = DIVISAS.includes(divisa) ? DIVISAS : [divisa, ...DIVISAS];
   const delTipo = grupos.filter((c) => c.es_ingreso === (b.tipo === "ingreso"));
-  const etiquetas = b.etiquetas.map((id) => nombresDeEtiquetas[id]).filter((n): n is string => !!n);
+  const naturaleza = delTipo.flatMap((c) => c.subcategorias).find((s) => s.id === b.subcategoria)?.naturaleza;
+  const cuenta = cuentas.find((c) => c.id === b.cuenta);
+  const porque = b.cuentaPor ? porqueEsaCuenta(b.cuentaPor) : null;
+  // Una regla, los 4 dígitos o el nombre entero ya la reconocen siempre: ahí no hay nada que recordar.
+  const yaSeReconoce = b.cuentaPor !== null && ["regla", "digitos", "nombre"].includes(b.cuentaPor.motivo);
+  const regla = cuenta && !yaSeReconoce && !guardado ? reglaParaRecordar(b.pago) : null;
   return (
     <li className={`ia-tarjeta${guardado ? " guardada" : ""}${b.tipo === "ingreso" ? " in" : ""}`}>
       <div className="ia-fila">
@@ -586,7 +759,7 @@ function TarjetaPropuesta({
         ) : (
           <div className="nr-tipo ia-tipo" role="group" aria-label={t.app.tipo}>
             {(["gasto", "ingreso"] as const).map((x) => (
-              <button key={x} type="button" aria-pressed={b.tipo === x} disabled={bloqueado} onClick={() => onCambio({ tipo: x, subcategoria: x === b.tipo ? b.subcategoria : "" })}>
+              <button key={x} type="button" aria-pressed={b.tipo === x} disabled={bloqueado} onClick={() => onCambio({ tipo: x, subcategoria: x === b.tipo ? b.subcategoria : "", necesidad: null })}>
                 {x === "gasto" ? t.app.gasto : t.app.ingreso}
               </button>
             ))}
@@ -595,7 +768,7 @@ function TarjetaPropuesta({
         {guardado ? (
           <span className="ia-ok">
             <Check aria-hidden={true} focusable={false} />
-            {tCaptura.guardado}
+            {b.estado === "bandeja" ? tCaptura.enBandeja : tCaptura.guardado}
           </span>
         ) : (
           <button type="button" className="ib" onClick={onDescartar} aria-label={tCaptura.descartar} title={tCaptura.descartar} disabled={bloqueado}>
@@ -648,9 +821,9 @@ function TarjetaPropuesta({
       />
 
       <div className="nr-sel">
-        <label className={`cap-sel${b.cuenta ? " on" : ""}`}>
+        <label className={`cap-sel${b.cuenta ? " on" : " falta"}`}>
           <CreditCard aria-hidden={true} focusable={false} />
-          <select aria-label={t.app.cuenta} value={b.cuenta} disabled={bloqueado} onChange={(e) => onCambio({ cuenta: e.target.value, divisa: null })}>
+          <select aria-label={t.app.cuenta} value={b.cuenta} disabled={bloqueado} onChange={(e) => onCambio({ cuenta: e.target.value, cuentaPor: null })}>
             <option value="">{t.app.cuenta}</option>
             {cuentas.map((c) => (
               <option key={c.id} value={c.id}>
@@ -660,8 +833,31 @@ function TarjetaPropuesta({
           </select>
           <ChevronDown aria-hidden={true} focusable={false} />
         </label>
+        {porque ? <p className="ia-porque">{porque}</p> : !b.cuenta && !guardado ? <p className="ia-porque">{b.pago ? tCaptura.cuentaNoReconocida(b.pago) : tCaptura.cuentaPendiente}</p> : null}
+        {regla && cuenta ? (
+          <div className="ia-recordar" aria-live="polite">
+            {recuerdo?.estado === "hecho" ? (
+              <p className="ia-listo">✓ {tCaptura.recordado(regla.valor, cuenta.nombre)}</p>
+            ) : recuerdo?.estado === "otra" ? (
+              <>
+                <p>{tCaptura.recordarEnOtra(regla.valor, recuerdo.nombre)}</p>
+                <button type="button" className="nr-chip" onClick={() => onRecordar(true)}>
+                  {tCaptura.recordarPasar(cuenta.nombre)}
+                </button>
+              </>
+            ) : (
+              <>
+                <button type="button" className="nr-chip" disabled={bloqueado || recuerdo?.estado === "yendo"} onClick={() => onRecordar()}>
+                  <Bookmark size={14} aria-hidden={true} focusable={false} />
+                  {tCaptura.recordar(regla.valor, cuenta.nombre)}
+                </button>
+                {recuerdo?.estado === "no" ? <p className="err">{recuerdo.texto}</p> : null}
+              </>
+            )}
+          </div>
+        ) : null}
         <label className={`cap-sel${b.subcategoria ? " on" : ""}`}>
-          <select aria-label={t.app.categoria} value={b.subcategoria} disabled={bloqueado} onChange={(e) => onCambio({ subcategoria: e.target.value })}>
+          <select aria-label={t.app.categoria} value={b.subcategoria} disabled={bloqueado} onChange={(e) => onCambio({ subcategoria: e.target.value, necesidad: null })}>
             <option value="">{t.app.categoria}</option>
             {delTipo.map((c) => (
               <optgroup key={c.id} label={c.nombre}>
@@ -679,15 +875,25 @@ function TarjetaPropuesta({
         </label>
       </div>
 
-      {etiquetas.length ? (
-        <p className="ia-etiquetas">
-          {etiquetas.map((n) => (
-            <span key={n} className="nr-chip nr-chip-txt">
-              #{n}
-            </span>
-          ))}
-        </p>
-      ) : null}
+      {guardado ? null : (
+        <fieldset className="ia-mas" disabled={bloqueado}>
+          {b.tipo === "gasto" && b.subcategoria ? (
+            <SelectorNecesidad valor={b.necesidad} deCategoria={esNecesidad(naturaleza) ? naturaleza : "sin_clasificacion"} nombre={tRegistros.necesidad} onCambio={(necesidad) => onCambio({ necesidad })} />
+          ) : null}
+          {b.etiquetasNuevas.length ? (
+            <div className="nr-sug" role="group" aria-label={tCaptura.etiquetaNueva}>
+              {b.etiquetasNuevas.map((n) => (
+                <button key={n} type="button" className="nr-chip ia-nueva" title={tCaptura.etiquetaNueva} onClick={() => onCambio({ etiquetasNuevas: b.etiquetasNuevas.filter((x) => x !== n) })}>
+                  #{n}
+                  <small>{tCaptura.etiquetaNueva}</small>
+                  <X size={14} aria-hidden={true} focusable={false} />
+                </button>
+              ))}
+            </div>
+          ) : null}
+          {catalogo?.length === 0 && b.etiquetasNuevas.length ? null : <SelectorEtiquetas catalogo={catalogo} elegidas={b.etiquetas} onCambio={(etiquetas) => onCambio({ etiquetas })} />}
+        </fieldset>
+      )}
 
       {b.error ? (
         <p className="err" role="alert">
