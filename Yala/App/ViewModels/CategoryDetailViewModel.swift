@@ -53,10 +53,10 @@ final class CategoryDetailViewModel {
     /// Sin las ya borradas: al eliminar la categoría se van con ella, y al eliminar una desde su detalle esta pantalla
     /// —debajo— la conserva cargada hasta recargar.
     var subcategories: [Subcategory] {
-        allSubcategories
-            .filter { !$0.isDeleted && $0.modelContext != nil }
-            .filter { $0.category == category }
-            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        CategoryOrderLogic.sorted(
+            allSubcategories
+                .filter { !$0.isDeleted && $0.modelContext != nil }
+                .filter { $0.category == category })
     }
 
     var visibleSubcategories: [Subcategory] {
@@ -233,6 +233,26 @@ final class CategoryDetailViewModel {
     }
 
     // MARK: - Subcategory Operations
+
+    /// Arrastrar una subcategoría dentro de su bloque (activas u ocultas). Escribe solo las que cambian de lugar.
+    func moveSubcategory(from source: IndexSet, to destination: Int, inHidden: Bool) {
+        guard let context = modelContext else { return }
+        let ordered = CategoryOrderLogic.moving(
+            from: source, to: destination, inHidden: inHidden, visible: visibleSubcategories, hidden: hiddenSubcategories)
+        let before = ordered.map(\.sortOrder)
+        for (index, subcategory) in ordered.enumerated() where subcategory.sortOrder != index {
+            subcategory.sortOrder = index
+        }
+        do {
+            try context.save()
+            SessionState.shared.incrementDataVersion()
+        } catch {
+            #if DEBUG
+            print("CategoryDetailViewModel: Error saving the order: \(error)")
+            #endif
+            for (subcategory, order) in zip(ordered, before) { subcategory.sortOrder = order }
+        }
+    }
 
     func countTransactionsForSubcategory(_ subcategory: Subcategory) -> Int {
         guard let service = deletionService else { return 0 }

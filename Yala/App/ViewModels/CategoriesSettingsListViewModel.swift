@@ -46,8 +46,9 @@ final class CategoriesSettingsListViewModel {
 
     // MARK: - Computed Properties
 
+    /// En el orden guardado, el mismo de la web y de los selectores al registrar.
     var orderedCategories: [Category] {
-        categories.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        CategoryOrderLogic.sorted(categories)
     }
 
     var activeCategories: [Category] {
@@ -122,6 +123,28 @@ final class CategoriesSettingsListViewModel {
 
         newCategory = category
         isNavigatingToNewCategory = true
+    }
+
+    // MARK: - Category Order
+
+    /// Arrastrar una categoría dentro de su bloque (activas u ocultas). Escribe solo las que cambian de lugar.
+    func moveCategory(from source: IndexSet, to destination: Int, inHidden: Bool) {
+        guard let context = modelContext else { return }
+        let ordered = CategoryOrderLogic.moving(
+            from: source, to: destination, inHidden: inHidden, visible: activeCategories, hidden: hiddenCategories)
+        let before = ordered.map(\.sortOrder)
+        for (index, category) in ordered.enumerated() where category.sortOrder != index {
+            category.sortOrder = index
+        }
+        do {
+            try context.save()
+            SessionState.shared.incrementDataVersion()
+        } catch {
+            #if DEBUG
+            print("CategoriesSettingsListViewModel: Error saving the order: \(error)")
+            #endif
+            for (category, order) in zip(ordered, before) { category.sortOrder = order }
+        }
     }
 
     // MARK: - Category Deletion

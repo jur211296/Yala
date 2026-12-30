@@ -1,0 +1,14 @@
+{
+  "scenarioIDs": [
+    "2026-12-29-orden-guardado-de-categorias"
+  ],
+  "codeGlobs": [
+    "Yala/App/Logic/CategoryOrderLogic.swift",
+    "Yala/App/ViewModels/CategoriesSettingsListViewModel.swift",
+    "Yala/App/ViewModels/CategoryDetailViewModel.swift",
+    "Yala/App/ViewModels/SubcategorySelectorViewModel.swift",
+    "Yala/App/ViewModels/SubcategoryTransferViewModel.swift"
+  ],
+  "coverage": "2026-12-29 (YAL-848): categorías y subcategorías salen en el orden guardado en Ajustes y al registrar; en «Editar» se arrastran; guardar una subcategoría ya no renumera a las demás y una nueva va al final. unit:YalaTests/Paridad2Categorias/OrdenDeCategoriasTests + xcuitest:YalaUITests/CategoriesCrudUITests#test_draggingACategory_keepsItsPlace",
+  "lastVerified": "2026-12-29"
+}

@@ -133,22 +133,19 @@ extension ChatGuidedCreator {
         }
 
         // Como el formulario: heredan el color de la categoría; en una existente, también su ícono.
+        // En una que ya existe van al final: las demás conservan el orden que les dio la persona (YAL-848).
+        let siblings = (category.subcategories ?? []).filter { !$0.isDeleted }
+        let firstOrder = CategoryOrderLogic.next(after: siblings.map(\.sortOrder))
         var firstID: UUID?
         for (offset, name) in newNames.enumerated() {
             let need = needs[name].flatMap(SubcategoryNeed.init(rawValue:)) ?? .unclassified
             let subcategory = Subcategory(
-                name: name, colorHex: category.colorHex, isDefaultSeed: false, isVisible: true, sortOrder: offset,
+                name: name, colorHex: category.colorHex, isDefaultSeed: false, isVisible: true, sortOrder: firstOrder + offset,
                 natureRawValue: need.rawValue, iconName: category.iconName, category: category
             )
             context.insert(subcategory)
             inserted.append(subcategory)
             if firstID == nil { firstID = subcategory.shortcutID }
-        }
-        // En una categoría que ya existe, todas en orden alfabético, como al guardar una desde el formulario.
-        if mode == .subcategories {
-            let all = (category.subcategories ?? []).filter { !$0.isDeleted }
-                .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
-            for (index, subcategory) in all.enumerated() { subcategory.sortOrder = index }
         }
         do {
             try context.save()

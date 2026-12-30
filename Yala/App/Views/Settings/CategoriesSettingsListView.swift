@@ -142,52 +142,50 @@ struct CategoriesSettingsListView: View {
             }
             .padding(.horizontal, DS.Chip.paddingV)
 
+            categoryList(viewModel.activeCategories, inHidden: false)
+                .padding(.vertical, DS.Chip.paddingV)
+                .solidCard()
+        }
+    }
+
+    /// Un bloque de la lista. En «Editar», «−» para eliminar y arrastrar para ordenar.
+    @ViewBuilder
+    private func categoryList(_ categories: [Category], inHidden: Bool) -> some View {
+        if viewModel.isEditing {
+            CategoryReorderList(
+                items: categories,
+                deleteLabel: L10n.Accessibility.deleteCategory,
+                deleteIdentifier: { "categories_delete_\($0.name)" },
+                // «Otros» e «Ingresos» guardan los ajustes de saldo y las transferencias.
+                canDelete: { viewModel.canDelete($0) },
+                onDelete: { viewModel.handleCategoryDelete($0) },
+                onMove: { viewModel.moveCategory(from: $0, to: $1, inHidden: inHidden) },
+                row: { categoryRow($0) }
+            )
+        } else {
             VStack(spacing: DS.Spacing.none) {
-                ForEach(Array(viewModel.activeCategories.enumerated()), id: \.element.id) { index, category in
-                    HStack(spacing: DS.Spacing.none) {
-                        if viewModel.isEditing {
-                            Button {
-                                viewModel.handleCategoryDelete(category)
-                            } label: {
-                                Image(systemName: "minus.circle.fill")
-                                    .font(DS.Typography.title)
-                                    .foregroundStyle(DS.Semantic.errorForeground)
-                            }
-                            .accessibilityLabel(L10n.Accessibility.deleteCategory)
-                            .accessibilityIdentifier("categories_delete_\(category.name)")
-                            .padding(.leading, DS.Spacing.lg)
-                            .padding(.trailing, DS.Spacing.sm)
-                            // «Otros» e «Ingresos» guardan los ajustes de saldo y las transferencias: sin «−», pero
-                            // con su hueco, para que las filas sigan alineadas.
-                            .opacity(viewModel.canDelete(category) ? 1 : 0)
-                            .disabled(!viewModel.canDelete(category))
-                            .accessibilityHidden(!viewModel.canDelete(category))
+                ForEach(Array(categories.enumerated()), id: \.element.id) { index, category in
+                    NavigationLink {
+                        CategoryDetailView(category: category)
+                    } label: {
+                        HStack {
+                            categoryRow(category)
+                            Image(systemName: "chevron.right")
+                                .font(DS.Typography.subheadline).fontWeight(.medium)
+                                .foregroundStyle(.tertiary)
                         }
-
-                        NavigationLink {
-                            CategoryDetailView(category: category)
-                        } label: {
-                            HStack {
-                                categoryRow(category)
-                                Image(systemName: "chevron.right")
-                                    .font(DS.Typography.subheadline).fontWeight(.medium)
-                                    .foregroundStyle(.tertiary)
-                            }
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("categories_row_\(category.name)")
-                        .padding(.horizontal, viewModel.isEditing ? DS.Spacing.sm : DS.Spacing.lg)
-                        .padding(.vertical, DS.Spacing.sm)
                     }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("categories_row_\(category.name)")
+                    .padding(.horizontal, DS.Spacing.lg)
+                    .padding(.vertical, DS.Spacing.sm)
 
-                    if index < viewModel.activeCategories.count - 1 {
+                    if index < categories.count - 1 {
                         Divider()
-                            .padding(.leading, viewModel.isEditing ? DS.Spacing.formIndent + DS.Spacing.xs : DS.Spacing.lg)
+                            .padding(.leading, DS.Spacing.lg)
                     }
                 }
             }
-            .padding(.vertical, DS.Chip.paddingV)
-            .solidCard()
         }
     }
 
@@ -200,52 +198,9 @@ struct CategoriesSettingsListView: View {
                 .foregroundStyle(Color.primary.opacity(0.6))
                 .padding(.leading, DS.Chip.paddingV)
 
-            VStack(spacing: DS.Spacing.none) {
-                ForEach(Array(viewModel.hiddenCategories.enumerated()), id: \.element.id) { index, category in
-                    HStack(spacing: DS.Spacing.none) {
-                        if viewModel.isEditing {
-                            Button {
-                                viewModel.handleCategoryDelete(category)
-                            } label: {
-                                Image(systemName: "minus.circle.fill")
-                                    .font(DS.Typography.title)
-                                    .foregroundStyle(DS.Semantic.errorForeground)
-                            }
-                            .accessibilityLabel(L10n.Accessibility.deleteCategory)
-                            .accessibilityIdentifier("categories_delete_\(category.name)")
-                            .padding(.leading, DS.Spacing.lg)
-                            .padding(.trailing, DS.Spacing.sm)
-                            // «Otros» e «Ingresos» guardan los ajustes de saldo y las transferencias: sin «−», pero
-                            // con su hueco, para que las filas sigan alineadas.
-                            .opacity(viewModel.canDelete(category) ? 1 : 0)
-                            .disabled(!viewModel.canDelete(category))
-                            .accessibilityHidden(!viewModel.canDelete(category))
-                        }
-
-                        NavigationLink {
-                            CategoryDetailView(category: category)
-                        } label: {
-                            HStack {
-                                categoryRow(category)
-                                Image(systemName: "chevron.right")
-                                    .font(DS.Typography.subheadline).fontWeight(.medium)
-                                    .foregroundStyle(.tertiary)
-                            }
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("categories_row_\(category.name)")
-                        .padding(.horizontal, viewModel.isEditing ? DS.Spacing.sm : DS.Spacing.lg)
-                        .padding(.vertical, DS.Spacing.sm)
-                    }
-
-                    if index < viewModel.hiddenCategories.count - 1 {
-                        Divider()
-                            .padding(.leading, viewModel.isEditing ? DS.Spacing.formIndent + DS.Spacing.xs : DS.Spacing.lg)
-                    }
-                }
-            }
-            .padding(.vertical, DS.Chip.paddingV)
-            .solidCard()
+            categoryList(viewModel.hiddenCategories, inHidden: true)
+                .padding(.vertical, DS.Chip.paddingV)
+                .solidCard()
         }
     }
 
