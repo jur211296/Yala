@@ -18,7 +18,8 @@ import { convertOn, buildRateBook, type RateBook } from "../../../shared-core/sr
 import { num } from "../../../shared-core/src/logic/types";
 import { loadLookup, loadRates, type ToolContext } from "../../../shared-core/src/toolCore";
 import type { LoElegido, MotivoDeBloqueo } from "../client/app/api";
-import { claveDe, contexto, grupoMoney, KNOWN_CURRENCIES, mismas, NOTA_MAX, tasaGuardada, type Contexto } from "./escrituraMovimientos";
+import { claveDe, contexto, grupoMoney, KNOWN_CURRENCIES, mismas, tasaGuardada, type Contexto } from "./escrituraMovimientos";
+import { IMPORTE_MAX, NOTA_MAX } from "./topes";
 import { guardarFilas, leerFilas, parejaDe, VARIOS_MAX, type Fallo, type FilaEditable, type Plano } from "./filasEditables";
 import type { PeticionDeEscritura, RespuestaDeEscritura, RutaDeEscritura } from "./rutasEscritura";
 
@@ -199,7 +200,7 @@ async function leerCambios(p: PeticionDeEscritura, v: unknown): Promise<{ ok: tr
   }
   if (o.monto !== undefined) {
     const n = typeof o.monto === "number" && Number.isFinite(o.monto) ? Math.round(o.monto * 100) / 100 : 0;
-    if (n <= 0 || n > 1_000_000_000) return entrada("importe");
+    if (n <= 0 || n > IMPORTE_MAX) return entrada("importe");
     cambios.monto = n;
   }
   if (o.cuenta !== undefined) {

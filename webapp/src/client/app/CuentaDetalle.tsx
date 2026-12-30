@@ -44,6 +44,7 @@ import { Trozos } from "./estadisticas/Distribucion";
 import { FilaRegistro } from "./FilaRegistro";
 import { Campo, Campos, ICONOS_CUENTA, Interruptor, SelectorColor, SelectorIcono, textoDeFallo, Vista } from "./formulario";
 import { money, moneyCompleto, named } from "./format";
+import { useDescartar } from "./Descartar";
 import { Hoja } from "./Hoja";
 import { Monto, MontoCompleto } from "./Monto";
 import { capaDe, escribirDireccion, nav, usePaso, type Direccion } from "./navegacion";
@@ -840,7 +841,10 @@ export function HojaFormCuenta({ id, divisa, inicial, onCerrar, onGuardado, onEl
   const fija = dentro ? monedaFija(dentro.moneda) : null;
   // Cambia de moneda con registros dentro: su saldo se corrige después, ya convertido. Vacía, se corrige en la nueva.
   const conOtraMoneda = cambiaMoneda && mirado?.id === id;
-  const cerrar = () => (yaEntro && id ? onGuardado(id, f.guardada) : onCerrar());
+  // Lo escrito que aún no se guardó: antes de cerrar se pregunta, como en la app (CTA-45).
+  const [alAbrir] = useState(b);
+  const hayCambios = !bloqueada && (JSON.stringify(b) !== JSON.stringify(antes ?? alAbrir) || Object.values(correcciones).some((c) => c.texto.trim() !== ""));
+  const { intentar: cerrar, pregunta } = useDescartar(hayCambios, () => (yaEntro && id ? onGuardado(id, f.guardada) : onCerrar()));
   if (eliminando) {
     return (
       <HojaEliminarCuenta
@@ -852,6 +856,7 @@ export function HojaFormCuenta({ id, divisa, inicial, onCerrar, onGuardado, onEl
     );
   }
   return (
+    <>
     <Hoja className="det-sheet fm-hoja" etiquetadaPor={`${uid}-t`} onClose={cerrar} onSubmit={() => void enviar()} inicial={nombreRef}>
       <div className="det-h">
         <h2 id={`${uid}-t`}>{titulo}</h2>
@@ -1022,6 +1027,8 @@ export function HojaFormCuenta({ id, divisa, inicial, onCerrar, onGuardado, onEl
         </div>
       )}
     </Hoja>
+    {pregunta}
+    </>
   );
 }
 

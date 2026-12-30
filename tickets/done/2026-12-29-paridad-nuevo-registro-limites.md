@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-nuevo-registro-limites
-status: backlog
+status: done
 priority: low
 area: "web, accounts, records"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - webapp/src/client/app/Apuntar.tsx
@@ -88,3 +88,11 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-30, YAL-867)
+
+Un registro de otro día lleva la hora de ahora; se guardan fechas desde 1900 (el 1 de enero de 2015 vale), 500 letras de descripción y hasta
+999,999,999. Los rótulos son los de la app. El editor de favoritos y los formularios de cuenta, categoría, subcategoría y etiqueta preguntan antes de
+descartar.
+
+Pruebas: `webapp/test/paridad3-nuevo-registro/`. Capturas: `capturas/2026-12-30-paridad3-nuevo-registro/`.

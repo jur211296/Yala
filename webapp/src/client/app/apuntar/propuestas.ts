@@ -3,6 +3,7 @@
  * (NUEVO-41) y cómo se añade una regla recordada (NUEVO-47). Aparte de `CapturaIA.tsx` para probarlo sin la interfaz.
  */
 import { mismaCondicion, REGLAS_MAX, type CuentaConReglas, type Regla } from "../../../worker/lecturas/reglasCaptura";
+import { sinRepetidos } from "../../../worker/lecturas/repetidosDeCaptura";
 import type { DatosRegla, Propuesta } from "../api";
 import { todayKey } from "../format";
 import { importeDeLaCuenta } from "../importe";
@@ -29,6 +30,8 @@ export interface Borrador {
   necesidad: string | null;
   estado: "editando" | "guardando" | "guardado" | "bandeja";
   error: string | null;
+  /** Desmarcada: al guardar las marcadas, va a la Bandeja (NUEVO-46). */
+  fuera?: boolean;
 }
 
 /** De la propuesta de la IA a la tarjeta. Sin cuenta reconocida nace vacía: nunca se pone la primera de la lista. */
@@ -69,6 +72,32 @@ export function cuerpoDeBandeja(b: Borrador, divisa: string): Record<string, unk
   const importe = importeDeLaCuenta(b.importe);
   if (importe === null) return null;
   return { tipo: b.tipo, importe, divisa, descripcion: b.descripcion.trim(), fecha: b.fecha, cuenta: b.cuenta || null, subcategoria: b.subcategoria || null };
+}
+
+// ─── Revisar varios (NUEVO-46), como `MultiDraftReviewLogic` de la app ──────────────────────────────────────────
+
+/** Las que guarda el botón: marcadas y aún por guardar. */
+export const marcadas = (bs: readonly Borrador[]): Borrador[] => bs.filter((b) => sinGuardar(b) && !b.fuera);
+export const estaCompleta = (b: Borrador): boolean => importeDeLaCuenta(b.importe) !== null && b.cuenta !== "" && b.subcategoria !== "";
+
+/** Lo que suman, sin signo como el monto de cada tarjeta. `null` si mezclan monedas: soles con dólares no es un total. */
+export function sumaDe(bs: readonly Borrador[], divisaDe: (b: Borrador) => string): { total: number; divisa: string } | null {
+  const divisas = [...new Set(bs.map(divisaDe))];
+  if (divisas.length !== 1) return null;
+  return { total: Math.round(bs.reduce((s, b) => s + (importeDeLaCuenta(b.importe) ?? 0), 0) * 100) / 100, divisa: divisas[0]! };
+}
+
+/** Un bloque por día, del más reciente al más antiguo; dentro, en el orden en que llegaron. */
+export function porDia(bs: readonly Borrador[]): { fecha: string; suyas: Borrador[] }[] {
+  const dias = [...new Set(bs.map((b) => b.fecha))].sort((a, b) => (a < b ? 1 : -1));
+  return dias.map((fecha) => ({ fecha, suyas: bs.filter((b) => b.fecha === fecha) }));
+}
+
+/** Suma otra lectura a lo que ya se ve, sin repetir lo que ya estaba (`DraftDeduplicationService`). */
+export function sumarLectura(ya: readonly Borrador[], nuevos: readonly Borrador[]): { borradores: Borrador[]; repetidos: number } {
+  const comparable = (b: Borrador) => ({ b, tipo: b.tipo, importe: importeDeLaCuenta(b.importe), divisa: b.divisa, fecha: b.fecha, descripcion: b.descripcion });
+  const { unicos, repetidos } = sinRepetidos(nuevos.map(comparable), ya.map(comparable));
+  return { borradores: [...ya, ...unicos.map((u) => u.b)], repetidos: repetidos.lectura + repetidos.bandeja };
 }
 
 const comoDatos = (rs: readonly Regla[]): DatosRegla[] => rs.map((r) => ({ id: r.id, tipo: r.tipo, valor: r.valor, modo: r.modo }));

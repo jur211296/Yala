@@ -14,6 +14,7 @@
  *
  * También exporta lo que la lista comparte con el detalle: el nombre del origen, lo que falta y el círculo de la fila.
  */
+import { NOTA_MAX } from "../../worker/topes";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   AudioLines,
@@ -56,7 +57,8 @@ import type { FilaParaSugerir } from "./apuntar/sugerencias";
 import { aprobacionDe, busquedasPara, editableEnLaWeb, etiquetasCambiadas, gruposDe, importeDe, proponer, saleDeSuCuenta, sePuedeCompartir, subValida, transferenciaDe, valoresDe, type Edicion, type Valores } from "./bandejaMotor";
 import { CompletarDeGrupo } from "./BandejaGrupo";
 import { BotonCompartido, CompartirPendiente } from "./BandejaCompartir";
-import { esNecesidad, SelectorEtiquetas, SelectorNecesidad } from "./apuntar/edicion";
+import { esNecesidad, SelectorNecesidad } from "./apuntar/edicion";
+import { SelectorEtiquetas } from "./apuntar/SelectorEtiquetas";
 import { importeDeLaCuenta } from "./importe";
 import { GotaDice } from "./mascota/GotaDice";
 import { SelectorCategoria } from "./apuntar/SelectorCategoria";
@@ -684,7 +686,7 @@ function EditorBorrador({
         ) : null}
         <label className="bd-campo" htmlFor={`${id}-nota`}>
           <span>{tb.descripcion}</span>
-          <input id={`${id}-nota`} value={v.nota} maxLength={120} autoComplete="off" onChange={(e) => corregir({ nota: e.target.value })} />
+          <input id={`${id}-nota`} value={v.nota} maxLength={NOTA_MAX} autoComplete="off" onChange={(e) => corregir({ nota: e.target.value })} />
         </label>
         <div className="bd-campo bd-campo-chips">
           <span>{tb.etiquetas}</span>

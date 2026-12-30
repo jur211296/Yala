@@ -42,17 +42,16 @@ import { loadPrefs, loadRates, resolvePreferredCurrency, zoneOf, type ToolContex
 import { empaquetar } from "./escrituraPersonal";
 import type { RegistroParaGrupo } from "./groupsWrite";
 import { guardarFilas, leerFilas, parejaDe, type FilaEditable, type Plano } from "./filasEditables";
-import { montoDesdeSuCuenta } from "./lecturas/registros";
+import { horaEn, montoDesdeSuCuenta } from "./lecturas/registros";
 import { calcularParte, divisorDe, TIPOS_DE_PARTE, type Parte, type TipoDeParte } from "./miParte";
 import type { PeticionDeEscritura, RespuestaDeEscritura, RutaDeEscritura } from "./rutasEscritura";
+import { IMPORTE_MAX, NOTA_MAX, PRIMER_DIA } from "./topes";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DAY_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 export const KNOWN_CURRENCIES = new Set(Object.keys(STATIC_RATES_PER_USD));
 /** Controles y marcas de dirección: no entran en una nota (lo mismo que en los borradores de la web). */
 const UNSAFE_CHARS = /[\p{Cc}\u200E\u200F\u202A-\u202E\u2066-\u2069]/gu;
-export const NOTA_MAX = 120;
-const IMPORTE_MAX = 1_000_000_000;
 const TASA_MAX = 1_000_000_000;
 const ochoDecimales = (tasa: number) => Math.round(tasa * 1e8) / 1e8;
 const ETIQUETAS_MAX = 20;
@@ -201,7 +200,7 @@ export function leerDatos(cuerpo: unknown, edicion = false): { ok: true; value: 
     if (!subcategoria) return entrada("subcategoria");
   }
   if (tipo === "transferencia" && subcategoria) return entrada("subcategoria");
-  // Al editar sin nota, la nota no se toca: una nota escrita en el iPhone (saltos de línea, más de 120) se conserva.
+  // Al editar sin nota, la nota no se toca: una nota escrita en el iPhone (saltos de línea, más de 500) se conserva.
   const sinNota = edicion && b.nota === undefined && b.descripcion === undefined;
   const nota = sinNota ? undefined : texto(b.nota ?? b.descripcion, "nota");
   if (nota !== undefined && typeof nota !== "string") return nota;
@@ -354,9 +353,9 @@ export async function contexto(ctx: ToolContext, nowMs: number, candidatas: (str
   return { tz, preferida, hoy: dayInZone(new Date(nowMs), tz) };
 }
 
-/** Como la app: hasta mañana en tu zona, y nada de hace más de 10 años. */
+/** Como la app: hasta mañana en tu zona, y hacia atrás sin límite. */
 export function fechaPermitida(fecha: string, c: Contexto): boolean {
-  return fecha <= addDays(c.hoy, 1) && fecha >= addDays(c.hoy, -3650);
+  return fecha <= addDays(c.hoy, 1) && fecha >= PRIMER_DIA;
 }
 
 /**
@@ -368,10 +367,28 @@ export function instanteGuardable(ms: number, tz: string): string {
   return new Date(Math.min(ms, cierre)).toISOString();
 }
 
-/** El instante que se guarda: hoy, ahora; otro día, a mediodía de tu zona. */
+/** Ese día a los `segundos` del reloj de la persona. Un día puede tener 23 o 25 horas: se corrige con la hora que de verdad sale. */
+export function aLaHora(fecha: string, segundos: number, tz: string): string {
+  let t = zonedDayStartUtc(fecha as Day, tz).getTime() + segundos * 1000;
+  const falta = segundos - segundosDe(t, tz);
+  if (Math.abs(falta) <= 3 * 3600) t += falta * 1000;
+  return instanteGuardable(t, tz);
+}
+
+function segundosDe(ms: number, tz: string): number {
+  const [h = 0, m = 0, s = 0] = horaEn(new Date(ms).toISOString(), tz).split(":").map(Number);
+  return h * 3600 + m * 60 + s;
+}
+
+/** El instante que se guarda: la hora de ahora, también en otro día, como «Ayer» en la app. */
 export function instanteDe(fecha: string, c: Pick<Contexto, "hoy" | "tz">, nowMs: number): string {
   if (fecha === c.hoy) return instanteGuardable(nowMs, c.tz);
-  return new Date(zonedDayStartUtc(fecha as Day, c.tz).getTime() + 12 * 3_600_000).toISOString();
+  return aLaHora(fecha, segundosDe(nowMs, c.tz), c.tz);
+}
+
+/** Un día del que no se sabe la hora, como la fila de un archivo: hoy, ahora; otro día, a mediodía de tu zona. */
+export function instanteSinHora(fecha: string, c: Pick<Contexto, "hoy" | "tz">, nowMs: number): string {
+  return fecha === c.hoy ? instanteGuardable(nowMs, c.tz) : aLaHora(fecha, 12 * 3600, c.tz);
 }
 
 export const claveDe = (instante: string) => utcDateKey(instante) ?? instante.slice(0, 10);

@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-ia-captura-fotos-y-pdf
-status: backlog
+status: done
 priority: medium
 area: "web, records"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - webapp/src/client/app/Apuntar.tsx
@@ -64,3 +64,13 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-30, YAL-867)
+
+Se leen hasta 10 fotos o páginas a la vez; un PDF de 4 páginas se lee entero y uno con contraseña la pide sin que salga del navegador. Al revisar hay
+marcas, total de lo marcado y bloques por día. Otra frase, foto o audio se suma a lo leído, y la grabación avisa antes de los 2 minutos. Si falla
+alguna foto se dice cuántas y se reintentan solo esas; un HEIC que el navegador no abre explica cómo convertirlo. NUEVO-50 no pedía cambios.
+
+**Aparte.** Grabar no funciona hoy en la web, porque la propia web bloquea el micrófono: `2026-12-30-web-bloquea-su-propio-microfono.md`. Subir un audio sí.
+
+Pruebas: `webapp/test/paridad3-nuevo-registro/`. Capturas: `capturas/2026-12-30-paridad3-nuevo-registro/`.

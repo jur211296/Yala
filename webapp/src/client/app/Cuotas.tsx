@@ -46,6 +46,7 @@ import type { Hecho } from "./PagoFechas";
 import { laQueTerminaAntes, tramosDeCompra, tramosDePrestamo } from "./planes";
 import { AccionesDeCuota, HojaBorrarPrestamo, HojaFormPrestamo, HojaTerminarPrestamo } from "./Prestamos";
 import { Desactualizado, NoCargo, ultimoPedido } from "./Shell";
+import { NOTA_MAX } from "../../worker/topes";
 import { conComprador, DetalleVenta, FilaVenta, HojaBorrarVenta, HojaCobro, HojaFormVenta, useCompradores, type AccionesDeVenta, type Compradores } from "./Ventas";
 import "./cuotas.css";
 
@@ -463,7 +464,7 @@ const teaDe = (b: BorradorCuotas) => {
  * La primera cuota se elige entre los pagos de la tarjeta que tocan con 0 a 3 meses de gracia, con su fecha; y abajo, lo
  * que se paga cada mes y en total.
  */
-function HojaFormCuotas({ c, tarjetas: leidas, hoy, selector, onCerrar, onGuardado }: {
+function HojaFormCuotas({ c, tarjetas: leidas, hoy, selector, desde, onCerrar, onGuardado }: {
   /** La que se edita, o `null` para una nueva. */
   c: Compra | null;
   /** `null`: no se pudieron leer. */
@@ -471,6 +472,8 @@ function HojaFormCuotas({ c, tarjetas: leidas, hoy, selector, onCerrar, onGuarda
   hoy: string;
   /** «Compré | Vendí», solo al anotar una nueva. */
   selector?: ReactNode;
+  /** Al crear, lo ya escrito en «Nuevo registro» (NUEVO-08). */
+  desde?: Partial<Pick<BorradorCuotas, "nota" | "monto" | "tarjeta" | "fecha" | "subcategoria">>;
   onCerrar: () => void;
   onGuardado: (id: string, mensaje: string) => void;
 }) {
@@ -490,6 +493,7 @@ function HojaFormCuotas({ c, tarjetas: leidas, hoy, selector, onCerrar, onGuarda
     conIntereses: (c?.tea ?? 0) > 0,
     tea: teaComoTexto(c?.tea ?? 0),
     gracia: guardada?.gracia ?? 0,
+    ...desde,
   }));
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
@@ -548,7 +552,7 @@ function HojaFormCuotas({ c, tarjetas: leidas, hoy, selector, onCerrar, onGuarda
         ) : sinTarjeta ? null : (
           <Campos titulo={te.compra}>
             <Campo etiqueta={te.descripcion} htmlFor={`${uid}-d`}>
-              <input id={`${uid}-d`} ref={inicial} value={b.nota} maxLength={120} placeholder={te.descripcionEj} autoComplete="off" onChange={(e) => poner("nota", e.target.value)} />
+              <input id={`${uid}-d`} ref={inicial} value={b.nota} maxLength={NOTA_MAX} placeholder={te.descripcionEj} autoComplete="off" onChange={(e) => poner("nota", e.target.value)} />
             </Campo>
             <Campo etiqueta={te.monto} htmlFor={`${uid}-m`}>
               <input id={`${uid}-m`} inputMode="decimal" value={b.monto} placeholder="0.00" autoComplete="off" onChange={(e) => poner("monto", e.target.value)} />
@@ -644,6 +648,36 @@ function HojaFormCuotas({ c, tarjetas: leidas, hoy, selector, onCerrar, onGuarda
           </button>
         </div>
       </div>
+    </Hoja>
+  );
+}
+
+/** «En cuotas» desde «Nuevo registro» (NUEVO-08): la hoja de una compra nueva con lo escrito, cuando llegan los días de las tarjetas. */
+export function CuotasDesdeRegistro({ desde, onCerrar, onGuardado }: { desde: Partial<BorradorCuotas>; onCerrar: () => void; onGuardado: (mensaje: string) => void }) {
+  const [data, setData] = useState<Data | null>(null);
+  const [error, setError] = useState(false);
+  const [intento, setIntento] = useState(0);
+  useEffect(() => {
+    let vigente = true;
+    setError(false);
+    getJson<Data>("/api/cuotas").then(
+      (d) => vigente && setData(d),
+      () => vigente && setError(true),
+    );
+    return () => {
+      vigente = false;
+    };
+  }, [intento]);
+  if (data) return <HojaFormCuotas c={null} tarjetas={data.tarjetas ?? null} hoy={data.hoy} desde={desde} onCerrar={onCerrar} onGuardado={(_, mensaje) => onGuardado(mensaje)} />;
+  return (
+    <Hoja className="det-sheet fm-hoja" etiqueta={te.tituloNueva} onClose={onCerrar}>
+      <div className="det-h">
+        <h2>{te.tituloNueva}</h2>
+        <button className="ib cerrar" type="button" onClick={onCerrar} aria-label={t.app.cerrar}>
+          <X aria-hidden={true} focusable={false} />
+        </button>
+      </div>
+      {error ? <NoCargo onRetry={() => setIntento((n) => n + 1)} /> : <div className="skel" aria-busy="true" />}
     </Hoja>
   );
 }

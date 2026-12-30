@@ -3,6 +3,7 @@
  * se aplica todo junto. Cada campo dice qué tienen hoy los elegidos; abajo, lo que va a cambiar, que se puede descartar línea a
  * línea, y por qué no se puede si alguno no lo admite. Es todo o nada.
  */
+import { NOTA_MAX } from "../../../worker/topes";
 import { useEffect, useState } from "react";
 import { Check, ChevronDown, CreditCard, TriangleAlert, X } from "lucide-react";
 import { texts } from "../../i18n";
@@ -200,7 +201,7 @@ export function EditarVarios({
 
       <div className="nr-campo">
         <span className="nr-l">{t.app.nota}</span>
-        <input className="nr-desc" aria-label={t.app.nota} value={nota ?? ""} maxLength={120} autoComplete="off" onChange={(x) => setNota(x.target.value === "" ? null : x.target.value)} />
+        <input className="nr-desc" aria-label={t.app.nota} value={nota ?? ""} maxLength={NOTA_MAX} autoComplete="off" onChange={(x) => setNota(x.target.value === "" ? null : x.target.value)} />
         <div className="nr-sug">
           <button type="button" className="nr-chip" aria-pressed={nota === ""} onClick={() => setNota(nota === "" ? null : "")}>
             {tv.sinNota}

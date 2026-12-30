@@ -40,3 +40,7 @@ caché de Playwright. Las capturas «después» de la pieza 1 son el «antes» d
 `servidor.mts` usa `webapp/test/paridad2-registros/nube.ts`, que imita las funciones de registros sobre las tablas del fake: editar,
 deshacer y borrar se ven en la lista y en las cifras. `node plan.mjs p` recorre un flujo entero y lee el resultado del DOM. Los
 arneses anteriores contestan «upsert» sin guardar, así que ahí un guardado roto pasa por bueno. Solo funciona desde `webapp/`.
+
+Con guiones de verdad (30-dic, Mini): `~/Claude/entregas/Yala--paridad3-nuevo-registro/arnes/`. `cdp.mjs` da `clic`, `pon`, `tecla`,
+`archivos` (sube fotos y PDF) y `foto`; `FALLA=2` hace fallar la segunda lectura de IA una vez por arranque del servidor; `w.mjs`
+repite lo principal en WebKit.

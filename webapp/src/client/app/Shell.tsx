@@ -30,8 +30,10 @@ import { UserRound, WalletCards } from "lucide-react";
 import type { Cuentas as CuentasData } from "../../worker/lecturas/cuentas";
 import { texts } from "../i18n";
 import { avisosAlPie, deArea, TEXTOS } from "../i18n/areas/comun";
-import { getJson, valores, type Categoria, type Enviado, type Movimiento, type Panel as PanelData } from "./api";
+import { borrarRegistros, getJson, motivoDeEscritura, valores, type Categoria, type Enviado, type Movimiento, type Panel as PanelData } from "./api";
 import { tApuntar } from "../i18n/areas/apuntar";
+import { tNuevo } from "../i18n/areas/nuevo-registro";
+import { tRegistrosDetalle as td } from "../i18n/areas/registros-detalle";
 import { tAcciones } from "../i18n/areas/registros-acciones";
 import { named, todayKey } from "./format";
 import { Icons } from "./icons";
@@ -51,7 +53,7 @@ import { leerBandeja } from "./bandejaDeGrupos";
 import { Configurar } from "./Configurar";
 import { alNavegar, HojaCuenta, urlCuenta } from "./CuentaDetalle";
 import { Cuentas, PorQueEsteMonto } from "./Cuentas";
-import { Apuntar, type InicialDeRegistro } from "./Apuntar";
+import { Apuntar, type InicialDeRegistro, type RecienGuardado } from "./Apuntar";
 import { DividirBoleta } from "./DividirBoleta";
 import { Estadisticas } from "./Estadisticas";
 import { Reportes } from "./Reportes";
@@ -206,6 +208,8 @@ const TILE: Partial<Record<Nav, string>> = {
   ia: "#6063f1",
 };
 const HIDE_KEY = "yala-web-ocultar";
+/** Lo que dura el aviso con «Editar» y «Deshacer», si nadie lo toca. */
+const RECIEN_MS = 8000;
 
 export function readHidePref(): boolean {
   try {
@@ -325,6 +329,8 @@ export function Shell({ me }: { me: Me }) {
   const hojaRegistro = full ? capaDe(paso, "editar-registro") : undefined;
   const [hide, setHide] = useState(readHidePref);
   const [toast, setToast] = useState<string | null>(null);
+  /** El aviso de un registro recién creado, con «Editar» y «Deshacer» (NUEVO-18). `editar`: ya no hay una hoja encima. */
+  const [recien, setRecien] = useState<(RecienGuardado & { editar: boolean }) | null>(null);
   const [panel, setPanel] = useState<PanelData | null>(null);
   const [panelError, setPanelError] = useState(false);
   const [cuentas, setCuentas] = useState<CuentasData | null>(null);
@@ -488,6 +494,22 @@ export function Shell({ me }: { me: Me }) {
     const id = window.setTimeout(() => setToast(null), 2800);
     return () => window.clearTimeout(id);
   }, [toast]);
+  const [encimaDelAviso, setEncimaDelAviso] = useState(false);
+  // Dura más que un aviso normal, y no se va mientras se lee o se está por tocar.
+  useEffect(() => {
+    if (!recien || encimaDelAviso) return;
+    const id = window.setTimeout(() => setRecien(null), RECIEN_MS);
+    return () => window.clearTimeout(id);
+  }, [recien, encimaDelAviso]);
+  // Un aviso nuevo ocupa el sitio del anterior.
+  useEffect(() => {
+    if (toast) setRecien(null);
+  }, [toast]);
+  const avisarRecien = (r: RecienGuardado, editar: boolean) => {
+    setToast(null);
+    setEncimaDelAviso(false);
+    setRecien({ ...r, editar });
+  };
 
   const loadCats = () => {
     if (cats) return;
@@ -557,6 +579,26 @@ export function Shell({ me }: { me: Me }) {
   }, [hojaRegistro, hojaDuplicar, registroEditado]);
   /** Se guardó o se borró en la nube: saldos, Panel y listas se vuelven a pedir ya. */
   const trasEscribir = () => setRefresco((n) => n + 1);
+  const editarRecien = async (id: string) => {
+    setRecien(null);
+    try {
+      const m = (await getJson<{ movimientos: Movimiento[] }>(`/api/registros?${new URLSearchParams({ id })}`)).movimientos[0];
+      if (m) editarRegistro(m);
+      else setToast(tApuntar.noGuardado.no_existe);
+    } catch {
+      setToast(tApuntar.noGuardado.otro);
+    }
+  };
+  const deshacerRecien = async (id: string) => {
+    setRecien(null);
+    try {
+      await borrarRegistros([id]);
+      setToast(td.borrado);
+    } catch (err) {
+      setToast((tApuntar.noGuardado as Record<string, string>)[motivoDeEscritura(err)] ?? tApuntar.noGuardado.otro);
+    }
+    trasEscribir();
+  };
   // Otro día de cobro: «Mi mes» es el mismo período con otros días, así que lo que se ve se vuelve a pedir.
   const { diaDeCobro } = usePreferencias();
   const diaVisto = useRef<number | null | undefined>(undefined);
@@ -906,10 +948,12 @@ export function Shell({ me }: { me: Me }) {
           inicial={parteDeBoleta?.inicial}
           onDividir={parteDeBoleta ? undefined : abrirDividir}
           onClose={cerrar}
-          onSent={(otro, aviso) => {
-            // «Guardar y registrar otro» deja la hoja abierta, vacía, para el siguiente.
+          onCuentas={trasEscribir}
+          onSent={(otro, aviso, nuevo) => {
+            // «Agregar otro» deja la hoja abierta, vacía, para el siguiente.
             if (!otro) nav().cerrarSuya(hojaNuevo);
-            setToast(aviso ?? tApuntar.guardado);
+            if (nuevo) avisarRecien(nuevo, !otro);
+            else setToast(aviso ?? tApuntar.guardado);
             if (!aviso) parteDeBoleta?.alGuardar();
             trasEscribir();
           }}
@@ -925,9 +969,9 @@ export function Shell({ me }: { me: Me }) {
             setToast(tAcciones.pasado(grupo));
             trasEscribir();
           }}
-          onSent={() => {
+          onSent={(_, aviso) => {
             nav().cerrarSuya(hojaRegistro);
-            setToast(tApuntar.guardado);
+            setToast(aviso ?? tApuntar.guardado);
             trasEscribir();
           }}
         />
@@ -938,9 +982,11 @@ export function Shell({ me }: { me: Me }) {
           duplicar={registroEditado ?? undefined}
           recientes={panel?.ultimos.movimientos}
           onClose={cerrar}
-          onSent={() => {
+          onCuentas={trasEscribir}
+          onSent={(_, aviso, nuevo) => {
             nav().cerrarSuya(hojaDuplicar);
-            setToast(tApuntar.guardado);
+            if (nuevo) avisarRecien(nuevo, true);
+            else setToast(aviso ?? tApuntar.guardado);
             trasEscribir();
           }}
         />
@@ -976,6 +1022,26 @@ export function Shell({ me }: { me: Me }) {
       {toast ? (
         <div className="toast" role="status">
           {toast}
+        </div>
+      ) : null}
+      {recien ? (
+        <div
+          className="toast toast-acc"
+          role="status"
+          onPointerEnter={() => setEncimaDelAviso(true)}
+          onPointerLeave={() => setEncimaDelAviso(false)}
+          onFocus={() => setEncimaDelAviso(true)}
+          onBlur={() => setEncimaDelAviso(false)}
+        >
+          <span className="amt-s">{recien.texto}</span>
+          {recien.editar ? (
+            <button className="btn-s" type="button" onClick={() => void editarRecien(recien.id)}>
+              {tNuevo.editar}
+            </button>
+          ) : null}
+          <button className="btn-s" type="button" onClick={() => void deshacerRecien(recien.id)}>
+            {tNuevo.deshacer}
+          </button>
         </div>
       ) : null}
       {/* Un gasto o un pago de grupo que falló con su hoja ya cerrada (YAL-564). */}

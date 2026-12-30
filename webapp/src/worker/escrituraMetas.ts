@@ -13,7 +13,8 @@
 import { NOT_DELETED } from "../../../shared-core/src/data";
 import { dayInZone, zonedDayStartUtc, type Day } from "../../../shared-core/src/logic/dates";
 import { loadPrefs, zoneOf } from "../../../shared-core/src/toolCore";
-import { crear, NOTA_MAX } from "./escrituraMovimientos";
+import { crear } from "./escrituraMovimientos";
+import { NOTA_MAX } from "./topes";
 import { empaquetar } from "./escrituraPersonal";
 import { movimientoRaw, movimientosGuardados } from "./escrituraPlanificacion";
 import { metas as leerMetas, type Metas } from "./lecturas/metas";

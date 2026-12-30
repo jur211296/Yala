@@ -34,7 +34,8 @@ import { STATIC_RATES_PER_USD } from "../../../shared-core/src/logic/fx-static";
 import { num } from "../../../shared-core/src/logic/types";
 import { firstWeekday, loadPrefs, loadRates, resolvePreferredCurrency, zoneOf, type ToolContext } from "../../../shared-core/src/toolCore";
 import { empaquetar } from "./escrituraPersonal";
-import { grupoMoney, instanteGuardable, leerDatos, NOMBRES_TRANSFERENCIA, NOTA_MAX } from "./escrituraMovimientos";
+import { grupoMoney, instanteGuardable, leerDatos, NOMBRES_TRANSFERENCIA } from "./escrituraMovimientos";
+import { IMPORTE_MAX, NOTA_MAX, PRIMER_DIA } from "./topes";
 import { alDescartar, alGuardar, type CambioDePago, type Calendario, type PagoDeBandeja } from "./bandejaPagos";
 import { borradorPorId, cuotasAlGuardar, duplicadoAlGuardar, esBorradorDeGrupo, sinPermiso, type FilaBorrador } from "./lecturas/bandeja";
 import { fechaDeOcurrencia, leerLazos, leerPagos, type Lazo } from "./lecturas/bandejaLazos";
@@ -44,7 +45,6 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const DAY_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const KNOWN_CURRENCIES = new Set(Object.keys(STATIC_RATES_PER_USD));
 const UNSAFE_CHARS = /[\p{Cc}\u200E\u200F\u202A-\u202E\u2066-\u2069]/gu;
-const IMPORTE_MAX = 1_000_000_000;
 const ETIQUETAS_MAX = 20;
 
 export type Fallo = { ok: false; error: "invalid" | "not_found" | "not_allowed" | "conflict" | "disabled"; campo?: string };
@@ -138,9 +138,9 @@ export async function contexto(ctx: ToolContext, nowMs: number, candidatas: (str
   return { tz, preferida, hoy: dayInZone(new Date(nowMs), tz) };
 }
 
-/** Como al aprobar en la app: nunca un día futuro, y nada de hace más de 10 años. */
+/** Como al aprobar en la app: nunca un día futuro, y hacia atrás sin límite. */
 export function fechaPermitida(fecha: string, c: Contexto): boolean {
-  return fecha <= c.hoy && fecha >= addDays(c.hoy, -3650);
+  return fecha <= c.hoy && fecha >= PRIMER_DIA;
 }
 
 /** El instante de un día elegido a mano: hoy, ahora; otro día, a mediodía de tu zona. */

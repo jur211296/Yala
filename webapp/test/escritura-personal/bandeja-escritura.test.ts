@@ -290,7 +290,7 @@ describe("editar un borrador", () => {
       [{ id: LISTO, cuenta: ARCHIVADA }, "cuenta"],
       [{ id: LISTO, subcategoria: SUB_SUELDO }, "subcategoria"],
       [{ id: LISTO, fecha: "2027-01-16" }, "fecha"],
-      [{ id: LISTO, nota: "x".repeat(121) }, "nota"],
+      [{ id: LISTO, nota: "x".repeat(501) }, "nota"],
       [{ id: LISTO, etiquetas: ["no"] }, "etiquetas"],
       [{ id: LISTO, tipo: "regalo" }, "tipo"],
     ];

@@ -27,7 +27,8 @@ import { addDays, dayInZone, zonedDayStartUtc, type Day } from "../../../shared-
 import { num } from "../../../shared-core/src/logic/types";
 import { loadLookup, loadRates, type ToolContext } from "../../../shared-core/src/toolCore";
 import { empaquetar } from "./escrituraPersonal";
-import { claveDe, contexto, grupoMoney, instanteDe, KNOWN_CURRENCIES, NOTA_MAX } from "./escrituraMovimientos";
+import { claveDe, contexto, grupoMoney, instanteDe, KNOWN_CURRENCIES } from "./escrituraMovimientos";
+import { IMPORTE_MAX, NOTA_MAX } from "./topes";
 import { pagosAbiertos } from "./lecturas/cuotas";
 import { adelanto, baseGuardada, CUOTAS_MAX_ALTA, CUOTAS_MIN_ALTA, GRACIA_MAX, primeraCuota, terminos, type DiasTarjeta } from "./lecturas/cuotasCalculo";
 import { conAdelantadas } from "./lecturas/registros";
@@ -36,7 +37,6 @@ import type { PeticionDeEscritura, RespuestaDeEscritura, RutaDeEscritura } from 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const UNSAFE_CHARS = /[\p{Cc}\u200E\u200F\u202A-\u202E\u2066-\u2069]/gu;
-const IMPORTE_MAX = 1_000_000_000;
 /** Una TEA de más de 1000 % no es de una tarjeta: es un error al escribirla. */
 export const TEA_MAX = 10;
 /** El tipo de una tarjeta de crédito, como lo guarda la app (`AccountType.creditCard`). */

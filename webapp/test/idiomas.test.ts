@@ -160,6 +160,17 @@ const SAME_AS_SPANISH = new Set([
   "exportarN",
   // «Excel o CSV» es igual en italiano (`importar24.choose.table`; YAL-865).
   "tabla",
+  // «Foto 2» es igual en portugués, italiano y neerlandés (YAL-867).
+  "fotoN",
+  // Portugués, con las palabras de la app («Marcar todos», «Incluir X», «Foto 2 de 4», «Página 1 de…»).
+  "paginaN",
+  "marcarTodos",
+  "incluir",
+  "leyendoFoto",
+  // «Para guardar, falta X» y «Guardar X» son iguales en portugués de Portugal.
+  "paraGuardarFalta",
+  "guardarCon",
+  "guardarMarcados",
 ]);
 
 const ALL: Lang[] = LANGS.map((l) => l.code);

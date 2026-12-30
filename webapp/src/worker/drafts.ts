@@ -15,6 +15,7 @@
  * recogido, y contar ahí dejaría el cupo en cero cada vez que el iPhone abre.
  */
 import type { Env } from "./env";
+import { IMPORTE_MAX, NOTA_MAX, PRIMER_DIA } from "./topes";
 import { STATIC_RATES_PER_USD } from "../../../shared-core/src/logic/fx-static";
 import { dayInZone } from "../../../shared-core/src/logic/dates";
 
@@ -59,8 +60,8 @@ function validDay(raw: string, nowMs: number): boolean {
   const t = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
   if (Number.isNaN(t) || new Date(t).toISOString().slice(0, 10) !== raw) return false;
   // Como el iPhone (`BankEmailDraftLogic.date`, que cambia por la de llegada lo que cae más de un día después): hasta
-  // mañana, por la zona horaria de quien apunta. Y nada de hace más de 10 años.
-  return t <= nowMs + DAY_MS && t >= nowMs - 3650 * DAY_MS;
+  // mañana, por la zona horaria de quien apunta. Hacia atrás, sin límite.
+  return t <= nowMs + DAY_MS && raw >= PRIMER_DIA;
 }
 
 /** Valida el cuerpo de `POST /api/borradores`. Devuelve el primer campo que no vale, para que la página lo marque. */
@@ -71,11 +72,11 @@ export function parseWebDraft(body: unknown, nowMs: number): Parsed {
   if (!tipo) return { ok: false, campo: "tipo" };
   // Se valida ya redondeado: 0,001 no es un importe.
   const importe = typeof b.importe === "number" && Number.isFinite(b.importe) ? Math.round(b.importe * 100) / 100 : Number.NaN;
-  if (!Number.isFinite(importe) || importe <= 0 || importe > 1_000_000_000) return { ok: false, campo: "importe" };
+  if (!Number.isFinite(importe) || importe <= 0 || importe > IMPORTE_MAX) return { ok: false, campo: "importe" };
   const divisa = typeof b.divisa === "string" ? b.divisa.trim().toUpperCase() : "";
   if (!/^[A-Z]{3}$/.test(divisa) || !KNOWN_CURRENCIES.has(divisa)) return { ok: false, campo: "divisa" };
   const descripcion = typeof b.descripcion === "string" ? b.descripcion.replace(UNSAFE_CHARS, "").replace(/\s+/g, " ").trim() : "";
-  if (descripcion.length > 120) return { ok: false, campo: "descripcion" };
+  if (descripcion.length > NOTA_MAX) return { ok: false, campo: "descripcion" };
   const fecha = typeof b.fecha === "string" ? b.fecha : "";
   if (!validDay(fecha, nowMs)) return { ok: false, campo: "fecha" };
   const cuenta = b.cuenta == null || b.cuenta === "" ? null : typeof b.cuenta === "string" && UUID_RE.test(b.cuenta) ? b.cuenta.toLowerCase() : undefined;

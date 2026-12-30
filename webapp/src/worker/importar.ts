@@ -40,7 +40,7 @@ import { loadPrefs, loadRates, loadTxInRange, resolvePreferredCurrency, zoneOf, 
 import { huella, LOTE_MAX_FILAS, NECESIDADES, NOTA_IMPORTADA_MAX, sugerirColumnas, type ExtrasDeFila } from "../client/app/importarArchivo";
 import { subDelAjuste } from "./escrituraCatalogos";
 import { empaquetar, respuestaDeError, type EscrituraError } from "./escrituraPersonal";
-import { claveDe, contexto, grupoMoney, instanteDe, instanteGuardable, KNOWN_CURRENCIES, leerDatos, subcategoriasDeTransferencia, type Contexto, type DatosMovimiento } from "./escrituraMovimientos";
+import { aLaHora, claveDe, contexto, grupoMoney, instanteGuardable, instanteSinHora, KNOWN_CURRENCIES, leerDatos, subcategoriasDeTransferencia, type Contexto, type DatosMovimiento } from "./escrituraMovimientos";
 import { agrupar } from "./lecturas/cuentas";
 import { horaEn } from "./lecturas/registros";
 import type { PeticionDeEscritura, RespuestaDeEscritura, RutaDeEscritura } from "./rutasEscritura";
@@ -250,18 +250,13 @@ type Resultado = { id: string; estado: "creado" | "ya_estaba" | "error"; campo?:
 /** El instante de una fila: su hora (en la zona que trae el archivo o en la de la persona) o, sin hora, la de siempre. */
 export function instanteDeFila(fecha: string, extras: Pick<ExtrasDeFila, "h" | "z">, c: Contexto, nowMs: number): { instante: string; dia: Day } {
   const m = HORA_RE.exec(extras.h ?? "");
-  if (!m) return { instante: instanteDe(fecha, c, nowMs), dia: fecha as Day };
+  if (!m) return { instante: instanteSinHora(fecha, c, nowMs), dia: fecha as Day };
   const segundos = Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]);
   if (extras.z !== undefined) {
     const instante = instanteGuardable(Date.parse(`${fecha}T00:00:00Z`) + segundos * 1000 - extras.z * 60_000, c.tz);
     return { instante, dia: dayInZone(instante, c.tz) };
   }
-  // El día puede tener 23 o 25 horas: se corrige con la hora que de verdad marca el reloj de la persona.
-  let t = zonedDayStartUtc(fecha as Day, c.tz).getTime() + segundos * 1000;
-  const [h = 0, mi = 0, s = 0] = horaEn(new Date(t).toISOString(), c.tz).split(":").map(Number);
-  const falta = segundos - (h * 3600 + mi * 60 + s);
-  if (Math.abs(falta) <= 3 * 3600) t += falta * 1000;
-  return { instante: instanteGuardable(t, c.tz), dia: fecha as Day };
+  return { instante: aLaHora(fecha, segundos, c.tz), dia: fecha as Day };
 }
 
 /** El grupo `money` con la tasa que la persona fijó en el archivo; sin ella, o si no es a su divisa, con la del día. */
