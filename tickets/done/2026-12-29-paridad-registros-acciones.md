@@ -1,6 +1,6 @@
 ---
 id: 2026-12-29-paridad-registros-acciones
-status: backlog
+status: done
 priority: medium
 area: "web, records"
 created: 2026-12-29
@@ -67,3 +67,17 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-29, YAL-850)
+
+- **REG-21.** Cada fila tiene su menú, con clic derecho y con «⋯»: Editar, Duplicar, Hacer recurrente, Cambiar categoría y Eliminar.
+  La categoría se cambia en dos toques y el aviso trae «Deshacer».
+- **REG-12.** «Duplicar» está en el menú, en el detalle y en Buscar. Abre el registro nuevo relleno, con la fecha de hoy.
+- **REG-13.** «Hacer recurrente» abre el pago planificado relleno y deja el registro como su primer pago. Si ya hay un pago parecido, ofrece
+  unirlo a ese.
+- **REG-19.** «Compartido», en la hoja de editar, abre el gasto del grupo relleno. **Cambia lo que decía el arreglo:** el registro no se borra,
+  queda enlazado al gasto del grupo con su cuenta, su nota y sus etiquetas, como hace el iPhone; borrarlo lo habría duplicado o perdido.
+- **REG-20.** «Partir tu parte» reparte lo tuyo en varias categorías o en recargas a tus cuentas, y se ve igual en el iPhone.
+- **De paso:** «Tu parte» del detalle no sumaba las recargas (salía 10 en vez de 510).
+- REG-19 y REG-20 necesitan `webapp/supabase/web9_10_paridad_registros_acciones.sql` y REG-19, además, el gateway. Sin eso no escriben nada:
+  «Compartido» dice que todavía no se puede y «Partir tu parte» no sale.
