@@ -40,3 +40,7 @@ caché de Playwright. Las capturas «después» de la pieza 1 son el «antes» d
 `servidor.mts` usa `webapp/test/paridad2-registros/nube.ts`, que imita las funciones de registros sobre las tablas del fake: editar,
 deshacer y borrar se ven en la lista y en las cifras. `node plan.mjs p` recorre un flujo entero y lee el resultado del DOM. Los
 arneses anteriores contestan «upsert» sin guardar, así que ahí un guardado roto pasa por bueno. Solo funciona desde `webapp/`.
+
+**Con teclas y hojas (30-dic-2026, YAL-864, Max):** `~/Claude/entregas/Yala--paridad3-registros-filtros/arnes/`. `plan.mjs` pulsa atajos,
+escribe en campos de React y busca los botones dentro de la hoja de arriba (`enHoja`). El `clic` por texto de los planes anteriores coge
+el primer botón de la página: con una hoja abierta pulsó una fila de la lista de detrás y pareció que la hoja se cerraba sola.
