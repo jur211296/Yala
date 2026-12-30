@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-plan-gratis-mismas-reglas
-status: backlog
+status: done
 priority: high
 area: "web, app, settings"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - Yala/App/Logic/Conciliador/ConciliadorLogica.swift
@@ -93,3 +93,13 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-30, YAL-860)
+
+- **AJU-01.** La web comprueba el plan al crear, reactivar o dar de alta: 4 cuentas y 3 presupuestos. Al llegar al límite lo dice y lleva a Yala Pro.
+- **AJU-07.** 5 notas de voz o texto y 5 fotos de prueba, una sola vez por cuenta, también en la app. Se cuentan juntas las de la web y las del iPhone. Sin cuenta de Yala, las cuenta el teléfono.
+- **AJU-08.** Una conciliación gratis al mes en los dos, contada en la cuenta. La primera en febrero después de una en enero se hace en los dos.
+- **AJU-09 y AJU-10.** Ajustes de la web enseña qué incluye Pro y la oferta vigente con su fecha. La compra sigue en el iPhone.
+- **AJU-11.** Al terminar Pro, la web pide elegir qué 4 cuentas y 3 presupuestos se conservan. Se puede dejar para más tarde.
+
+Registrar por Siri con IA sigue siendo de Pro. Falta desplegar el gateway antes de publicar la app y la web.
