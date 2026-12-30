@@ -13,3 +13,6 @@ El 2026-12-30, en la Mini, `ToolSearch` no traía Mobbin y Chrome «Browser 2» 
 
 **How to apply:** pide de entrada los patrones concretos (6-8) y sigue con el código mientras llega. Mira cada imagen antes de
 citarla. Ver [[sembrar-un-caso-exacto-en-el-simulador]].
+
+Sin sesión también sirven sus páginas públicas `mobbin.com/explore/mobile/screens/<categoría>` (`select`, `transfer-send-money`,
+`order-detail`, `audio-video-recorder`, `favorite-pin`, `add-create`): unas 20-30 pantallas por categoría, con la app debajo.
