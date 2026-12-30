@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-registros-lista-y-calendario-2
-status: backlog
+status: done
 priority: low
 area: "web, app, records"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - Yala/App/Views/Records/Components/RecordDateSectionView.swift
@@ -69,3 +69,18 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-30, YAL-866)
+
+Todo en la web; la app no cambia.
+
+- **REG-35:** «Taxi / BCP» sin nota, «Uber / Taxi • BCP» con ella; ingresos sin «+»; transferencias y ajustes en gris; cada etiqueta con su
+  color; el grupo en su cápsula (y en vez de «Grupos PEN»); «Por cobrar» y «Cobrado».
+- **REG-36:** «vie, 17 oct» en las dos, también hoy y ayer, y con el año si es otro. Es la forma que Jürgen eligió para la app en la revisión
+  2.3 (decisión 17).
+- **REG-43:** la barra se compara con el día más alto de todo el período, sin mínimo.
+- **REG-44:** el calendario va del primer mes con registros al último, tiene menú de meses y cambiar de mes suelta el día. Plegarse a la semana,
+  deslizar y las semanas seguidas en los períodos cortos quedan solo en la app: el arreglo pedido no los incluía.
+- **REG-48:** «¿Eliminar «Uber · S/ 26.00»?», con los decimales que eligió la persona.
+
+Pruebas: `webapp/test/paridad3-registros-lista/`.

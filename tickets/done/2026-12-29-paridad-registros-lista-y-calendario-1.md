@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-registros-lista-y-calendario-1
-status: backlog
+status: done
 priority: medium
 area: "web, records"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - shared-core/src/toolCore.ts
@@ -63,3 +63,17 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-30, YAL-866)
+
+Todo en la web; la app ya lo hacía.
+
+- **REG-69:** la tabla para lectores de pantalla va dentro de una caja y ya no ensancha la página: 454 px antes y 390 px ahora, con el detalle
+  abierto desde el calendario en un celular de 390 px. Una regla de `styles.css` cubre las otras tablas iguales (Pagos, Metas, Presupuestos…).
+- **REG-32:** si la lista cruza meses, cada uno lleva su cabecera fija con el recuento y lo gastado, y un menú para ir a otro mes. El menú no
+  dice los importes, porque lo pinta el sistema y el ojo no podría taparlos.
+- **REG-33:** por día y, dentro del día, primero lo último que se apuntó (`ToolContext.porDiaYCreacion`; el conector y Yala IA siguen por
+  fecha y hora). Al importar, las filas de un mismo día siguen el orden del archivo.
+- **REG-34:** el tramo siguiente se pide solo al acercarse al final. El botón queda para reintentar un fallo.
+
+Pruebas: `webapp/test/paridad3-registros-lista/`.
