@@ -10534,12 +10534,12 @@
 /* Conciliador 2.4 */
 "conciliador.entry.title" = "和银行对不上？";
 "conciliador.entry.subtitle" = "上传对账单，Yala 告诉你缺了什么";
-"conciliador.entry.badge.gift" = "免费 1 次";
+"conciliador.entry.badge.gift" = "每月免费 1 次";
 "conciliador.entry.badge.pro" = "Pro";
 "conciliador.setup.title" = "与银行对账";
 "conciliador.setup.body" = "上传一个月的对账单。Yala 会和你的记录比对，告诉你缺了什么。";
 "conciliador.setup.gift.tag" = "免费";
-"conciliador.setup.gift.body" = "第一次对账免费，之后属于 Yala Pro。";
+"conciliador.setup.gift.body" = "每月可免费对账 1 次。同一个月从第二次起属于 Yala Pro。";
 "conciliador.setup.account" = "账户";
 "conciliador.setup.month" = "月份";
 "conciliador.setup.change" = "更改";
@@ -10627,8 +10627,9 @@
 "conciliador.done.adjustNote" = "不必完全对上：剩下的是你决定保留的。需要的话，我可以按差额调整余额。";
 "conciliador.done.adjust" = "调整 %@";
 "conciliador.done.adjusted" = "已调整余额：现在与银行一致。";
-"conciliador.done.gift" = "这是你的免费对账。下一次属于 Yala Pro。";
-"conciliador.pro.title" = "与银行对账属于 Yala Pro";
+"conciliador.done.gift" = "这是你本月的免费对账。下一次将于 %@ 开放。";
+"conciliador.pro.title" = "本月的免费对账已经用过了";
+"conciliador.pro.next" = "下一次免费对账将于 %@ 开放。";
 "conciliador.pro.example" = "上传当月对账单，Yala 告诉你还缺哪些交易才能对上。";
 "conciliador.inbox.source" = "银行对账单";
 

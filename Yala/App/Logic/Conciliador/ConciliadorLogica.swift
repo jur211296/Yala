@@ -73,9 +73,9 @@ enum ConciliadorLogica {
     enum Acceso: Equatable {
         /// Con Pro.
         case libre
-        /// Sin Pro, la primera conciliación va de regalo.
+        /// Sin Pro, la conciliación gratis del mes (una al mes, la misma en la web: `CupoGratis`).
         case regalo
-        /// Sin Pro y con el regalo ya usado: abre la oferta.
+        /// Sin Pro y con la del mes ya usada: abre la oferta.
         case oferta
     }
 
@@ -87,10 +87,6 @@ enum ConciliadorLogica {
     /// El regalo se gasta solo si la lectura dio algo que comparar: un archivo que no se pudo leer no se cobra.
     static func gastaElRegalo(_ desenlace: Importar24Logica.Desenlace) -> Bool {
         Importar24Logica.gastaElRegalo(desenlace)
-    }
-
-    enum Clave {
-        static let regaloUsado = "conciliador.giftUsed"
     }
 
     // MARK: - Qué pantalla sale tras leer

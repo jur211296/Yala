@@ -76,6 +76,12 @@ const SPANISH_FORBIDDEN =
  * de prueba. Se comparan por su ruta.
  */
 const SAME_AS_SPANISH = new Set([
+  // «gratis» se dice igual en alemán, italiano y neerlandés («Qué incluye Yala Pro»).
+  "filaDeTabla",
+  // La marca, igual en los idiomas que dicen «IA».
+  "gIA",
+  // «A mano» se escribe igual en italiano.
+  "aMano",
   // «Usar S/ 650» es igual en portugués (`presupuestosIA.tarjeta.usar` de pt-BR y pt-PT).
   "usarMonto",
   // Iguales en portugués en la app: `records.duplicates.menuTitle`, `records.l8b.duplicates.groups` y `.groupSize`, y

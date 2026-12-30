@@ -53,8 +53,8 @@ interface OpenAIErrorBody {
   };
 }
 
-export function errorBody(type: YalaErrorType, message: string, code?: string): OpenAIErrorBody {
-  return { error: { message, type, param: null, code: code ?? type } };
+export function errorBody(type: YalaErrorType, message: string, code?: string, param?: string): OpenAIErrorBody {
+  return { error: { message, type, param: param ?? null, code: code ?? type } };
 }
 
 /** Respuesta de error OpenAI-compatible. `extraHeaders` p.ej. { "X-Yala-Limit": "daily" }. */
@@ -63,10 +63,11 @@ export function jsonError(
   message: string,
   status: number,
   extraHeaders?: Record<string, string>,
+  param?: string,
 ): Response {
   // Metadata-only (sin bodies): tipo + status + motivo. Útil para diagnóstico/monitoreo.
   console.log(`[gw-err] ${status} ${type}: ${message}`);
-  return new Response(JSON.stringify(errorBody(type, message)), {
+  return new Response(JSON.stringify(errorBody(type, message, undefined, param)), {
     status,
     headers: { "content-type": "application/json", ...(extraHeaders ?? {}) },
   });

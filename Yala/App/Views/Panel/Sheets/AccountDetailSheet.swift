@@ -189,19 +189,27 @@ struct AccountDetailSheet: View {
     @ViewBuilder
     private var entradaConciliador: some View {
         if ConciliadorLogica.ofreceConciliar(esCuentaDeSistema: account.isSystemAccount, archivada: account.isArchived) {
-            ConciliadorEntradaFila(acceso: ConciliadorLogica.accesoActual) { abrirConciliador() }
+            ConciliadorEntradaFila(acceso: ConciliadorLogica.accesoActual(principalConciliador.shortcutID)) { abrirConciliador() }
+                .task {
+                    if !FeatureGateService.shared.isProUser { await CupoGratis.shared.sincronizar() }
+                }
         }
     }
 
+    /// La cuenta que se concilia: la principal en una tarjeta de varias líneas.
+    private var principalConciliador: Account {
+        ConciliadorModelo.lineas(de: account, context: modelContext).first ?? account
+    }
+
     private func abrirConciliador() {
-        let acceso = ConciliadorLogica.accesoActual
+        let principal = principalConciliador
+        let acceso = ConciliadorLogica.accesoActual(principal.shortcutID)
         guard acceso != .oferta else {
             muestraProConciliador = true
             return
         }
         // En una tarjeta con día de corte, el último ciclo cerrado; si no, el mes pasado (card YAL-566). Los días los
         // guarda la principal de la tarjeta; en una tarjeta bimoneda se concilia la tarjeta entera, no la línea a la vista.
-        let principal = ConciliadorModelo.lineas(de: account, context: modelContext).first ?? account
         let modelo = ConciliadorModelo(
             cuenta: account,
             mes: ConciliadorTarjeta.periodoPorDefecto(statementDay: principal.creditCardStatementDay,

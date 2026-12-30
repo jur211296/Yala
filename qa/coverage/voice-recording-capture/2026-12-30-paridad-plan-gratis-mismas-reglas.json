@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "2026-12-30-paridad-plan-gratis-mismas-reglas"
+  ],
+  "coverage": "unit:YalaTests/Paridad2PlanGratis/Paridad2PlanGratisTests + gateway/test/paridad2-plan-gratis — 2026-12-30 (YAL-860, AJU-07): cuenta gratis, 5 notas de voz de prueba una sola vez, contadas en la cuenta y sumadas a las de la web; al agotarse, el candado y la oferta.",
+  "lastVerified": "2026-12-30",
+  "codeGlobs": [
+    "Yala/App/Services/PlanGratis/CupoGratis.swift"
+  ]
+}

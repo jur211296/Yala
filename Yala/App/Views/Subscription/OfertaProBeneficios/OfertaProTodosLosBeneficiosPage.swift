@@ -144,7 +144,7 @@ struct OfertaProTodosLosBeneficiosPage<BottomBar: View>: View {
             Image(systemName: "minus")
                 .font(DS.Typography.subheadline)
                 .foregroundStyle(.tertiary)
-        case .count, .unlimited:
+        case .count, .unlimited, .trial:
             Text(mark.spoken)
                 .font(pro ? DS.Typography.labelSmall.weight(.semibold) : DS.Typography.labelSmall)
                 .foregroundStyle(pro ? AnyShapeStyle(theme.accentText) : AnyShapeStyle(.secondary))

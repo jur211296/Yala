@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "2026-12-30-paridad-plan-gratis-mismas-reglas"
+  ],
+  "coverage": "unit:YalaTests/Paridad2PlanGratis/Paridad2PlanGratisTests — 2026-12-30 (YAL-860): lo usado del plan gratis se guarda por dueño y se olvida al cerrar la sesión de la cuenta.",
+  "lastVerified": "2026-12-30",
+  "codeGlobs": [
+    "Yala/App/Services/PlanGratis/CupoGratis.swift"
+  ]
+}

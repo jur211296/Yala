@@ -35,6 +35,7 @@ import { firstDueDay, maxDayOfMonth, parseWeekdays, repeatDaysFor, resumedDueDay
 import { num } from "../../../shared-core/src/logic/types";
 import { firstWeekday, loadPrefs, zoneOf, type ToolContext } from "../../../shared-core/src/toolCore";
 import { empaquetar, type WebRpc } from "./escrituraPersonal";
+import { frenarPresupuestos } from "./limitesDelPlan";
 import { llevarALaBandeja } from "./escrituraPagos";
 import { leerLazos } from "./lecturas/bandejaLazos";
 import { disponibleParaMetas, metas as leerMetas } from "./lecturas/metas";
@@ -343,6 +344,11 @@ async function guardarPresupuesto(p: PeticionDeEscritura): Promise<RespuestaDeEs
       alert_enabled: false,
       include_shared_expenses: deseado.include_shared_expenses ?? true,
     });
+  }
+  // Crear uno activo, o activar el que estaba inactivo, suma uno.
+  if (deseado.is_active === true && (nuevo || guardada?.is_active === false)) {
+    const freno = await frenarPresupuestos(p, nuevo ? null : id);
+    if (freno) return freno;
   }
   return guardar(p, "web_upsert_budget", "budgets", id, guardada, deseado, GRUPO_BUDGET);
 }

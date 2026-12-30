@@ -8,11 +8,15 @@
  * Se pintan los dos y el CSS elige (`candado-pro.css`): QR con puntero fino y pantalla ancha; botón en pantallas táctiles
  * o estrechas. Así no se lee el user agent y una ventana estrecha en la computadora no enseña un QR que no cabe.
  *
+ * Antes del camino va lo que se compra (YAL-860): la oferta de hoy con su último día, si te toca una, y la tabla «Qué incluye
+ * Yala Pro», plegada para no empujar el botón fuera de la pantalla; `abierta` la enseña desplegada (Ajustes).
+ *
  * `onCerrar` añade «Ahora no» (donde antes había «Entendido»). `compacto` es para una línea dentro de una hoja (Salud
  * financiera, Ajustes): QR más pequeño y al lado del texto.
  */
 import { useMemo } from "react";
 import qrcode from "qrcode-generator";
+import { OfertaDePro, QueIncluyePro } from "../PlanGratis/TablaPro";
 import { tCandadoPro } from "./textos";
 import "./candado-pro.css";
 
@@ -38,9 +42,11 @@ function QrPro({ texto }: { texto: string }) {
   );
 }
 
-export function CandadoProIPhone({ onCerrar, compacto = false }: { onCerrar?: () => void; compacto?: boolean }) {
+export function CandadoProIPhone({ onCerrar, compacto = false, abierta = false }: { onCerrar?: () => void; compacto?: boolean; abierta?: boolean }) {
   return (
     <div className={`cpi${compacto ? " cpi-compacto" : ""}`}>
+      <OfertaDePro />
+      <QueIncluyePro abierta={abierta} />
       <div className="cpi-qr">
         <QrPro texto={ENLACE_PRO_IPHONE} />
         <div className="cpi-qr-txt">

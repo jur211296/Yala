@@ -40,6 +40,7 @@ import { BORRAR_FAVORITO, GUARDAR_FAVORITO, LISTAR_FAVORITOS } from "./escritura
 import { guardarPreferencias } from "./lecturas/preferencias";
 import { BORRAR_ALERTA, GUARDAR_ALERTA, LISTAR_ALERTAS } from "./escrituraAlertas";
 import { ACTIVAR_CORREO, ESTADO_CORREO, GUARDAR_REGLAS, type ClienteCorreo } from "./correoBanco";
+import { CONSERVAR } from "./limitesDelPlan";
 import { ACTIVAR_ALTA, COMPLETAR_ALTA } from "./onboarding";
 import { REGISTRAR_INTERES, SALIO_DE_META, TASA_DE_CUENTA, USAR_META } from "./escrituraMetas";
 import { BORRAR_META, BORRAR_PAGO, BORRAR_PRESUPUESTO, GUARDAR_META, GUARDAR_PAGO, GUARDAR_PRESUPUESTO } from "./escrituraPlanificacion";
@@ -107,7 +108,8 @@ export type MapaDeEscritura = ReadonlyMap<string, RutaDeEscritura>;
  * recordatorios por las funciones de web7_04 (`escrituraAlertas.ts`).
  * YAL-847: corregir el saldo de una cuenta, eliminarla y cambiar su moneda, por las funciones de web9_07
  * (`escrituraCuentas.ts`). YAL-848: eliminar categorías, subcategorías y etiquetas, por las de web9_08
- * (`escrituraEliminarCatalogos.ts`). Las que terminan en `/ver` y `/api/cuentas/contenido` solo leen, por una función cerrada.
+ * (`escrituraEliminarCatalogos.ts`). YAL-860: al terminar Pro, qué cuentas y presupuestos se quedan (`limitesDelPlan.ts`).
+ * Las que terminan en `/ver` y `/api/cuentas/contenido` solo leen, por una función cerrada.
  */
 export const RUTAS_DE_ESCRITURA: MapaDeEscritura = new Map<string, RutaDeEscritura>([
   ["/api/movimientos/crear", CREAR_MOVIMIENTO],
@@ -153,6 +155,7 @@ export const RUTAS_DE_ESCRITURA: MapaDeEscritura = new Map<string, RutaDeEscritu
   ["/api/etiquetas/eliminar", ELIMINAR_ETIQUETA],
   ["/api/presupuestos/guardar", GUARDAR_PRESUPUESTO],
   ["/api/presupuestos/borrar", BORRAR_PRESUPUESTO],
+  ["/api/plan/conservar", CONSERVAR],
   ["/api/metas/guardar", GUARDAR_META],
   ["/api/metas/borrar", BORRAR_META],
   ["/api/metas/usar", USAR_META],

@@ -148,6 +148,7 @@ final class AccountEntitlementService {
     /// relanzan el proceso.
     func handleSignOut() async {
         store.clear()
+        CupoGratis.shared.olvidarLaCuenta()
         await StoreKitManager.shared.updateSubscriptionStatus()
     }
 

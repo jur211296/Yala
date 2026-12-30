@@ -9766,12 +9766,12 @@
 /* Conciliador 2.4 */
 "conciliador.entry.title" = "Doesn't match your bank?";
 "conciliador.entry.subtitle" = "Upload your statement and Yala tells you what's missing";
-"conciliador.entry.badge.gift" = "1 free";
+"conciliador.entry.badge.gift" = "1 free a month";
 "conciliador.entry.badge.pro" = "Pro";
 "conciliador.setup.title" = "Reconcile with your bank";
 "conciliador.setup.body" = "Upload one month's statement. Yala compares it with what you have and tells you what's missing.";
 "conciliador.setup.gift.tag" = "Free";
-"conciliador.setup.gift.body" = "Your first reconciliation is free. After that it's part of Yala Pro.";
+"conciliador.setup.gift.body" = "You get one free reconciliation a month. From the second one in a month, it's part of Yala Pro.";
 "conciliador.setup.account" = "Account";
 "conciliador.setup.month" = "Month";
 "conciliador.setup.change" = "Change";
@@ -9859,8 +9859,9 @@
 "conciliador.done.adjustNote" = "You don't have to match completely: what's left is what you chose to leave. If you want, I'll adjust the balance by the difference.";
 "conciliador.done.adjust" = "Adjust %@";
 "conciliador.done.adjusted" = "I adjusted the balance: it now matches your bank.";
-"conciliador.done.gift" = "This was your free reconciliation. The next one is part of Yala Pro.";
-"conciliador.pro.title" = "Reconciling with your bank is part of Yala Pro";
+"conciliador.done.gift" = "This was your free reconciliation for this month. The next one arrives on %@.";
+"conciliador.pro.title" = "You've used this month's free reconciliation";
+"conciliador.pro.next" = "Your next free reconciliation arrives on %@.";
 "conciliador.pro.example" = "You upload the month's statement and Yala tells you which transactions are missing to match.";
 "conciliador.inbox.source" = "Bank statement";
 

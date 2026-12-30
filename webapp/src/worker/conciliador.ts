@@ -30,10 +30,11 @@
  * misma con otro PDF no gasta otra. Se gasta cuando la página va a enseñar la comparación (`POST /api/conciliador/usar`
  * `{cuenta, periodo}`): un PDF que no se pudo leer no cuenta. `analizar` dice cómo está el cupo (`cupo`) y, si la gratis ya
  * se gastó en otra, responde 403 `requiere_pro` sin datos; `aplicar` hace lo mismo y, si nadie llamó a `usar`, la gasta.
- * El conteo vive en la D1 (`conciliador_web_uso`, migración 0011 del gateway). Sin esa tabla, o con la D1 caída, no se
+ * El conteo es de la cuenta y lo comparte con la app (`shared-core/src/logic/conciliacionGratis.ts`). Sin esa tabla, o con la D1 caída, no se
  * puede contar y se deja conciliar como antes.
  */
 import { NOT_DELETED } from "../../../shared-core/src/data";
+import { claveDeConciliacion, usoDelMes, vuelveLaGratis, type D1Cupo, type UsoDelMes } from "../../../shared-core/src/logic/conciliacionGratis";
 import { addDays, dayInZone, txDay, zonedDayStartUtc, type Day } from "../../../shared-core/src/logic/dates";
 import { num, type AccountRow } from "../../../shared-core/src/logic/types";
 import { loadLookup, loadPrefs, loadRates, zoneOf } from "../../../shared-core/src/toolCore";
@@ -60,24 +61,7 @@ const esDia = (v: unknown): v is Day => typeof v === "string" && DAY_RE.test(v) 
 
 export type { CupoConciliador };
 
-/** Lo que se usa de la D1. A mano y no `D1Database`: las pruebas la cambian por una en memoria. */
-interface D1Cupo {
-  prepare(sql: string): { bind(...valores: unknown[]): { first<T>(): Promise<T | null>; run(): Promise<unknown> } };
-}
-
-interface FilaCupo {
-  month_key: string;
-  used_key: string;
-}
-
-/** `<cuenta principal>|<primer día del período>`. */
-export const claveDeConciliacion = (cuenta: string, desde: string) => `${cuenta.toLowerCase()}|${desde}`;
-/** El 1 del mes siguiente a un día `YYYY-MM-DD`. */
-export function vuelveLaGratis(hoy: Day): Day {
-  const y = Number(hoy.slice(0, 4));
-  const m = Number(hoy.slice(5, 7));
-  return (m === 12 ? `${y + 1}-01-01` : `${y}-${String(m + 1).padStart(2, "0")}-01`) as Day;
-}
+export { claveDeConciliacion, vuelveLaGratis };
 
 const AGOTADA = (vuelve: Day): RespuestaDeEscritura => ({ ok: true, status: 403, body: { error: "requiere_pro", motivo: "conciliador_mes", vuelve } });
 
@@ -89,32 +73,18 @@ function anotar(motivo: string, err: unknown): void {
  * El cupo de `clave` hoy. Con `gastar`, si la gratis del mes está libre la gasta en esta (en una sola sentencia: dos
  * pestañas a la vez no gastan dos); devuelve `null` si la gratis ya es de otra conciliación.
  */
-async function cupoDe(p: PeticionDeEscritura, hoy: Day, clave: string | ((fila: FilaCupo) => boolean), gastar: string | null): Promise<CupoConciliador | null> {
+async function cupoDe(p: PeticionDeEscritura, hoy: Day, clave: string | ((uso: UsoDelMes) => boolean), gastar: string | null): Promise<CupoConciliador | null> {
   const vuelve = vuelveLaGratis(hoy);
-  const db = p.env.DRAFTS_DB as unknown as D1Cupo;
   try {
     if ((await plan(p.env.DRAFTS_DB, p.sub, p.nowMs)).pro) return { acceso: "pro", vuelve };
   } catch (err) {
     anotar("plan", err);
     return { acceso: "sin_conteo", vuelve };
   }
-  const mes = hoy.slice(0, 7);
-  const usuario = p.sub.toLowerCase();
-  const esEsta = (f: FilaCupo) => (typeof clave === "string" ? f.used_key === clave : clave(f));
   try {
-    if (gastar !== null) {
-      await db
-        .prepare(
-          "INSERT INTO conciliador_web_uso (user_id, month_key, used_key, used_at) VALUES (?, ?, ?, ?) " +
-            "ON CONFLICT(user_id) DO UPDATE SET month_key = excluded.month_key, used_key = excluded.used_key, used_at = excluded.used_at " +
-            "WHERE conciliador_web_uso.month_key <> excluded.month_key",
-        )
-        .bind(usuario, mes, gastar, p.nowMs)
-        .run();
-    }
-    const fila = await db.prepare("SELECT month_key, used_key FROM conciliador_web_uso WHERE user_id = ?").bind(usuario).first<FilaCupo>();
-    if (!fila || fila.month_key !== mes) return { acceso: "gratis", vuelve };
-    return esEsta(fila) ? { acceso: "esta", vuelve } : null;
+    const uso = await usoDelMes(p.env.DRAFTS_DB as unknown as D1Cupo, p.sub, hoy, gastar, p.nowMs);
+    if (!uso) return { acceso: "gratis", vuelve };
+    return (typeof clave === "string" ? uso.used_key === clave : clave(uso)) ? { acceso: "esta", vuelve } : null;
   } catch (err) {
     // Sin la migración 0011 (o con la D1 caída) no se cuenta: se deja conciliar como antes.
     anotar("d1", err);

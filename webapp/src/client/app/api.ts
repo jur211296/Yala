@@ -1826,6 +1826,11 @@ export function candadoDelConciliador(err: unknown): string | null {
   return typeof err.body.vuelve === "string" ? err.body.vuelve : "";
 }
 
+/** Al terminar Pro, las cuentas y los presupuestos que se quedan; lo demás se archiva o queda inactivo (YAL-860). */
+export function conservarDelPlan(elegidos: { cuentas?: string[]; presupuestos?: string[] }): Promise<{ archivadas: number; inactivos: number }> {
+  return postJson("/api/plan/conservar", elegidos);
+}
+
 /** Gasta la conciliación gratis del mes en esta (cuenta y primer día del período). Repetirla no gasta otra. */
 export function usarConciliacion(cuenta: string, periodo: string): Promise<{ cupo: CupoConciliador }> {
   return postJson("/api/conciliador/usar", { cuenta, periodo });

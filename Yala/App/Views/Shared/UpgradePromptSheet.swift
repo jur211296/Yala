@@ -390,6 +390,7 @@ struct UpgradePromptSheet: View {
             switch feature {
             case .budgets: return L10n.UXPro.limitBodyBudgets(feature.freeLimit ?? 0)
             case .accounts: return L10n.UXPro.limitBodyAccounts(feature.freeLimit ?? 0)
+            case .imageInput where preview == .conciliador: return ConciliadorTexto.proVuelve()
             case .voiceInput, .imageInput: return L10n.UXPro.gateBodyManualStaysFree
             case .smartInsightsAI, .chatAssistant: return L10n.UXPro.gateBodyDataStaysFree
             case .proThemes: return L10n.UXPro.gateBodyThemeStays

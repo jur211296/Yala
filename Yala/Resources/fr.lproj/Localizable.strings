@@ -10523,12 +10523,12 @@
 /* Conciliador 2.4 */
 "conciliador.entry.title" = "Ça ne correspond pas à ta banque ?";
 "conciliador.entry.subtitle" = "Importe ton relevé et Yala te dit ce qui manque";
-"conciliador.entry.badge.gift" = "1 gratuit";
+"conciliador.entry.badge.gift" = "1 gratuit par mois";
 "conciliador.entry.badge.pro" = "Pro";
 "conciliador.setup.title" = "Rapprocher avec ta banque";
 "conciliador.setup.body" = "Importe le relevé d'un mois. Yala le compare avec ce que tu as et te dit ce qui manque.";
 "conciliador.setup.gift.tag" = "Gratuit";
-"conciliador.setup.gift.body" = "Ton premier rapprochement est gratuit. Ensuite, c'est avec Yala Pro.";
+"conciliador.setup.gift.body" = "Tu as un rapprochement gratuit par mois. À partir du deuxième du mois, c'est avec Yala Pro.";
 "conciliador.setup.account" = "Compte";
 "conciliador.setup.month" = "Mois";
 "conciliador.setup.change" = "Changer";
@@ -10616,8 +10616,9 @@
 "conciliador.done.adjustNote" = "Pas besoin que tout corresponde : ce qui reste, c'est ce que tu as choisi de laisser. Si tu veux, j'ajuste le solde de la différence.";
 "conciliador.done.adjust" = "Ajuster %@";
 "conciliador.done.adjusted" = "J'ai ajusté le solde : il correspond maintenant à ta banque.";
-"conciliador.done.gift" = "C'était ton rapprochement gratuit. Le prochain est avec Yala Pro.";
-"conciliador.pro.title" = "Le rapprochement avec ta banque fait partie de Yala Pro";
+"conciliador.done.gift" = "C'était ton rapprochement gratuit de ce mois. Le prochain arrive le %@.";
+"conciliador.pro.title" = "Tu as déjà utilisé ton rapprochement gratuit de ce mois";
+"conciliador.pro.next" = "Ton prochain rapprochement gratuit arrive le %@.";
 "conciliador.pro.example" = "Tu importes le relevé du mois et Yala te dit quelles opérations manquent pour que tout corresponde.";
 "conciliador.inbox.source" = "Relevé bancaire";
 

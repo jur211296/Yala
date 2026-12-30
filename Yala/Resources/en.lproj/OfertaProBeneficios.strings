@@ -21,6 +21,7 @@
 "ofertaProBeneficios.page.free" = "Free";
 "ofertaProBeneficios.page.pro" = "Pro";
 "ofertaProBeneficios.page.unlimited" = "Unlimited";
+"ofertaProBeneficios.page.trial" = "%lld to try";
 "ofertaProBeneficios.page.footer" = "Your records, your statistics and Groups stay free, as always.";
 "ofertaProBeneficios.group.capture" = "Logging";
 "ofertaProBeneficios.group.ai" = "Yala AI";

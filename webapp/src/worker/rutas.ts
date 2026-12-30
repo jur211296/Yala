@@ -26,7 +26,8 @@ import { cambio } from "./lecturas/cambio";
 import { divisas, serieDivisas } from "./lecturas/divisas";
 import { disponibleParaMetas, metas } from "./lecturas/metas";
 import { candidatosDePago, detalleDePago, pagosDelMes } from "./lecturas/pagos";
-import { plan } from "./lecturas/plan";
+import { limitesDelPlan } from "./limitesDelPlan";
+import { ofertaVigente, plan } from "./lecturas/plan";
 import { estadisticas } from "./lecturas/estadisticas";
 import { saludFinanciera } from "./lecturas/saludFinanciera";
 import { flujo } from "./lecturas/sankey";
@@ -119,6 +120,9 @@ const RUTAS = new Map<string, RutaDeLectura>([
   ["/api/tasa", completa((l) => tasaDelDia(l.lector, l.q, l.nowMs))],
   // Yala Pro: de la D1, no de la nube; también para una cuenta «solo Grupos».
   ["/api/ajustes/plan", { alcance: "viva", leer: (l) => plan(l.env.DRAFTS_DB, l.sub, l.nowMs) }],
+  // YAL-860: las cuentas y los presupuestos que cuentan para el plan gratis, y la oferta de Pro de hoy con su fecha.
+  ["/api/plan/limites", completa((l) => limitesDelPlan(l))],
+  ["/api/plan/oferta", { alcance: "viva", leer: (l) => ofertaVigente(l) }],
 ]);
 
 export function rutaDeLectura(path: string): RutaDeLectura | undefined {

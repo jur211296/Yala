@@ -25,7 +25,7 @@
 //        «CUOTA 02/06». Sin «PRUEBA» delante: con esa palabra en los dos lados, todos los nombres se parecerían.
 //      · `signos` (card YAL-732): la misma tarjeta, con una página en la que los consumos entran como ingreso y un movimiento
 //        sin comercio ni nota, como deja el modelo algunas transferencias.
-//  - `-uitest-conciliador-regalo-usado`: la conciliación gratis ya se usó (la segunda pide Pro).
+//  - `-uitest-conciliador-regalo-usado`: la conciliación gratis del mes ya se usó en otra cuenta.
 //  - Con `-uitest-reset`, el regalo vuelve a estar sin usar en cada arranque.
 //
 //  Las fechas están separadas a propósito: todos los nombres llevan «PRUEBA», así que para el motor todos «se parecen», y
@@ -71,9 +71,9 @@ enum ConciliadorSemillaUITest {
         #if DEBUG
         guard perfil != nil else { return }
         if argumentos.contains(argumentoRegaloUsado) {
-            UserDefaults.standard.set(true, forKey: ConciliadorLogica.Clave.regaloUsado)
+            CupoGratis.shared.ponerConciliacion(gastada: true)
         } else if argumentos.contains("-uitest-reset") {
-            UserDefaults.standard.removeObject(forKey: ConciliadorLogica.Clave.regaloUsado)
+            CupoGratis.shared.ponerConciliacion(gastada: false)
         }
         if argumentos.contains("-uitest-reset") { ConciliadorIAServicio.retirarPermiso() }
         #endif

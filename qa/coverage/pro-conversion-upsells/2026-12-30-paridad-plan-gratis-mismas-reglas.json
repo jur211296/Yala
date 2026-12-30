@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "2026-12-30-paridad-plan-gratis-mismas-reglas"
+  ],
+  "coverage": "unit:YalaTests/Paridad2PlanGratis/Paridad2PlanGratisTests, YalaTests/OfertaProBeneficiosTests + XCUITest:YalaUITests/ProConversionUpsellsUITests, YalaUITests/YalaProLote06UITests, YalaUITests/FormClarity23UITests — 2026-12-30 (YAL-860, AJU-07): voz y foto se abren sin Pro mientras quedan pruebas (5 y 5, una sola vez por cuenta); la tabla de «Qué incluye Yala Pro» lo dice y, con la prueba usada (-uitest-free-trial-used), sale la oferta como antes.",
+  "lastVerified": "2026-12-30",
+  "codeGlobs": [
+    "Yala/App/Services/PlanGratis/CupoGratis.swift"
+  ]
+}

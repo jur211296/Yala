@@ -10,6 +10,7 @@ import { useEffect, useId, useState, type ReactNode } from "react";
 import { Check, Trash2 } from "lucide-react";
 import { tApuntar } from "../i18n/areas/apuntar";
 import { getJson, motivoDeEscritura, type OpcionesRegistros } from "./api";
+import { limiteAlGuardar, textoDeLimite } from "./PlanGratis/LimiteDelPlan";
 import { colorSeguro, COLOR_POR_DEFECTO, iconoLucide } from "./simbolos";
 import "./formulario.css";
 
@@ -32,9 +33,12 @@ export const ICONOS_CATEGORIA = [
 
 /**
  * Por qué no se guardó: un dato que no vale con el texto del formulario (`propios`, por campo) y lo demás (la cuenta
- * volviendo a iCloud, la escritura aún apagada, la sesión sin permiso…) con los textos de Apuntar.
+ * volviendo a iCloud, la escritura aún apagada, la sesión sin permiso…) con los textos de Apuntar. El límite del plan gratis
+ * se dice con los suyos.
  */
 export function textoDeFallo(err: unknown, propios: Readonly<Record<string, string>>): string {
+  const limite = limiteAlGuardar(err);
+  if (limite) return textoDeLimite(limite);
   const m = motivoDeEscritura(err);
   const campo = m.startsWith("campo:") ? m.slice(6) : null;
   if (campo && propios[campo]) return propios[campo]!;

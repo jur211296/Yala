@@ -175,6 +175,7 @@ final class VoiceTranscriptionService {
                 language: language.isoCode
             )
         } catch {
+            if task == .voiceTranscribe { CupoGratis.shared.anotarSiSeAgoto(error, .voiceInput) }
             throw TranscriptionError.networkError(error)
         }
     }

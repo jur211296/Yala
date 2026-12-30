@@ -3,7 +3,7 @@
 //  YalaUITests
 //
 //  Cobertura XCUITest del área `pro-conversion-upsells`: un usuario free que toca
-//  una feature Pro (entrada por voz desde el menú del FAB) ve el UpgradePromptSheet
+//  la entrada por voz con su prueba gratis ya usada (`-uitest-free-trial-used`, YAL-860) ve el UpgradePromptSheet
 //  de conversión; la entrada manual (gratuita) NO lo muestra (control).
 //  Lanza SIN -uitest-pro (usuario free). El flujo es 100% determinista: el gate
 //  setea un flag local (`showUpgradeForVoice`) que presenta el sheet — sin red,
@@ -26,10 +26,10 @@ final class ProConversionUpsellsUITests: XCTestCase {
         app.revealPanelFAB().tap()
     }
 
-    /// Usuario free → tocar la entrada por voz (feature Pro) dispara el upsell.
+    /// Usuario free que ya usó sus notas de prueba → tocar la entrada por voz dispara el upsell.
     func test_gatedVoiceFeatureShowsUpgradePrompt() {
         let app = XCUIApplication()
-        app.launchForUITest(pro: false)
+        app.launchForUITest(pro: false, extraArguments: ["-uitest-free-trial-used"])
         XCTAssertTrue(app.waitForUITestReady(), "uitest_ready ausente — bootstrap/seed no completó.")
 
         openFABMenu(app)
@@ -75,7 +75,7 @@ final class ProConversionUpsellsUITests: XCTestCase {
     /// decir nada; ahora lo dice y deja reintentar.
     func test_paywallWithoutPrices_saysSoAndOffersRetry() {
         let app = XCUIApplication()
-        app.launchForUITest(pro: false)
+        app.launchForUITest(pro: false, extraArguments: ["-uitest-free-trial-used"])
         XCTAssertTrue(app.waitForUITestReady(), "uitest_ready ausente — bootstrap/seed no completó.")
 
         openFABMenu(app)
@@ -116,7 +116,7 @@ final class ProConversionUpsellsUITests: XCTestCase {
     /// Control de B6: la hoja que abre una función sí la destaca.
     func test_proFeaturePrompt_highlightsItsFeature() {
         let app = XCUIApplication()
-        app.launchForUITest(pro: false)
+        app.launchForUITest(pro: false, extraArguments: ["-uitest-free-trial-used"])
         XCTAssertTrue(app.waitForUITestReady(), "uitest_ready ausente — bootstrap/seed no completó.")
 
         openFABMenu(app)

@@ -318,7 +318,12 @@ final class ImageVisionService {
         }
 
         let query = makeQuery(imageData: imageData, currency: currency, accounts: accounts, today: currentDayAndDateString())
-        return try await send(query, with: client)
+        do {
+            return try await send(query, with: client)
+        } catch VisionError.networkError(let inner) {
+            CupoGratis.shared.anotarSiSeAgoto(inner, .imageInput)
+            throw VisionError.networkError(inner)
+        }
     }
 
     /// Cuánto se espera por una página de un estado de cuenta (YAL-707). Una página densa de 60 filas tarda de 24 a 27 s y

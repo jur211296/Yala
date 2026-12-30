@@ -33,6 +33,7 @@ import { handleApplePayPendiente } from "./mail/applepay-pendiente";
 import { cerrarTarjetasVencidas } from "./mail/liveactivity";
 import { handleActividadToken, handleInicioToken, handleTarjetaUsada } from "./mail/liveactivityCorreo/rutas";
 import { cerrarTarjetasCorreoVencidas, limpiarCanalesHuerfanos } from "./mail/liveactivityCorreo/tarjeta";
+import { handleConciliacionGratis } from "./conciliacion/ruta";
 import { handleFirmaDeOferta } from "./ofertasPro/ruta";
 import { handleComerciosAportes, handleComerciosLista } from "./comercios-comun/routes";
 import { esD1Saturada, RETRY_AFTER_D1_SATURADA_S } from "./d1-reintento";
@@ -104,6 +105,7 @@ app.post("/account/delete", handleAccountDelete); // G5-D1: borrado GDPR del cor
 // El JWS firmado por Apple otorga el derecho; el JWT dice a qué cuenta se vincula (appAccountToken manda).
 app.post("/account/entitlement", handleEntitlementBind);
 app.get("/account/entitlement", handleEntitlementGet);
+app.post("/account/conciliacion", handleConciliacionGratis); // la conciliación gratis del mes, la misma que en la web
 
 // --- SIWA revoke 5.1.1(v) (B1, gate §12): canje del authorization_code EN el sign-in (requireUser — precede
 // al bind) + revoke del refresh_token al borrar la cuenta (requireUserAndAttest, molde /account/delete).

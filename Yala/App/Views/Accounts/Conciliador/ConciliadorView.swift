@@ -193,6 +193,11 @@ struct ConciliadorView: View {
                                      alCancelar: { pideClave = nil })
             }
             .aiConsentAlert(isPresented: $muestraPermisoIA, pendingInput: $pendienteIA) { _ in abrir(origenPendiente) }
+            .onChange(of: modelo.pidePro) { _, pide in
+                guard pide else { return }
+                modelo.pidePro = false
+                muestraPro = true
+            }
             .modifier(ConciliadorHojasTres(modelo: modelo, editando: $editando, muestraPro: $muestraPro))
             .modifier(ConciliadorPermisoIA(modelo: modelo))
     }

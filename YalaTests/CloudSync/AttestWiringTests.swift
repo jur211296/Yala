@@ -31,7 +31,7 @@
 //                                `sync/routes.ts:73`        → SyncPush/Pull/Merkle/PrefsSyncClient
 //    · `requireUser` ⇒ NO exige (y cablearlo puede romper el alta — son flujos PRE-SESIÓN):
 //        /account/claim · /account/exists · /account/migration · /account/siwa/exchange ·
-//        /account/entitlement. Por eso `CloudAccountClient` NO está en la lista escaneada: es el único
+//        /account/entitlement · /account/conciliacion. Por eso `CloudAccountClient` NO está en la lista escaneada: es el único
 //        cliente que habla con rutas de las DOS clases, y su default `{ nil }` es correcto en producción.
 //        Sus dos métodos que SÍ exigen attest (`deleteAccount`, `siwaRevoke`) los pinnea
 //        `CloudAccountClientTests` por comportamiento (header presente/ausente por método).

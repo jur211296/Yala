@@ -21,6 +21,7 @@
 "ofertaProBeneficios.page.free" = "免费";
 "ofertaProBeneficios.page.pro" = "Pro";
 "ofertaProBeneficios.page.unlimited" = "无限制";
+"ofertaProBeneficios.page.trial" = "试用 %lld 次";
 "ofertaProBeneficios.page.footer" = "你的记录、统计和群组照旧免费。";
 "ofertaProBeneficios.group.capture" = "记账";
 "ofertaProBeneficios.group.ai" = "Yala AI";

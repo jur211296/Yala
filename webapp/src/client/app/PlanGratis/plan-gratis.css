@@ -1,0 +1,285 @@
+/* El plan gratis y Yala Pro (YAL-860): la tabla, la oferta, el límite y qué se conserva. */
+.tpro {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+}
+.tpro .solo-voz {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.tpro-f {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 76px 76px;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+}
+.tpro-cab {
+  padding: 0 12px;
+  margin-bottom: -8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink2);
+}
+.tpro section h4 {
+  margin: 0 0 4px 12px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink2);
+}
+.tpro ul,
+.fin-s ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.tpro ul {
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--ink2) 7%, transparent);
+}
+.tpro li {
+  position: relative;
+  padding: 10px 12px;
+}
+.tpro li + li {
+  border-top: 1px solid var(--line);
+}
+.tpro-c {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  font-size: 12.5px;
+  line-height: 1.25;
+  color: var(--ink2);
+}
+.tpro .tpro-c svg {
+  width: 18px;
+  height: 18px;
+}
+.tpro-c-pro {
+  color: var(--acc);
+  font-weight: 600;
+}
+.tpro-pie {
+  margin: 0;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--ink2);
+}
+
+/* La tabla con su título, que la pliega. */
+.cpi-incluye {
+  width: 100%;
+}
+.cpi-incluye > summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--acc);
+}
+.cpi-incluye > summary::-webkit-details-marker {
+  display: none;
+}
+.cpi-incluye > summary svg {
+  width: 16px;
+  height: 16px;
+  transition: transform 0.15s;
+}
+.cpi-incluye[open] > summary svg {
+  transform: rotate(180deg);
+}
+.tpro-oferta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--acc) 12%, transparent);
+}
+.cpi .tpro-oferta svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--acc);
+}
+
+/* El límite, en lugar del formulario. */
+.limite {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 14px 4px 6px;
+}
+.limite-i {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--acc) 14%, transparent);
+  color: var(--acc);
+}
+.limite-i svg {
+  width: 24px;
+  height: 24px;
+}
+.limite h3 {
+  margin: 0;
+  font-size: 18px;
+}
+.limite > p {
+  margin: 0;
+  max-width: 42ch;
+  color: var(--ink2);
+}
+
+/* Al terminar Pro. */
+.fin-pro .det-h h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fin-pro .det-h h2 svg {
+  width: 20px;
+  height: 20px;
+  color: var(--acc);
+}
+.fin-p {
+  margin: 0;
+}
+.fin-nota {
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  font-size: 14px;
+  background: color-mix(in srgb, var(--ink2) 7%, transparent);
+}
+.fin-nota svg,
+.fin-lleno svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--rosa);
+}
+.fin-h {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.fin-h h3 {
+  margin: 0;
+  font-size: 15px;
+}
+.fin-n {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  background: var(--acc);
+  color: #fff;
+}
+.fin-lleno {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0;
+  font-size: 13.5px;
+}
+.fin-lleno:empty {
+  margin: 4px 0;
+}
+.fin-s ul {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.fin-fila {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.fin-fila[aria-pressed="true"] {
+  border-color: var(--acc);
+  background: color-mix(in srgb, var(--acc) 9%, var(--card));
+}
+.fin-t {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.fin-t b {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+.fin-t span {
+  font-size: 13px;
+  color: var(--ink2);
+}
+.fin-m {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  color: var(--ink2);
+}
+.fin-fila[aria-pressed="true"] .fin-m {
+  color: var(--acc);
+}
+/* El pie tapa también el margen de la hoja: si no, la lista asomaría debajo. */
+.fin-pie {
+  --m: 18px;
+  position: sticky;
+  z-index: 1;
+  bottom: calc(-1 * var(--m));
+  margin-bottom: calc(-1 * var(--m));
+  padding-bottom: var(--m);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 10px;
+  background: var(--sheet);
+}
+.fin-otras {
+  display: flex;
+  gap: 8px;
+}
+.fin-otras .btn-s {
+  flex: 1;
+}
+
+/* En Ajustes la tabla va sobre el fondo de la página, no dentro de una hoja: tarjetas blancas, como las demás. */
+section[aria-labelledby="aj-org"] .tpro ul {
+  background: var(--card);
+}

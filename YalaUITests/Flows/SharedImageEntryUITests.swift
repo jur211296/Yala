@@ -60,11 +60,11 @@ final class SharedImageEntryUITests: XCTestCase {
 
     // MARK: - Siendo gratis: la foto choca con «Función Pro» (card fazw)
 
-    /// Gratis, con la compra de pruebas que sale bien (`-uitest-fake-purchase`, molde de `YalaProLote06UITests`).
+    /// Gratis y con las fotos de prueba ya usadas (YAL-860), con la compra de pruebas que sale bien (`-uitest-fake-purchase`, molde de `YalaProLote06UITests`).
     private func launchFree() -> XCUIApplication {
         let app = XCUIApplication()
         app.launchForUITest(aiConsent: true, fakePrices: true, fakePurchase: true,
-                            extraArguments: ["-uitest-image-result", "one"])
+                            extraArguments: ["-uitest-image-result", "one", "-uitest-free-trial-used"])
         XCTAssertTrue(app.waitForUITestReady(), "uitest_ready ausente — bootstrap/seed no completó.")
         return app
     }

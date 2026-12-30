@@ -28,13 +28,15 @@ function limiter(env: Env, claims: SessionClaims) {
   return env.RATE_LIMITER.get(env.RATE_LIMITER.idFromName(claims.keyId));
 }
 
+const ACCOUNT_BUCKET_PREFIX = "sub:";
+
 /**
  * El cubo de cuota de una CUENTA: el que usan las rutas que solo exigen el JWT de usuario (`requireUser`) y las
  * estrictas cuando no llega sesión de attest. Es el único contador ligado a la cuenta; el de la clave de App Attest
  * es del dispositivo (ver `forgetAccountQuota`).
  */
 export function accountQuotaBucket(sub: string): string {
-  return `sub:${sub}`;
+  return `${ACCOUNT_BUCKET_PREFIX}${sub}`;
 }
 
 /**
@@ -73,8 +75,10 @@ export async function gateAIRequest(
 
   if (!allowed && env.ENFORCE === "enforce") {
     if (reason === "trial") {
+      // `param` dice de quién era la prueba: la app solo guarda «se acabó» de su cuenta si se contó en ella (YAL-860).
+      const bucket = claims.keyId.startsWith(ACCOUNT_BUCKET_PREFIX) ? "account" : "device";
       return {
-        blocked: jsonError("yala_trial_exhausted", "Ya usaste tu prueba gratuita. Con Yala Pro puedes seguir.", 403, { "X-Yala-Limit": "trial" }),
+        blocked: jsonError("yala_trial_exhausted", "Ya usaste tu prueba gratuita. Con Yala Pro puedes seguir.", 403, { "X-Yala-Limit": "trial" }, bucket),
         ticket: null,
       };
     }

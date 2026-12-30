@@ -39,6 +39,8 @@ export interface TaskInfo {
    * la foto (`FINGERPRINTS["photo.read"]`) y el cuerpo cabe en este tope, en bytes: el cubo de visión no sirve para chatear.
    */
   readonly textOnlyMaxBytes?: number;
+  /** Sin Pro, el cubo en el que cuenta si no es el de `category`. No cambia lo que declara el cliente (`resolve.ts`). */
+  readonly freeQuota?: Category;
   /**
    * Solo la deduce el gateway: ninguna app la manda en `X-Yala-Task` (son nombres de versiones viejas o de
    * peticiones sin huella). Con cabecera, se tratan como tarea desconocida.
@@ -55,10 +57,10 @@ export const TASKS = {
   // --- Las tres de gpt-4.1-nano (apagado el 2026-10-23): las enruta la tabla desde la sesión 1 ---
   "photo.read": { category: "vision", endpoint: "chat", legacyModel: "gpt-4.1-nano", source: "ImageVisionService.analyze", maxBodyBytes: 32 * MB, requiresImage: true },
   // Una página de un estado de cuenta (2.4, YAL-707): su texto digital si el PDF lo trae, o su imagen si está escaneado.
-  // Mismas reglas, misma respuesta y mismo cubo que `photo.read`; lo distinto (más salida y un reintento) vive en su fila.
+  // Mismas reglas y misma respuesta que `photo.read`, y con Pro mismo cubo (sin Pro, `freeQuota`); lo distinto (más salida y un reintento) vive en su fila.
   // Siempre llega con cabecera: las versiones instaladas siguen mandando la imagen a `photo.read`.
   // La respuesta añade `installments`, la tabla aparte de compras en cuotas (YAL-715), que la foto no lleva.
-  "statement.read": { category: "vision", endpoint: "chat", legacyModel: "gpt-4.1-nano", source: "ImageVisionService.analyzeStatementPage", maxBodyBytes: 32 * MB, textOnlyMaxBytes: 256 * KB },
+  "statement.read": { category: "vision", endpoint: "chat", legacyModel: "gpt-4.1-nano", source: "ImageVisionService.analyzeStatementPage", maxBodyBytes: 32 * MB, textOnlyMaxBytes: 256 * KB, freeQuota: "statement" },
   "chat.intent": { category: "suggestions", endpoint: "chat", legacyModel: "gpt-4.1-nano", source: "ChatIntentClassifierService.classifyWithLLM", maxBodyBytes: 32 * KB },
   "chat.suggestions": { category: "suggestions", endpoint: "chat", legacyModel: "gpt-4.1-nano", source: "ChatSuggestionsLLMService.generate", maxBodyBytes: 128 * KB },
 

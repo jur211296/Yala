@@ -3,7 +3,7 @@
 //  Yala
 //
 //  La entrada al conciliador en la hoja de la cuenta (decisión de Jürgen del 9-dic-2026): «Comparar con tu estado de
-//  cuenta», con «1 gratis» si aún no se usó el regalo o «Pro» si ya se usó.
+//  cuenta», con «1 gratis al mes» si la del mes no se usó o «Pro» si ya se usó.
 //
 
 import SwiftUI
@@ -110,11 +110,13 @@ struct ConciliadorPresentaciones: ViewModifier {
 }
 
 extension ConciliadorLogica {
-    /// El acceso de hoy: Pro, el regalo sin usar o la oferta.
+    /// El acceso de hoy a conciliar `principal`: Pro, la gratis del mes o la oferta. Si la del mes se gastó en esta misma
+    /// cuenta se deja entrar: repetir ese período no gasta otra, y `ConciliadorModelo.leer` mira que sea el mismo.
     @MainActor
-    static var accesoActual: Acceso {
-        acceso(isPro: FeatureGateService.shared.isProUser,
-               regaloUsado: UserDefaults.standard.bool(forKey: Clave.regaloUsado))
+    static func accesoActual(_ principal: UUID) -> Acceso {
+        let deEstaCuenta = principal.uuidString.lowercased() + "|"
+        return acceso(isPro: FeatureGateService.shared.isProUser,
+                      regaloUsado: !CupoGratis.shared.cabeConciliar { $0.hasPrefix(deEstaCuenta) })
     }
 
     /// La lectura que usa el conciliador: en DEBUG con la semilla, la inventada; si no, la de producción.
