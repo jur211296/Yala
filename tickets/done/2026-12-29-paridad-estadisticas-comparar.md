@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-estadisticas-comparar
-status: backlog
+status: done
 priority: medium
 area: "web, statistics"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - webapp/src/client/app/Estadisticas.tsx
@@ -70,3 +70,15 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-30, YAL-874)
+
+- **EST-11.** «Comparado con» en la barra, con las dos opciones del iPhone. Vale para las tres pestañas y para Reportes. Los períodos de año no lo eligen. Diciembre 2,000 frente a 1,600 y 2,500 da +25 % o −20 %.
+- **EST-12.** «Ver proyectado» en saldo, entradas y salidas, con «Al 31 de diciembre tendrías…» y de dónde sale. Usa el motor del Flujo de caja: el cierre coincide con el que calcula la app en todos los escenarios de `mcp/test/golden/flujo-parity.json`.
+- **EST-24.** La curva va por día hasta 92 días de datos y después por mes. Las barras no cambian.
+- **EST-35.** Los dos botones del iPhone. En la web, la línea del período anterior viene encendida; encender una quita la otra.
+- **EST-36.** Junto a «Empezaste diciembre con S/ 6,000», cuánto cambió: 25 %.
+
+Un pago planificado sin cuenta no baja el saldo proyectado, como en el Flujo de caja y en el Panel del iPhone. En Tendencias del iPhone sí lo baja.
+
+Pruebas: `webapp/test/paridad3-estadisticas-resumen/`.

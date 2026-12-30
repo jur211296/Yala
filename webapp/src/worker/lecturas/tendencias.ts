@@ -4,7 +4,7 @@
  *
  * Ports de la app:
  * - La agrupación: `StatisticsChartGranularityLogic.cashFlowGrouping` (día en los períodos cortos, mes en los largos y año
- *   con más de tres años de datos).
+ *   con más de tres años de datos). La curva grande va aparte (`curveGrouping`): por día hasta 92 días de datos y, después, por mes.
  * - Los tramos con los huecos rellenos y el neto acumulado: `BalanceTrendCalculator.calculateTrend`.
  * - El saldo: `TrendDataProcessor.fillBalanceBuckets` y `BalanceValuation`, lo que había en las cuentas al cerrar cada
  *   tramo, con todo su historial. El de hoy es «Tu saldo hoy» (`computeBalances`), como `StatisticsViewModel.balanceKPI`.
@@ -28,9 +28,9 @@ import { buildRateBook, convertOn, utcDateKey, type RateBook } from "../../../..
 import { onScreen, type StatsContext } from "../../../../shared-core/src/logic/stats";
 import { eligibleForStats, preferredAmount, storedConversionMissing } from "../../../../shared-core/src/logic/summary";
 import { num, round2, type AccountRow, type TxRow } from "../../../../shared-core/src/logic/types";
-import { loadGroupAdjustment, loadLookup, loadRates, loadTxInRange, resolvePreferredCurrency, todayUtcKey, type ToolContext } from "../../../../shared-core/src/toolCore";
+import { loadGroupAdjustment, loadLookup, loadRates, resolvePreferredCurrency, todayUtcKey, type ToolContext } from "../../../../shared-core/src/toolCore";
 import { compartidoDe, paraEstadisticas, sumaEnElSaldo } from "./compartido";
-import { anteriorA, filasDe, filtroDe } from "./estadisticas";
+import { conQueSeCompara, filasDe, filtroDe, leerContra, leerTramos } from "./estadisticas";
 import { escribirPeriodo, leerPeriodo, limites, type Calendario, type Limites, type TipoPeriodo } from "./periodos";
 import { calendarioDe, calendarioParaLaPagina } from "./registros";
 
@@ -52,8 +52,10 @@ export interface Tramo {
 
 /** Lo que había en las cuentas al cerrar cada tramo, en la divisa principal. */
 export interface Saldo {
-  /** Uno por tramo; `null` antes del primer movimiento y en los tramos que empiezan después de hoy. */
+  /** Uno por tramo de la curva; `null` antes del primer movimiento y en los tramos que empiezan después de hoy. */
   valores: (number | null)[];
+  /** Lo que había justo antes de que empezara el período; `null` si aún no había ningún movimiento. */
+  inicio: number | null;
   /** El último: «Tu saldo hoy» si el período llega a hoy; si no, el del cierre del período. */
   final: number;
   aproximado: boolean;
@@ -112,6 +114,12 @@ export interface GastoPorDia {
   mas_caro: MasCaro | null;
 }
 
+/** Los tramos de la gráfica grande: por día o por mes, según cuántos datos hay. */
+export interface Curva {
+  agrupacion: "dia" | "mes";
+  tramos: Tramo[];
+}
+
 export interface Tendencias {
   periodo: string;
   calendario: Calendario;
@@ -121,6 +129,11 @@ export interface Tendencias {
   anterior: Limites | null;
   total: Serie;
   total_anterior: Serie | null;
+  curva: Curva;
+  /** La del período con el que se compara, con la misma agrupación. */
+  curva_anterior: Curva | null;
+  /** Los movimientos del período que cuentan. */
+  movimientos: number;
   /** Solo atiende al filtro de cuentas: un saldo es lo que hay en ellas, se gastara en lo que se gastara. */
   saldo: Saldo;
   saldo_anterior: Saldo | null;
@@ -154,6 +167,21 @@ export function agrupacionDe(tipo: TipoPeriodo, dias: number | null): Agrupacion
     case "rango":
       return dias !== null && dias > DIAS_PARA_ANIOS ? "anio" : "mes";
   }
+}
+
+/** Hasta cuántos días de datos va la curva por día (`dailyCurveMaxDays`). */
+export const DIAS_PARA_LA_CURVA = 92;
+
+/** Con más días que estos, un punto por día no se distingue y la respuesta pesa: por mes, haya los datos que haya. */
+const TOPE_POR_DIA = 800;
+
+/**
+ * `curveGrouping`. Un período que acaba después de hoy sigue por día: la proyección arranca del punto de hoy. `largo`: los días que se
+ * dibujan; «Todo el tiempo» sin un solo registro son diez años.
+ */
+export function agrupacionDeLaCurva(dias: number | null, terminaDespuesDeHoy: boolean, largo: number): Curva["agrupacion"] {
+  if (largo > TOPE_POR_DIA) return "mes";
+  return terminaDespuesDeHoy || dias === null || dias <= DIAS_PARA_LA_CURVA ? "dia" : "mes";
 }
 
 /** `dataSpanDays`: del registro más antiguo del período a su final, sin pasar de hoy. */
@@ -253,7 +281,7 @@ export interface ValorDelSaldo {
  * y transferencias—, cada divisa por su lado y convertida con la tasa de ese día (`BalanceValuation`). Un tramo que llega a
  * hoy vale el saldo vivo, con la tasa de hoy y sin lo fechado después.
  */
-export function saldoPorTramo(tramos: readonly Pick<Tramo, "desde" | "hasta">[], cuentas: AccountRow[], txs: readonly BalanceTx[], v: ValorDelSaldo): Saldo {
+export function saldoPorTramo(tramos: readonly Pick<Tramo, "desde" | "hasta">[], cuentas: AccountRow[], txs: readonly BalanceTx[], v: ValorDelSaldo): Omit<Saldo, "inicio"> {
   const suman = new Set(cuentas.filter(sumsInBalance).map((c) => c.sync_id));
   const movimientos = txs
     .filter((t) => t.account_ref !== null && suman.has(t.account_ref))
@@ -298,8 +326,17 @@ export function saldoPorTramo(tramos: readonly Pick<Tramo, "desde" | "hasta">[],
   return { valores, final: ultimo.valor, aproximado: ultimo.aproximado, sin_convertir };
 }
 
+/** El saldo de un período con lo que había antes de empezar: el «Empezaste con» de la tarjeta. */
+export function saldoDelPeriodo(tramos: readonly Pick<Tramo, "desde" | "hasta">[], cuentas: AccountRow[], txs: readonly BalanceTx[], v: ValorDelSaldo): Saldo {
+  const primero = tramos[0]?.desde;
+  if (!primero) return { ...saldoPorTramo(tramos, cuentas, txs, v), inicio: null };
+  const vispera = addDays(primero, -1);
+  const { valores, ...resto } = saldoPorTramo([{ desde: vispera, hasta: vispera }, ...tramos], cuentas, txs, v);
+  return { ...resto, valores: valores.slice(1), inicio: valores[0] ?? null };
+}
+
 /** El filtro de cuentas de la consulta, y ninguno más. */
-function soloCuentas(q: URLSearchParams): URLSearchParams {
+export function soloCuentas(q: URLSearchParams): URLSearchParams {
   const out = new URLSearchParams();
   for (const k of ["cuenta", "no_cuenta"]) if (q.has(k)) out.set(k, q.get(k)!);
   return out;
@@ -406,11 +443,11 @@ const totalesDe = (s: Serie): Totales => ({ ingresos: s.ingresos, gastos: s.gast
 // ─── La lectura ────────────────────────────────────────────────────────────────────────────────────────────────
 
 /**
- * Los movimientos de esos días con lo que hace falta para sumarlos. Es la lectura de `estadisticas.ts` (`preparar`), que
+ * Los movimientos de esos tramos con lo que hace falta para sumarlos. Es la lectura de `estadisticas.ts` (`preparar`), que
  * no se exporta: si cambia allí, cámbiala aquí.
  */
-export async function preparar(ctx: ToolContext, lim: Limites, cal: Awaited<ReturnType<typeof calendarioDe>>) {
-  const [lookup, txs] = await Promise.all([loadLookup(ctx), loadTxInRange(ctx, lim.desde, lim.hasta, cal.tz)]);
+export async function preparar(ctx: ToolContext, tramos: Limites | Limites[], cal: Awaited<ReturnType<typeof calendarioDe>>) {
+  const [lookup, txs] = await Promise.all([loadLookup(ctx), leerTramos(ctx, Array.isArray(tramos) ? tramos : [tramos], cal.tz)]);
   const { code } = resolvePreferredCurrency(cal.prefs, txs.rows.map((t) => t.preferred_currency_code));
   const dias = txs.rows
     .filter((t) => t.split_expense_id !== null || storedConversionMissing(t) || (t.preferred_currency_code ?? "PEN").toUpperCase() !== code)
@@ -440,9 +477,9 @@ export async function tendencias(ctx: ToolContext, q: URLSearchParams): Promise<
   if (!periodo) throw new InvalidInputError("periodo no es válido");
   const cal = await calendarioDe(ctx);
   const lim = limites(periodo, cal);
-  const anterior = anteriorA(periodo, cal);
+  const anterior = conQueSeCompara(periodo, leerContra(q), cal);
   const [{ lookup, txs, sctx }, primero, historial, compartido] = await Promise.all([
-    preparar(paraEstadisticas(ctx), { desde: anterior?.desde ?? lim.desde, hasta: lim.hasta }, cal),
+    preparar(paraEstadisticas(ctx), [...(anterior ? [anterior] : []), lim], cal),
     primerRegistro(ctx, cal.tz),
     ctx.reader.all<BalanceTx>("tx_items", [["select", COLUMNS.txBalance], NOT_DELETED, ["account_ref", "not.is.null"], ["order", "sync_id.asc"]]),
     compartidoDe(ctx.reader),
@@ -454,7 +491,9 @@ export async function tendencias(ctx: ToolContext, q: URLSearchParams): Promise<
   // «Todo el tiempo» empieza en el primer registro, no hace diez años; los datos que cubre el período, sin filtros.
   const enPeriodo = txs.rows.map((t) => txDay(t, cal.tz)).filter((d): d is Day => d !== null && d >= lim.desde && d <= lim.hasta).sort();
   const efectivo: Limites = periodo.tipo === "todo" && enPeriodo[0] ? { desde: enPeriodo[0], hasta: lim.hasta } : lim;
-  const agrupacion = agrupacionDe(periodo.tipo, diasDeDatos(enPeriodo[0] ?? null, lim, cal.hoy));
+  const dias = diasDeDatos(enPeriodo[0] ?? null, lim, cal.hoy);
+  const agrupacion = agrupacionDe(periodo.tipo, dias);
+  const deLaCurva = agrupacionDeLaCurva(dias, lim.hasta > cal.hoy, daysInclusive(efectivo.desde, efectivo.hasta));
 
   const filas = filasDe(filtradas, lookup, lim, pctx);
   const previas = anterior && filasDe(filtradas, lookup, anterior, pctx);
@@ -515,6 +554,9 @@ export async function tendencias(ctx: ToolContext, q: URLSearchParams): Promise<
 
   const total = de(puntos, efectivo);
   const total_anterior = puntosAntes && anterior ? de(puntosAntes, anterior) : null;
+  const curvaDe = (p: readonly Punto[], l: Limites): Curva => ({ agrupacion: deLaCurva, tramos: serie(p, deLaCurva, l, cal.primerDia).tramos });
+  const curva = curvaDe(puntos, efectivo);
+  const curva_anterior = puntosAntes && anterior ? curvaDe(puntosAntes, anterior) : null;
 
   // El saldo: todo el historial de las cuentas elegidas, sin los demás filtros. El del Panel: con «Grupos en el saldo» apagado,
   // las de Grupos no suman.
@@ -524,10 +566,10 @@ export async function tendencias(ctx: ToolContext, q: URLSearchParams): Promise<
   const suyas = new Set(cuentas.map((c) => c.sync_id));
   const movimientos = historial.rows.filter((t) => suyas.has(t.account_ref!));
   const hoyUtc = todayUtcKey(ctx);
-  const cierres = [...(total_anterior?.tramos ?? []), ...total.tramos].map((x) => x.hasta);
+  const cierres = [...(curva_anterior ? [curva_anterior.tramos[0]!] : []), curva.tramos[0]!].map((x) => addDays(x.desde, -1));
   const hayOtra = movimientos.some((t) => (t.currency_code ?? "USD").toUpperCase() !== sctx.preferredCurrency);
   const rates = hayOtra ? await loadRates(ctx, cierres.reduce((a, b) => (b < a ? b : a), hoyUtc), hoyUtc) : buildRateBook([]);
-  const saldoDe = (s: Serie) => saldoPorTramo(s.tramos, cuentas, movimientos, { hoy: cal.hoy, hoyUtc, tz: cal.tz, divisa: sctx.preferredCurrency, rates });
+  const saldoDe = (c: Curva) => saldoDelPeriodo(c.tramos, cuentas, movimientos, { hoy: cal.hoy, hoyUtc, tz: cal.tz, divisa: sctx.preferredCurrency, rates });
 
   return {
     periodo: escribirPeriodo(periodo),
@@ -538,8 +580,11 @@ export async function tendencias(ctx: ToolContext, q: URLSearchParams): Promise<
     anterior,
     total,
     total_anterior,
-    saldo: saldoDe(total),
-    saldo_anterior: total_anterior && saldoDe(total_anterior),
+    curva,
+    curva_anterior,
+    movimientos: filas.length,
+    saldo: saldoDe(curva),
+    saldo_anterior: curva_anterior && saldoDe(curva_anterior),
     por_cuenta,
     por_divisa,
     semana: tarjetaSemana(gastoPorDia(puntos, efectivo), cal.primerDia, primero, cal.hoy),

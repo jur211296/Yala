@@ -483,11 +483,17 @@ export function limites(l: Leido, lineas: readonly LineaRow[], motor: readonly L
   };
 }
 
-/** Los pagos planificados que faltan, y las cuotas por cobrar de las ventas. */
-function porVenir(l: Leido, enSaldo: ReadonlySet<string> | null, ultimo: Day): { pendientes: Pendiente[]; devoluciones: { mes: Day; importe: number }[]; aproximado: boolean } {
+/** Un pago que falta, con el día en que se dibuja: el suyo, o mañana si es de hoy o ya venció. */
+export interface PendienteConDia extends Pendiente {
+  dia: Day;
+  aproximado: boolean;
+}
+
+/** Los pagos planificados que faltan, y las cuotas por cobrar de las ventas. `cuenta`: qué pagos entran; sin él, los de las cuentas del saldo. */
+export function porVenir(l: Leido, enSaldo: ReadonlySet<string> | null, ultimo: Day, cuenta?: (p: PagoRow) => boolean): { pendientes: PendienteConDia[]; devoluciones: { mes: Day; dia: Day; importe: number }[]; aproximado: boolean } {
   const { hoy, tz, primerDia, divisa, rates, ahora } = l;
-  const pendientes: Pendiente[] = [];
-  const devoluciones: { mes: Day; importe: number }[] = [];
+  const pendientes: PendienteConDia[] = [];
+  const devoluciones: { mes: Day; dia: Day; importe: number }[] = [];
   let aproximado = false;
   const manana = addDays(hoy, 1);
   const inicio = monthStart(hoy);
@@ -504,8 +510,8 @@ function porVenir(l: Leido, enSaldo: ReadonlySet<string> | null, ultimo: Day): {
   }
   for (const p of l.pagos) {
     const pago = p.sync_id.toLowerCase();
-    const cuenta = id(p.account_ref);
-    const suma = enSaldo === null || (cuenta !== null && enSaldo.has(cuenta));
+    const suCuenta = id(p.account_ref);
+    const suma = cuenta ? cuenta(p) : enSaldo === null || (suCuenta !== null && enSaldo.has(suCuenta));
     if (!suma) continue;
     const total = num(p.sale_total);
     if (total !== null) {
@@ -521,15 +527,16 @@ function porVenir(l: Leido, enSaldo: ReadonlySet<string> | null, ultimo: Day): {
         const codigo = p.currency_code ?? "USD";
         const importe = codigo === divisa ? c.falta : (convertOn(c.falta, codigo, divisa, utcDateKey(zonedDayStartUtc(dia, tz))!, rates)?.value ?? 0);
         if (modo === "devolucion") {
-          devoluciones.push({ mes: monthStart(dia), importe });
+          devoluciones.push({ mes: monthStart(dia), dia: dia > hoy ? dia : manana, importe });
           if (codigo !== divisa) aproximado = true;
-        } else pendientes.push({ mes: monthStart(dia), pago, categoria: null, subcategoria: null, esIngreso: true, importe });
+        } else pendientes.push({ mes: monthStart(dia), dia: dia > hoy ? dia : manana, pago, categoria: null, subcategoria: null, esIngreso: true, importe, aproximado: codigo !== divisa });
       }
       continue;
     }
     if (p.is_active === false || p.group_zone_id !== null || !p.next_due_date || manana > fin) continue;
-    const importe = convertOn(Math.abs(num(p.amount) ?? 0), p.currency_code ?? "USD", divisa, utcDateKey(ahora)!, rates)?.value ?? 0;
-    if (importe <= 0) continue;
+    const convertido = convertOn(Math.abs(num(p.amount) ?? 0), p.currency_code ?? "USD", divisa, utcDateKey(ahora)!, rates);
+    const importe = convertido?.value ?? 0;
+    if (!convertido || importe <= 0) continue;
     const primero = dayInZone(p.next_due_date, tz);
     const ultimoPago = p.last_paid_date ? dayInZone(p.last_paid_date, tz) : null;
     const saltadas = skippedKeys(p);
@@ -539,6 +546,8 @@ function porVenir(l: Leido, enSaldo: ReadonlySet<string> | null, ultimo: Day): {
       pendientes.push({
         // Lo vencido se espera mañana.
         mes: monthStart(d > hoy ? d : manana),
+        dia: d > hoy ? d : manana,
+        aproximado: convertido.quality !== "exact",
         pago,
         categoria: sub && l.lookup.categories.has(sub.category_ref ?? "") ? sub.category_ref : null,
         subcategoria: sub?.sync_id ?? null,
@@ -573,11 +582,21 @@ export interface Preparado {
   aproximado: boolean;
 }
 
-export function preparar(l: Leido): Preparado {
+/** Otra mirada del mismo motor, para «Ver proyectado» (`proyeccion.ts`): qué meses, qué movimientos y qué pagos cuentan. */
+export interface Alcance {
+  meses: Day[];
+  cuentan: (tx: TxRow) => boolean;
+  pago: (p: PagoRow) => boolean;
+  /** Con filtros no hay plan que sepa repartirse, y los promedios salen solo de lo filtrado. */
+  conFiltros: boolean;
+}
+
+export function preparar(l: Leido, alcance?: Alcance): Preparado {
   const { hoy, tz, divisa, lookup, rates, grupos } = l;
   const mesDeHoy = monthStart(hoy);
   const atras = entreMeses(l.plan.default_months_back, MESES_ATRAS);
-  const meses = Array.from({ length: atras + entreMeses(l.plan.default_months_ahead, MESES_ADELANTE) + 1 }, (_, i) => addMonths(mesDeHoy, i - atras));
+  const meses = alcance?.meses ?? Array.from({ length: atras + entreMeses(l.plan.default_months_ahead, MESES_ADELANTE) + 1 }, (_, i) => addMonths(mesDeHoy, i - atras));
+  const sinPlan = alcance !== undefined && (alcance.conFiltros || l.plan.sync_id === "");
 
   // Las cuentas del saldo del Panel. Sin ninguna, todos los movimientos y sin saldo.
   const cuentas = [...lookup.accounts.values()].filter((a) => sumsInBalance(a) && (l.conGrupos || a.is_system_account !== true));
@@ -594,7 +613,8 @@ export function preparar(l: Leido): Preparado {
     const dia = dayInZone(tx.date, tz);
     diaDe.set(tx, dia);
     if (tx.balance_adjustment_type || grupos.isSuppressed(tx)) continue;
-    const suya = enSaldo === null || (tx.account_ref !== null && enSaldo.has(tx.account_ref));
+    const suya = alcance ? alcance.cuentan(tx) : enSaldo === null || (tx.account_ref !== null && enSaldo.has(tx.account_ref));
+    if (alcance?.conFiltros && !suya) continue;
     const importe = preferredAmount(tx, divisa, rates, grupos);
     if (!importe) {
       sinConvertir += 1;
@@ -620,7 +640,7 @@ export function preparar(l: Leido): Preparado {
     if (importe.approximate > 0) aproximado = true;
   }
 
-  const encendidas = l.lineas
+  const encendidas = (sinPlan ? [] : l.lineas)
     .filter((r) => r.is_enabled !== false)
     .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0) || (a.sync_id < b.sync_id ? -1 : 1));
   const lineas = encendidas.map((r): Linea => {
@@ -636,7 +656,7 @@ export function preparar(l: Leido): Preparado {
     };
   });
   const planeado = limites(l, encendidas, lineas, historia, meses);
-  const venir = porVenir(l, enSaldo, meses.at(-1)!);
+  const venir = porVenir(l, enSaldo, meses.at(-1)!, alcance?.pago);
   const calculado = calcular({
     meses,
     mesEnCurso: mesDeHoy,
@@ -647,6 +667,7 @@ export function preparar(l: Leido): Preparado {
     historia,
     pendientes: venir.pendientes,
     excluidos: l.excluidos,
+    sinPlan,
   });
   const primerDiaConAlgo = [...diaDe.values()].reduce<Day | null>((a, d) => (a === null || d < a ? d : a), null);
   return {
@@ -945,6 +966,8 @@ export function apagados(raw: string | null | undefined): Set<string> {
 export interface OpcionesDeLectura {
   /** Sin plan, lee igual lo demás con uno vacío (`plan.sync_id` en blanco): de ahí sale la propuesta para crearlo. */
   sinPlan?: boolean;
+  /** Si la nube no deja leer el plan (`web8_04` sin aplicar), sigue como si no hubiera. */
+  aunqueNoSeLea?: boolean;
   /** Las tasas, al menos desde este día. */
   tasasDesde?: Day;
   /** De dónde salen los préstamos con personas. Sin él no se leen. */
@@ -980,8 +1003,10 @@ export async function leerFlujo(ctx: ToolContext, o: OpcionesDeLectura = {}): Pr
   try {
     leido = await planP;
   } catch (e) {
-    if (sinPermiso(e)) return { vacio: { ...vacio, disponible: false } };
-    throw e;
+    if (!sinPermiso(e)) throw e;
+    if (!o.aunqueNoSeLea) return { vacio: { ...vacio, disponible: false } };
+    const nada = { rows: [], truncated: false };
+    leido = [nada, nada, nada] as unknown as Awaited<typeof planP>;
   }
   const [planes, lineas, cambios] = leido;
   // La app usa uno solo. Con más de uno (dos teléfonos que crearon el suyo), el más antiguo.

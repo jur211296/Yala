@@ -18,18 +18,18 @@ import { linesByHead } from "../../../../shared-core/src/logic/accountLines";
 import { marksApproximate } from "../../../../shared-core/src/logic/approx";
 import { addDays, addMonths, daysInclusive, InvalidInputError, monthEnd, txDay, type Day, type Period } from "../../../../shared-core/src/logic/dates";
 import { buildRateBook, utcDateKey } from "../../../../shared-core/src/logic/fx";
-import { NO_GROUP_ADJUSTMENT } from "../../../../shared-core/src/logic/groups";
+import { isCollectedLeg, NO_GROUP_ADJUSTMENT, type GroupAdjustment } from "../../../../shared-core/src/logic/groups";
 import { categoryOf, type Lookup } from "../../../../shared-core/src/logic/lookup";
 import { dayInPreviousPayCycle, payCycle } from "../../../../shared-core/src/logic/payCycle";
 import { highestExpense, onScreen, periodDays, variationPct, type StatsContext } from "../../../../shared-core/src/logic/stats";
 import { eligibleForStats, isIncomeOf, preferredAmount, storedConversionMissing, summarize } from "../../../../shared-core/src/logic/summary";
 import { round2, type CategoryRow, type SubcategoryRow, type TxRow } from "../../../../shared-core/src/logic/types";
 import { hexColor, loadGroupAdjustment, loadLookup, loadRates, loadTxInRange, resolvePreferredCurrency, sfSymbol, type ToolContext } from "../../../../shared-core/src/toolCore";
-import type { DistribucionPanel, Estadisticas, Lado, Reparto, Trozo, TrozoCategoria } from "../../client/app/estadisticas/tipos";
+import type { Compartidos, DistribucionPanel, Estadisticas, Lado, Reparto, Trozo, TrozoCategoria } from "../../client/app/estadisticas/tipos";
 import { paraEstadisticas } from "./compartido";
 import { gastosHormiga } from "./hormiga";
 import { cabezas, comercioDe } from "./panel";
-import { escribirPeriodo, leerPeriodo, limites, sigueElCobro, type Calendario, type Limites, type Periodo } from "./periodos";
+import { cicloEntero, escribirPeriodo, leerPeriodo, limites, sigueElCobro, type Calendario, type Limites, type Periodo } from "./periodos";
 import { calendarioDe, calendarioParaLaPagina } from "./registros";
 
 /** Meses de Tendencias. */
@@ -79,6 +79,29 @@ export function anteriorA(p: Periodo, cal: Calendario): Limites | null {
   }
 }
 
+/** Con el período anterior o con el mismo período del año pasado (`ComparisonMode`). */
+export type Contra = "anterior" | "anio";
+
+/** ¿Este período deja elegir con qué se compara? Los de año solo se comparan con el año anterior, como la app. */
+export function eligeContra(p: Periodo): boolean {
+  return p.tipo !== "anio" && p.tipo !== "anio_pasado" && p.tipo !== "todo";
+}
+
+/** Con qué días se compara, o `null` en «Todo el tiempo». La misma regla en Estadísticas y en la Comparativa. */
+export function conQueSeCompara(p: Periodo, contra: Contra, cal: Calendario): Limites | null {
+  if (p.tipo === "todo") return null;
+  if (contra === "anterior" || !eligeContra(p)) return anteriorA(p, cal);
+  const { desde, hasta } = limites(p, cal);
+  return { desde: unAnioAntes(desde), hasta: unAnioAntes(hasta) };
+}
+
+/** Lo elegido en «Comparado con», de la consulta. Algo que no sea ninguna de las dos es un 400. */
+export function leerContra(q: URLSearchParams): Contra {
+  const raw = q.get("contra") || "anterior";
+  if (raw !== "anterior" && raw !== "anio") throw new InvalidInputError("contra no es válido");
+  return raw;
+}
+
 // ─── Los filtros ───────────────────────────────────────────────────────────────────────────────────────────────
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
@@ -123,7 +146,7 @@ export function filtroDe(q: URLSearchParams, lookup: Lookup): (tx: TxRow) => boo
 
 // ─── Lo que suma en un período ─────────────────────────────────────────────────────────────────────────────────
 
-interface Fila {
+export interface Fila {
   tx: TxRow;
   cat: CategoryRow | null;
   sub: SubcategoryRow | null;
@@ -275,13 +298,42 @@ export function repartir(filas: readonly Fila[], antes: readonly Fila[] | null, 
   };
 }
 
+// ─── Lo compartido ─────────────────────────────────────────────────────────────────────────────────────────────
+
+const diasDe = ({ desde, hasta }: Limites) => daysInclusive(desde, hasta);
+
+/**
+ * Los gastos de tus grupos en el período, para las observaciones (`GroupInsightsContext` de `InsightsCalculator`): tu parte de cada
+ * uno. Ni las patas de préstamo, ni las recargas de tu parte, ni lo cobrado de una venta. `null` si no hay ninguno.
+ */
+export function loCompartido(ahora: readonly Fila[], antes: readonly Fila[] | null, groups: Pick<GroupAdjustment, "isSuppressed">): Compartidos | null {
+  const suyos = (f: readonly Fila[]) => f.filter(({ tx }) => tx.split_expense_id && !tx.balance_adjustment_type && !groups.isSuppressed(tx) && !isCollectedLeg(tx.split_lines_raw));
+  const suma = (f: readonly Fila[]) => f.reduce((s, x) => s + Math.abs(x.valor), 0);
+  const filas = suyos(ahora);
+  if (filas.length === 0) return null;
+  const previas = antes ? suyos(antes) : [];
+  const porNombre = new Map<string, number>();
+  for (const f of filas) {
+    const n = f.sub?.name ?? f.cat?.name ?? "";
+    porNombre.set(n, (porNombre.get(n) ?? 0) + Math.abs(f.valor));
+  }
+  const [mayor] = [...porNombre].sort(([a, x], [b, y]) => y - x || (a < b ? -1 : 1));
+  const total = suma(filas);
+  return {
+    total: round2(total),
+    gastos: filas.length,
+    anterior: previas.length > 0 ? round2(suma(previas)) : null,
+    mayor: mayor && mayor[0] ? { nombre: mayor[0], porcentaje: total > 0 ? (mayor[1] / total) * 100 : 0 } : null,
+  };
+}
+
 // ─── La lectura ────────────────────────────────────────────────────────────────────────────────────────────────
 
 /**
  * Los movimientos de esos días, sin repetir. Tramos que se tocan se leen juntos; separados, cada uno por su lado: pedir de
  * golpe desde 2019 hasta hoy llegaría antes al tope de filas, y lo que se corta es lo más antiguo.
  */
-async function leerTramos(ctx: ToolContext, tramos: Limites[], tz: string): Promise<{ rows: TxRow[]; truncated: boolean }> {
+export async function leerTramos(ctx: ToolContext, tramos: Limites[], tz: string): Promise<{ rows: TxRow[]; truncated: boolean }> {
   const juntos: Limites[] = [];
   for (const t of [...tramos].sort((a, b) => (a.desde < b.desde ? -1 : 1))) {
     const ultimo = juntos[juntos.length - 1];
@@ -317,9 +369,9 @@ export async function estadisticas(todo: ToolContext, q: URLSearchParams): Promi
   if (!periodo) throw new InvalidInputError("periodo no es válido");
   const cal = await calendarioDe(ctx);
   const lim = limites(periodo, cal);
-  const anterior = anteriorA(periodo, cal);
+  const anterior = conQueSeCompara(periodo, leerContra(q), cal);
   const meses = Array.from({ length: MESES }, (_, i) => addMonths(cal.hoy, i - MESES + 1));
-  const { lookup, txs, sctx } = await preparar(ctx, [{ desde: anterior?.desde ?? lim.desde, hasta: lim.hasta }, { desde: meses[0]!, hasta: cal.hoy }], cal);
+  const { lookup, txs, sctx } = await preparar(ctx, [...(anterior ? [anterior] : []), lim, { desde: meses[0]!, hasta: cal.hoy }], cal);
   const filtradas = onScreen(txs.rows, lookup).filter(filtroDe(q, lookup));
   // Un rango propio que pasa de hoy suma también lo fechado después, como la app.
   const pctx: StatsContext = { ...sctx, today: lim.hasta > cal.hoy ? lim.hasta : cal.hoy };
@@ -374,7 +426,9 @@ export async function estadisticas(todo: ToolContext, q: URLSearchParams): Promi
           return { tx: f.tx, ingreso: f.ingreso, subcategoria: f.sub?.name ?? null, importe: Math.abs(igual ? (sctx.groups.amount(f.tx) ?? 0) : f.valor), aprox: igual ? 0 : f.aprox };
         }),
         dias,
+        periodo.tipo === "mes" ? Number(monthEnd(cal.hoy).slice(8, 10)) : periodo.tipo === "cobro" ? diasDe(cicloEntero(periodo, cal)!) : null,
       ),
+      compartido: loCompartido(ahora, antes, sctx.groups),
       aproximado: s.aproximado_detalle,
       sin_categoria: s.sin_categoria.movimientos,
     },

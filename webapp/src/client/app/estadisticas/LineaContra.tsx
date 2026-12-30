@@ -26,6 +26,8 @@ interface Props {
   /** `null` donde no hay dato (el saldo antes del primer movimiento). */
   ahora: Valores;
   previa: Valores | null;
+  /** Lo que se espera desde hoy, punteado; el primer punto es el de hoy. */
+  proyectada?: { nombre: string; valores: Valores } | null;
   /** Cómo se llama cada línea. */
   nombres: readonly [string, string];
   formato: (v: number) => string;
@@ -39,11 +41,11 @@ interface Props {
 const [ARRIBA, ABAJO, IZQ] = [14, 24, 4];
 const numeros = (vs: Valores): number[] => vs.filter((v): v is number => v !== null);
 
-export function LineaContra({ titulo, columna, etiquetas, ejes, marcas, ahora, previa, nombres: [nombreAhora, nombreAntes], formato, alto = 200, clase = "out", leyenda = false }: Props) {
+export function LineaContra({ titulo, columna, etiquetas, ejes, marcas, ahora, previa, proyectada = null, nombres: [nombreAhora, nombreAntes], formato, alto = 200, clase = "out", leyenda = false }: Props) {
   const [ref, ancho] = useAncho();
   const vivo = useId();
-  const n = Math.max(ahora.length, previa?.length ?? 0, 1);
-  const todos = [...numeros(ahora), ...numeros(previa ?? [])];
+  const n = Math.max(ahora.length, previa?.length ?? 0, proyectada?.valores.length ?? 0, 1);
+  const todos = [...numeros(ahora), ...numeros(previa ?? []), ...numeros(proyectada?.valores ?? [])];
   // Lo que se acumula parte de cero aunque una devolución lo baje; el saldo sí puede ser negativo.
   const minimo = clase === "saldo" ? Math.min(...todos) : 0;
   const pasos = escalaEntre(todos.length ? minimo : 0, Math.max(...todos, clase === "saldo" && minimo < 0 ? minimo : 0));
@@ -61,6 +63,8 @@ export function LineaContra({ titulo, columna, etiquetas, ejes, marcas, ahora, p
   const series = [
     { nombre: nombreAhora, valores: Array.from({ length: n }, (_, i) => ahora[i] ?? null), clase },
     ...(previa ? [{ nombre: nombreAntes, valores: Array.from({ length: n }, (_, i) => previa[i] ?? null), clase: "antes" }] : []),
+    // El punto de hoy ya lo dice la línea de ahora.
+    ...(proyectada ? [{ nombre: proyectada.nombre, valores: Array.from({ length: n }, (_, i) => (ahora[i] == null ? (proyectada.valores[i] ?? null) : null)), clase: "proyectada" }] : []),
   ];
   const primero = ahora.findIndex((v) => v !== null);
   const hoy = ahora.reduce<number>((ult, v, i) => (v === null ? ult : i), -1);
@@ -89,6 +93,7 @@ export function LineaContra({ titulo, columna, etiquetas, ejes, marcas, ahora, p
             {hoy > primero ? <path className="gg-area" d={`${linea(ahora.slice(0, hoy + 1))}L${x(hoy).toFixed(1)} ${y(suelo)}L${x(primero)} ${y(suelo)}Z`} /> : null}
             {previa ? <path className="gg-antes" d={linea(previa)} /> : null}
             <path className="gg-ahora" d={linea(ahora)} />
+            {proyectada ? <path className="gg-proyectada" d={linea(proyectada.valores)} /> : null}
             {activo !== null ? <line className="tg-guia" x1={x(activo)} x2={x(activo)} y1={ARRIBA} y2={alto - ABAJO} /> : null}
             {hoy >= 0 ? <circle className="gg-punto" cx={x(hoy)} cy={y(ahora[hoy]!)} r={5} /> : null}
             {activo !== null ? series.map((s) => (s.valores[activo] == null ? null : <circle key={s.clase} className={`tg-punto ${s.clase}`} cx={x(activo)} cy={y(s.valores[activo]!)} r={4} />)) : null}
@@ -120,7 +125,7 @@ export function LineaContra({ titulo, columna, etiquetas, ejes, marcas, ahora, p
           {activo !== null ? [etiquetas[activo], ...series.map((s) => (s.valores[activo] == null ? null : `${s.nombre}: ${formato(s.valores[activo]!)}`))].filter(Boolean).join(", ") : ""}
         </span>
       </div>
-      {leyenda && previa && ancho > 0 && !rotulos ? (
+      {leyenda && ((previa && !rotulos) || proyectada) && ancho > 0 ? (
         <div className="tg-leyenda" aria-hidden={true}>
           {series.map((s) => (
             <span key={s.clase}>

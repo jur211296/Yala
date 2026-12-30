@@ -5,11 +5,11 @@ priority: high
 area: "transactions, inbox, statistics, budgets, sync, web"
 created: 2026-12-30
 updated: 2026-12-30
-source: Maquetas de YAL-914 (A, B y C) y YAL-917 (E, la recomendada). Espera el voto de Jürgen.
+source: Maquetas de YAL-914 (A, B y C) y YAL-917 (E). Jürgen eligió E el 30-dic-2026.
 ---
 # Devoluciones dentro de un gasto que pagaste por otros
 
-**No se encola hasta que Jürgen vote.** Excepción: la pieza 0 (YAL-915) es un fallo de hoy y se puede lanzar ya.
+**Jürgen eligió la E el 30-dic-2026 a las 11:08; A, B y C quedan descartadas. Se construye para la 2.4.** La pieza 0 (YAL-915) es un fallo de hoy y va primero.
 Maqueta: https://claude.ai/artifact/EfMbN5DDncrDLMPZbifAB7. Su voto se lee con `db_list`, colección `votos`, artifact
 `6ea1c1a3-7f9c-4a41-a301-ce4775dd2a4e`. Copia en `docs/propuestas/2026-12-30-devoluciones-de-gasto/`.
 

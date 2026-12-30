@@ -317,9 +317,10 @@ describe("la lectura", () => {
   describe("el saldo", () => {
     const hoy = async () => (await pedir<{ cuentas: { total: { importe: number } } }>("/api/panel", {})).cuentas.total.importe;
     it.each(["semana", "7dias", "30dias", "mes", "anio", "todo", "2027-01-10_2027-01-31"])("%s: el último punto es «Tu saldo hoy»", async (periodo) => {
-      const [{ saldo, total }, saldoHoy] = await Promise.all([leer({ periodo }), hoy()]);
+      const [{ saldo, curva }, saldoHoy] = await Promise.all([leer({ periodo }), hoy()]);
       expect(saldo.final).toBe(saldoHoy);
-      expect(saldo.valores).toHaveLength(total.tramos.length);
+      // La curva va por día hasta 92 días de datos, aunque las barras vayan por mes (YAL-874).
+      expect(saldo.valores).toHaveLength(curva.tramos.length);
       expect(saldo.valores.filter((v) => v !== null).at(-1)).toBe(saldoHoy);
     });
     it("un mes cerrado acaba en lo que había al cerrarlo, con la transferencia de enero fuera", async () => {

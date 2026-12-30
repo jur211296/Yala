@@ -160,7 +160,7 @@ describe("gastos hormiga (`AntExpensesCalculatorTests`)", () => {
 
   it("agrupa sin mayúsculas ni espacios, y suma solo lo que se repite", () => {
     expect(gastosHormiga(mes, 30)).toEqual({
-      total: 68, compras: 7, aproximado: false, tope: 12, al_mes: null,
+      total: 68, compras: 7, aproximado: false, tope: 12, ritmo: null,
       grupos: [
         { nombre: "Taxi", veces: 3, total: 36, aproximado: false, notas: ["Taxi"], sub: null },
         { nombre: "Café", veces: 4, total: 32, aproximado: false, notas: ["CAFÉ", "Café", "café "], sub: null },
@@ -181,7 +181,7 @@ describe("gastos hormiga (`AntExpensesCalculatorTests`)", () => {
     expect(gastosHormiga([...base, ...x(4, -5, null)], 30)).toBeNull();
   });
   it("con pocos gastos no hay tarjeta", () => expect(gastosHormiga([...x(3, -8, "Café"), g(-100, "Cena")], 30)).toBeNull());
-  it("un período largo trae su equivalente al mes", () => expect(gastosHormiga(mes, 90)!.al_mes).toBe(22.67)); // 68 / 90 × 30
+  it("un período largo trae su equivalente al mes", () => expect(gastosHormiga(mes, 90)!.ritmo).toEqual({ tipo: "al_mes", importe: 22.67 })); // 68 / 90 × 30
 });
 
 describe("el período anterior, alineado", () => {

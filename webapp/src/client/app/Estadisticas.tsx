@@ -6,20 +6,23 @@
  * están en `estadisticas/`, con los tipos y el estado de la pantalla, que va en el historial (`tipos.ts`). Tendencias pide
  * sus cifras aparte (`/api/estadisticas/tendencias`), con el mismo período y los mismos filtros.
  *
- * El Resumen es para decidir: cuatro cifras, «Para decidir hoy» (el presupuesto que se pasa y los pagos que faltan, de la
- * misma lectura que la salud financiera), dónde se fue el gasto, la salud y los gastos hormiga. Las flechas del período y los
- * chips son los de Registros (`RegistrosFiltros.tsx`).
+ * El Resumen es para decidir: cuatro cifras, «Para decidir hoy» (hasta tres avisos: presupuestos, pagos que faltan y gasto diario,
+ * con la lectura de la salud financiera), dónde se fue el gasto, la salud, los gastos hormiga y las observaciones. Las flechas
+ * del período y los chips son los de Registros (`RegistrosFiltros.tsx`).
+ *
+ * «Comparado con» elige el período anterior o el mismo del año pasado para las tres pestañas y para Reportes (`contra.ts`).
  *
  * Cada respuesta se guarda con su consulta: la de una que ya no es la elegida no se pinta (`ultimoPedido`, en `Shell.tsx`).
  */
 import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from "react";
-import { ChartLine, ChartNoAxesColumn, ChartPie, ChevronRight, CircleHelp, SlidersHorizontal, X } from "lucide-react";
+import { ChartLine, ChartNoAxesColumn, ChartPie, ChevronRight, CircleHelp, Gauge, SlidersHorizontal, X } from "lucide-react";
 import { locale, texts } from "../i18n";
 import { deArea, TEXTOS } from "../i18n/areas/comun";
 import { tEstadisticas as te } from "../i18n/areas/estadisticas";
+import { tFrases as tf } from "../i18n/areas/estadisticas-frases";
 import { tEstVistas as tv } from "../i18n/areas/estadisticas-vistas";
-import { tPresupuestos as tb } from "../i18n/areas/presupuestos";
 import { tRegistros as tr } from "../i18n/areas/registros";
+import { tReportes } from "../i18n/areas/reportes";
 import { tSalud } from "../i18n/areas/salud-financiera";
 import { canonicalMerchant } from "../../../../shared-core/src/logic/merchant";
 import { escribirPeriodo, limites, type Calendario, type Periodo } from "../../worker/lecturas/periodos";
@@ -30,8 +33,16 @@ import { tPreferencias as tp } from "../i18n/areas/preferencias";
 import { DetalleCategoria, filtrosDe } from "./estadisticas/DetalleCategoria";
 import { Tendencias } from "./estadisticas/Tendencias";
 import { Cambio, CirculoTrozo, Distribucion, Filas, pct } from "./estadisticas/Distribucion";
-import { Tarjeta } from "./estadisticas/Piezas";
-import { HormigaIA } from "./panel/InsightsIA";
+import { textoDelCambio } from "./estadisticas/cambio";
+import { contraElegida, deUnVistazo, eligeContra, nombreDelAnterior, opcionesDeContra, recordarContra, tramoEnFrase, type Contra } from "./estadisticas/contra";
+import { accionesDeHoy } from "./estadisticas/decidir";
+import { OBSERVACIONES, observacionesDe, type Observacion } from "./estadisticas/hallazgos";
+import { Chips, Ir, Tarjeta } from "./estadisticas/Piezas";
+import { HormigaIA, InsightsIA, Punto } from "./panel/InsightsIA";
+import { divisaDeUnoNuevo, HojaFormPresupuesto, type BorradorP } from "./PresupuestoDetalle";
+import { AsistenteDePresupuesto } from "./presupuestos/Asistente";
+import { usePermisosIA } from "./yala-ia/permisos";
+import { SIN_PERMISOS, type TonoDeIA } from "../../worker/lecturas/permisosIA";
 import { cuantosFiltros, dimensionDe, guardarEstado, leerEstado, TABS, type Estadisticas as Data, type EstadoEst, type Hormiga, type Tab } from "./estadisticas/tipos";
 import { Hoja } from "./Hoja";
 import { dia as diaCorto, SaludResumen, useLectura, useSalud, type LecturaSalud } from "./SaludFinanciera";
@@ -116,60 +127,154 @@ function KpiSuscripciones() {
   );
 }
 
-/** Un enlace que navega dentro de la web; con ⌘ o clic central abre otra pestaña. */
-function Ir({ href, children }: { href: string; children: ReactNode }) {
+/** «Comparado con el 1–15 de noviembre», y con qué se puede cambiar. Los períodos de año no lo eligen. */
+function Comparado({ periodo, cal, contra, anterior, onChange }: { periodo: Periodo; cal: Calendario; contra: Contra; anterior: Data["resumen"]["anterior"]; onChange: (c: Contra) => void }) {
+  if (!eligeContra(periodo)) return null;
   return (
-    <a
-      className="est-ir"
-      href={href}
-      onClick={(e) => {
-        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-        e.preventDefault();
-        nav().ir(href);
-      }}
-    >
-      {children}
-      <ChevronRight aria-hidden={true} focusable={false} />
-    </a>
+    <div className="est-contra">
+      <p aria-live="polite">{anterior ? tf.comparadoCon(tramoEnFrase(anterior, cal.hoy)) : null}</p>
+      <Chips<Contra> valor={contra} etiqueta={tReportes.cambio} opciones={opcionesDeContra(periodo, cal)} onChange={onChange} />
+    </div>
   );
 }
 
-/** Desde qué parte de su límite un presupuesto pide mirarlo (el «en el límite» de la app). */
-const CERCA = 0.8;
-
-/** «Para decidir hoy»: el presupuesto que más se pasa o el que está por hacerlo, y lo que falta pagar este mes o, con «Mi mes», hasta el próximo cobro. */
-function ParaDecidir({ s }: { s: NonNullable<LecturaSalud["d"]> }) {
+/** «Para decidir hoy»: hasta tres avisos, en el orden de la app (`estadisticas/decidir.ts`). */
+function ParaDecidirHoy({ s, r, onTendencias }: { s: NonNullable<LecturaSalud["d"]>; r: Data["resumen"]; onTendencias: () => void }) {
+  // Con «Mi mes», los presupuestos y los pagos van de cobro a cobro.
   const ciclo = s.para_decidir;
-  const p = (ciclo ?? s.hoja).presupuestos.filter((x) => x.limite > 0 && x.gastado >= x.limite * CERCA).sort((a, b) => b.gastado / b.limite - a.gastado / a.limite)[0];
-  const c = ciclo ? { ...s.hoja.compromisos, pendiente: ciclo.pendiente, fechas_pendientes: ciclo.fechas_pendientes, fin_de_mes: ciclo.hasta } : s.hoja.compromisos;
-  const pagos = c.hay_pagos && c.pendiente > 0;
-  if (!p && !pagos) return null;
-  const pasado = p && p.gastado > p.limite;
+  const c = ciclo ? { importe: ciclo.pendiente, cuantos: ciclo.fechas_pendientes, hasta: ciclo.hasta } : { importe: s.hoja.compromisos.pendiente, cuantos: s.hoja.compromisos.fechas_pendientes, hasta: s.hoja.compromisos.fin_de_mes };
+  const acciones = accionesDeHoy({
+    presupuestos: (ciclo ?? s.hoja).presupuestos,
+    pagar: c,
+    gastoDiario: r.gasto_medio_diario,
+    variacionDiaria: prefs().variaciones ? r.variacion.gasto_medio_diario : null,
+  });
+  if (acciones.length === 0) return null;
+  const de = (aproximado: boolean, importe: number, divisa: string) => `${aproximado ? "≈ " : ""}${money(importe, divisa)}`;
   return (
     <section className="est-deci" aria-labelledby="est-deci">
       <h2 id="est-deci">{tv.decidir}</h2>
       <div className="est-par">
-        {p ? (
-          <GotaDice estado={pasado ? "presupuestoPasado" : "ayuda"} acciones={<Ir href={urlDePresupuestos({ id: p.id, porCobro: !!ciclo })}>{tSalud.budgetCtaView}</Ir>}>
-            <b className="amt-s">{pasado ? tb.gota.paso(p.nombre, money(p.gastado - p.limite, p.divisa)) : tb.gota.cerca(p.nombre, pct(Math.floor((p.gastado / p.limite) * 100)))}</b>{" "}
-            <span className="amt-s">{tb.gastadoDe(money(p.gastado, p.divisa), money(p.limite, p.divisa))}.</span>
-          </GotaDice>
-        ) : null}
-        {pagos ? (
-          <GotaDice estado="reposo" acciones={<Ir href={escribirDireccion({ sec: "pagos" }, "panel")}>{tSalud.billsCtaView}</Ir>}>
-            <b>{c.fechas_pendientes === 1 ? tSalud.cPendingOne(diaCorto(c.fin_de_mes)) : tSalud.cPendingOther(c.fechas_pendientes, diaCorto(c.fin_de_mes))}.</b>{" "}
-            <span className="amt-s">{s.solo_gastos || prefs().soloGastos ? tSalud.cLeadSoloGastos(money(c.pendiente, s.divisa)) : tSalud.cLead(money(c.pendiente, s.divisa), money(c.saldo, s.divisa))}</span>
-          </GotaDice>
-        ) : null}
+        {acciones.map((a) => {
+          switch (a.tipo) {
+            case "pasado":
+              return (
+                <GotaDice key={a.p.id} estado="presupuestoPasado" acciones={<Ir href={urlDePresupuestos({ id: a.p.id, porCobro: !!ciclo })}>{tSalud.budgetCtaView}</Ir>}>
+                  <b>{tf.tePasaste(a.p.nombre)}</b> <span className="amt-s est-deci-d">{tf.tePasastePor(de(a.p.aproximado, a.exceso, a.p.divisa), diaCorto(a.p.hasta))}</span>
+                </GotaDice>
+              );
+            case "cerca":
+              return (
+                <GotaDice key={a.p.id} estado="ayuda" acciones={<Ir href={urlDePresupuestos({ id: a.p.id, porCobro: !!ciclo })}>{tSalud.budgetCtaView}</Ir>}>
+                  <b>{tf.vaAl(a.p.nombre, pct(Math.floor(a.porcentaje)))}</b>{" "}
+                  <span className="amt-s est-deci-d">
+                    {a.alDia === null ? tf.usasteTodo(diaCorto(a.p.hasta)) : tf.teQuedanAlDia(de(a.p.aproximado, a.queda, a.p.divisa), de(a.p.aproximado, a.alDia, a.p.divisa), diaCorto(a.p.hasta))}
+                  </span>
+                </GotaDice>
+              );
+            case "pagar":
+              return (
+                <GotaDice key="pagar" estado="reposo" acciones={<Ir href={escribirDireccion({ sec: "pagos" }, "panel")}>{tSalud.billsCtaView}</Ir>}>
+                  <b className="amt-s">{tf.faltaPagar(de(false, a.importe, s.divisa))}</b> <span className="est-deci-d">{tf.pendientesHasta(a.cuantos, diaCorto(a.hasta))}</span>
+                </GotaDice>
+              );
+            case "gasto_diario":
+              return (
+                <GotaDice
+                  key="diario"
+                  estado="ayuda"
+                  acciones={
+                    <button type="button" className="est-ir" onClick={onTendencias}>
+                      {t.est.tendencias}
+                      <ChevronRight aria-hidden={true} focusable={false} />
+                    </button>
+                  }
+                >
+                  <b>{tf.gastasMas(textoDelCambio(a.porcentaje))}</b> <span className="amt-s est-deci-d">{tf.gastasAlDia(de(r.aproximado.gastos, a.alDia, r.divisa))}</span>
+                </GotaDice>
+              );
+          }
+        })}
       </div>
     </section>
+  );
+}
+
+/** Una observación con el tono que la persona eligió, su color y, si lo tiene, su consejo (`InsightsCalculator`). */
+function escribirObservacion(o: Observacion, tono: TonoDeIA, divisa: string): { texto: string; color: "positivo" | "atencion" | "neutral"; consejo?: string } {
+  switch (o.tipo) {
+    case "categoria":
+      return { texto: tf.obsCategoria[tono](o.nombre, o.porcentaje), color: "neutral", consejo: tf.consejoCategoria(o.nombre) };
+    case "gasto_sube":
+      return { texto: tf.obsGastoSube[tono](textoDelCambio(o.variacion)), color: "atencion", consejo: tf.consejoGastoSube };
+    case "gasto_baja":
+      return { texto: tf.obsGastoBaja[tono](textoDelCambio(o.variacion)), color: "positivo" };
+    case "presupuesto":
+      return { texto: tf.obsPresupuesto[tono](o.nombre, o.porcentaje), color: "atencion", consejo: tf.consejoPresupuesto(o.nombre) };
+    case "opcional":
+      return { texto: tf.obsOpcional[tono](o.porcentaje), color: "neutral", consejo: tf.consejoOpcional };
+    case "al_dia":
+      return { texto: tf.obsAlDia(money(o.importe, divisa)), color: "neutral" };
+    case "ahorras":
+      return { texto: tf.obsAhorras(o.porcentaje), color: "positivo" };
+    case "gastas_mas":
+      return { texto: tf.obsGastasMas, color: "atencion" };
+    case "compartido":
+      return { texto: tf.obsCompartido[tono](o.porcentaje), color: "neutral" };
+    case "veces_compartido":
+      return { texto: tf.obsVecesCompartido[tono](o.veces), color: "neutral" };
+    case "categoria_compartida":
+      return { texto: tf.obsCategoriaCompartida[tono](o.nombre, o.porcentaje), color: "neutral" };
+    case "compartido_sube":
+      return { texto: tf.obsCompartidoSube[tono](textoDelCambio(o.variacion)), color: "atencion" };
+  }
+}
+
+/** «Observaciones» (EST-15): dos por reglas para todos y, si se pide, el análisis de Yala IA del Panel, con su dato curioso. */
+function Observaciones({ d, salud, query }: { d: Data; salud: LecturaSalud; query: string }) {
+  const permisos = usePermisosIA();
+  const r = d.resumen;
+  // Los presupuestos y el tono llegan aparte: sin ellos saldría una frase que cambia al momento.
+  if ((!salud.d && !salud.error) || permisos.fase === "cargando") return <Skeleton />;
+  const { tono, enfoque } = permisos.fase === "listo" ? permisos.p : SIN_PERMISOS;
+  const lista = observacionesDe({
+    gastos: d.distribucion,
+    // En «Solo gastos» no se habla del dinero que entra.
+    ingresos: prefs().soloGastos ? 0 : r.ingresos,
+    neto: r.neto,
+    variacionGastos: r.variacion.gastos,
+    gastoDiario: r.gasto_medio_diario,
+    presupuestos: salud.d?.hoja.presupuestos ?? [],
+    compartido: r.compartido,
+    gastoTotal: r.gastos,
+    enfoque,
+  }).slice(0, OBSERVACIONES);
+  if (lista.length === 0) return null;
+  return (
+    <InsightsIA
+      consulta={query}
+      titulo={tf.observaciones}
+      reglas={
+        <ul className="iai-lista">
+          {lista.map((o) => {
+            const x = escribirObservacion(o, tono, r.divisa);
+            return (
+              <Punto key={o.tipo} tono={x.color}>
+                <span className={o.tipo === "al_dia" ? "amt-s" : undefined}>{x.texto}</span>
+                {x.consejo ? <span className="iai-consejo">{x.consejo}</span> : null}
+              </Punto>
+            );
+          })}
+        </ul>
+      }
+    />
   );
 }
 
 /** Cuántos gastos hormiga se enseñan; del resto se dice cuántos son. */
 const HORMIGAS = 5;
 
-function GastosHormiga({ h, d, onCompras }: { h: Hormiga; d: Data; /** Los registros de esos comercios, hasta el tope. */ onCompras: (grupos: Hormiga["grupos"]) => void }) {
+function GastosHormiga({ h, d, onCompras, onTope }: { h: Hormiga; d: Data; /** Los registros de esos comercios, hasta el tope. */ onCompras: (grupos: Hormiga["grupos"]) => void; onTope: () => void }) {
   const divisa = d.resumen.divisa;
   // El ícono de cada uno es el de su comercio; los que se agrupan por subcategoría, el suyo.
   const trozoDe = (nombre: string) => {
@@ -193,7 +298,7 @@ function GastosHormiga({ h, d, onCompras }: { h: Hormiga; d: Data; /** Los regis
         </span>
         <p className="gg-contra">{tv.enCompras(h.compras)}</p>
       </div>
-      {h.al_mes !== null ? <p className="est-nota amt-s">{te.hormigaMes(money(h.al_mes, divisa))}</p> : null}
+      {h.ritmo ? <p className="est-nota amt-s">{(h.ritmo.tipo === "cierra" ? tf.cierrasElMes : tf.ritmoAlMes)(money(h.ritmo.importe, divisa))}</p> : null}
       <div className="est-lin">
         {h.grupos.slice(0, HORMIGAS).map((g) => {
           const trozo = trozoDe(g.nombre);
@@ -212,6 +317,10 @@ function GastosHormiga({ h, d, onCompras }: { h: Hormiga; d: Data; /** Los regis
       </div>
       {h.grupos.length > HORMIGAS ? <p className="est-nota">{te.yMas(h.grupos.length - HORMIGAS)}</p> : null}
       <p className="est-nota amt-s">{te.hormigaRegla(money(h.tope, divisa), 3)}</p>
+      <button type="button" className="btn-s est-tope" onClick={onTope}>
+        <Gauge aria-hidden={true} focusable={false} />
+        {tf.ponerTope}
+      </button>
     </Tarjeta>
   );
 }
@@ -219,7 +328,7 @@ function GastosHormiga({ h, d, onCompras }: { h: Hormiga; d: Data; /** Los regis
 /** Cuántas categorías se comparan en el Resumen; todas, en Distribución. */
 const CATEGORIAS = 8;
 
-function Resumen({ d, periodo, enCurso, contra, onAbrir, onCompras, query }: { d: Data; periodo: Periodo; enCurso: boolean; contra: string | null; onAbrir: (categoria: string) => void; onCompras: (tope: number, grupos: Hormiga["grupos"]) => void; query: string }) {
+function Resumen({ d, periodo, enCurso, contra, onAbrir, onCompras, onTope, onTendencias, query }: { d: Data; periodo: Periodo; enCurso: boolean; contra: string | null; onAbrir: (categoria: string) => void; onCompras: (tope: number, grupos: Hormiga["grupos"]) => void; onTope: () => void; onTendencias: () => void; query: string }) {
   const r = d.resumen;
   const salud = useSalud(periodo);
   const { soloGastos, variaciones } = prefs();
@@ -256,7 +365,7 @@ function Resumen({ d, periodo, enCurso, contra, onAbrir, onCompras, query }: { d
         <KpiSuscripciones />
       </div>
 
-      {enCurso && salud.d ? <ParaDecidir s={salud.d} /> : null}
+      {enCurso && salud.d ? <ParaDecidirHoy s={salud.d} r={r} onTendencias={onTendencias} /> : null}
 
       <div className="est-par ancha">
         <Tarjeta titulo={t.est.topCategorias} lado={variaciones && contra && lista.length > 0 ? <small className="est-nota">{enMayuscula(contra)}</small> : null}>
@@ -277,13 +386,14 @@ function Resumen({ d, periodo, enCurso, contra, onAbrir, onCompras, query }: { d
           <SaludResumen l={salud} />
           {r.hormiga ? (
             <>
-              <GastosHormiga h={r.hormiga} d={d} onCompras={(nombre) => onCompras(r.hormiga!.tope, nombre)} />
+              <GastosHormiga h={r.hormiga} d={d} onCompras={(nombre) => onCompras(r.hormiga!.tope, nombre)} onTope={onTope} />
               {/* Parte 9 de la IA web: qué compras son de la misma tienda y un consejo, bajo demanda. */}
               <HormigaIA consulta={query} divisa={r.divisa} />
             </>
           ) : null}
         </div>
       </div>
+      <Observaciones d={d} salud={salud} query={query} />
       {r.sin_categoria > 0 ? <p className="note-y">{t.est.sinCategoriaAviso(r.sin_categoria)}</p> : null}
     </>
   );
@@ -390,8 +500,12 @@ export function Estadisticas({ refresco }: { refresco: number }) {
   const [opciones, setOpciones] = useState<OpcionesRegistros | null>(null);
   const [opcionesFallo, setOpcionesFallo] = useState(false);
   const [pedir] = useState(ultimoPedido);
+  /** «Ponerle un tope» a los gastos hormiga: el asistente de «Nuevo presupuesto», o el formulario al que deja pasar. */
+  const [creando, setCreando] = useState<"asistente" | Partial<BorradorP> | null>(null);
 
-  const query = new URLSearchParams({ periodo: escribirPeriodo(periodo), ...filtros }).toString();
+  const comparaCon = estado.contra ?? contraElegida();
+  const elige: Contra = eligeContra(periodo) ? comparaCon : "anterior";
+  const query = new URLSearchParams({ periodo: escribirPeriodo(periodo), ...filtros, ...(elige === "anio" ? { contra: elige } : {}) }).toString();
   const load = useCallback(() => {
     setError(false);
     return pedir(
@@ -457,6 +571,18 @@ export function Estadisticas({ refresco }: { refresco: number }) {
         </div>
       </div>
       <ChipsFiltros filtros={filtros} opciones={opciones} cuentas={[]} onChange={(f) => cambiar({ filtros: f })} onLimpiar={() => cambiar({ filtros: {} })} />
+      {estrena ? null : (
+        <Comparado
+          periodo={periodo}
+          cal={cal}
+          contra={elige}
+          anterior={data?.resumen.anterior ?? null}
+          onChange={(c) => {
+            recordarContra(c);
+            cambiar({ contra: c });
+          }}
+        />
+      )}
 
       {estrena ? (
         <div className="cd">
@@ -471,7 +597,7 @@ export function Estadisticas({ refresco }: { refresco: number }) {
         </div>
       ) : tab === "tendencias" ? (
         // Sus cifras, sus avisos y su «Reintentar» van aparte; de esta lectura solo toma los últimos seis meses.
-        <Tendencias query={query} periodo={periodo} filtros={filtros} seis={data} refresco={refresco} onDia={(dia) => irARegistros(escribirPeriodo({ tipo: "rango", desde: dia, hasta: dia }), poner(filtros, "tipo", "gasto"))} />
+        <Tendencias query={query} periodo={periodo} filtros={filtros} contra={elige} seis={data} refresco={refresco} onDia={(dia) => irARegistros(escribirPeriodo({ tipo: "rango", desde: dia, hasta: dia }), poner(filtros, "tipo", "gasto"))} />
       ) : (
         <>
           {error && data ? <Desactualizado onRetry={load} /> : null}
@@ -480,13 +606,14 @@ export function Estadisticas({ refresco }: { refresco: number }) {
           ) : !data ? (
             <Skeleton />
           ) : tab === "resumen" ? (
-            <Resumen d={data} periodo={periodo} enCurso={enCurso} contra={contra} onAbrir={abrir} onCompras={verCompras} query={query} />
+            <Resumen d={data} periodo={periodo} enCurso={enCurso} contra={contra} onAbrir={abrir} onCompras={verCompras} onTope={() => setCreando("asistente")} onTendencias={() => cambiar({ tab: "tendencias" })} query={query} />
           ) : (
             <Distribucion
               d={data}
               lado={lado}
               dim={dim}
               contra={contra}
+              vistazo={{ titulo: deUnVistazo(periodo), anterior: data.resumen.anterior && nombreDelAnterior(periodo, data.resumen.anterior, cal) }}
               enCurso={enCurso}
               soloGastos={prefs().soloGastos}
               query={query}
@@ -523,6 +650,11 @@ export function Estadisticas({ refresco }: { refresco: number }) {
           onOcultar={() => filtrar(marcar(filtros, "categoria", true, [abierta.id!], true))}
           onClose={() => nav().cerrar()}
         />
+      ) : null}
+      {creando === "asistente" ? (
+        <AsistenteDePresupuesto hoy={cal.hoy} divisa={divisaDeUnoNuevo(data?.resumen.divisa)} periodo="monthly" onCerrar={() => setCreando(null)} onFormulario={setCreando} onGuardado={(id) => nav().ir(urlDePresupuestos({ id }))} />
+      ) : creando ? (
+        <HojaFormPresupuesto id={null} divisa={divisaDeUnoNuevo(data?.resumen.divisa)} inicial={creando} onCerrar={() => setCreando(null)} onGuardado={(id) => nav().ir(urlDePresupuestos({ id }))} />
       ) : null}
       {capaDe(paso, "est-filtros") ? (
         <HojaFiltros filtros={filtros} opciones={opciones} fallo={opcionesFallo} onRetry={cargarOpciones} onAplicar={(f) => filtrar(f)} onClose={() => nav().cerrar()} />

@@ -23,10 +23,26 @@ export function enCurso(p: Periodo): boolean {
 
 /**
  * El período anterior entero, para dibujar su línea más allá de hoy; `null` si `total_anterior` ya lo trae entero. La semana
- * se queda con lo que trae: la anterior es un rango, y Estadísticas agrupa los rangos por meses.
+ * se queda con lo que trae: la anterior es un rango, y Estadísticas agrupa los rangos por meses. `contra`: con el año pasado, el
+ * mismo mes de hace un año.
  */
-export function anteriorEntero(p: Periodo, cal: Calendario): Periodo | null {
+export function anteriorEntero(p: Periodo, cal: Calendario, contra: "anterior" | "anio" = "anterior"): Periodo | null {
+  if (contra === "anio" && p.tipo !== "anio") {
+    if (p.tipo !== "mes") return null;
+    const desde = `${String(Number(cal.hoy.slice(0, 4)) - 1).padStart(4, "0")}${cal.hoy.slice(4, 7)}-01`;
+    return { tipo: "rango", desde, hasta: finDeMes(desde) };
+  }
   return p.tipo === "mes" || p.tipo === "cobro" || p.tipo === "anio" ? mover(p, -1, cal) : null;
+}
+
+/** La misma lectura con los tramos de la gráfica grande (por día hasta 92 días de datos) en vez de los de «Entradas y salidas». */
+export function comoCurva<T extends Tendencias>(d: T): T {
+  return {
+    ...d,
+    agrupacion: d.curva.agrupacion,
+    total: { ...d.total, tramos: d.curva.tramos },
+    total_anterior: d.total_anterior && d.curva_anterior && { ...d.total_anterior, tramos: d.curva_anterior.tramos },
+  };
 }
 
 /** Lo que salió o lo que entró. */

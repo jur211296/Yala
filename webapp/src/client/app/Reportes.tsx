@@ -22,6 +22,7 @@ import { escribirPeriodo, formaDelRango, leerPeriodo, limites, type Calendario, 
 import { getJson } from "./api";
 import { csvEscaped } from "./csv";
 import { magnitudDelCambio, textoDelCambio } from "./estadisticas/cambio";
+import { contraElegida, eligeContra, recordarContra, unAnioAntes } from "./estadisticas/contra";
 import { COLOR_NECESIDAD } from "./FilaRegistro";
 import { FlujoDeCaja } from "./FlujoDeCaja";
 import { moneyParts, todayKey } from "./format";
@@ -71,10 +72,7 @@ export function hijosQueSeAbren(n: Nodo): Nodo[] {
   return n.hijos.length === 1 && n.hijos[0]!.dimension === "subcategoria" && n.hijos[0]!.clave === null ? [] : n.hijos;
 }
 
-/** Los períodos de año solo se comparan con el año anterior; «Todo el tiempo», con nada. */
-export function eligeContra(p: Periodo): boolean {
-  return p.tipo !== "anio" && p.tipo !== "anio_pasado" && p.tipo !== "todo";
-}
+export { eligeContra };
 
 // ─── Lo que se lee de la dirección ─────────────────────────────────────────────────────────────────────────────
 
@@ -102,7 +100,8 @@ interface Estado {
 function estadoDe(q: Readonly<Record<string, string>>): Estado {
   return {
     periodo: leerPeriodo(q.periodo) ?? periodoInicial(),
-    contra: q.contra === "anio" ? "anio" : "anterior",
+    // Sin nada en la dirección, lo último que se eligió aquí o en Estadísticas.
+    contra: q.contra === "anio" || q.contra === "anterior" ? q.contra : contraElegida(),
     niveles: (q.niveles ? leerNiveles(q.niveles) : null) ?? [...ACCESOS.categoria],
   };
 }
@@ -154,12 +153,6 @@ export function nombreFila(n: Pick<Nodo, "dimension" | "clave" | "nombre">): str
     return n.dimension === "categoria" ? tr.sinCategoria : n.dimension === "subcategoria" ? tr.sinSubcategoria : n.dimension === "etiqueta" ? tr.sinEtiqueta : tr.sinCuenta;
   }
   return n.nombre ?? "";
-}
-
-/** El mismo día un año antes; el 29 de febrero cae en el 28 (como `conQueSeCompara`). */
-function unAnioAntes(day: string): string {
-  const d = `${String(Number(day.slice(0, 4)) - 1).padStart(4, "0")}${day.slice(4)}`;
-  return d.slice(5) === "02-29" ? `${d.slice(0, 8)}28` : d;
 }
 
 /** Un importe como se lee en su fila: un gasto, sin signo. */
@@ -698,7 +691,8 @@ function VistaComparativa({ dir, home, refresco }: { dir: Direccion; home: Sec; 
   const alDia = leido?.query === query;
   const cambiar = (c: Partial<Estado>) => {
     const e = { ...estado, ...c };
-    const q = { periodo: escribirPeriodo(e.periodo), contra: e.contra === "anio" ? "anio" : undefined, niveles: e.niveles.join(",") === ACCESOS.categoria.join(",") ? undefined : e.niveles.join(",") };
+    const q = { periodo: escribirPeriodo(e.periodo), contra: e.contra === "anio" || contraElegida() === "anio" ? e.contra : undefined, niveles: e.niveles.join(",") === ACCESOS.categoria.join(",") ? undefined : e.niveles.join(",") };
+    recordarContra(e.contra);
     nav().ir(escribirDireccion({ sec: "reportes", q }, home), { reemplazar: true });
   };
 

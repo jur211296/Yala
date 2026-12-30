@@ -90,7 +90,7 @@ async function marcasAprobadas(ctx: ToolContext): Promise<{ split_settlement_id:
 }
 
 /** Lo de cada préstamo del mes de hoy a `ultimo`, y lo que mueve el saldo por delante. */
-export function prestamosEnFlujo(l: Leido, enSaldo: ReadonlySet<string> | null, ultimo: Day): { filas: FilaPrestamo[]; fechados: { mes: Day; importe: number }[]; aproximado: boolean } {
+export function prestamosEnFlujo(l: Leido, enSaldo: ReadonlySet<string> | null, ultimo: Day): { filas: FilaPrestamo[]; fechados: { mes: Day; dia: Day; importe: number }[]; aproximado: boolean } {
   const { hoy, tz, divisa, rates, lookup } = l;
   const leidos = l.prestamos;
   if (!leidos?.personas.length) return { filas: [], fechados: [], aproximado: false };
@@ -106,7 +106,7 @@ export function prestamosEnFlujo(l: Leido, enSaldo: ReadonlySet<string> | null, 
   const registrosDe = (pago: string) => (leidos.registros.get(pago.toLowerCase()) ?? []).flatMap((id) => porId.get(id) ?? []).filter((t) => !t.balance_adjustment_type);
 
   const filas: FilaPrestamo[] = [];
-  const fechados: { mes: Day; importe: number }[] = [];
+  const fechados: { mes: Day; dia: Day; importe: number }[] = [];
   let aproximado = false;
   for (const { nombre, pagos } of leidos.personas) {
     const dePrestamo = pagosDePrestamo(pagos);
@@ -121,7 +121,7 @@ export function prestamosEnFlujo(l: Leido, enSaldo: ReadonlySet<string> | null, 
       const d = t.date ? dia(t.date) : null;
       // Lo que no va suprimido ya está en lo que entra o sale: no se cuenta dos veces.
       if (d === null || d < manana || d > fin || !suma(t.account_ref) || !l.grupos.isSuppressed(t)) continue;
-      fechados.push({ mes: monthStart(d), importe: preferredAmount(t, divisa, rates, NO_GROUP_ADJUSTMENT)?.value ?? 0 });
+      fechados.push({ mes: monthStart(d), dia: d, importe: preferredAmount(t, divisa, rates, NO_GROUP_ADJUSTMENT)?.value ?? 0 });
       if (t.currency_code !== divisa) aproximado = true;
     }
     const cuentan = pagos.filter((p) => dia(p.fecha) < manana || !dePrestamo.has(p.id) || porDelante.has(p.id));

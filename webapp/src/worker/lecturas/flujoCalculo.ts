@@ -73,6 +73,8 @@ export interface Entrada {
   pendientes: Pendiente[];
   /** Lo que la persona apagó en «Considerar a futuro» (claves estables). */
   excluidos: ReadonlySet<string>;
+  /** Sin plan, los meses que vienen estiman también lo que varía («Ver proyectado», `soloFijosEnMesesFuturos` apagado). */
+  sinPlan?: boolean;
 }
 
 // ─── Lo que sale ───────────────────────────────────────────────────────────────────────────────────────────────
@@ -111,7 +113,8 @@ export interface PartidaOtros {
 export interface Lado {
   lineas: Map<string, LineaMes>;
   grupos: GrupoMes[];
-  otros: { real: number; fechado: number; pendiente: number; falta: number; faltaVariable: number; partidas: PartidaOtros[]; detecta: boolean; historia: number };
+  /** `porDia`: de lo que falta, lo que llega una vez al mes, por su día típico. */
+  otros: { real: number; fechado: number; pendiente: number; falta: number; faltaVariable: number; porDia: ReadonlyMap<number, number>; partidas: PartidaOtros[]; detecta: boolean; historia: number };
   /** Lo que ya pasó. */
   real: number;
   /** Lo que ya pasó y lo que falta. */
@@ -501,7 +504,7 @@ function ladoDe(
   det: Deteccion,
 ): Lado {
   // En los meses que vienen, de lo que no está en el plan solo se estima lo que se repite.
-  const futuro = mes > e.mesEnCurso;
+  const futuro = mes > e.mesEnCurso && !e.sinPlan;
   const reconoce = (m: Movimiento) => (futuro ? det.aFuturo(m) : det.reconoce(m));
   const sumas = new Map<Dueno, Suma>();
   const sumaDe = (d: Dueno) => {
@@ -586,8 +589,10 @@ function ladoDe(
   const absorbido = esIngreso ? Math.max(faltaLibres - variable, 0) : 0;
   const factor = bruta > 0 ? Math.max(bruta - absorbido, 0) / bruta : 0;
   let faltaFijos = 0;
+  const porDia = new Map<number, number>();
   for (const b of brutos) {
     faltaFijos += b.falta * factor;
+    if (b.fijo.unaVezAlMes && b.falta * factor > 0) porDia.set(b.fijo.dia, (porDia.get(b.fijo.dia) ?? 0) + b.falta * factor);
     const suya = partida(b.fijo.base, b.fijo.categoria);
     suya.proyectado += b.falta * factor;
     suya.fijos.push({ fijo: b.fijo, considerado: !b.apagado });
@@ -600,7 +605,7 @@ function ladoDe(
   return {
     lineas,
     grupos,
-    otros: { ...otros, falta, faltaVariable, partidas: [...partidas.values()].filter((p) => p.fijos.length > 0 || Math.abs(p.real + p.programado + p.proyectado) > 0.0005), detecta: det.detecta, historia: det.historia },
+    otros: { ...otros, falta, faltaVariable, porDia, partidas: [...partidas.values()].filter((p) => p.fijos.length > 0 || Math.abs(p.real + p.programado + p.proyectado) > 0.0005), detecta: det.detecta, historia: det.historia },
     real,
     total,
   };

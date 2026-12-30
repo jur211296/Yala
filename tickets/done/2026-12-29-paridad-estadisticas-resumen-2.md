@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-estadisticas-resumen-2
-status: backlog
+status: done
 priority: medium
 area: "web, statistics"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - webapp/src/client/app/Estadisticas.tsx
@@ -52,3 +52,11 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-30, YAL-874)
+
+- **EST-15.** «Observaciones» en Resumen: dos por reglas, con el tono y el enfoque de la cuenta, y el análisis del Panel con su dato curioso si se pide. Falta la regla «tu grupo más costoso», que necesita los nombres de los grupos y solo saldría si no hay otras dos antes.
+- **EST-16.** «Para decidir hoy» con hasta tres avisos, en el orden de la app, y lo que queda por día. Dos presupuestos pasados y el gasto diario 20 % arriba dan tres.
+- **EST-17.** «A este ritmo cierras el mes en S/ 280» y «Ponerle un tope», que abre «Nuevo presupuesto».
+
+Pruebas: `webapp/test/paridad3-estadisticas-resumen/`.

@@ -6,6 +6,7 @@
  * filtros de Registros: Atrás y recargar lo conservan, y en la dirección no aparece nada.
  */
 import { escribirPeriodo, leerPeriodo, type Calendario, type Periodo } from "../../../worker/lecturas/periodos";
+import type { Contra } from "../../../worker/lecturas/estadisticas";
 import { CON_LADOS, poner, valores, type Filtros } from "../api";
 
 /** Qué lado del dinero reparte Distribución. */
@@ -65,10 +66,20 @@ export interface Hormiga {
   aproximado: boolean;
   /** Hasta cuánto cuenta como compra pequeña: la mediana de los gastos del período. */
   tope: number;
-  /** En un período de más de un mes, lo que sale al mes. */
-  al_mes: number | null;
+  /** A qué ritmo van: en cuánto cierra el mes que corre, o lo que sale al mes en un período que no es uno. */
+  ritmo: { tipo: "cierra" | "al_mes"; importe: number } | null;
   /** `notas`: las de sus compras, tal como se escribieron; `sub`: su subcategoría, si se agrupó por ella. Con las dos, Registros abre justo esas compras. */
   grupos: { nombre: string; veces: number; total: number; aproximado: boolean; notas: string[]; sub: string | null }[];
+}
+
+/** Tu parte de los gastos de tus grupos, para las observaciones. */
+export interface Compartidos {
+  total: number;
+  gastos: number;
+  /** Lo del período con el que se compara; `null` si no hubo. */
+  anterior: number | null;
+  /** La categoría en la que más se fue, y su parte de 0 a 100. */
+  mayor: { nombre: string; porcentaje: number } | null;
 }
 
 interface Dias {
@@ -94,6 +105,7 @@ export interface Estadisticas {
     top_categorias: TrozoCategoria[];
     gasto_mas_alto: { importe: number; nota: string | null; categoria: string | null; dia: string } | null;
     hormiga: Hormiga | null;
+    compartido: Compartidos | null;
     aproximado: { ingresos: boolean; gastos: boolean; neto: boolean };
     sin_categoria: number;
   };
@@ -134,6 +146,8 @@ export interface EstadoEst {
   lado: Lado;
   dim: Dimension;
   filtros: Filtros;
+  /** Con qué se compara. Sin elegir aquí, lo último que se eligió (`contraElegida`). */
+  contra?: Contra;
 }
 
 const INICIAL: EstadoEst = { periodo: { tipo: "mes" }, tab: "resumen", lado: "gasto", dim: "categorias", filtros: {} };
@@ -164,6 +178,7 @@ export function leerEstado(guardado: string): EstadoEst {
     lado,
     dim: dimensionDe(lado, dim),
     filtros,
+    ...(g.contra === "anterior" || g.contra === "anio" ? { contra: g.contra } : {}),
   };
 }
 
