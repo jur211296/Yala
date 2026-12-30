@@ -1,5 +1,5 @@
 /**
- * Registros: lista por días, de 50 en 50, con los períodos, los filtros y la búsqueda de la app, y el detalle de cada uno.
+ * Registros: lista por días, primero lo último que se apuntó en cada uno, con los períodos, los filtros y la búsqueda de la app, y el detalle de cada uno.
  * El detalle trae «Editar» (abre la hoja de Nuevo registro con sus datos, la monta el Shell: `onEditar`) y «Eliminar», que pide
  * confirmación ahí mismo. Lo de un grupo se clasifica aquí y lo demás se cambia en el grupo. Tras guardar o borrar, `onCambio`
  * hace que el Shell vuelva a pedir lo que se ve (saldos, Panel y esta lista).
@@ -21,13 +21,16 @@
  * y cuántos registros salen, como la app (YAL-865).
  *
  * Al volver a la pestaña (`refresco`) se piden otra vez tantos registros como había en pantalla, sin vaciarla. Si falla la
- * carga o «Cargar más», se ofrece «Reintentar» y lo ya cargado se queda.
+ * carga o el tramo siguiente, se ofrece «Reintentar» y lo ya cargado se queda.
+ *
+ * Los siguientes tramos de 50 se piden solos al acercarse al final. Si la lista cruza meses, cada uno lleva su cabecera con lo
+ * gastado, que se queda arriba y lleva a otro mes (YAL-866).
  *
  * El período, las cuentas, las categorías y el registro abierto salen de la dirección (`dir`, ver `navegacion.ts`); el texto
  * buscado y los demás filtros, no: van en el historial (`desempaquetar`, en `api.ts`). Un enlace a un registro que no está en la lista lo busca aparte (`useRegistro`).
  */
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { CalendarDays, Copy, CopyCheck, CreditCard, Download, List, ListChecks, Repeat, Scissors, Upload, Pencil, Search, SlidersHorizontal, Tag, Trash2, X } from "lucide-react";
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { CalendarDays, ChevronDown, Copy, CopyCheck, CreditCard, Download, List, ListChecks, Repeat, Scissors, Upload, Pencil, Search, SlidersHorizontal, Tag, Trash2, X } from "lucide-react";
 import { locale, texts } from "../i18n";
 import {
   anotarReciente,
@@ -51,13 +54,14 @@ import {
 } from "./api";
 import { buildCsv, cabeceras, celdas, leerParaExportar } from "./csv";
 import { buildXlsx, nombreDelArchivo } from "./xlsx";
-import { RegistrosCalendario } from "./RegistrosCalendario";
+import { RegistrosCalendario, rotuloMes } from "./RegistrosCalendario";
 import { tRegistrosDetalle as td } from "../i18n/areas/registros-detalle";
 import type { DetalleRegistro as Extra, Elegible } from "../../worker/lecturas/registros";
-import { todayKey } from "./format";
+import { money, todayKey } from "./format";
 import { DetalleRegistro, DiaRegistros, FilaRegistro } from "./FilaRegistro";
-import { gastadoDelDia, mesesDe, resumenDelDia, tipoALaVista, tituloDe } from "./registro";
+import { gastadoDelDia, mesesConDatos, mesesDeLaLista, MINIMO, resumenDelDia, tipoALaVista, tituloDe, type MesDeLista } from "./registro";
 import type { ParaPartir } from "../../worker/recetaDeTuParte";
+import { tLista as tl } from "../i18n/areas/registros-lista";
 import { tExportar } from "../i18n/areas/exportar";
 import { tApuntar } from "../i18n/areas/apuntar";
 import { tAcciones as ta } from "../i18n/areas/registros-acciones";
@@ -209,6 +213,27 @@ function useNombreDeGrupo(id: string | null): string | null {
     );
   }, [id, pedir]);
   return id === null ? null : (nombresDeGrupo.get(id) ?? null);
+}
+
+/** Los nombres de los grupos de estas filas. Los que faltan se piden todos de una vez; sin ellos, la fila va sin su grupo. */
+function useNombresDeGrupo(filas: readonly Movimiento[] | null): ReadonlyMap<string, string> {
+  const [, setVersion] = useState(0);
+  const pedidos = useRef(new Set<string>());
+  const [pedir] = useState(ultimoPedido);
+  const faltan = [...new Set((filas ?? []).flatMap((m) => (m.grupo_id && !nombresDeGrupo.has(m.grupo_id) && !pedidos.current.has(m.grupo_id) ? [m.grupo_id] : [])))].sort().join(",");
+  useEffect(() => {
+    if (!faltan) return;
+    for (const id of faltan.split(",")) pedidos.current.add(id);
+    void pedir(
+      getJson<GruposLista>("/api/grupos"),
+      (l) => {
+        for (const g of l.grupos) if (g.nombre) nombresDeGrupo.set(g.id, g.nombre);
+        setVersion((n) => n + 1);
+      },
+      () => undefined,
+    );
+  }, [faltan, pedir]);
+  return nombresDeGrupo;
 }
 
 /** Cuántos caben en `sin=…` sin pasarse de lo que admite una dirección. */
@@ -509,7 +534,7 @@ export function Registros({
   }, [queryLista]);
 
   const more = () => {
-    if (!cursor) return;
+    if (!cursor || loadingMore) return;
     // Pedido nuevo: si había una recarga por detrás, se descarta (su página acabaría en otro sitio que este cursor).
     const mine = ++seq.current;
     setLoadingMore(true);
@@ -524,6 +549,55 @@ export function Registros({
       }, () => mine === seq.current && setMasError(true))
       .finally(() => setLoadingMore(false));
   };
+
+  // Al acercarse al final, el tramo siguiente se pide solo (REG-34). Tras un fallo no insiste: queda «Reintentar».
+  const fin = useRef<HTMLDivElement>(null);
+  const masAhora = useRef(more);
+  masAhora.current = more;
+  const solo = cursor !== null && !masError && typeof IntersectionObserver === "function";
+  useEffect(() => {
+    if (!solo || loadingMore || !fin.current) return;
+    const o = new IntersectionObserver((e) => e.some((x) => x.isIntersecting) && masAhora.current(), { rootMargin: "800px 0px" });
+    o.observe(fin.current);
+    return () => o.disconnect();
+  }, [solo, loadingMore, cursor]);
+
+  // «Ir a otro mes»: si aún no está en pantalla, se trae todo hasta él, y entonces se baja hasta su cabecera.
+  const [mesBuscado, setMesBuscado] = useState<string | null>(null);
+  const irAlMes = async (mes: string) => {
+    const yaEsta = (l: readonly Movimiento[]) => l.some((m) => (m.fecha ?? "").slice(0, 7) <= mes);
+    let lista = items ?? [];
+    let c = cursor;
+    if (c && !yaEsta(lista)) {
+      const mine = ++seq.current;
+      setLoadingMore(true);
+      setMasError(false);
+      try {
+        while (c && !yaEsta(lista)) {
+          const q = new URLSearchParams(queryLista);
+          q.set("limite", "200");
+          q.set("cursor", c);
+          const p: PaginaRegistros = await getJson<PaginaRegistros>(`/api/registros?${q}`);
+          if (mine !== seq.current) return;
+          lista = [...lista, ...p.movimientos];
+          c = p.siguiente_cursor;
+        }
+        setItems(lista);
+        setCursor(c);
+      } catch {
+        if (mine === seq.current) setMasError(true);
+        return;
+      } finally {
+        setLoadingMore(false);
+      }
+    }
+    setMesBuscado(mes);
+  };
+  useEffect(() => {
+    if (!mesBuscado) return;
+    setMesBuscado(null);
+    document.getElementById(`mes-${mesBuscado}`)?.scrollIntoView({ block: "start" });
+  }, [mesBuscado, items]);
 
   // Exportar: lo que se eligió en su hoja, de 200 en 200 y sin tope, con las columnas que solo sabe el servidor. El archivo se
   // arma aquí.
@@ -639,7 +713,8 @@ export function Registros({
   const reintentar = () => setIntento((n) => n + 1);
 
   const lim = limites(periodo, cal);
-  const meses = mesesDe(lim.desde, lim.hasta);
+  const cuantosPorDia = resumen?.cuantos ?? {};
+  const meses = mesesConDatos(lim.desde, lim.hasta, cal.hoy, cuantosPorDia);
   const mesVisto = mesCal && meses.includes(mesCal) ? mesCal : (meses.find((m) => m === (cal.hoy < lim.hasta ? cal.hoy : lim.hasta).slice(0, 7)) ?? meses[meses.length - 1]!);
   const calendario =
     vista !== "calendario" ? null : resumen ? (
@@ -647,7 +722,10 @@ export function Registros({
         <RegistrosCalendario
           mes={mesVisto}
           meses={meses}
-          onMes={setMesCal}
+          onMes={(m) => {
+            setMesCal(m);
+            setDia(null);
+          }}
           desde={lim.desde}
           hasta={lim.hasta}
           hoy={cal.hoy}
@@ -672,6 +750,16 @@ export function Registros({
         <div className="skel" style={{ height: 180 }} />
       </div>
     );
+
+  /** La cabecera de cada mes, si la lista cruza meses. Sin el resumen, los que ya se cargaron y sin sus cifras. */
+  const enUnDia = vista === "calendario" && dia !== null;
+  const deLaLista: MesDeLista[] = enUnDia ? [] : mesesDeLaLista(cuantosPorDia, resumen?.dias ?? {});
+  const cargados = [...new Set(groups.map((g) => (g.day ?? "").slice(0, 7)))].filter(Boolean);
+  const cruzaMeses = !enUnDia && (resumen ? deLaLista.length : cargados.length) >= 2;
+  const cabeceraDeMes = (mes: string) => (
+    <CabeceraDeMes key={`mes-${mes}`} mes={mes} meses={resumen ? deLaLista : cargados.map((m) => ({ mes: m, registros: 0, gastado: 0 }))} divisa={resumen?.divisa ?? null} onIr={(m) => void irAlMes(m)} />
+  );
+  const nombresDeGrupos = useNombresDeGrupo(items);
 
   const lista = (
     <section className="reg-lista" aria-busy={items === null && !error} aria-label={t.app.registros}>
@@ -700,34 +788,56 @@ export function Registros({
           />
         </div>
       ) : null}
-      {groups.map((g, i) => (
-        <div key={`${g.day}-${i}`} className="reg-dia">
-          <DiaRegistros
-            dia={g.day}
-            gastado={gastado(g, i === groups.length - 1)}
-            divisa={resumen?.divisa ?? divisaDia}
-            eleccion={
-              marcados
-                ? {
-                    marcado: idsDelDia(g).every((id) => marcados.has(id)),
-                    alternar: () => setMarcados(alternar(marcados, idsDelDia(g))),
-                  }
-                : undefined
-            }
-          />
-          <div className="reg-t">
-            {g.rows.map((m) => (
-              <FilaRegistro key={m.id} m={m} ancha onOpen={abrir} abierta={abiertoId === m.id} onMenu={onCambio && !marcados ? (d) => setMenu({ m, ...d }) : undefined} eleccion={marcados ? { marcada: marcados.has(m.id), alternar: alternarUno } : undefined} />
-            ))}
-          </div>
-        </div>
-      ))}
+      {groups.map((g, i) => {
+        const mes = (g.day ?? "").slice(0, 7);
+        return (
+          <Fragment key={`${g.day}-${i}`}>
+            {cruzaMeses && mes && mes !== (groups[i - 1]?.day ?? "").slice(0, 7) ? cabeceraDeMes(mes) : null}
+            <div className="reg-dia">
+              <DiaRegistros
+                dia={g.day}
+                hoy={cal.hoy}
+                gastado={gastado(g, i === groups.length - 1)}
+                divisa={resumen?.divisa ?? divisaDia}
+                eleccion={
+                  marcados
+                    ? {
+                        marcado: idsDelDia(g).every((id) => marcados.has(id)),
+                        alternar: () => setMarcados(alternar(marcados, idsDelDia(g))),
+                      }
+                    : undefined
+                }
+              />
+              <div className="reg-t">
+                {g.rows.map((m) => (
+                  <FilaRegistro
+                    key={m.id}
+                    m={m}
+                    ancha
+                    grupo={m.grupo_id ? (nombresDeGrupos.get(m.grupo_id) ?? null) : null}
+                    onOpen={abrir}
+                    abierta={abiertoId === m.id}
+                    onMenu={onCambio && !marcados ? (d) => setMenu({ m, ...d }) : undefined}
+                    eleccion={marcados ? { marcada: marcados.has(m.id), alternar: alternarUno } : undefined}
+                  />
+                ))}
+              </div>
+            </div>
+          </Fragment>
+        );
+      })}
       {masError ? (
         <p className="empty" role="alert">
           {t.app.noCargo}
         </p>
       ) : null}
-      {cursor ? (
+      {solo ? (
+        <div ref={fin} className="reg-mas" aria-busy="true">
+          <div className="skel" />
+          <div className="skel" style={{ width: "70%" }} />
+        </div>
+      ) : null}
+      {cursor && !solo ? (
         <button className="more" type="button" onClick={more} disabled={loadingMore}>
           {masError ? t.app.reintentar : t.app.cargarMas}
         </button>
@@ -1013,7 +1123,7 @@ export function Registros({
       ) : null}
       {accion?.que === "eliminar" ? (
         <PreguntaDeBorrado
-          titulo={td.borrarTitulo(tituloDe(accion.m) || td.esteRegistro)}
+          titulo={preguntaDeBorrar(accion.m)}
           mensaje={accion.m.tipo === "transferencia" ? `${td.borrarTransferencia} ${tv.tendrasUnosSegundos}` : tv.tendrasUnosSegundos}
           accion={td.borrar}
           onBorrar={() => {
@@ -1074,6 +1184,57 @@ export function Registros({
         />
       ) : null}
     </>
+  );
+}
+
+/**
+ * «¿Eliminar «Uber · S/ 26.00»?» (`RecordDeleteConfirmationText.title`): el importe sin signo, con los decimales que eligió la persona.
+ * Va en su propia caja para que el ojo lo tape.
+ */
+export function preguntaDeBorrar(m: Movimiento): ReactNode {
+  const marca = "\u0001";
+  const [antes, despues] = td.borrarTitulo(marca).split(marca);
+  const nombre = tituloDe(m) || td.esteRegistro;
+  return (
+    <>
+      {antes}
+      {nombre}
+      {m.importe === null ? null : (
+        <>
+          {" · "}
+          <span className="amt-s">{money(Math.abs(m.importe), m.divisa)}</span>
+        </>
+      )}
+      {despues}
+    </>
+  );
+}
+
+/** «Octubre de 2026 · 182 registros · S/ -6,420.00», con el menú que lleva a otro mes (`RecordsMonthSeparator`). */
+export function CabeceraDeMes({ mes, meses, divisa, onIr }: { mes: string; meses: readonly MesDeLista[]; divisa: string | null; onIr: (mes: string) => void }) {
+  const este = meses.find((m) => m.mes === mes);
+  return (
+    <div className="reg-mes" id={`mes-${mes}`}>
+      <h3>{rotuloMes(mes)}</h3>
+      <span className="reg-mes-r">
+        {este && este.registros > 0 ? tl.registros(este.registros) : null}
+        {este && divisa && este.gastado >= MINIMO ? (
+          <>
+            {" · "}
+            <Monto importe={-este.gastado} divisa={divisa} className="amt" />
+          </>
+        ) : null}
+      </span>
+      <ChevronDown aria-hidden={true} focusable={false} />
+      {/* Sin importes en las opciones: el menú lo pinta el sistema y el ojo no podría taparlos. */}
+      <select aria-label={tl.otroMes} value={mes} onChange={(e) => onIr(e.target.value)}>
+        {meses.map((m) => (
+          <option key={m.mes} value={m.mes}>
+            {m.registros > 0 ? `${rotuloMes(m.mes)} · ${tl.registros(m.registros)}` : rotuloMes(m.mes)}
+          </option>
+        ))}
+      </select>
+    </div>
   );
 }
 
@@ -1138,7 +1299,7 @@ function AccionesRegistro({ m, extra, edicion, refresco, onEditar, onDuplicar, o
     return (
       <div className="reg-borrar" role="group" aria-labelledby="reg-borrar-t">
         <p className="reg-borrar-t" id="reg-borrar-t">
-          {td.borrarTitulo(tituloDe(m) || td.esteRegistro)}
+          {preguntaDeBorrar(m)}
         </p>
         <p className="reg-borrar-s">{m.tipo === "transferencia" ? `${td.borrarTransferencia} ${tv.tendrasUnosSegundos}` : tv.tendrasUnosSegundos}</p>
         <div className="reg-acc">

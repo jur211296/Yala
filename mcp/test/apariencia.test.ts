@@ -104,7 +104,7 @@ const CALLS: Record<string, Record<string, unknown>[]> = {
 const ADDED = {
   cuenta: ["icono", "color"],
   categoria: ["icono", "color", "de_sistema"],
-  movimiento: ["categoria_id", "subcategoria_id", "cuenta_id", "icono", "color", "necesidad"],
+  movimiento: ["categoria_id", "subcategoria_id", "cuenta_id", "icono", "color", "necesidad", "colores_de_etiquetas", "cobro", "cuenta_de_sistema"],
 };
 
 /** Quita lo que añade `apariencia`, para comparar con la respuesta del conector. */
@@ -153,8 +153,8 @@ describe("con `apariencia`, lo mismo que el conector más los campos nuevos", ()
           const web = await run(true, s, name, args);
           const label = `${s.id} · ${name} · ${JSON.stringify(args)}`;
           expect(strip(name, web.result), label).toEqual(plain.result);
-          // Las consultas: las mismas, salvo las del aspecto y `is_system` de una categoría en las tres tablas de referencia.
-          expect(web.log.map((q) => q.replace(/%2Cicon_name%2Ccolor_hex(%2Cis_system(?=&))?/, "")), label).toEqual(plain.log);
+          // Las consultas: las mismas, salvo las del aspecto y `is_system` de una categoría en las tres tablas de referencia, y el color de las etiquetas.
+          expect(web.log.map((q) => q.replace(/%2Cicon_name%2Ccolor_hex(%2Cis_system(?=&))?/, "").replace(/^(tags\?select=sync_id%2Cname)%2Ccolor_hex/, "$1")), label).toEqual(plain.log);
           expect(plain.log.some((q) => q.includes("icon_name")), label).toBe(false);
           if (JSON.stringify(web.result) !== JSON.stringify(plain.result)) added++;
         }

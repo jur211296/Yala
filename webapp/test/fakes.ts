@@ -621,10 +621,13 @@ function partir(s: string): string[] {
   return out;
 }
 
+/** Un instante en microsegundos, la precisión de la base. */
+const micros = (iso: string): number => Math.floor(Date.parse(iso) / 1000) * 1e6 + Number((/\.(\d+)/.exec(iso)?.[1] ?? "").padEnd(6, "0").slice(0, 6));
+
 /** Menor, igual o mayor, como SQL: con un nulo no hay respuesta. Las fechas se comparan como instantes. */
 function comparar(v: unknown, con: string): number | null {
   if (v === null || v === undefined) return null;
-  const [a, b] = typeof v === "number" ? [v, Number(con)] : /^\d{4}-\d{2}-\d{2}T/.test(String(v)) ? [Date.parse(String(v)), Date.parse(con)] : [String(v), con];
+  const [a, b] = typeof v === "number" ? [v, Number(con)] : /^\d{4}-\d{2}-\d{2}T/.test(String(v)) ? [micros(String(v)), micros(con)] : [String(v), con];
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
@@ -719,7 +722,8 @@ export function postgrest(filas: Fila[], q: URLSearchParams): Fila[] {
   return filas
     .filter((r) => pasan.every((f) => f(r)))
     .sort((a, b) => {
-      for (const [col, dir] of orden) {
+      for (const [col, dir, nulos] of orden) {
+        if (nulos === "nullslast" && (a[col!] == null) !== (b[col!] == null)) return a[col!] == null ? 1 : -1;
         const n = comparar(a[col!], String(b[col!])) ?? 0;
         if (n !== 0) return dir === "desc" ? -n : n;
       }

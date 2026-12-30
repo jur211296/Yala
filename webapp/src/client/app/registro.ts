@@ -4,6 +4,7 @@
  */
 import { localeNumeros, texts } from "../i18n";
 import { tRegistrosDetalle as td } from "../i18n/areas/registros-detalle";
+import { tLista as tl } from "../i18n/areas/registros-lista";
 import { money } from "./format";
 
 const t = texts();
@@ -19,6 +20,10 @@ export interface RegistroBase {
   necesidad?: string | null;
   /** Un gasto de grupo: su fila trae el importe entero, no tu parte. */
   gasto_de_grupo?: boolean;
+  /** La venta de un grupo que aún no te pagan, o ya pagada. */
+  cobro?: "por_cobrar" | "cobrado" | null;
+  /** La cuenta es la de Grupos, que la app lleva por dentro: la fila nombra el grupo en su lugar. */
+  cuenta_de_sistema?: boolean;
 }
 
 /** Lo que dice la fila en grande: la nota y, sin nota, la subcategoría, la categoría o el tipo. */
@@ -26,9 +31,26 @@ export function tituloDe(m: RegistroBase): string {
   return m.nota || m.subcategoria || m.categoria || t.app.tipos[m.tipo] || "";
 }
 
-/** La línea de debajo: «subcategoría · cuenta». */
-export function subtituloDe(m: RegistroBase): string {
-  return [m.subcategoria ?? m.categoria ?? t.app.sinCategoria, m.cuenta ?? t.app.sinCuenta].join(" · ");
+/** La categoría como la dice la fila (`RecordRowPresentationLogic.categoryCaption`): «Venta • Por cobrar». */
+export function categoriaDeFila(m: RegistroBase): string {
+  const nombre = m.subcategoria ?? m.categoria ?? t.app.sinCategoria;
+  return m.cobro ? `${nombre} • ${m.cobro === "por_cobrar" ? tl.porCobrar : tl.cobrado}` : nombre;
+}
+
+/** La cuenta de la fila; en la de Grupos, el nombre del grupo si se sabe (`RecordRowView.displayedAccountName`). */
+export function cuentaDeFila(m: RegistroBase, grupo?: string | null): string {
+  return (m.cuenta_de_sistema && grupo) || (m.cuenta ?? t.app.sinCuenta);
+}
+
+/** Las dos líneas de la fila: «Uber / Taxi • BCP» y, sin nota, «Taxi / BCP», sin repetir la categoría. */
+export function lineasDeFila(m: RegistroBase, grupo?: string | null): { titulo: string; debajo: string } {
+  const cuenta = cuentaDeFila(m, grupo);
+  return m.nota ? { titulo: m.nota, debajo: `${categoriaDeFila(m)} • ${cuenta}` } : { titulo: categoriaDeFila(m), debajo: cuenta };
+}
+
+/** El tono del importe (`RecordRowPresentationLogic.amountStyle`): lo que no es gasto ni ingreso va en gris. */
+export function tonoDeFila(m: RegistroBase): "" | " in" | " neutro" {
+  return m.tipo === "ingreso" ? " in" : m.tipo === "gasto" ? "" : " neutro";
 }
 
 /** La píldora de necesidad solo en los gastos con subcategoría (`RecordRowPresentationLogic.showsNeedPill`). */
@@ -95,6 +117,45 @@ export function cifraCorta(valor: number, idioma = localeNumeros()): string {
   if (resto === 0) return `${entero}${sufijo}`;
   const sep = new Intl.NumberFormat(idioma).formatToParts(1.5).find((p) => p.type === "decimal")?.value ?? ".";
   return `${entero}${sep}${resto}${sufijo}`;
+}
+
+/** Un mes de la lista: cuántos registros se ven y lo gastado, con signo (una devolución resta). */
+export interface MesDeLista {
+  mes: string;
+  registros: number;
+  gastado: number;
+}
+
+/** Los meses de la lista, del más reciente al más antiguo (`RecordsMonthSectionsLogic.months`). */
+export function mesesDeLaLista(cuantos: Readonly<Record<string, number>>, gastos: Readonly<Record<string, number>>): MesDeLista[] {
+  const out = new Map<string, MesDeLista>();
+  for (const [dia, n] of Object.entries(cuantos)) {
+    const mes = dia.slice(0, 7);
+    const m = out.get(mes) ?? { mes, registros: 0, gastado: 0 };
+    m.registros += n;
+    m.gastado += gastos[dia] ?? 0;
+    out.set(mes, m);
+  }
+  return [...out.values()].map((m) => ({ ...m, gastado: Math.round(m.gastado * 100) / 100 })).sort((a, b) => (a.mes < b.mes ? 1 : -1));
+}
+
+/** Los meses por los que se mueve el calendario: del primer registro al último, dentro del período. Sin registros, uno solo. */
+export function mesesConDatos(desde: string, hasta: string, hoy: string, cuantos: Readonly<Record<string, number>>): string[] {
+  const dias = Object.keys(cuantos)
+    .filter((d) => d >= desde && d <= hasta)
+    .sort();
+  if (dias.length === 0) return [(hoy < desde || hoy > hasta ? hasta : hoy).slice(0, 7)];
+  return mesesDe(dias[0]!, dias[dias.length - 1]!);
+}
+
+/** El día de más gasto de todo el período, que es la barra llena del calendario (`DailySpendingCalculator.maxSpending`). */
+export function maximoDelPeriodo(gastos: Readonly<Record<string, number>>, desde: string, hasta: string): number {
+  return Object.entries(gastos).reduce((max, [d, v]) => (d >= desde && d <= hasta ? Math.max(max, v) : max), 0);
+}
+
+/** El largo de la barra de un día, en %: su parte del máximo, sin mínimo (`DailySpendingBar`). */
+export function largoDeBarra(gasto: number, maximo: number): number {
+  return maximo > 0 && gasto > 0 ? Math.min(100, Math.round((gasto / maximo) * 1000) / 10) : 0;
 }
 
 /** Los meses («AAAA-MM») que toca un rango de días, en orden. */

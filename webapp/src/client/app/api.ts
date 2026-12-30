@@ -1015,6 +1015,14 @@ export interface Movimiento {
   color: string | null;
   /** `effectiveNeed` de la app. La fila de la app solo enseña la píldora si el registro tiene subcategoría. */
   necesidad: Necesidad;
+  /** El color de cada una de `etiquetas`, en su orden; `null`: el índigo de siempre. */
+  colores_de_etiquetas?: (string | null)[];
+  /** La venta de un grupo que aún no te pagan, o ya pagada. */
+  cobro?: "por_cobrar" | "cobrado" | null;
+  /** La cuenta es la de Grupos: la fila nombra el grupo. */
+  cuenta_de_sistema?: boolean;
+  /** El grupo del que viene, en la lista de Registros. */
+  grupo_id?: string | null;
 }
 
 export interface Panel {
@@ -1054,6 +1062,8 @@ export interface ResumenRegistros {
   dias: Record<string, number>;
   /** Lo que entró cada día, con la misma regla. Falta en un Worker de antes de este lote. */
   entradas?: Record<string, number>;
+  /** Cuántos registros se ven cada día. */
+  cuantos?: Record<string, number>;
   sin_convertir: boolean;
   incompleto: boolean;
 }

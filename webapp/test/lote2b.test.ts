@@ -211,7 +211,8 @@ describe("lote 2b: exportar a CSV", () => {
     const limits = async (q: string) => {
       w.supabase.calls.length = 0;
       expect((await w.browser.request(`/api/registros${q}`)).status).toBe(200);
-      return w.supabase.calls.filter((c) => c.path === "/rest/v1/tx_items").map((c) => new URLSearchParams(c.search).get("limit"));
+      // La página; los que no traen su día se leen aparte (YAL-866).
+      return w.supabase.calls.filter((c) => c.path === "/rest/v1/tx_items" && !decodeURIComponent(c.search).includes("local_day.is.null)")).map((c) => new URLSearchParams(c.search).get("limit"));
     };
     expect(await limits("?limite=200")).toEqual(["201"]);
     expect(await limits("?limite=5000")).toEqual(["51"]);

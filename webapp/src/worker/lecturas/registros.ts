@@ -18,7 +18,7 @@
  */
 import { COLUMNS, NOT_DELETED, UpstreamError, type YalaReader } from "../../../../shared-core/src/data";
 import { lineNode, linesByHead, resolveLines } from "../../../../shared-core/src/logic/accountLines";
-import { addDays, dayInZone, InvalidInputError, zonedDayStartUtc } from "../../../../shared-core/src/logic/dates";
+import { addDays, dayInZone, InvalidInputError, txDay, zonedDayStartUtc } from "../../../../shared-core/src/logic/dates";
 import { categoryOf, type Lookup } from "../../../../shared-core/src/logic/lookup";
 import { eligibleForStats, isIncomeOf, preferredAmount, storedConversionMissing, summarize } from "../../../../shared-core/src/logic/summary";
 import { buildRateBook, convertOn, normalizeCode, utcDateKey, type RateBook } from "../../../../shared-core/src/logic/fx";
@@ -342,10 +342,24 @@ const buscarMovimientos = TOOL_CORES.find((t) => t.name === "buscar_movimientos"
  * `buscar_movimientos`, con su paginación, y los filtros se añaden sin tocar el núcleo. Las otras tablas se leen una vez
  * aunque las pidan dos.
  */
-function conCondiciones(ctx: ToolContext, extra: () => string[], captura?: Map<string, FilaDelArchivo>): ToolContext {
+function conCondiciones(ctx: ToolContext, extra: () => string[], captura?: Map<string, FilaDelArchivo>, columnas = COLUMNAS_DEL_ARCHIVO): ToolContext {
   const leidas = new Map<string, Promise<unknown>>();
   const reader = Object.create(ctx.reader) as YalaReader;
+  /** Las mismas filas con las columnas que la fila de la web no trae. Sin ellas en la nube, sin ellas. */
+  const capturando = async <R>(con: [string, string][], leer: (p: [string, string][]) => Promise<R>, filas: (r: R) => FilaDelArchivo[]): Promise<R> => {
+    if (!captura) return leer(con);
+    let r: R;
+    try {
+      r = await leer(con.map(([k, v]) => (k === "select" ? [k, `${v},${columnas}`] : [k, v])));
+    } catch {
+      r = await leer(con);
+    }
+    for (const f of filas(r)) captura.set(f.sync_id, f);
+    return r;
+  };
   reader.all = ((tabla: string, params: [string, string][], max?: number) => {
+    // Los movimientos que `buscar_movimientos` lee enteros (los que no traen su día): con las mismas condiciones que la página.
+    if (tabla === "tx_items") return capturando(conY(params, extra()), (p) => ctx.reader.all<FilaDelArchivo>(tabla, p, max), (r) => r.rows);
     const clave = JSON.stringify([tabla, params, max]);
     const p = leidas.get(clave) ?? ctx.reader.all(tabla, params, max);
     leidas.set(clave, p);
@@ -353,18 +367,7 @@ function conCondiciones(ctx: ToolContext, extra: () => string[], captura?: Map<s
   }) as YalaReader["all"];
   reader.one = (async (tabla: string, params: [string, string][], limit: number) => {
     if (tabla !== "tx_items") return ctx.reader.one(tabla, params, limit);
-    const con = conY(params, extra());
-    if (!captura) return ctx.reader.one(tabla, con, limit);
-    // Para el archivo: las mismas filas con las columnas que la fila de la web no trae. Sin ellas en la nube, sin ellas.
-    const ampliadas: [string, string][] = con.map(([k, v]) => (k === "select" ? [k, `${v},${COLUMNAS_DEL_ARCHIVO}`] : [k, v]));
-    let filas: FilaDelArchivo[];
-    try {
-      filas = await ctx.reader.one<FilaDelArchivo>(tabla, ampliadas, limit);
-    } catch {
-      filas = await ctx.reader.one<FilaDelArchivo>(tabla, con, limit);
-    }
-    for (const f of filas) captura.set(f.sync_id, f);
-    return filas;
+    return capturando(conY(params, extra()), (p) => ctx.reader.one<FilaDelArchivo>(tabla, p, limit), (r) => r);
   }) as YalaReader["one"];
   return { ...ctx, reader };
 }
@@ -376,18 +379,51 @@ function conY(params: [string, string][], extra: string[]): [string, string][] {
   return [...params.filter(([k]) => k !== "and"), ["and", `(${[...extra, ...(ya ? [ya] : [])].join(",")})`]];
 }
 
+/** De qué grupo viene cada registro (`RecordRowView.groupName`). */
+const COLUMNAS_DE_GRUPO = "split_settlement_id,split_group_zone_id";
+
 /**
- * Registros, del más reciente al más antiguo, de 50 en 50 (o de 200 en 200 con `limite=200`, para exportar). Con `id`, ese
+ * El grupo de cada fila de la página: el de su gasto o su pago y, en la entrada de una recarga de tu parte, que no lo dice, el de su
+ * salida (`GroupSplitLineEntryGroupLogic`). Si la salida no se puede leer, la fila va sin grupo.
+ */
+async function gruposDeLasFilas(ctx: ToolContext, filas: readonly FilaDelArchivo[]): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  const entradas: FilaDelArchivo[] = [];
+  for (const f of filas) {
+    if (f.split_expense_id || f.split_settlement_id) {
+      if (f.split_group_zone_id) out.set(f.sync_id, f.split_group_zone_id);
+    } else if (f.transfer_pair_id && (num(f.amount) ?? 0) > 0) entradas.push(f);
+  }
+  if (entradas.length === 0) return out;
+  const parejas = [...new Set(entradas.map((f) => f.transfer_pair_id!))].filter((x) => UUID.test(x.toLowerCase()));
+  if (parejas.length === 0) return out;
+  const salidas = await ctx.reader
+    .one<{ transfer_pair_id: string; split_group_zone_id: string | null }>(
+      "tx_items",
+      [["select", "transfer_pair_id,split_group_zone_id"], NOT_DELETED, ["split_expense_id", "not.is.null"], ["transfer_pair_id", `in.(${parejas.join(",")})`]],
+      parejas.length * 2,
+    )
+    .catch(() => []);
+  const zonas = new Map(salidas.filter((x) => x.split_group_zone_id).map((x) => [x.transfer_pair_id, x.split_group_zone_id!]));
+  for (const f of entradas) {
+    const zona = zonas.get(f.transfer_pair_id!);
+    if (zona) out.set(f.sync_id, zona);
+  }
+  return out;
+}
+
+/**
+ * Registros, del día más reciente al más antiguo y, dentro de cada día, primero lo último que se apuntó, de 50 en 50 (o de 200 en 200 con `limite=200`, para exportar). Con `id`, ese
  * registro y nada más: lo pide el enlace a uno que no está en la lista.
  */
 export async function registros(ctx: ToolContext, q: URLSearchParams) {
   let extra: string[] = [];
   const exporta = q.get("exportar") === "1";
   if (exporta && q.get("contar") === "1") return cuantosSaldran(ctx, q);
-  const captura = exporta ? new Map<string, FilaDelArchivo>() : undefined;
+  const captura = new Map<string, FilaDelArchivo>();
   // El detalle de una categoría va con el interruptor de Estadísticas: su lista tiene que sumar lo que dice su cifra.
   const deEstadisticas = q.get("de") === "estadisticas";
-  const lector = conCondiciones(deEstadisticas ? paraEstadisticas(ctx) : ctx, () => extra, captura);
+  const lector = conCondiciones(deEstadisticas ? paraEstadisticas(ctx) : ctx, () => extra, captura, exporta ? COLUMNAS_DEL_ARCHIVO : COLUMNAS_DE_GRUPO);
   // Un registro por su id se abre siempre, también uno que la lista no enseña. Y `nota` son las sugerencias al escribir, que en
   // la app salen de todo lo guardado.
   const [cal, lookup, ocultos] = await Promise.all([calendarioDe(lector), loadLookup(lector), q.get("id") || q.get("nota") || deEstadisticas || exporta ? [] : ocultoEnRegistros(ctx)]);
@@ -397,9 +433,14 @@ export async function registros(ctx: ToolContext, q: URLSearchParams) {
   extra = id ? [`sync_id.eq.${id}`] : [...condiciones(q, lookup, lim, cal.tz, exporta), ...ocultos];
   const args: Record<string, unknown> = { limite: q.get("limite") === "200" ? 200 : 50 };
   for (const k of ["desde", "hasta", "cursor"]) if (q.get(k)) args[k] = q.get(k);
-  const r = (await buscarMovimientos.run(lector, args)) as Record<string, unknown> & { movimientos: { id: string }[] };
+  // El archivo y la lista de una categoría siguen por fecha y hora.
+  const porDiaYCreacion = !exporta && !deEstadisticas && !id;
+  const r = (await buscarMovimientos.run({ ...lector, porDiaYCreacion }, args)) as Record<string, unknown> & { movimientos: { id: string }[] };
   const out: Record<string, unknown> = { ...r, calendario: calendarioParaLaPagina(cal) };
-  if (captura) {
+  if (!exporta) {
+    const grupos = await gruposDeLasFilas(ctx, r.movimientos.flatMap((m) => captura.get(m.id) ?? []));
+    out.movimientos = r.movimientos.map((m) => ({ ...m, grupo_id: grupos.get(m.id) ?? null }));
+  } else {
     const columnas: Record<string, ColumnasDelArchivo> = {};
     const tarjetas = nombresDeTarjeta(lookup);
     for (const m of r.movimientos) {
@@ -668,6 +709,12 @@ export async function resumenRegistros(ctx: ToolContext, q: URLSearchParams) {
   // un gasto de grupo y la acumulación con signo (una devolución resta). El calendario pinta las dos.
   const gastado: Record<string, number> = {};
   const entro: Record<string, number> = {};
+  /** Cuántos se ven cada día, sumen o no: el recuento de la cabecera de mes y hasta dónde llega el calendario. */
+  const cuantos: Record<string, number> = {};
+  for (const tx of txs.rows) {
+    const dia = txDay(tx, tz);
+    if (dia) cuantos[dia] = (cuantos[dia] ?? 0) + 1;
+  }
   for (const tx of suman) {
     const dia = eligibleForStats(tx, lookup, today, tz);
     if (!dia || groups.isSuppressed(tx)) continue;
@@ -690,6 +737,7 @@ export async function resumenRegistros(ctx: ToolContext, q: URLSearchParams) {
     dias: gastado,
     /** Lo que entró cada día, con la misma regla (los puntos del calendario). */
     entradas: entro,
+    cuantos,
     /** Los de una divisa que la app no reconoce no están sumados. */
     sin_convertir: s.avisos.some((a) => a.includes("no están sumados")),
     incompleto: txs.truncated,
@@ -739,6 +787,8 @@ type FilaDelArchivo = TxRow & {
   split_type?: string | null;
   split_my_value?: number | string | null;
   split_divisor?: number | string | null;
+  split_settlement_id?: string | null;
+  split_group_zone_id?: string | null;
 };
 
 /** El nombre de la tarjeta de cada cuenta que es parte de una con varias monedas (`AccountCardIndex.cardNamesByMember`). */

@@ -291,6 +291,12 @@ input:focus-visible,
   clip-path: inset(50%);
   white-space: nowrap;
 }
+/* Una tabla no obedece al ancho de 1 px y ensanchaba la página en el celular. Lo fijo no la ensancha. */
+table.solo-lectores {
+  position: fixed;
+  top: 0;
+  left: 0;
+}
 .kv {
   display: flex;
   justify-content: space-between;

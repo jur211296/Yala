@@ -292,7 +292,7 @@ async function confirmar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> 
   const permitida = (dia: string) => dia >= FECHA_MINIMA && dia <= addDays(c.hoy, 1);
   const claves = [...cuando.values()].filter((x) => permitida(x.dia)).map((x) => claveDe(x.instante)).sort();
   const book = claves.length ? await loadRates(ctx, claves[0]!, claves[claves.length - 1]!) : null;
-  const creado = new Date(p.nowMs).toISOString();
+  let armadas = 0;
 
   const resultados: Resultado[] = [];
   let creados = 0;
@@ -349,7 +349,8 @@ async function confirmar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> 
       // La función del saldo inicial no admite más columnas que las suyas.
       ...(f.extras.k !== "saldo" && f.etiquetas.length > 0 ? { tag_refs: f.etiquetas } : {}),
       ...(f.extras.k !== "saldo" && f.extras.n ? { need_override: f.extras.n } : {}),
-      created_at: creado,
+      // Cada una un instante después de la anterior: en Registros, las de un mismo día siguen el orden del archivo (YAL-866).
+      created_at: new Date(p.nowMs + armadas++).toISOString(),
     });
     return paquete.ok ? { ok: true, campos: paquete.campos, divisa } : { ok: false, campo: paquete.campo };
   };

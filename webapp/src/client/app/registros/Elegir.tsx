@@ -2,6 +2,7 @@
  * El modo de elegir varios en Registros: la barra de abajo, que siempre está a la vista, y la pregunta antes de borrar
  * (`RecordsSelectionBar` y `RecordBulkActionLogic.DeleteDialog` de la app).
  */
+import type { ReactNode } from "react";
 import { Pencil, Trash2, X } from "lucide-react";
 import { texts } from "../../i18n";
 import { tRegistrosDetalle as td } from "../../i18n/areas/registros-detalle";
@@ -57,7 +58,7 @@ export function BarraDeEleccion({
   );
 }
 
-export function PreguntaDeBorrado({ titulo, cifra, mensaje, accion, onBorrar, onCerrar }: { titulo: string; cifra?: string | null; mensaje: string; accion: string; onBorrar?: () => void; onCerrar: () => void }) {
+export function PreguntaDeBorrado({ titulo, cifra, mensaje, accion, onBorrar, onCerrar }: { titulo: ReactNode; cifra?: string | null; mensaje: string; accion: string; onBorrar?: () => void; onCerrar: () => void }) {
   return (
     <Hoja className="eleg-pregunta" etiquetadaPor="eleg-pregunta-t" onClose={onCerrar}>
       <h2 id="eleg-pregunta-t">{titulo}</h2>

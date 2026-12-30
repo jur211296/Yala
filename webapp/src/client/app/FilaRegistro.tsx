@@ -1,13 +1,14 @@
 /**
  * La fila de un registro como la de la app (`RecordRowView`), lote 4 de «Yala web como la app»: una tarjeta con el
  * círculo de 40 px del color de la categoría y su ícono, el título (la nota; si no hay, la subcategoría o la categoría),
- * «subcategoría · cuenta», las etiquetas en píldoras, y a la derecha la cifra (`Monto`) y la píldora de necesidad.
+ * «subcategoría • cuenta» (sin nota, solo la cuenta), las etiquetas en píldoras de su color y el grupo del que viene, y a la derecha
+ * la cifra (`Monto`), sin «+» y en gris si no es gasto ni ingreso, y la píldora de necesidad.
  *
  * La píldora de necesidad sale como en la app: solo en un gasto con subcategoría (`showsNeedPill`). Un gasto de grupo que
  * aún no tiene subcategoría lleva el «!» rosa en el círculo (lote 2).
  *
  * Con `ancha` (Registros) la fila va en columnas: nombre, categoría, cuenta, necesidad e importe. En el celular esas
- * columnas no caben y vuelve la línea «subcategoría · cuenta» (`registros-filtros.css`).
+ * columnas no caben y vuelve la línea «subcategoría • cuenta» (`registros-filtros.css`).
  *
  * Eligiendo varios (YAL-849), la fila entera es la casilla (`eleccion`), y la cabecera del día marca los suyos.
  *
@@ -17,7 +18,7 @@
  * Registros pinta a la derecha en escritorio y en una hoja en el celular y desde ⌘K.
  */
 import type { ReactNode } from "react";
-import { Check, Ellipsis } from "lucide-react";
+import { Check, Ellipsis, Users } from "lucide-react";
 import { locale, localeNumeros, texts } from "../i18n";
 import { tRegistrosDetalle as td } from "../i18n/areas/registros-detalle";
 import { tRegistros as tr0 } from "../i18n/areas/registros";
@@ -25,9 +26,9 @@ import { tAcciones as ta } from "../i18n/areas/registros-acciones";
 import { tVarios as tv } from "../i18n/areas/registros-varios";
 import type { DetalleRegistro as Extra } from "../../worker/lecturas/registros";
 import type { Movimiento } from "./api";
-import { dayLabel, moneyCompleto } from "./format";
+import { dayLabel, diaDeLista, moneyCompleto } from "./format";
 import { Monto, MontoCompleto } from "./Monto";
-import { etiquetasVisibles, formatoTasa, muestraNecesidad, subtituloDe, tituloDe } from "./registro";
+import { categoriaDeFila, cuentaDeFila, etiquetasVisibles, formatoTasa, lineasDeFila, muestraNecesidad, tituloDe, tonoDeFila } from "./registro";
 import "./calendario.css";
 import { COLOR_POR_DEFECTO, colorSeguro, iconoLucide } from "./simbolos";
 
@@ -64,17 +65,16 @@ export function CirculoRegistro({ m, grande }: { m: Movimiento; grande?: boolean
 }
 
 function CifraRegistro({ m }: { m: Movimiento }) {
-  const ingreso = m.tipo === "ingreso";
-  return <MontoCompleto importe={m.importe} divisa={m.divisa} signo={ingreso} className={`amt${ingreso ? " in" : ""}`} />;
+  return <MontoCompleto importe={m.importe} divisa={m.divisa} className={`amt${tonoDeFila(m)}`} />;
 }
 
 /** Hasta tres etiquetas y «+N», como la fila de la app; el lector de pantalla oye también las que no se ven. */
-export function Etiquetas({ etiquetas }: { etiquetas: readonly string[] }) {
+export function Etiquetas({ etiquetas, colores }: { etiquetas: readonly string[]; colores?: readonly (string | null)[] }) {
   const { vistas, mas } = etiquetasVisibles(etiquetas);
   return (
     <span className="fila-tags">
-      {vistas.map((e) => (
-        <Pildora key={e} color="var(--acc)">
+      {vistas.map((e, i) => (
+        <Pildora key={`${i}-${e}`} color={colorSeguro(colores?.[i] ?? null, "var(--acc)")}>
           {e}
         </Pildora>
       ))}
@@ -114,6 +114,7 @@ export function FilaRegistro({
   ancha,
   eleccion,
   conFecha,
+  grupo,
   onMenu,
 }: {
   m: Movimiento;
@@ -125,23 +126,37 @@ export function FilaRegistro({
   eleccion?: { marcada: boolean; alternar: (id: string) => void };
   /** La fecha en la propia fila: entre repetidos de días distintos, la cabecera no la dice. */
   conFecha?: boolean;
+  /** El nombre del grupo del que viene, si se sabe. */
+  grupo?: string | null;
   /** El menú del registro (YAL-850): clic derecho, o «⋯» al final de la fila. */
   onMenu?: (donde: { x: number; y: number; desde: HTMLElement | null }) => void;
 }) {
+  const { titulo, debajo } = lineasDeFila(m, grupo);
+  // En la cuenta de Grupos el grupo ya se lee como cuenta; en la tuya, va en su cápsula.
+  const capsula = grupo && !m.cuenta_de_sistema ? grupo : null;
   const inner = (
     <>
       {eleccion ? <Casilla marcada={eleccion.marcada} /> : null}
       <CirculoRegistro m={m} />
       <span className="fila-t">
-        <b>{tituloDe(m)}</b>
+        <b>{titulo}</b>
         {conFecha ? <small className="fila-f">{dayLabel(m.fecha)}</small> : null}
-        <span>{subtituloDe(m)}</span>
-        {m.etiquetas.length > 0 ? <Etiquetas etiquetas={m.etiquetas} /> : null}
+        <span>{debajo}</span>
+        {m.etiquetas.length > 0 ? <Etiquetas etiquetas={m.etiquetas} colores={m.colores_de_etiquetas} /> : null}
+        {capsula ? (
+          <span className="fila-tags">
+            <span className="fila-grupo">
+              <Users size={13} aria-hidden={true} focusable={false} />
+              {capsula}
+            </span>
+          </span>
+        ) : null}
       </span>
       {ancha ? (
         <>
-          <span className="fila-c">{m.subcategoria ?? m.categoria ?? t.app.sinCategoria}</span>
-          <span className="fila-c">{m.cuenta ?? t.app.sinCuenta}</span>
+          {/* Sin nota, la categoría ya es el título. */}
+          <span className="fila-c">{m.nota ? categoriaDeFila(m) : null}</span>
+          <span className="fila-c">{cuentaDeFila(m, grupo)}</span>
           <span className="fila-x">{muestraNecesidad(m) ? <Necesidad m={m} /> : null}</span>
         </>
       ) : null}
@@ -195,10 +210,10 @@ export function FilaRegistro({
   );
 }
 
-export function DiaRegistros({ dia, gastado, divisa, eleccion }: { dia: string | null; gastado: number | null; divisa: string | null; eleccion?: { marcado: boolean; alternar: () => void } }) {
+export function DiaRegistros({ dia, hoy, gastado, divisa, eleccion }: { dia: string | null; hoy?: string; gastado: number | null; divisa: string | null; eleccion?: { marcado: boolean; alternar: () => void } }) {
   return (
     <div className="dia">
-      <span>{dayLabel(dia)}</span>
+      <span>{diaDeLista(dia, hoy)}</span>
       {eleccion ? (
         <button type="button" className="eleg-dia" onClick={eleccion.alternar}>
           {eleccion.marcado ? tv.diaFuera : tv.dia}
@@ -249,7 +264,7 @@ export function filasDelDetalle(m: Movimiento, extra: Extra | null, grupo?: Reac
     rows.push({ k: t.app.categoria, v: t.app.sinCategoria, id: "categoria" });
   }
   if (muestraNecesidad(m)) rows.push({ k: tr0.necesidad, v: t.app.necesidades[m.necesidad] ?? m.necesidad, id: "necesidad" });
-  if (m.etiquetas.length) rows.push({ k: t.app.etiquetas, v: <Etiquetas etiquetas={m.etiquetas} />, id: "etiquetas" });
+  if (m.etiquetas.length) rows.push({ k: t.app.etiquetas, v: <Etiquetas etiquetas={m.etiquetas} colores={m.colores_de_etiquetas} />, id: "etiquetas" });
   const c = extra?.conversion;
   if (c) {
     rows.push({
@@ -296,7 +311,7 @@ export function DetalleRegistro({ m, acciones, extra = null, pie, grupo }: { m: 
       <div className="det-top">
         <CirculoRegistro m={m} grande />
         <b>{tituloDe(m)}</b>
-        <MontoCompleto importe={m.importe} divisa={m.divisa} signo={m.tipo === "ingreso"} className={`amt det-amt${m.tipo === "ingreso" ? " in" : ""}`} />
+        <MontoCompleto importe={m.importe} divisa={m.divisa} className={`amt det-amt${m.tipo === "ingreso" ? " in" : ""}`} />
       </div>
       <div className="det-list det-reg">
         {rows.map((r, i) => (
