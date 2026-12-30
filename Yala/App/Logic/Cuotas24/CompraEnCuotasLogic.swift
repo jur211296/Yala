@@ -20,6 +20,20 @@ import Foundation
 
 nonisolated enum CompraEnCuotasLogic {
 
+    // MARK: - Topes del formulario, los mismos que en la web (PAGO-75; `webapp/src/worker/escrituraCuotas.ts` y `topes.ts`)
+
+    static let descripcionMaxima = 500
+    /// 1000 %: una cifra mayor es un error al escribir. La misma que en un préstamo del banco.
+    static let teaMaxima = 10.0
+    private static let diasHaciaAtras = 3650
+
+    /// De hace diez años hasta ahora. Una fecha ya guardada más antigua no se mueve: el rango la incluye.
+    static func fechasDeCompra(hasta ahora: Date, elegida: Date, calendar: Calendar) -> ClosedRange<Date> {
+        let hoy = calendar.startOfDay(for: ahora)
+        let primera = calendar.date(byAdding: .day, value: -diasHaciaAtras, to: hoy) ?? hoy
+        return min(primera, elegida, ahora)...ahora
+    }
+
     /// Las condiciones de una compra en cuotas.
     struct Terminos: Equatable, Sendable {
         /// Lo que costó la compra (positivo), en la moneda de la línea de la tarjeta.

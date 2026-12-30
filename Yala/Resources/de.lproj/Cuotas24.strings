@@ -38,6 +38,7 @@
 "cuotas.editor.withInterest" = "Mit Zinsen";
 "cuotas.editor.rate" = "Jahreszins (%)";
 "cuotas.editor.rateFooter" = "Der effektive Jahreszins, den dir die Bank nennt. Ohne Zinsen sind die Raten gleich hoch.";
+"cuotas.editor.rateTooHigh" = "Gib einen Jahreszins zwischen 0 und 1000 % ein.";
 "cuotas.editor.firstPayment" = "Erste Rate";
 "cuotas.editor.summary" = "So sieht es aus";
 "cuotas.editor.summaryInstallment" = "Rate";

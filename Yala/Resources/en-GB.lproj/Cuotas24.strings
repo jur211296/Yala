@@ -38,6 +38,7 @@
 "cuotas.editor.withInterest" = "With interest";
 "cuotas.editor.rate" = "Annual rate (%)";
 "cuotas.editor.rateFooter" = "The effective annual rate your bank gives you. Without interest, instalments are equal parts.";
+"cuotas.editor.rateTooHigh" = "Enter an annual rate between 0 and 1000%.";
 "cuotas.editor.firstPayment" = "First instalment";
 "cuotas.editor.summary" = "Here's how it looks";
 "cuotas.editor.summaryInstallment" = "Instalment";

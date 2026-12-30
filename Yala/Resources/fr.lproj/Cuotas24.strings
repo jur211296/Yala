@@ -38,6 +38,7 @@
 "cuotas.editor.withInterest" = "Avec intérêts";
 "cuotas.editor.rate" = "Taux annuel (%)";
 "cuotas.editor.rateFooter" = "Le taux effectif annuel que t'indique la banque. Sans intérêts, les mensualités sont égales.";
+"cuotas.editor.rateTooHigh" = "Saisis un taux annuel entre 0 et 1000 %.";
 "cuotas.editor.firstPayment" = "Première mensualité";
 "cuotas.editor.summary" = "Voilà ce que ça donne";
 "cuotas.editor.summaryInstallment" = "Mensualité";

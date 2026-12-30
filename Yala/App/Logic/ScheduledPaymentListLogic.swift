@@ -115,17 +115,28 @@ enum ScheduledPaymentListLogic {
         }
     }
 
-    /// Agrupa en las secciones de L10-1, cada una por fecha, sin secciones vacías. `state` resuelve el estado de cada
+    /// El orden de las fechas del mes: por día y, en el mismo día, por nombre, como la web (PAGO-51; `localeCompare` en
+    /// `webapp/src/worker/lecturas/pagos.ts`). La hora no cuenta: es la del alta del pago.
+    static func isOrderedBefore(
+        _ a: (date: Date, name: String), _ b: (date: Date, name: String), calendar: Calendar = .current
+    ) -> Bool {
+        let (dayA, dayB) = (calendar.startOfDay(for: a.date), calendar.startOfDay(for: b.date))
+        if dayA != dayB { return dayA < dayB }
+        return a.name.compare(b.name, options: .caseInsensitive, locale: Locale(identifier: "es")) == .orderedAscending
+    }
+
+    /// Agrupa en las secciones de L10-1, cada una por fecha y nombre, sin secciones vacías. `state` resuelve el estado de cada
     /// elemento.
     static func sections<T>(
         _ items: [T],
         date: (T) -> Date,
+        name: (T) -> String,
         state: (T) -> ScheduledPaymentRowState
     ) -> [(section: ScheduledPaymentListSection, items: [T])] {
         let grouped = Dictionary(grouping: items) { section(for: state($0)) }
         return ScheduledPaymentListSection.allCases.compactMap { section in
             guard let rows = grouped[section], !rows.isEmpty else { return nil }
-            return (section, rows.sorted { date($0) < date($1) })
+            return (section, rows.sorted { isOrderedBefore((date($0), name($0)), (date($1), name($1))) })
         }
     }
 

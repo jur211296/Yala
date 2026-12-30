@@ -71,6 +71,7 @@ enum Cuotas24Text {
     static var editorWithInterest: String { s("cuotas.editor.withInterest") }
     static var editorRate: String { s("cuotas.editor.rate") }
     static var editorRateFooter: String { s("cuotas.editor.rateFooter") }
+    static var editorRateTooHigh: String { s("cuotas.editor.rateTooHigh") }
     static var editorFirstPayment: String { s("cuotas.editor.firstPayment") }
     static var editorSetCardDates: String { s("cuotas.primera.setDates") }
 

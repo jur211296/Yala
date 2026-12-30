@@ -38,6 +38,7 @@
 "cuotas.editor.withInterest" = "Con intereses";
 "cuotas.editor.rate" = "TEA (%)";
 "cuotas.editor.rateFooter" = "La tasa efectiva anual que te da el banco. Sin intereses, las cuotas son partes iguales.";
+"cuotas.editor.rateTooHigh" = "Escribí una TEA entre 0 y 1000 %.";
 "cuotas.editor.firstPayment" = "Primera cuota";
 "cuotas.editor.summary" = "Así queda";
 "cuotas.editor.summaryInstallment" = "Cuota";

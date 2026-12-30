@@ -172,7 +172,7 @@ struct ScheduledPaymentsListView: View {
 
     /// Todas las fechas del mes (una entrada por fecha), ya filtradas por pestaña.
     private var monthSummaries: [ScheduledPaymentSummary] {
-        viewModel.groupedPayments.flatMap(\.payments).sorted { $0.dueDate < $1.dueDate }
+        viewModel.groupedPayments.flatMap(\.payments).sorted { ScheduledPaymentSummary.isOrderedBefore($0, $1) }
     }
 
     // MARK: - Hero (L10-2)
@@ -309,7 +309,7 @@ struct ScheduledPaymentsListView: View {
     // MARK: - List (L10-1 B)
 
     private var listContent: some View {
-        let sections = ScheduledPaymentListLogic.sections(monthSummaries, date: \.dueDate, state: \.rowState)
+        let sections = ScheduledPaymentListLogic.sections(monthSummaries, date: \.dueDate, name: \.payment.name, state: \.rowState)
         // Los ids llevan su sección: la misma fila en otra sección es una que se va y otra que entra.
         let rowIDs: [String] = sections.flatMap { section in
             section.items.map { "\(section.section.rawValue)-\($0.id)" }
@@ -614,7 +614,7 @@ struct ScheduledPaymentsListView: View {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: DS.Spacing.xs), count: 7), spacing: DS.Spacing.xs) {
                 ForEach(Array(cellData.enumerated()), id: \.offset) { _, dayOrNil in
                     if let day = dayOrNil {
-                        calendarDayCell(day: day, summaries: byDay[day]?.sorted { $0.dueDate < $1.dueDate } ?? [])
+                        calendarDayCell(day: day, summaries: byDay[day]?.sorted { ScheduledPaymentSummary.isOrderedBefore($0, $1) } ?? [])
                     } else {
                         Color.clear
                             .frame(height: calendarCellHeight)
@@ -813,7 +813,7 @@ struct ScheduledPaymentsListView: View {
     private var monthPaymentsList: some View {
         let summaries: [ScheduledPaymentSummary]
         if let selectedDay {
-            summaries = summariesByDay[selectedDay]?.sorted { $0.dueDate < $1.dueDate } ?? []
+            summaries = summariesByDay[selectedDay]?.sorted { ScheduledPaymentSummary.isOrderedBefore($0, $1) } ?? []
         } else {
             summaries = monthSummaries
         }

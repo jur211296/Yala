@@ -38,6 +38,7 @@
 "cuotas.editor.withInterest" = "Con interessi";
 "cuotas.editor.rate" = "Tasso annuo (%)";
 "cuotas.editor.rateFooter" = "Il tasso effettivo annuo che ti indica la banca. Senza interessi, le rate sono uguali.";
+"cuotas.editor.rateTooHigh" = "Inserisci un tasso annuo tra 0 e 1000%.";
 "cuotas.editor.firstPayment" = "Prima rata";
 "cuotas.editor.summary" = "Ecco come viene";
 "cuotas.editor.summaryInstallment" = "Rata";
