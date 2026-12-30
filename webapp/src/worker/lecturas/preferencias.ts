@@ -43,6 +43,12 @@ const CLAVES = [
   PAY_CYCLE_KEYS.defaultPeriod,
   PAY_CYCLE_KEYS.budgets,
   "budgetAlertsEnabled",
+  "insightsShowQuickStats",
+  "insightsShowPendingPayments",
+  "insightsShowSubscriptions",
+  "insightsShowBudgetsAtRisk",
+  "insightsShowNature",
+  "insightsShowTexts",
 ] as const;
 
 /** Las secciones del Panel de la app (`PanelSectionKind`): las dos primeras van siempre arriba; el resto se ordena. */
@@ -86,6 +92,19 @@ export interface PreferenciasDelPanel {
   distribucion: ListaDelPanel;
 }
 
+/** Qué enseña el Resumen de Estadísticas (Ajustes › «Personalizar resumen» del iPhone). Se elige allí; aquí solo se respeta. */
+export interface LoQueEnsenaElResumen {
+  /** Tus cifras, los gastos hormiga y lo que más pesa. «Te queda» se queda: en la app es la cifra de arriba. */
+  cifras: boolean;
+  /** En «Para decidir hoy»: lo que falta pagar sin contar suscripciones, las suscripciones y los presupuestos. */
+  pagos: boolean;
+  suscripciones: boolean;
+  presupuestos: boolean;
+  /** La barra de necesidad. */
+  necesidad: boolean;
+  observaciones: boolean;
+}
+
 export type TipoAvatar = "simbolo" | "emoji" | "iniciales";
 
 export interface Perfil {
@@ -126,6 +145,7 @@ export interface Preferencias {
   gruposEnSaldo: boolean;
   gruposEnEstadisticas: boolean;
   gruposEnRegistros: boolean;
+  resumen: LoQueEnsenaElResumen;
   /** `null`: la app no guardó nada del Panel, y la web lo pinta como siempre. */
   panel: PreferenciasDelPanel | null;
   divisasSecundarias: string[];
@@ -189,6 +209,7 @@ export const PREFERENCIAS_DE_FABRICA: Preferencias = {
   gruposEnSaldo: true,
   gruposEnEstadisticas: true,
   gruposEnRegistros: true,
+  resumen: { cifras: true, pagos: true, suscripciones: true, presupuestos: true, necesidad: true, observaciones: true },
   panel: null,
   divisasSecundarias: [],
   divisa: null,
@@ -277,6 +298,15 @@ export function leerPreferencias(filas: PreferenceRow[]): Preferencias {
     gruposEnSaldo: bool(m.get("includeGroupsInPanelTotal"), true),
     gruposEnEstadisticas: bool(m.get("includeGroupTransactionsInStats"), true),
     gruposEnRegistros: bool(m.get("includeGroupTransactionsInFeed"), true),
+    // «Promedio por día de la semana» (`insightsShowWeekday`) no se lee: en la app tampoco cambia ya nada.
+    resumen: {
+      cifras: bool(m.get("insightsShowQuickStats"), true),
+      pagos: bool(m.get("insightsShowPendingPayments"), true),
+      suscripciones: bool(m.get("insightsShowSubscriptions"), true),
+      presupuestos: bool(m.get("insightsShowBudgetsAtRisk"), true),
+      necesidad: bool(m.get("insightsShowNature"), true),
+      observaciones: bool(m.get("insightsShowTexts"), true),
+    },
     panel,
     divisasSecundarias: lista(m.get("secondaryCurrencies"))
       .map((c) => c.toUpperCase())

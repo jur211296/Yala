@@ -11,8 +11,8 @@
  *   los que sí se ven los quita todos: nadie espera uno puesto que no vio.
  */
 import { escribirPeriodo, leerPeriodo, type Periodo } from "../../worker/lecturas/periodos";
-import { empaquetar, poner, type ClaveFiltro, type Filtros } from "./api";
-import { FILTROS_EST, guardarEstado } from "./estadisticas/tipos";
+import { empaquetar, poner, valores, type ClaveFiltro, type Filtros } from "./api";
+import { FILTROS_EST, FILTROS_EST_SUELTOS, guardarEstado } from "./estadisticas/tipos";
 import { escribirDireccion, pathOf, type Sec } from "./navegacion";
 import { periodoInicial } from "./preferencias";
 
@@ -25,7 +25,7 @@ const conSuSin = (claves: readonly string[]) => claves.flatMap((c) => [c, `no_${
 /** Qué filtros tiene cada pantalla. «Hormiga» no está: son las compras de una tarjeta, no algo que se elija. */
 const SUYOS = {
   panel: conSuSin(FILTROS_PANEL),
-  estadisticas: conSuSin(FILTROS_EST),
+  estadisticas: [...conSuSin(FILTROS_EST), ...FILTROS_EST_SUELTOS],
   registros: [...conSuSin(["cuenta", "categoria", "etiqueta", "necesidad", "divisa"]), "tipo", "monto", "nota"],
   reportes: [],
 } as const satisfies Partial<Record<Sec, readonly ClaveFiltro[]>>;
@@ -45,7 +45,10 @@ export function combinar(antes: Compartido | null, pantalla: PantallaConFiltros,
   const claves: readonly ClaveFiltro[] = SUYOS[pantalla];
   const suyos = solo(filtros, claves);
   const losQuito = Object.keys(suyos).length === 0 && Object.keys(solo(previos, claves)).length > 0;
-  return { periodo, filtros: losQuito ? {} : { ...solo(previos, (Object.keys(previos) as ClaveFiltro[]).filter((k) => !claves.includes(k))), ...suyos } };
+  // «Transferencia» no se ve en Estadísticas: si allí no se tocó el tipo, se guarda para las demás como cualquier otro que no tiene.
+  const sinTocar = pantalla === "estadisticas" && previos.tipo && poner({}, "tipo", valores(previos, "tipo").filter((x) => x !== "transferencia")).tipo === filtros.tipo;
+  const tipo = sinTocar ? { tipo: previos.tipo } : {};
+  return { periodo, filtros: losQuito ? {} : { ...solo(previos, (Object.keys(previos) as ClaveFiltro[]).filter((k) => !claves.includes(k))), ...suyos, ...tipo } };
 }
 
 let memoria: Compartido | null = null;

@@ -4,9 +4,9 @@
  * `api.ts`, los períodos en `periodos.ts` y los filtros los aplica el servidor (`lecturas/registros.ts`).
  *
  * En la hoja se elige en borrador y «Aplicar» lo pone todo de una vez; cerrarla lo deja como estaba y, si había cambios, pregunta
- * antes. «Limpiar filtros» los quita, aplica y cierra. Cada valor puede estar en «Mostrar solo» o en «Ocultar», nunca en los dos,
- * y los dos modos conviven. El pie y la pregunta (`PieDeFiltros`, `useCierre`) son los de las tres hojas de filtros: esta, la del
- * Panel y la de Estadísticas.
+ * antes. Es también la hoja de Estadísticas. «Limpiar filtros» los quita, aplica y cierra. Cada valor puede estar en «Mostrar solo» o en «Ocultar», nunca en los dos,
+ * y los dos modos conviven. El pie y la pregunta (`PieDeFiltros`, `useCierre`) son también los de la
+ * hoja del Panel.
  */
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Calendar, ChevronDown, ChevronLeft, ChevronRight, Search, X } from "lucide-react";
@@ -440,6 +440,7 @@ export function HojaFiltros({
   opciones,
   fallo,
   seccion,
+  sinTransferencias,
   onRetry,
   onAplicar,
   onClose,
@@ -448,6 +449,8 @@ export function HojaFiltros({
   opciones: OpcionesRegistros | null;
   fallo: boolean;
   seccion?: SeccionFiltros;
+  /** En Estadísticas las transferencias no cuentan: ese tipo no se ofrece. */
+  sinTransferencias?: boolean;
   onRetry: () => void;
   onAplicar: (f: Filtros) => void;
   onClose: () => void;
@@ -541,7 +544,7 @@ export function HojaFiltros({
               <p className="fil-nota">{tr.tipoEnSolo}</p>
             ) : (
               <div className="fil-ops">
-                {Object.entries(TIPOS).map(([v, nombre]) => {
+                {Object.entries(TIPOS).filter(([v]) => !sinTransferencias || v !== "transferencia").map(([v, nombre]) => {
                   const puestos = valores(f, "tipo");
                   const marcado = puestos.includes(v);
                   return <Opcion key={v} nombre={nombre} marcada={marcado} onClick={() => setF(poner(f, "tipo", marcado ? puestos.filter((x) => x !== v) : [...puestos, v]))} />;

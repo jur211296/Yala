@@ -313,6 +313,16 @@ primero sus líneas: si algo falla a medias, repetirlo lo termina.
 
 **Sin `web9_24`** todo se lee igual y los tres cambios contestan `escritura_apagada`.
 
+## Estadísticas: filtros, tarjetas por línea y qué enseña el Resumen (YAL-875)
+
+- **Filtros:** la hoja es la de Registros (`HojaFiltros`, sin transferencias, que aquí no cuentan). `filtroDe` (`lecturas/estadisticas.ts`)
+  aplica en memoria lo mismo que `condiciones` (`lecturas/registros.ts`) pide a la base: un filtro nuevo va en los dos, y
+  `test/paridad3-estadisticas-filtros/` compara sus cifras. Con un filtro puesto la proyección no usa el plan: su clave va en `proyeccion.ts`.
+- **«Por tarjeta · Por línea»:** Tendencias trae las dos listas (`por_cuenta` y `por_linea`, `null` sin tarjetas con líneas); la Comparativa
+  lo pide con `tarjetas=linea`.
+- **Lo que se apagó en el iPhone** (`insightsShow…`, Ajustes › Resumen) llega en `Preferencias.resumen` y solo se lee.
+- **Los «?»** son `Tarjeta explica={…}` y `useAyuda` (`estadisticas/Piezas.tsx`), con los textos de la app en `i18n/areas/estadisticas-ayudas.ts`.
+
 ## Núcleo compartido
 
 Los cálculos y el lector de PostgREST viven en `shared-core/` (los usan el conector, el gateway y la web). La web lo

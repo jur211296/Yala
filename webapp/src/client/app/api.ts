@@ -1479,6 +1479,16 @@ export function montoDe(op: string, a: string, b: string): string | null {
   return Number(x) <= Number(y) ? `entre:${x}:${y}` : `entre:${y}:${x}`;
 }
 
+/** Hasta `tope` incluido, sin perder el filtro de importe que ya hubiera: «Ver las compras» de los gastos hormiga. */
+export function montoHasta(filtro: string | undefined, tope: number): string {
+  const [op, a, b] = (filtro ?? "").split(":");
+  const techo = tope + 0.01;
+  if (op === "menor") return `menor:${Math.min(Number(a), techo).toFixed(2)}`;
+  if (op === "mayor") return `entre:${(Number(a) + 0.01).toFixed(2)}:${tope.toFixed(2)}`;
+  if (op === "entre") return `entre:${a}:${Math.min(Number(b), tope).toFixed(2)}`;
+  return `menor:${techo.toFixed(2)}`;
+}
+
 /**
  * La dirección solo lleva el período, las cuentas y las categorías (`navegacion.ts`), y hasta 200 letras. Lo escrito, los
  * importes y el resto de filtros van en el historial, en el mismo hueco que el texto buscado: así Atrás los devuelve.

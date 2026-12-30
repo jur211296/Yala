@@ -101,7 +101,7 @@ describe("«Tu mes en pocas palabras» (EST-13)", () => {
   });
 });
 
-const trozo = (nombre: string | null, importe: number, porcentaje: number, variacion: number | null, over: Partial<Trozo> = {}): Trozo => ({ id: nombre, nombre, categoria: nombre, categoria_id: nombre, importe, porcentaje, movimientos: 1, aproximado: false, variacion, icono: null, color: null, ...over });
+const trozo = (nombre: string | null, importe: number, porcentaje: number, variacion: number | null, over: Partial<Trozo> = {}): Trozo => ({ id: nombre, nombre, categoria: nombre, categoria_id: nombre, importe, porcentaje, movimientos: 1, aproximado: false, anterior: null, variacion, icono: null, color: null, ...over });
 const cat = (nombre: string | null, importe: number, porcentaje: number, variacion: number | null, subcategorias: Trozo[] = []): TrozoCategoria => ({ ...trozo(nombre, importe, porcentaje, variacion), ingreso: false, subcategorias });
 
 describe("«Tu mes de un vistazo» (EST-14)", () => {

@@ -647,9 +647,11 @@ export async function flujo(todo: ToolContext, q: URLSearchParams): Promise<Fluj
   const groups = await loadGroupAdjustment(ctx, txs.rows, lookup, rates);
   const sctx: StatsContext = { today: lim.hasta > cal.hoy ? lim.hasta : cal.hoy, tz: cal.tz, preferredCurrency: code, rates, groups };
 
-  // «Ver solo» de categoría no recorta el flujo; lo oculto, sí.
+  // «Ver solo» de categoría no recorta el flujo; lo oculto, sí. El tipo tampoco (`buildSankeyFilterCriteria`): con «Ingresos», un pago
+  // ya hecho dejaría de verse y volvería a salir como pendiente.
   const sinSolo = new URLSearchParams(q);
   sinSolo.delete("categoria");
+  sinSolo.delete("tipo");
   const filtradas = onScreen(txs.rows, lookup).filter(filtroDe(sinSolo, lookup));
   const entradas: Entrada[] = filasDe(filtradas, lookup, lim, sctx).map((f) => ({
     ingreso: f.ingreso,

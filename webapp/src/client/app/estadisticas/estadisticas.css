@@ -31,6 +31,21 @@
   font-size: 17px;
   font-weight: 600;
 }
+.est-tit {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+:is(.est-tit, .rep-rot, .rep-tit) .ayuda {
+  flex: none;
+  margin: -3px 0;
+  border-color: transparent;
+  background: transparent;
+}
+.est-c .ayuda-t {
+  margin: 0;
+}
 .est-c .empty {
   margin: 0;
   padding: 0;
@@ -212,6 +227,9 @@ button.est-fila:hover {
   color: var(--ink2);
   font-size: 13px;
   white-space: nowrap;
+}
+.est-fd .est-cambio {
+  margin-inline-start: 6px;
 }
 .est-fila .bar {
   grid-column: 2 / -1;
@@ -441,6 +459,16 @@ button.est-dia {
 .est-necs li > span:first-child {
   color: var(--ink2);
   font-size: 13px;
+}
+.est-necs li > small {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 6px;
+  color: var(--ink2);
+  font-size: 13px;
+}
+.est-pct {
+  white-space: nowrap;
 }
 .est-necs i {
   display: inline-block;

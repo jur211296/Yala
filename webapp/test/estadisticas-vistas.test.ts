@@ -60,7 +60,8 @@ describe("«A dónde va tu dinero»", () => {
   it("con muchas categorías junta las chicas y no pierde un céntimo; lo devuelto de más no se dibuja", () => {
     const muchas = Array.from({ length: 20 }, (_, i) => trozo(`c${i}`, i + 1));
     const r = de([...muchas, trozo("devuelto", -30)], []);
-    expect(r.destino).toHaveLength(11);
+    // Quince con su nombre, como la app, y «Otros».
+    expect(r.destino).toHaveLength(16);
     expect(r.destino.at(-1)!.tipo).toBe("otros");
     expect(suma(r.destino)).toBe(210);
   });

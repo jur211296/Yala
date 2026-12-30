@@ -30,6 +30,7 @@ import { eligibleForStats, preferredAmount, storedConversionMissing } from "../.
 import { num, round2, type AccountRow, type TxRow } from "../../../../shared-core/src/logic/types";
 import { loadGroupAdjustment, loadLookup, loadRates, resolvePreferredCurrency, todayUtcKey, type ToolContext } from "../../../../shared-core/src/toolCore";
 import { compartidoDe, paraEstadisticas, sumaEnElSaldo } from "./compartido";
+import { leerOrden } from "./cuentas";
 import { conQueSeCompara, filasDe, filtroDe, leerContra, leerTramos } from "./estadisticas";
 import { escribirPeriodo, leerPeriodo, limites, type Calendario, type Limites, type TipoPeriodo } from "./periodos";
 import { calendarioDe, calendarioParaLaPagina } from "./registros";
@@ -137,7 +138,11 @@ export interface Tendencias {
   /** Solo atiende al filtro de cuentas: un saldo es lo que hay en ellas, se gastara en lo que se gastara. */
   saldo: Saldo;
   saldo_anterior: Saldo | null;
+  /** En el orden que la persona dio a sus cuentas; una tarjeta con varias divisas, entera. */
   por_cuenta: SerieDe[];
+  /** Lo mismo con cada línea de tarjeta por su lado y en su divisa. `null`: ninguna tarjeta tiene líneas y no hay qué elegir. */
+  por_linea: SerieDe[] | null;
+  /** La principal primero; las demás, por lo que mueven. */
   por_divisa: SerieDe[];
   semana: GastoPorDia;
   /** Los de una divisa que la app no reconoce: no suman. */
@@ -458,6 +463,12 @@ export async function preparar(ctx: ToolContext, tramos: Limites | Limites[], ca
   return { lookup, txs, sctx: { today: cal.hoy, tz: cal.tz, preferredCurrency: code, rates, groups } };
 }
 
+/** El lugar de cada cuenta por su nombre (`accountsSortOrderNames`). Si no se puede leer, van por nombre. */
+async function ordenDeCuentas(ctx: ToolContext): Promise<Map<string, number>> {
+  const filas = await ctx.reader.one<{ value: string | null }>("user_preferences", [["select", "value"], ["key", "eq.accountsSortOrderNames"]], 1).catch(() => []);
+  return leerOrden(filas[0]?.value ?? null);
+}
+
 /** El primer registro de la persona, sin filtros: la tarjeta del día espera cuatro semanas desde él. Si falla, no espera. */
 async function primerRegistro(ctx: ToolContext, tz: string): Promise<Day | null> {
   try {
@@ -478,11 +489,12 @@ export async function tendencias(ctx: ToolContext, q: URLSearchParams): Promise<
   const cal = await calendarioDe(ctx);
   const lim = limites(periodo, cal);
   const anterior = conQueSeCompara(periodo, leerContra(q), cal);
-  const [{ lookup, txs, sctx }, primero, historial, compartido] = await Promise.all([
+  const [{ lookup, txs, sctx }, primero, historial, compartido, orden] = await Promise.all([
     preparar(paraEstadisticas(ctx), [...(anterior ? [anterior] : []), lim], cal),
     primerRegistro(ctx, cal.tz),
     ctx.reader.all<BalanceTx>("tx_items", [["select", COLUMNS.txBalance], NOT_DELETED, ["account_ref", "not.is.null"], ["order", "sync_id.asc"]]),
     compartidoDe(ctx.reader),
+    ordenDeCuentas(ctx),
   ]);
   const filtradas = onScreen(txs.rows, lookup).filter(filtroDe(q, lookup));
   // Un rango propio que pasa de hoy suma también lo fechado después, como Resumen.
@@ -521,36 +533,42 @@ export async function tendencias(ctx: ToolContext, q: URLSearchParams): Promise<
     }
     return out;
   };
-  const deCuenta = (f: (typeof filas)[number]) => (f.tx.account_ref ? (cabeza(f.tx.account_ref)?.sync_id ?? null) : null);
-  const divisasDe = new Map<string, Set<string>>();
-  for (const f of [...filas, ...(previas ?? [])]) {
-    const k = deCuenta(f);
-    if (k !== null) divisasDe.set(k, (divisasDe.get(k) ?? new Set()).add(divisaDe(f)));
-  }
-  const convierte = (id: string) => divisasDe.get(id)!.size > 1;
-  const enLaSuya = (f: (typeof filas)[number]) => (convierte(deCuenta(f)!) ? punto(f) : nativo(f));
-  const convertidas = new Set(filas.filter((f) => divisaDe(f) !== sctx.preferredCurrency).map(deCuenta));
-  const cuentasAntes = previas && agrupar(previas, deCuenta, enLaSuya);
-  const por_cuenta: SerieDe[] = [...agrupar(filas, deCuenta, enLaSuya)]
-    .map(([id, p]) => {
-      const s = de(p, efectivo);
-      return {
-        id,
-        nombre: lookup.accounts.get(id)?.name ?? "(sin nombre)",
-        ...s,
-        divisa: convierte(id) ? sctx.preferredCurrency : [...divisasDe.get(id)!][0]!,
-        aproximado: s.aproximado || (convierte(id) && convertidas.has(id)),
-        anterior: cuentasAntes && anterior ? totalesDe(de(cuentasAntes.get(id) ?? [], anterior)) : null,
-      };
-    })
-    .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+  const lugar = (nombre: string) => orden.get(nombre.trim()) ?? Infinity;
+  const porCuenta = (deCuenta: (f: (typeof filas)[number]) => string | null): SerieDe[] => {
+    const divisasDe = new Map<string, Set<string>>();
+    for (const f of [...filas, ...(previas ?? [])]) {
+      const k = deCuenta(f);
+      if (k !== null) divisasDe.set(k, (divisasDe.get(k) ?? new Set()).add(divisaDe(f)));
+    }
+    const convierte = (id: string) => divisasDe.get(id)!.size > 1;
+    const enLaSuya = (f: (typeof filas)[number]) => (convierte(deCuenta(f)!) ? punto(f) : nativo(f));
+    const convertidas = new Set(filas.filter((f) => divisaDe(f) !== sctx.preferredCurrency).map(deCuenta));
+    const antes = previas && agrupar(previas, deCuenta, enLaSuya);
+    return [...agrupar(filas, deCuenta, enLaSuya)]
+      .map(([id, p]) => {
+        const s = de(p, efectivo);
+        return {
+          id,
+          nombre: lookup.accounts.get(id)?.name ?? "(sin nombre)",
+          ...s,
+          divisa: convierte(id) ? sctx.preferredCurrency : [...divisasDe.get(id)!][0]!,
+          aproximado: s.aproximado || (convierte(id) && convertidas.has(id)),
+          anterior: antes && anterior ? totalesDe(de(antes.get(id) ?? [], anterior)) : null,
+        };
+      })
+      .sort((a, b) => (lugar(a.nombre) === lugar(b.nombre) ? a.nombre.localeCompare(b.nombre, "es") : lugar(a.nombre) - lugar(b.nombre)));
+  };
+  const por_cuenta = porCuenta((f) => (f.tx.account_ref ? (cabeza(f.tx.account_ref)?.sync_id ?? null) : null));
+  // «Por línea» (EST-25): solo si hay alguna tarjeta con líneas, como `AccountCardIndex.hasCards`.
+  const por_linea = linesByHead(lookup.accounts.values()).size > 0 ? porCuenta((f) => (f.tx.account_ref ? (lookup.accounts.get(f.tx.account_ref)?.sync_id ?? null) : null)) : null;
 
   // Por divisa: cada una con su importe nativo.
   const divisasAhora = agrupar(filas, divisaDe, nativo);
   const divisasAntes = previas && agrupar(previas, divisaDe, nativo);
   const por_divisa: SerieDe[] = [...divisasAhora]
     .map(([id, p]) => ({ id, nombre: id, divisa: id, ...de(p, efectivo), anterior: divisasAntes && anterior ? totalesDe(de(divisasAntes.get(id) ?? [], anterior)) : null }))
-    .sort((a, b) => Number(b.id === sctx.preferredCurrency) - Number(a.id === sctx.preferredCurrency) || a.id.localeCompare(b.id));
+    // La app compara sus importes nativos sin convertir (`cashFlowByCurrencyCarousel`): aquí igual, para que salgan en el mismo orden.
+    .sort((a, b) => Number(b.id === sctx.preferredCurrency) - Number(a.id === sctx.preferredCurrency) || b.ingresos + b.gastos - (a.ingresos + a.gastos) || a.id.localeCompare(b.id));
 
   const total = de(puntos, efectivo);
   const total_anterior = puntosAntes && anterior ? de(puntosAntes, anterior) : null;
@@ -586,6 +604,7 @@ export async function tendencias(ctx: ToolContext, q: URLSearchParams): Promise<
     saldo: saldoDe(curva),
     saldo_anterior: curva_anterior && saldoDe(curva_anterior),
     por_cuenta,
+    por_linea,
     por_divisa,
     semana: tarjetaSemana(gastoPorDia(puntos, efectivo), cal.primerDia, primero, cal.hoy),
     sin_convertir: filtradas.filter((t) => {

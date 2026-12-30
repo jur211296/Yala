@@ -87,3 +87,31 @@ Los puntos aplazados por este ajuste no requieren preguntar ni frenan la entrega
 ## Cierre
 
 Deja el PR abierto y cierra la sesión tú mismo. En el resumen de cierre incluye las secciones «Saltado o asumido sin preguntar», «Decidido sin consultar» y «Lección», cada una con su motivo o «Nada». Si compilaste iOS, borra el DerivedData de esta sesión y las cachés de XcodeBuildMCP de worktrees que ya no existen o cuyo PR se integró, y apaga y limpia los simuladores que usaste. Termina con `/cerrar-total`.
+
+## Paso 0 — decisiones
+
+> Resueltas en autónomo (bypass, modo semi): las recomendaciones se dan por buenas y se discuten en el PR. D2 y D3 se consultaron.
+
+**D1 · ¿Cabe en un PR?** → Sí, uno solo, como pide el encargo. Por qué: catorce diferencias sobre las mismas tres pantallas; partirlo obligaría a rebasar dos veces.
+
+**D2 · EST-34, ¿de dónde lee la web lo que se apagó en el iPhone?** → Consultado. Medido: los interruptores `insightsShow…` se guardan solo en el teléfono (`synced: false`), así que no hay nada que leer en la nube. El ticket daba por hecho que sí. La web queda lista para leerlos; subirlos es un cambio de la app.
+
+**D3 · EST-28, ¿tartas en Distribución?** → Consultado. El ticket no las pide «salvo que las quieras», y Distribución espera la propuesta A, B o D.
+
+**D4 · El PR 1804 (filtros de Registros) seguía sin entrar y chocaba con 2.4.** → Se trae entero a esta rama con sus choques resueltos. Por qué: cambia la misma hoja de filtros que aquí se reutiliza; hacerlo aparte dejaba el mismo cruce para otra sesión. Alternativa descartada: partir de 2.4 y rehacer el cruce después.
+
+**D5 · EST-21, ¿transferencias en la hoja de Estadísticas?** → No se ofrecen. Por qué: nunca suman ahí, y elegirlas dejaría la pantalla vacía. Si el filtro llega desde Registros con solo ese tipo, se ignora aquí.
+
+**D6 · EST-21, ¿qué enseña el Resumen con solo Gastos o solo Ingresos?** → La primera cifra pasa a ser «Gastos» o «Ingresos» del período, no «Te queda». Por qué: con un solo lado, «Te queda» diría una resta que nadie pidió. En Distribución el lado queda fijo.
+
+**D7 · EST-25, ¿vuelve a pedir datos al cambiar de «Por tarjeta» a «Por línea»?** → En Tendencias no: llegan las dos listas. En la Comparativa sí, y va en la dirección, como los niveles.
+
+**D8 · EST-27, ¿cuántos nombres por columna?** → Quince y «Otros», como la app. El título de la tarjeta no cambia: el ticket solo pide el nombre del sobrante y el botón.
+
+**D9 · EST-29, ¿qué formato de porcentaje?** → Uno solo, con un decimal como la app («12.4 %»). El dibujo del flujo sigue en enteros, también como la app.
+
+**D10 · EST-32, ¿«Sin clasificación» aparte o con Opcional?** → En el Resumen suma con Opcional, como la app (decisión de Jürgen del 23-oct-2026). En Distribución sale aparte. Alternativa descartada: separarla también en el Resumen, porque daría otra cifra que el iPhone.
+
+**D11 · EST-34, ¿qué se esconde con «Tus cifras» apagado?** → Promedio diario, mayor gasto, suscripciones, gastos hormiga y lo que más pesa. «Te queda» se queda: en la app es la cifra grande de arriba, que no se apaga. «Promedio por día de la semana» no se lee: en la app ya no cambia nada.
+
+**D12 · EST-39, ¿los textos de la app tal cual?** → Sí, menos las frases que aquí no son ciertas: tocar o mantener el dedo en la gráfica, los colores rosa y morado, y «agrupado por necesidad» en el flujo. Las tres tarjetas que solo tiene la web llevan texto propio.

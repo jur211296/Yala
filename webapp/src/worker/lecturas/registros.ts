@@ -167,6 +167,12 @@ function expresion(texto: string): string {
     .join("");
 }
 
+/** ¿La nota contiene lo escrito? La misma regla de `enNota`, para quien ya tiene los movimientos leídos (Estadísticas). */
+export function notaContiene(texto: string): (nota: string | null | undefined) => boolean {
+  const re = new RegExp(expresion(limpio(texto)), "i");
+  return (nota) => re.test((nota ?? "").normalize("NFC"));
+}
+
 const enNota = (texto: string) => `note.imatch."${expresion(texto)}"`;
 
 /** En qué se busca. Sin `campo`, en todos y también en el importe. */

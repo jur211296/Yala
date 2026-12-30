@@ -14,15 +14,17 @@ import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } f
 import { ArrowDown, ArrowDownRight, ArrowLeftRight, ArrowUp, ArrowUpRight, ChevronRight, Download, Table2, X } from "lucide-react";
 import { locale, localeNumeros, texts } from "../i18n";
 import { deArea, TEXTOS } from "../i18n/areas/comun";
+import { tAyudas as ta } from "../i18n/areas/estadisticas-ayudas";
 import { tFlujo } from "../i18n/areas/flujo";
 import { tReportes as tr } from "../i18n/areas/reportes";
 import type { Comparativa, Contra, Dimension, Nodo } from "../../worker/lecturas/comparativa";
 import { round2 } from "../../../../shared-core/src/logic/types";
 import { escribirPeriodo, formaDelRango, leerPeriodo, limites, type Calendario, type Limites, type Periodo } from "../../worker/lecturas/periodos";
-import { getJson } from "./api";
+import { empaquetar, getJson } from "./api";
 import { csvEscaped } from "./csv";
 import { magnitudDelCambio, textoDelCambio } from "./estadisticas/cambio";
 import { contraElegida, eligeContra, recordarContra, unAnioAntes } from "./estadisticas/contra";
+import { useAyuda, type Explica } from "./estadisticas/Piezas";
 import { COLOR_NECESIDAD } from "./FilaRegistro";
 import { compartir } from "./filtrosCompartidos";
 import { FlujoDeCaja } from "./FlujoDeCaja";
@@ -96,6 +98,8 @@ interface Estado {
   periodo: Periodo;
   contra: Contra;
   niveles: Dimension[];
+  /** Por cuenta, cada línea de una tarjeta con varias divisas por su lado (EST-25). */
+  porLinea: boolean;
 }
 
 function estadoDe(q: Readonly<Record<string, string>>): Estado {
@@ -104,6 +108,7 @@ function estadoDe(q: Readonly<Record<string, string>>): Estado {
     // Sin nada en la dirección, lo último que se eligió aquí o en Estadísticas.
     contra: q.contra === "anio" || q.contra === "anterior" ? q.contra : contraElegida(),
     niveles: (q.niveles ? leerNiveles(q.niveles) : null) ?? [...ACCESOS.categoria],
+    porLinea: q.tarjetas === "linea",
   };
 }
 
@@ -251,6 +256,14 @@ export function enRegistros(camino: readonly Pick<Nodo, "dimension" | "clave">[]
   return Object.keys(q).length === 0 ? null : escribirDireccion({ sec: "registros", q: { periodo: escribirPeriodo(periodo), ...q } }, home);
 }
 
+/** Por línea, la principal de una tarjeta es solo su divisa: Registros, que abre la tarjeta entera, lo necesita dicho. */
+function soloSuLinea(camino: readonly Nodo[]): string | undefined {
+  const cuenta = camino.find((n) => n.dimension === "cuenta");
+  const categoria = [...camino].reverse().find((n) => n.dimension === "subcategoria" || n.dimension === "categoria");
+  if (!cuenta?.clave || !cuenta.divisa) return undefined;
+  return empaquetar({ texto: "", filtros: { cuenta: cuenta.clave, ...(categoria?.clave ? { categoria: categoria.clave } : {}), divisa: cuenta.divisa } });
+}
+
 // ─── Piezas ────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** Una plantilla («%1$@», «%2$@» o «%@») con piezas dentro, no solo texto. */
@@ -393,12 +406,26 @@ function Niveles({ niveles, onChange }: { niveles: Dimension[]; onChange: (n: Di
   );
 }
 
+/** Una de las cuatro cifras, con su «?». */
+function Kpi({ rotulo, explica, children }: { rotulo: string; explica?: Explica; children: ReactNode }) {
+  const { boton, texto } = useAyuda(explica, `${rotulo}. ${ta.queSignifica}`);
+  return (
+    <section className="cd rep-kpi" aria-label={rotulo}>
+      <span className="rep-rot">
+        {rotulo}
+        {boton}
+      </span>
+      {children}
+      {texto}
+    </section>
+  );
+}
+
 /** Las cuatro cifras. Con «Solo gastos» en Ajustes, solo la de Gastos. */
 function Cifras({ d, enCurso, soloGastos }: { d: Comparativa; enCurso: boolean; soloGastos: boolean }) {
   const c = cifrasDe(d);
-  const una = (rotulo: string, x: Cifra, ingreso: boolean, alturas: number[], falta = false) => (
-    <section className="cd rep-kpi" aria-label={rotulo}>
-      <span className="rep-rot">{rotulo}</span>
+  const una = (rotulo: string, x: Cifra, ingreso: boolean, alturas: number[], explica: string, falta = false) => (
+    <Kpi rotulo={rotulo} explica={[explica, [ta.noCuentaP, ta.noCuentaR]]}>
       <div>
         <span className={`rep-kpi-v${Math.abs(x.ahora) >= 1e6 ? " larga" : ""}`}>
           {x.aproximado ? <span className="rep-aprox">≈</span> : null}
@@ -412,16 +439,16 @@ function Cifras({ d, enCurso, soloGastos }: { d: Comparativa; enCurso: boolean; 
           {x.antes === null ? null : <span>{conHuecos(tr.antes, <Redondo importe={x.antes} divisa={d.divisa} />)}</span>}
         </p>
       ) : null}
-    </section>
+    </Kpi>
   );
-  const gastos = una(tr.gastos, c.gastos, false, d.meses.map((m) => m.gastos));
+  const gastos = una(tr.gastos, c.gastos, false, d.meses.map((m) => m.gastos), ta.gastos);
   if (soloGastos) return <div className="rep-kpis una">{gastos}</div>;
   const { ahora, antes } = c.guardaste;
   return (
     <div className="rep-kpis">
-      {una(tr.ingresos, c.ingresos, true, d.meses.map((m) => m.ingresos))}
+      {una(tr.ingresos, c.ingresos, true, d.meses.map((m) => m.ingresos), ta.ingresos)}
       {gastos}
-      {una(c.neto.ahora >= 0 ? tr.teQuedo : tr.teFalto, c.neto, true, d.meses.map((m) => m.ingresos - m.gastos), c.neto.ahora < 0)}
+      {una(c.neto.ahora >= 0 ? tr.teQuedo : tr.teFalto, c.neto, true, d.meses.map((m) => m.ingresos - m.gastos), ta.queda, c.neto.ahora < 0)}
       <section className="cd rep-kpi" aria-label={tr.guardaste}>
         <span className="rep-rot">{tr.guardaste}</span>
         <div>
@@ -445,9 +472,9 @@ function Cifras({ d, enCurso, soloGastos }: { d: Comparativa; enCurso: boolean; 
 }
 
 /** Una fila que lleva a Registros si su filtro cabe en la dirección; si no, solo se lee. */
-function Fila({ a, className, children }: { a: string | null; className: string; children: ReactNode }) {
+function Fila({ a, texto, className, children }: { a: string | null; /** Los filtros que no caben en la dirección. */ texto?: string; className: string; children: ReactNode }) {
   return a ? (
-    <button type="button" className={className} title={tr.verRegistros} onClick={() => nav().ir(a)}>
+    <button type="button" className={className} title={tr.verRegistros} onClick={() => nav().ir(a, texto ? { texto } : undefined)}>
       {children}
     </button>
   ) : (
@@ -525,7 +552,7 @@ interface Columnas {
   anterior: string;
 }
 
-function Tabla({ d, abiertas, onAlternar, columnas, enCurso, periodo, home, conNeto }: { d: Comparativa; abiertas: ReadonlySet<string>; onAlternar: (id: string) => void; columnas: Columnas; enCurso: boolean; periodo: Periodo; home: Sec; conNeto: boolean }) {
+function Tabla({ d, abiertas, onAlternar, columnas, enCurso, periodo, home, conNeto, porLinea }: { d: Comparativa; abiertas: ReadonlySet<string>; onAlternar: (id: string) => void; columnas: Columnas; enCurso: boolean; periodo: Periodo; home: Sec; conNeto: boolean; porLinea: boolean }) {
   const compara = d.anterior !== null;
   const importe = (v: number, divisa: string, aprox: boolean) => (
     <>
@@ -559,7 +586,7 @@ function Tabla({ d, abiertas, onAlternar, columnas, enCurso, periodo, home, conN
                 {nombre}
               </button>
             ) : (
-              <Fila a={a} className="rep-fijo">
+              <Fila a={a} texto={a && porLinea ? soloSuLinea(ruta) : undefined} className="rep-fijo">
                 {nombre}
               </Fila>
             )}
@@ -661,7 +688,7 @@ export function Reportes({ dir, home, refresco }: { dir: Direccion; home: Sec; r
 
 function VistaComparativa({ dir, home, refresco }: { dir: Direccion; home: Sec; refresco: number }) {
   const estado = useMemo(() => estadoDe(dir.q), [dir.q]);
-  const { periodo, contra, niveles } = estado;
+  const { periodo, contra, niveles, porLinea } = estado;
   const [leido, setLeido] = useState<{ query: string; base: string; d: Comparativa } | null>(null);
   const [cal, setCal] = useState<Calendario>(() => calendarioDePrefs(todayKey()));
   const [error, setError] = useState(false);
@@ -673,7 +700,7 @@ function VistaComparativa({ dir, home, refresco }: { dir: Direccion; home: Sec; 
 
   const { soloGastos } = prefs();
   const base = new URLSearchParams({ periodo: escribirPeriodo(periodo), contra, ...(soloGastos ? { solo_gastos: "1" } : {}) }).toString();
-  const query = `${base}&niveles=${niveles.join(",")}`;
+  const query = `${base}&niveles=${niveles.join(",")}${porLinea ? "&tarjetas=linea" : ""}`;
   const load = useCallback(() => {
     setError(false);
     return pedir(
@@ -692,7 +719,7 @@ function VistaComparativa({ dir, home, refresco }: { dir: Direccion; home: Sec; 
   const alDia = leido?.query === query;
   const cambiar = (c: Partial<Estado>) => {
     const e = { ...estado, ...c };
-    const q = { periodo: escribirPeriodo(e.periodo), contra: e.contra === "anio" || contraElegida() === "anio" ? e.contra : undefined, niveles: e.niveles.join(",") === ACCESOS.categoria.join(",") ? undefined : e.niveles.join(",") };
+    const q = { periodo: escribirPeriodo(e.periodo), contra: e.contra === "anio" || contraElegida() === "anio" ? e.contra : undefined, niveles: e.niveles.join(",") === ACCESOS.categoria.join(",") ? undefined : e.niveles.join(","), tarjetas: e.porLinea ? "linea" : undefined };
     recordarContra(e.contra);
     if (c.periodo) compartir("reportes", c.periodo);
     nav().ir(escribirDireccion({ sec: "reportes", q }, home), { reemplazar: true });
@@ -715,6 +742,8 @@ function VistaComparativa({ dir, home, refresco }: { dir: Direccion; home: Sec; 
   // La última barra es el mes del período solo si el período cabe en él.
   const enCurso = data?.meses[data.meses.length - 1]?.mes === data?.actual.desde.slice(0, 7);
 
+  const ayuda = useAyuda([ta.comparar], ta.queVes);
+
   const exportar = () => {
     if (!data || !alDia) return;
     descargar(`yala-${tr.comparativa.toLowerCase()}-${data.actual.desde}_${data.actual.hasta}.csv`, csvComparativa(data, cal.hoy));
@@ -730,9 +759,12 @@ function VistaComparativa({ dir, home, refresco }: { dir: Direccion; home: Sec; 
         </button>
       </div>
       <div className="rep-frase">
-        <h2>
-          {!data ? tr.comparativa : data.anterior ? conMayuscula(tr.comparado(nombreTramo(data.actual, cal.hoy, "long"), nombreTramo(data.anterior, cal.hoy, "long"))) : tr.todoTitulo}
-        </h2>
+        <div className="rep-tit">
+          <h2>
+            {!data ? tr.comparativa : data.anterior ? conMayuscula(tr.comparado(nombreTramo(data.actual, cal.hoy, "long"), nombreTramo(data.anterior, cal.hoy, "long"))) : tr.todoTitulo}
+          </h2>
+          {ayuda.boton}
+        </div>
         {eligeContra(periodo) ? (
           <Chips
             rotulo={tr.cambio}
@@ -746,6 +778,7 @@ function VistaComparativa({ dir, home, refresco }: { dir: Direccion; home: Sec; 
         ) : null}
       </div>
 
+      {ayuda.texto}
       {error && data ? <Desactualizado onRetry={load} /> : null}
       {error && !data ? (
         <NoCargo onRetry={load} />
@@ -781,6 +814,17 @@ function VistaComparativa({ dir, home, refresco }: { dir: Direccion; home: Sec; 
                 </button>
               ) : null}
             </header>
+            {data.hay_tarjetas && niveles.includes("cuenta") ? (
+              <Chips
+                rotulo={ta.tarjetas}
+                ops={[
+                  ["tarjeta", ta.porTarjeta],
+                  ["linea", ta.porLinea],
+                ]}
+                valor={porLinea ? "linea" : "tarjeta"}
+                onChange={(x) => cambiar({ porLinea: x === "linea" })}
+              />
+            ) : null}
             {desglosando ? <Niveles niveles={niveles} onChange={(n) => cambiar({ niveles: n })} /> : null}
             <div className="rep-desl">
               <Tabla
@@ -792,6 +836,7 @@ function VistaComparativa({ dir, home, refresco }: { dir: Direccion; home: Sec; 
                 periodo={periodo}
                 home={home}
                 conNeto={!soloGastos}
+                porLinea={porLinea}
               />
             </div>
           </section>

@@ -11,7 +11,7 @@ export type Fila = Record<string, unknown>;
 
 let cuenta = 0;
 const look = { icon_name: null, color_hex: null };
-const cta = (s: string, over: Fila = {}): Fila => ({ sync_id: id(s), name: s, currency_code: "PEN", type: "General", is_archived: false, exclude_from_statistics: false, is_system_account: false, parent_account_id: null, ...look, ...over });
+export const cta = (s: string, over: Fila = {}): Fila => ({ sync_id: id(s), name: s, currency_code: "PEN", type: "General", is_archived: false, exclude_from_statistics: false, is_system_account: false, parent_account_id: null, ...look, ...over });
 export const mov = (nota: string | null, dia: string, amount: number, over: Fila = {}): Fila => ({
   sync_id: id(`tx ${(cuenta += 1)}`), date: `${dia}T17:00:00Z`, local_day: dia, amount, currency_code: "PEN", note: nota, category_ref: id(amount > 0 ? "Ingresos" : "Comida"), subcategory_ref: null, account_ref: id("BCP"), tag_refs: null,
   amount_in_preferred_currency: amount, preferred_currency_code: "PEN", is_exchange_rate_provisional: false, need_override: null, scheduled_payment_ref: null, balance_adjustment_type: null, transfer_pair_id: null, split_expense_id: null, split_lines_raw: null, ...over,
@@ -26,7 +26,7 @@ export const presupuesto = (nombre: string, limite: number, sub: string): Fila =
   sync_id: id(`pres ${nombre}`), name: nombre, currency_code: "PEN", limit_amount: limite, period_type: "monthly", start_date: null, end_date: null, natures: [], subcategory_ids: [id(sub)], account_ids: [], tag_refs: [], is_active: true, include_shared_expenses: false, created_at: "2026-10-01T12:00:00Z",
 });
 
-export async function montar({ txs, pagos = [], presupuestos = [], prefs = {}, hoy = "2026-12-29" }: { txs: Fila[]; pagos?: Fila[]; presupuestos?: Fila[]; prefs?: Record<string, string>; hoy?: string }): Promise<World> {
+export async function montar({ txs, pagos = [], presupuestos = [], prefs = {}, extra = {}, hoy = "2026-12-29" }: { txs: Fila[]; pagos?: Fila[]; presupuestos?: Fila[]; prefs?: Record<string, string>; /** Filas de más, por tabla. */ extra?: Record<string, Fila[]>; hoy?: string }): Promise<World> {
   // La firma de la sesión se comprueba con el reloj de verdad: el de la prueba va fijo, o caducaría un día.
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(Date.parse(`${hoy}T17:00:00Z`));
@@ -41,6 +41,7 @@ export async function montar({ txs, pagos = [], presupuestos = [], prefs = {}, h
   w.supabase.seed("tx_items", ana, txs as never);
   w.supabase.seed("scheduled_payments", ana, pagos as never);
   w.supabase.seed("budgets", ana, presupuestos as never);
+  for (const [tabla, filas] of Object.entries(extra)) w.supabase.seed(tabla, ana, filas as never);
   await w.socialLogin(ana);
   return w;
 }
