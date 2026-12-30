@@ -7,7 +7,8 @@ import { useEffect, useRef, useState } from "react";
 import { Pencil } from "lucide-react";
 import { lang, localeNumeros } from "../../i18n";
 import { tApuntar } from "../../i18n/areas/apuntar";
-import { getJson, type PaginaRegistros } from "../api";
+import type { DetalleRegistro } from "../../../worker/lecturas/registros";
+import { getJson } from "../api";
 import { moneyParts, todayKey } from "../format";
 import { formatoTasa } from "../registro";
 import { alReves, tasaEscrita } from "./tasaEscrita";
@@ -33,26 +34,12 @@ export function useTasa(de: string, a: string, dia: string, activa: boolean): nu
 
 /**
  * La tasa con la que se guardó un registro, para editarlo sin que cambie sola. `sin_tasa`: no tiene una exacta en tu divisa de
- * hoy, y vale la del día. `null`: aún no llegó, o no hay que pedirla.
+ * hoy, y vale la del día. `null`: el detalle aún no llegó.
  */
-export function useTasaDelRegistro(id: string | null, divisa: string): number | "sin_tasa" | null {
-  const [leida, setLeida] = useState<{ id: string; tasa: number | "sin_tasa" } | null>(null);
-  useEffect(() => {
-    if (!id) return;
-    let vigente = true;
-    const poner = (tasa: number | "sin_tasa") => vigente && setLeida({ id, tasa });
-    getJson<PaginaRegistros>(`/api/registros?${new URLSearchParams({ id, detalle: "1" }).toString()}`).then(
-      (r) => {
-        const c = r.detalle?.conversion;
-        poner(c && "tasa" in c && c.tasa > 0 && !c.provisional && c.divisa === divisa ? c.tasa : "sin_tasa");
-      },
-      () => poner("sin_tasa"),
-    );
-    return () => {
-      vigente = false;
-    };
-  }, [id, divisa]);
-  return leida && leida.id === id ? leida.tasa : null;
+export function tasaDelDetalle(detalle: DetalleRegistro | null, fallo: boolean, divisa: string): number | "sin_tasa" | null {
+  if (!detalle) return fallo ? "sin_tasa" : null;
+  const c = detalle.conversion;
+  return c && "tasa" in c && c.tasa > 0 && !c.provisional && c.divisa === divisa ? c.tasa : "sin_tasa";
 }
 
 /** «Tipo de cambio de hoy» o «Tipo de cambio del 19 oct». */

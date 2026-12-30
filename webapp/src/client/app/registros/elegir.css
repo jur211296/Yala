@@ -1,0 +1,208 @@
+/* Elegir varios registros, «Deshacer» y los repetidos (YAL-849). */
+
+/* ─── La casilla de cada fila y el botón de cada día ──────────────────────────────────────────────────────────── */
+
+.eleg-casilla {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border: 2px solid color-mix(in srgb, var(--ink2) 60%, transparent);
+  border-radius: 7px;
+  color: #fff;
+}
+.eleg-casilla.on {
+  border-color: var(--fill);
+  background: var(--fill);
+}
+.reg-t .fila-btn[aria-checked="true"] {
+  background: var(--tinte);
+}
+.reg-t .fila-btn[role="checkbox"] + .fila::before {
+  left: 100px;
+}
+.dia .eleg-dia {
+  margin-left: 4px;
+  margin-right: auto;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--acc);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.dia .eleg-dia:hover {
+  background: var(--tinte);
+}
+.eleg-dia:focus-visible {
+  outline: 2px solid var(--acc);
+}
+.fila-f {
+  color: var(--ink2);
+  font-size: 13px;
+}
+
+/* Las cuatro acciones de Registros van juntas; en el celular, en su línea, para que el período no se parta. */
+.reg-cab-i {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+@media (max-width: 760px) {
+  .reg-cab .reg-cab-d {
+    flex-wrap: wrap;
+  }
+  .reg-cab .reg-cab-d .per {
+    flex: 1 1 280px;
+  }
+  .reg-cab-i {
+    margin-left: auto;
+  }
+}
+
+/* ─── La barra de abajo: sólida y siempre a la vista ──────────────────────────────────────────────────────────── */
+
+.eleg-barra {
+  position: sticky;
+  z-index: 12;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  width: fit-content;
+  max-width: 100%;
+  margin: 18px auto 0;
+  padding: 8px 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 10px;
+  border: 1px solid var(--card-borde);
+  border-radius: 20px;
+  background: var(--card);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.22);
+}
+.eleg-n {
+  min-width: 11ch;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+@media (min-width: 761px) {
+  .eleg-n {
+    white-space: nowrap;
+  }
+}
+.eleg-acc {
+  display: flex;
+  gap: 8px;
+}
+.eleg-barra .btn-s,
+.rep-pie .btn-s {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.btn-s.eleg-borrar {
+  color: var(--bad);
+}
+/* En el celular, por encima de la cápsula de pestañas y a lo ancho. */
+@media (max-width: 760px) {
+  .eleg-barra {
+    bottom: calc(84px + env(safe-area-inset-bottom));
+    width: 100%;
+    justify-content: space-between;
+  }
+  .eleg-n {
+    flex: 1;
+    min-width: 0;
+    font-size: 14px;
+  }
+  .eleg-barra > .btn-s {
+    padding-inline: 12px;
+  }
+  .eleg-acc {
+    flex: 1 0 100%;
+  }
+  .eleg-acc .btn-s {
+    flex: 1;
+    justify-content: center;
+    min-height: 40px;
+  }
+}
+
+/* «Eliminaste 3 registros · Deshacer»: el aviso flotante con su acción al lado. */
+.eleg-aviso {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: max-content;
+  padding: 8px 8px 8px 16px;
+}
+.eleg-pregunta h2 {
+  margin: 0;
+  font-size: 20px;
+}
+.eleg-pregunta p {
+  margin: 0;
+  color: var(--ink2);
+  font-size: 15px;
+}
+.hideamt .eleg-cifra {
+  filter: blur(7px);
+}
+.eleg-pregunta .reg-acc {
+  justify-content: flex-end;
+}
+
+/* ─── Los repetidos ───────────────────────────────────────────────────────────────────────────────────────────── */
+
+.rep-cab {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.rep-cab-t,
+.rep-pie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.rep-cab-t b {
+  font-size: 17px;
+  font-weight: 600;
+}
+.rep-pie {
+  flex-wrap: wrap;
+  color: var(--ink2);
+  font-size: 15px;
+}
+.rep-por {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.rep-por > span {
+  margin-right: 4px;
+  color: var(--ink2);
+  font-size: 15px;
+}
+.rep-por .nr-chip::first-letter {
+  text-transform: uppercase;
+}
+.rep .dia small {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* ─── El grupo, en el detalle ─────────────────────────────────────────────────────────────────────────────────── */
+
+.det-grupo {
+  color: var(--acc);
+  font-weight: 600;
+}

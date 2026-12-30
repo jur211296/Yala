@@ -491,7 +491,8 @@ export function Shell({ me }: { me: Me }) {
     if (!panel && panelError) loadPanel();
     loadCats();
   };
-  const hojaAbierta = apuntar || idEditado !== undefined;
+  // «Editar registro» también: sin las categorías, la suya salía vacía.
+  const hojaAbierta = apuntar || idEditado !== undefined || hojaRegistro !== undefined;
   useEffect(() => {
     if (hojaAbierta) loadHoja();
     // Solo al abrirla: si falla, lo vuelve a pedir su botón.

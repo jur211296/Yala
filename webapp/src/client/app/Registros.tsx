@@ -1,9 +1,12 @@
 /**
  * Registros: lista por días, de 50 en 50, con los períodos, los filtros y la búsqueda de la app, y el detalle de cada uno.
- * Desde la escritura directa (parte 2, 17-dic-2026) el detalle trae «Editar» (abre la hoja de Nuevo registro con sus
- * datos, la monta el Shell: `onEditar`) y «Eliminar», que pide confirmación en el propio detalle antes de borrar. Un gasto
- * de grupo no se toca (se hace desde el grupo) y un ajuste de saldo solo se elimina. Tras guardar o borrar, `onCambio`
+ * El detalle trae «Editar» (abre la hoja de Nuevo registro con sus datos, la monta el Shell: `onEditar`) y «Eliminar», que pide
+ * confirmación ahí mismo. Lo de un grupo se clasifica aquí y lo demás se cambia en el grupo. Tras guardar o borrar, `onCambio`
  * hace que el Shell vuelva a pedir lo que se ve (saldos, Panel y esta lista).
+ *
+ * Elegir varios (YAL-849, piezas en `registros/`): «Seleccionar» marca registros sueltos, un día o todo el período, y los borra o
+ * los cambia de una vez; «Identificar duplicados» junta los posibles repetidos. Todo borrado, de uno o de muchos, espera unos
+ * segundos con «Deshacer» (`borradoAplazado.ts`): mientras, no sale en la lista ni suma arriba.
  *
  * Arriba, lo que entró, lo que salió y lo que te queda en el período CON los filtros puestos, y en cada día lo
  * gastado: las dos cifras las da el servidor (`/api/registros/resumen`) con los mismos filtros que la lista. «Exportar CSV»
@@ -24,18 +27,19 @@
  * buscado y los demás filtros, no: van en el historial (`desempaquetar`, en `api.ts`). Un enlace a un registro que no está en la lista lo busca aparte (`useRegistro`).
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { CalendarDays, CreditCard, Download, List, Upload, Pencil, Search, SlidersHorizontal, Tag, Trash2, X } from "lucide-react";
+import { CalendarDays, CopyCheck, CreditCard, Download, List, ListChecks, Upload, Pencil, Search, SlidersHorizontal, Tag, Trash2, X } from "lucide-react";
 import { locale, texts } from "../i18n";
 import {
   anotarReciente,
   ApiError,
-  borrarMovimiento,
-  motivoDeEscritura,
+  borrarRegistros,
+  deshacerVarios,
   desempaquetar,
   empaquetar,
   getJson,
   sinMontoSuelto,
   valores,
+  VARIOS_MAX,
   type Cuenta,
   type Filtros,
   type Movimiento,
@@ -47,11 +51,16 @@ import { buildCsv, cabeceras, celdas, COLUMNAS, CSV_MAX_ROWS, type Columna } fro
 import { buildXlsx, nombreDelArchivo } from "./xlsx";
 import { RegistrosCalendario } from "./RegistrosCalendario";
 import { tRegistrosDetalle as td } from "../i18n/areas/registros-detalle";
-import type { DetalleRegistro as Extra } from "../../worker/lecturas/registros";
+import type { DetalleRegistro as Extra, Elegible } from "../../worker/lecturas/registros";
 import { todayKey } from "./format";
 import { DetalleRegistro, DiaRegistros, FilaRegistro } from "./FilaRegistro";
 import { gastadoDelDia, mesesDe, resumenDelDia, tipoALaVista, tituloDe } from "./registro";
-import { tApuntar } from "../i18n/areas/apuntar";
+import { tVarios as tv } from "../i18n/areas/registros-varios";
+import { borradoAplazado, PLAZO_PARA_DESHACER_MS } from "./borradoAplazado";
+import { BarraDeEleccion, PreguntaDeBorrado } from "./registros/Elegir";
+import { EditarVarios } from "./registros/EditarVarios";
+import { Repetidos } from "./registros/Repetidos";
+import { alternar, mensajeDeBorrado, porDia, queSeBorra, textoDeFalloEnLote } from "./registros/seleccion";
 import { Hoja } from "./Hoja";
 import { HojaImportar } from "./Importar";
 import { tImportar as ti } from "../i18n/areas/importar";
@@ -106,7 +115,7 @@ async function buscarRegistro(id: string): Promise<Movimiento | "no"> {
 }
 
 /** El registro que dice la dirección. `lista`: los que ya están en pantalla (`null`: aún no llegaron). */
-export function useRegistro(id: string | null, lista: readonly Movimiento[] | null): { hallado: Hallado | null; reintentar: () => void } {
+export function useRegistro(id: string | null, lista: readonly Movimiento[] | null, refresco = 0): { hallado: Hallado | null; reintentar: () => void } {
   const [otro, setOtro] = useState<{ id: string; r: Movimiento | "no" | "fallo" } | null>(null);
   const [intento, setIntento] = useState(0);
   const [pedir] = useState(ultimoPedido);
@@ -117,31 +126,79 @@ export function useRegistro(id: string | null, lista: readonly Movimiento[] | nu
     setOtro(null);
     return pedir(buscarRegistro(id), (r) => setOtro({ id, r }), () => setOtro({ id, r: "fallo" }));
   }, [falta, id, intento, pedir]);
+  // Uno que no está en la lista (abierto por su enlace) no se entera de que cambió: se busca otra vez, con el de antes a la vista.
+  const primero = useRef(refresco);
+  const deFuera = id !== null && lista !== null && !lista.some((m) => m.id === id);
+  useEffect(() => {
+    if (primero.current === refresco) return;
+    primero.current = refresco;
+    if (!deFuera || id === null) return;
+    return pedir(
+      buscarRegistro(id),
+      (r) => {
+        if (r === "no") vistos.delete(id);
+        else vistos.set(id, r);
+        setOtro({ id, r });
+      },
+      () => undefined,
+    );
+  }, [refresco, deFuera, id, pedir]);
   return { hallado: id === null ? null : (aMano ?? (otro?.id === id ? otro.r : "buscando")), reintentar: () => setIntento((n) => n + 1) };
 }
 
-/** Lo que el detalle de la app enseña y la fila no trae, por registro: se pide una vez por visita. */
-const detalles = new Map<string, Extra | null>();
+/** Lo que el detalle de la app enseña y la fila no trae, por registro, y con qué refresco se pidió. */
+const detalles = new Map<string, { v: Extra; refresco: number }>();
 
-/** El detalle completo de un registro. `null` mientras llega o si no llega: entonces se ven los datos de la fila. */
-export function useDetalle(id: string | null): Extra | null {
+/**
+ * El detalle completo de un registro. `extra` en `null`: aún no llegó, y se ven los datos de la fila. Al volver a la pestaña o al
+ * guardar algo (`refresco`) se pide otra vez, con el de antes a la vista. `fallo`: no llegó el último.
+ */
+export function useDetalle(id: string, refresco: number): { extra: Extra | null; fallo: boolean; reintentar: () => void } {
   const [, setVersion] = useState(0);
+  const [fallo, setFallo] = useState(false);
+  const [intento, setIntento] = useState(0);
   const [pedir] = useState(ultimoPedido);
-  const hay = id !== null && detalles.has(id);
   useEffect(() => {
-    if (id === null || hay) return;
+    setFallo(false);
+    if (detalles.get(id)?.refresco === refresco) return;
     return pedir(
       getJson<PaginaRegistros>(`/api/registros?${new URLSearchParams({ id, detalle: "1" })}`),
       (p) => {
-        detalles.set(id, p.detalle ?? null);
+        if (p.detalle) detalles.set(id, { v: p.detalle, refresco });
+        // Sin fila, el registro ya no está: lo dirá la lista.
+        else setFallo(p.movimientos.length > 0);
         setVersion((n) => n + 1);
       },
-      // Sin el detalle completo, los datos de la fila bastan; no se reintenta solo.
+      () => setFallo(true),
+    );
+  }, [id, refresco, intento, pedir]);
+  return { extra: detalles.get(id)?.v ?? null, fallo, reintentar: () => setIntento((n) => n + 1) };
+}
+
+/** Los nombres de los grupos ya leídos en esta visita. */
+const nombresDeGrupo = new Map<string, string>();
+
+/** El nombre de un grupo, o `null` si aún no llega o no te llega a la web. */
+function useNombreDeGrupo(id: string | null): string | null {
+  const [, setVersion] = useState(0);
+  const [pedir] = useState(ultimoPedido);
+  useEffect(() => {
+    if (id === null || nombresDeGrupo.has(id)) return;
+    return pedir(
+      getJson<{ nombre: string }>(`/api/grupos/detalle?${new URLSearchParams({ id })}`),
+      (g) => {
+        nombresDeGrupo.set(id, g.nombre);
+        setVersion((n) => n + 1);
+      },
+      // Sin el nombre se dice «gasto de grupo», como antes.
       () => undefined,
     );
-  }, [id, hay, pedir]);
-  return id === null ? null : (detalles.get(id) ?? null);
+  }, [id, pedir]);
+  return id === null ? null : (nombresDeGrupo.get(id) ?? null);
 }
+
+/** Cuántos caben en `sin=…` sin pasarse de lo que admite una dirección. */
+const SIN_MAX = 200;
 
 /** La vista de Registros (Lista o Calendario) vive en la pestaña, no en la dirección. */
 const CLAVE_VISTA = "yala.registros.vista";
@@ -255,6 +312,17 @@ export function Registros({
   const [vista, setVista] = useState<"lista" | "calendario">(vistaGuardada);
   const [dia, setDia] = useState<string | null>(null);
   const [mesCal, setMesCal] = useState<string | null>(null);
+  /** Eligiendo varios: los marcados. `null`: no se está eligiendo. */
+  const [marcados, setMarcados] = useState<ReadonlySet<string> | null>(null);
+  /** Todos los del período con los filtros puestos; `null` hasta que llegan. */
+  const [elegibles, setElegibles] = useState<{ registros: Elegible[]; divisa: string } | null>(null);
+  const [verRepetidos, setVerRepetidos] = useState(false);
+  const [hojaVarios, setHojaVarios] = useState<"borrar" | "editar" | null>(null);
+  /** «Cambiaste 3 registros · Deshacer», mientras dura. */
+  const [avisoVarios, setAvisoVarios] = useState<{ texto: string; deshacer: () => void } | null>(null);
+  /** Los que esperan su borrado o ya se borraron en esta visita: no salen en la lista. */
+  const [ocultos, setOcultos] = useState<ReadonlySet<string>>(new Set());
+  const [esperando, setEsperando] = useState<{ ids: string[]; texto: string; enviado?: boolean } | null>(null);
   const hojaExportar = capaDe(usePaso(), "exportar");
   const hojaImportar = capaDe(usePaso(), "importar");
 
@@ -283,6 +351,51 @@ export function Registros({
     setTexto(guardado.texto);
   }, [guardado.texto]);
 
+  /** El borrado termina aunque la pantalla ya no esté: por eso lo de fuera se lee al usarlo. */
+  const fuera = useRef({ onToast, onCambio });
+  fuera.current = { onToast, onCambio };
+  const [borrado] = useState(() =>
+    borradoAplazado({
+      borrar: (x) => {
+        const suyos = x.split(",");
+        // Ya va de camino: «Deshacer» se retira.
+        setEsperando((e) => (e && e.ids.join(",") === x ? { ...e, enviado: true } : e));
+        return borrarRegistros(suyos).catch((err: unknown) => {
+          // No se borró: vuelve a salir.
+          setOcultos((o) => new Set([...o].filter((id) => !suyos.includes(id))));
+          throw err;
+        });
+      },
+      alEsperar: (x) => {
+        if (x === null) setEsperando(null);
+      },
+      alTerminar: (err) => {
+        if (err) fuera.current.onToast?.(textoDeFalloEnLote(err));
+        fuera.current.onCambio?.();
+      },
+    }),
+  );
+  useEffect(() => borrado.terminar, [borrado]);
+  /** Esconde estos registros, avisa con «Deshacer» y los borra al terminar el plazo. */
+  const pedirBorrado = (ids: string[], texto: string) => {
+    if (ids.length === 0) return;
+    setAvisoVarios(null);
+    borrado.pedir(ids.join(","));
+    setEsperando({ ids, texto });
+    setOcultos((o) => new Set([...o, ...ids]));
+    for (const id of ids) olvidar(id);
+  };
+  const deshacerBorrado = () => {
+    const ids = esperando?.ids ?? [];
+    borrado.deshacer();
+    setOcultos((o) => new Set([...o].filter((id) => !ids.includes(id))));
+  };
+  useEffect(() => {
+    if (!avisoVarios) return;
+    const reloj = window.setTimeout(() => setAvisoVarios(null), PLAZO_PARA_DESHACER_MS);
+    return () => window.clearTimeout(reloj);
+  }, [avisoVarios]);
+
   const enDireccion = escribirPeriodo(periodo);
   const query = useMemo(
     () => new URLSearchParams({ periodo: enDireccion, ...filtros, ...(soloGastos ? { tipo: "gasto" } : {}), ...(guardado.texto ? { texto: guardado.texto } : {}) }).toString(),
@@ -293,6 +406,8 @@ export function Registros({
     setDia(null);
     setMesCal(null);
   }, [query]);
+  // Lo que espera su borrado tampoco suma arriba. Con más de los que caben en una dirección, las cifras esperan al borrado.
+  const sinSumar = esperando && esperando.ids.length <= SIN_MAX ? `&sin=${esperando.ids.join(",")}` : "";
   const cambiarVista = (v: "lista" | "calendario") => {
     setVista(v);
     if (v === "lista") setDia(null);
@@ -344,14 +459,32 @@ export function Registros({
     }
     setResumenFallo(false);
     return pedirResumen(
-      getJson<ResumenRegistros>(`/api/registros/resumen?${query}`),
+      getJson<ResumenRegistros>(`/api/registros/resumen?${query}${sinSumar}`),
       (r) => {
         resumenDe.current = query;
         setResumen(r);
       },
       () => setResumenFallo(true),
     );
-  }, [query, intento, refresco, pedirResumen]);
+  }, [query, sinSumar, intento, refresco, pedirResumen]);
+
+  // Eligiendo varios hace falta saber qué hay en todo el período, no solo lo que ya se cargó.
+  const eligiendo = marcados !== null;
+  const [pedirElegibles] = useState(ultimoPedido);
+  useEffect(() => {
+    if (!eligiendo) return;
+    return pedirElegibles(
+      getJson<{ registros: Elegible[]; divisa: string }>(`/api/registros/seleccion?${queryLista}`),
+      setElegibles,
+      () => onToast?.(t.app.noCargo),
+    );
+    // `onToast` no vuelve a pedir nada.
+  }, [eligiendo, queryLista, refresco, pedirElegibles]);
+  // Otros filtros u otro día: es otra lista, y lo marcado ya no se ve.
+  useEffect(() => {
+    setElegibles(null);
+    setMarcados((m) => (m ? new Set() : m));
+  }, [queryLista]);
 
   const more = () => {
     if (!cursor) return;
@@ -419,12 +552,29 @@ export function Registros({
   const groups = useMemo(() => {
     const out: { day: string | null; rows: Movimiento[] }[] = [];
     for (const m of items ?? []) {
+      if (ocultos.has(m.id)) continue;
       const last = out[out.length - 1];
       if (last && last.day === m.fecha) last.rows.push(m);
       else out.push({ day: m.fecha, rows: [m] });
     }
     return out;
-  }, [items]);
+  }, [items, ocultos]);
+
+  const aElegir = useMemo(() => (elegibles?.registros ?? []).filter((r) => !ocultos.has(r.id)), [elegibles, ocultos]);
+  const losDelDia = useMemo(() => porDia(aElegir), [aElegir]);
+  const elegidos = useMemo(() => aElegir.filter((r) => marcados?.has(r.id)), [aElegir, marcados]);
+  const paraBorrar = useMemo(() => queSeBorra(elegidos, aElegir, elegibles?.divisa ?? ""), [elegidos, aElegir, elegibles]);
+  const idsElegidos = useMemo(() => elegidos.map((r) => r.id), [elegidos]);
+  const alternarUno = (id: string) => setMarcados((m) => alternar(m ?? new Set(), [id]));
+  const dejarDeElegir = () => {
+    setMarcados(null);
+    setHojaVarios(null);
+  };
+  const empezarAElegir = () => {
+    setVerRepetidos(false);
+    if (dir.id !== null) nav().ir(urlDe(estado), { reemplazar: true, texto: buscar });
+    setMarcados(new Set());
+  };
 
   /** Lo gastado en un día. Si el resumen no llegó, lo que suman las filas; el último día de la página puede seguir en la otra. */
   const gastado = (g: (typeof groups)[number], ultimo: boolean): number | null => {
@@ -436,11 +586,12 @@ export function Registros({
   };
   const enCurso = limites(periodo, cal).hasta >= cal.hoy;
   const abrirFiltros = (seccion?: SeccionFiltros) => nav().abrir(seccion ? { tipo: "filtros", seccion } : { tipo: "filtros" });
+  const idsDelDia = (g: (typeof groups)[number]) => losDelDia.get(g.day ?? "") ?? g.rows.map((m) => m.id);
   const cuantos = (clave: "cuenta" | "categoria") => valores(filtros, clave).length + valores(filtros, `no_${clave}`).length;
   // Gastos o Ingresos ya se ve en su selector: el número de «Filtros» cuenta lo demás.
   const tipoAparte = !soloGastos && tipoALaVista(filtros) !== null;
   const total = Object.keys(filtros).filter((k) => !(tipoAparte && k === "tipo")).length;
-  const { hallado, reintentar: buscarOtraVez } = useRegistro(dir.id, items ?? (error ? [] : null));
+  const { hallado, reintentar: buscarOtraVez } = useRegistro(dir.id, items ?? (error ? [] : null), refresco);
   const abierto = ancho ? hallado : null;
   const abiertoId = typeof abierto === "object" ? abierto?.id : undefined;
   const abrir = (m: Movimiento) => {
@@ -502,7 +653,7 @@ export function Registros({
           <div className="skel" />
         </div>
       ) : null}
-      {items && items.length === 0 && !(calendario && dia) ? (
+      {items && groups.length === 0 && !cursor && !(calendario && dia) ? (
         <div className="cd">
           <Vacio
             estado="ayuda"
@@ -520,10 +671,22 @@ export function Registros({
       ) : null}
       {groups.map((g, i) => (
         <div key={`${g.day}-${i}`} className="reg-dia">
-          <DiaRegistros dia={g.day} gastado={gastado(g, i === groups.length - 1)} divisa={resumen?.divisa ?? divisaDia} />
+          <DiaRegistros
+            dia={g.day}
+            gastado={gastado(g, i === groups.length - 1)}
+            divisa={resumen?.divisa ?? divisaDia}
+            eleccion={
+              marcados
+                ? {
+                    marcado: idsDelDia(g).every((id) => marcados.has(id)),
+                    alternar: () => setMarcados(alternar(marcados, idsDelDia(g))),
+                  }
+                : undefined
+            }
+          />
           <div className="reg-t">
             {g.rows.map((m) => (
-              <FilaRegistro key={m.id} m={m} ancha onOpen={abrir} abierta={abiertoId === m.id} />
+              <FilaRegistro key={m.id} m={m} ancha onOpen={abrir} abierta={abiertoId === m.id} eleccion={marcados ? { marcada: marcados.has(m.id), alternar: alternarUno } : undefined} />
             ))}
           </div>
         </div>
@@ -544,27 +707,70 @@ export function Registros({
   );
 
   /** Editar y Eliminar bajo el detalle de un registro ya cargado. */
-  const pieDe = (r: Hallado | null) =>
-    onCambio && r && typeof r === "object" ? (
+  const pieDe = (extra: Extra | null, m: Movimiento) =>
+    onCambio ? (
       <AccionesRegistro
-        m={r}
+        m={m}
+        edicion={extra?.edicion ?? null}
         onEditar={
-          onEditar &&
-          ((m) => {
-            olvidar(m.id);
-            onEditar(m);
-          })
+          onEditar && (() => onEditar(m))
         }
-        onBorrado={() => {
-          olvidar(r.id);
-          onToast?.(td.borrado);
-          // El registro ya no está: se cierra su detalle y se vuelve a pedir la lista.
+        onBorrar={() => {
+          const par = extra?.edicion.transferencia;
+          pedirBorrado([...new Set([m.id, ...(par ? [par.sale.id, par.entra.id] : [])])], tv.borraste(tituloDe(m) || td.esteRegistro));
           if (!ancho) nav().cerrar(urlDe(estado));
           else if (dir.id !== null) nav().ir(urlDe(estado), { reemplazar: true, texto: buscar });
-          onCambio();
         }}
       />
     ) : undefined;
+
+  /** «Editar» de lo elegido: uno solo va a su hoja de siempre, como en la app. */
+  const editarElegidos = async () => {
+    if (idsElegidos.length > VARIOS_MAX) return onToast?.(tv.maximo(VARIOS_MAX));
+    if (idsElegidos.length > 1) return setHojaVarios("editar");
+    const id = idsElegidos[0]!;
+    const deGrupo = elegidos[0]!.de_grupo;
+    const m = items?.find((x) => x.id === id) ?? (await buscarRegistro(id).catch(() => "no" as const));
+    if (m === "no") return onToast?.(t.app.noCargo);
+    dejarDeElegir();
+    if (deGrupo || !onEditar) abrir(m);
+    else onEditar(m);
+  };
+
+  const trasEditarVarios = (r: { cambiados: number; deshacer: Parameters<typeof deshacerVarios>[0]; categoria: string | null }) => {
+    dejarDeElegir();
+    if (r.cambiados === 0) return onToast?.(tv.yaEstabanAsi);
+    onCambio?.();
+    setAvisoVarios({
+      texto: r.categoria ? tv.ahoraSon(r.cambiados, r.categoria) : tv.editados(r.cambiados),
+      deshacer: () => {
+        setAvisoVarios(null);
+        deshacerVarios(r.deshacer).then(
+          (d) => {
+            if (d.saltados > 0) onToast?.(tv.algunosNo);
+            onCambio?.();
+          },
+          (err: unknown) => onToast?.(textoDeFalloEnLote(err)),
+        );
+      },
+    });
+  };
+
+  const aviso = esperando ? !esperando.enviado && { texto: esperando.texto, deshacer: deshacerBorrado } : avisoVarios;
+  const contenido = verRepetidos ? (
+    <Repetidos
+      query={query}
+      refresco={refresco}
+      ocultos={ocultos}
+      abiertoId={abiertoId}
+      onAbrir={abrir}
+      onQuitar={(ids) => pedirBorrado(ids, ids.length === 1 ? td.borrado : tv.borrasteN(ids.length))}
+      onFallo={() => onToast?.(t.app.noCargo)}
+      onSalir={() => setVerRepetidos(false)}
+    />
+  ) : (
+    lista
+  );
 
   return (
     <>
@@ -590,20 +796,42 @@ export function Registros({
         ) : null}
         <div className="reg-cab-d">
           <SelectorPeriodo periodo={periodo} cal={cal} onChange={(p) => filtrar({ periodo: p })} />
-          <button className="cap-btn reg-ico" type="button" aria-label={ti.boton} title={ti.boton} onClick={() => nav().abrir({ tipo: "importar" })}>
-            <Upload aria-hidden={true} focusable={false} />
-          </button>
-          <button
-            className="cap-btn reg-ico"
-            type="button"
-            aria-label={exportando === null ? td.exportar : t.csv.exportando(exportando)}
-            title={td.exportar}
-            onClick={() => nav().abrir({ tipo: "exportar" })}
-            disabled={exportando !== null}
-          >
-            <Download aria-hidden={true} focusable={false} />
-            {exportando === null ? null : <span aria-live="polite">{t.csv.exportando(exportando)}</span>}
-          </button>
+          <span className="reg-cab-i">
+            {onCambio ? (
+              <>
+                <button className={`cap-btn reg-ico${eligiendo ? " on" : ""}`} type="button" aria-label={tv.seleccionar} title={tv.seleccionar} aria-pressed={eligiendo} onClick={() => (eligiendo ? dejarDeElegir() : empezarAElegir())}>
+                  <ListChecks aria-hidden={true} focusable={false} />
+                </button>
+                <button
+                  className={`cap-btn reg-ico${verRepetidos ? " on" : ""}`}
+                  type="button"
+                  aria-label={tv.identificar}
+                  title={tv.identificar}
+                  aria-pressed={verRepetidos}
+                  onClick={() => {
+                    dejarDeElegir();
+                    setVerRepetidos((v) => !v);
+                  }}
+                >
+                  <CopyCheck aria-hidden={true} focusable={false} />
+                </button>
+              </>
+            ) : null}
+            <button className="cap-btn reg-ico" type="button" aria-label={ti.boton} title={ti.boton} onClick={() => nav().abrir({ tipo: "importar" })}>
+              <Upload aria-hidden={true} focusable={false} />
+            </button>
+            <button
+              className="cap-btn reg-ico"
+              type="button"
+              aria-label={exportando === null ? td.exportar : t.csv.exportando(exportando)}
+              title={td.exportar}
+              onClick={() => nav().abrir({ tipo: "exportar" })}
+              disabled={exportando !== null}
+            >
+              <Download aria-hidden={true} focusable={false} />
+              {exportando === null ? null : <span aria-live="polite">{t.csv.exportando(exportando)}</span>}
+            </button>
+          </span>
         </div>
       </div>
 
@@ -649,13 +877,14 @@ export function Registros({
 
       {ancho ? (
         <div className={`reg-par${abierto ? " con" : ""}`}>
-          {lista}
+          {contenido}
           {abierto ? (
             <aside className="reg-det" aria-label={t.app.detalle}>
               <Ficha
                 r={abierto}
                 onRetry={buscarOtraVez}
-                pie={pieDe(abierto)}
+                pie={pieDe}
+                refresco={refresco}
                 acciones={
                   <button className="ib cerrar" type="button" onClick={cerrarDetalle} aria-label={t.app.cerrar}>
                     <X aria-hidden={true} focusable={false} />
@@ -666,10 +895,47 @@ export function Registros({
           ) : null}
         </div>
       ) : (
-        lista
+        contenido
       )}
 
-      {!ancho && hallado ? <Detalle r={hallado} onRetry={buscarOtraVez} onClose={() => nav().cerrar(urlDe(estado))} pie={pieDe(hallado)} /> : null}
+      {!ancho && hallado ? <Detalle r={hallado} onRetry={buscarOtraVez} onClose={() => nav().cerrar(urlDe(estado))} pie={pieDe} refresco={refresco} /> : null}
+      {marcados ? (
+        <BarraDeEleccion
+          n={marcados.size}
+          todos={{ total: aElegir.length, marcados: aElegir.length > 0 && aElegir.every((r) => marcados.has(r.id)) }}
+          listo={elegibles !== null}
+          onTodos={() => setMarcados(alternar(marcados, aElegir.map((r) => r.id)))}
+          onEditar={() => void editarElegidos()}
+          onBorrar={() => setHojaVarios("borrar")}
+          onSalir={dejarDeElegir}
+        />
+      ) : null}
+      {hojaVarios === "borrar" ? (
+        <PreguntaDeBorrado
+          titulo={paraBorrar.borrables > 0 ? tv.borrarN(paraBorrar.borrables) : tv.soloDeGrupo}
+          cifra={mensajeDeBorrado(paraBorrar).cifra}
+          mensaje={mensajeDeBorrado(paraBorrar).resto}
+          accion={td.borrar}
+          onBorrar={
+            paraBorrar.borrables > 0
+              ? () => {
+                  dejarDeElegir();
+                  pedirBorrado(paraBorrar.ids, paraBorrar.borrables === 1 ? td.borrado : tv.borrasteN(paraBorrar.borrables));
+                }
+              : undefined
+          }
+          onCerrar={() => setHojaVarios(null)}
+        />
+      ) : null}
+      {hojaVarios === "editar" ? <EditarVarios ids={idsElegidos} cuentas={cuentas} opciones={opciones} onClose={() => setHojaVarios(null)} onHecho={trasEditarVarios} /> : null}
+      {aviso ? (
+        <div className="toast eleg-aviso" role="status">
+          {aviso.texto}
+          <button className="btn-s" type="button" onClick={aviso.deshacer}>
+            {tv.deshacer}
+          </button>
+        </div>
+      ) : null}
       {hojaImportar ? (
         <HojaImportar
           cuentas={cuentas}
@@ -712,58 +978,39 @@ function CifraResumen({ nombre, importe, divisa, aprox, entra }: { nombre: strin
   );
 }
 
-/** Lo que se recuerda de un registro que se va a editar o se borró: al volver, se pide de nuevo. */
+/** Lo que se recuerda de un registro que se borra: si vuelve con «Deshacer», se pide de nuevo. */
 function olvidar(id: string): void {
   vistos.delete(id);
   detalles.delete(id);
 }
 
 /**
- * «Editar» y «Eliminar» bajo el detalle. Eliminar pide confirmación ahí mismo, con los textos de la app (`records.l8`):
- * el nombre del registro, que una transferencia se va entera y que no se puede deshacer.
+ * «Editar» y «Eliminar» bajo el detalle. Eliminar pide confirmación ahí mismo, con los textos de la app (`records.l8`): el
+ * nombre del registro, que una transferencia se va entera y que habrá unos segundos para deshacerlo. Lo de un grupo se borra desde
+ * el grupo, y se edita aquí solo si se puede clasificar.
  */
-function AccionesRegistro({ m, onEditar, onBorrado }: { m: Movimiento; onEditar?: (m: Movimiento) => void; onBorrado: () => void }) {
+function AccionesRegistro({ m, edicion, onEditar, onBorrar }: { m: Movimiento; edicion: Extra["edicion"] | null; onEditar?: () => void; onBorrar: () => void }) {
   const [confirmar, setConfirmar] = useState(false);
-  const [borrando, setBorrando] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    setConfirmar(false);
-    setError(null);
-  }, [m.id]);
-  if (m.gasto_de_grupo) return <p className="note-y">{td.deGrupo}</p>;
-  const ajuste = m.tipo === "ajuste_de_saldo";
-  const borrar = async () => {
-    if (borrando) return;
-    setBorrando(true);
-    setError(null);
-    try {
-      await borrarMovimiento(m.id);
-      onBorrado();
-    } catch (err) {
-      const motivo = motivoDeEscritura(err) as keyof typeof tApuntar.noGuardado;
-      setError(tApuntar.noGuardado[motivo] ?? tApuntar.noGuardado.otro);
-      setBorrando(false);
-    }
-  };
+  useEffect(() => setConfirmar(false), [m.id]);
+  const clase = edicion?.clase ?? (m.gasto_de_grupo ? null : "todo");
+  // Un gasto de grupo del que aún no se sabe qué se puede cambiar: nada que ofrecer todavía.
+  if (clase === null) return null;
+  if (clase === "nada") return <p className="note-y">{m.gasto_de_grupo ? tv.grupoNada : tv.grupoPago}</p>;
+  const deGrupo = clase === "pagado" || clase === "parte";
   if (confirmar) {
     return (
       <div className="reg-borrar" role="group" aria-labelledby="reg-borrar-t">
         <p className="reg-borrar-t" id="reg-borrar-t">
           {td.borrarTitulo(tituloDe(m) || td.esteRegistro)}
         </p>
-        <p className="reg-borrar-s">{m.tipo === "transferencia" ? `${td.borrarTransferencia} ${td.borrarNoSeDeshace}` : td.borrarNoSeDeshace}</p>
-        {error ? (
-          <p className="err" role="alert">
-            {error}
-          </p>
-        ) : null}
+        <p className="reg-borrar-s">{m.tipo === "transferencia" ? `${td.borrarTransferencia} ${tv.tendrasUnosSegundos}` : tv.tendrasUnosSegundos}</p>
         <div className="reg-acc">
-          <button className="btn-s" type="button" onClick={() => setConfirmar(false)} disabled={borrando} autoFocus>
+          <button className="btn-s" type="button" onClick={() => setConfirmar(false)} autoFocus>
             {t.app.cancelar}
           </button>
-          <button className="btn-s reg-peligro" type="button" onClick={() => void borrar()} disabled={borrando} aria-live="polite">
+          <button className="btn-s reg-peligro" type="button" onClick={onBorrar}>
             <Trash2 aria-hidden={true} focusable={false} />
-            {borrando ? td.borrando : td.borrar}
+            {td.borrar}
           </button>
         </div>
       </div>
@@ -771,26 +1018,31 @@ function AccionesRegistro({ m, onEditar, onBorrado }: { m: Movimiento; onEditar?
   }
   return (
     <>
-      {ajuste ? <p className="note-y">{td.ajusteSoloBorrar}</p> : null}
+      {deGrupo ? <p className="note-y">{clase === "pagado" ? tv.grupoPagado : tv.grupoParte}</p> : null}
       <div className="reg-acc">
-        {!ajuste && onEditar ? (
-          <button className="btn-s" type="button" onClick={() => onEditar(m)}>
+        {onEditar ? (
+          <button className="btn-s" type="button" onClick={onEditar}>
             <Pencil aria-hidden={true} focusable={false} />
             {td.editar}
           </button>
         ) : null}
-        <button className="btn-s reg-peligro" type="button" onClick={() => setConfirmar(true)}>
-          <Trash2 aria-hidden={true} focusable={false} />
-          {td.borrar}
-        </button>
+        {deGrupo ? null : (
+          <button className="btn-s reg-peligro" type="button" onClick={() => setConfirmar(true)}>
+            <Trash2 aria-hidden={true} focusable={false} />
+            {td.borrar}
+          </button>
+        )}
       </div>
     </>
   );
 }
 
+/** El pie del detalle, que depende de lo que se sabe del registro. */
+type Pie = (extra: Extra | null, m: Movimiento) => ReactNode;
+
 /** Un registro, o lo que se sabe de él mientras no está. */
-function Ficha({ r, onRetry, acciones, pie }: { r: Hallado; onRetry: () => void; acciones?: ReactNode; pie?: ReactNode }) {
-  if (typeof r === "object") return <DetalleCompleto m={r} acciones={acciones} pie={pie} />;
+function Ficha({ r, onRetry, acciones, pie, refresco }: { r: Hallado; onRetry: () => void; acciones?: ReactNode; pie?: Pie; refresco: number }) {
+  if (typeof r === "object") return <DetalleCompleto m={r} acciones={acciones} pie={pie} refresco={refresco} />;
   return (
     <>
       <div className="det-h">
@@ -814,9 +1066,50 @@ function Ficha({ r, onRetry, acciones, pie }: { r: Hallado; onRetry: () => void;
   );
 }
 
-function DetalleCompleto({ m, acciones, pie }: { m: Movimiento; acciones?: ReactNode; pie?: ReactNode }) {
-  const extra = useDetalle(m.id);
-  return <DetalleRegistro m={m} acciones={acciones} extra={extra} pie={pie} />;
+function DetalleCompleto({ m, acciones, pie, refresco }: { m: Movimiento; acciones?: ReactNode; pie?: Pie; refresco: number }) {
+  const { extra, fallo, reintentar } = useDetalle(m.id, refresco);
+  const grupo = extra?.edicion.grupo ?? null;
+  const nombre = useNombreDeGrupo(grupo);
+  const enlace = grupo && nombre ? escribirDireccion({ sec: "grupos", id: grupo, q: {} }, "panel") : null;
+  return (
+    <DetalleRegistro
+      m={m}
+      acciones={acciones}
+      extra={extra}
+      grupo={
+        enlace ? (
+          <a
+            className="det-grupo"
+            href={enlace}
+            aria-label={`${nombre} · ${tv.abrirGrupo}`}
+            onClick={(e) => {
+              // Con ⌘ o Ctrl se abre en otra pestaña, como cualquier enlace.
+              if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+              e.preventDefault();
+              nav().ir(enlace);
+            }}
+          >
+            {nombre}
+          </a>
+        ) : null
+      }
+      pie={
+        fallo || pie ? (
+          <>
+            {fallo ? (
+              <p className="note-y" role="alert">
+                {t.app.noCargo}{" "}
+                <button className="btn-s" type="button" onClick={reintentar}>
+                  {t.app.reintentar}
+                </button>
+              </p>
+            ) : null}
+            {pie?.(extra, m)}
+          </>
+        ) : undefined
+      }
+    />
+  );
 }
 
 const NOMBRE_COLUMNA: Record<Columna, () => string> = {
@@ -893,13 +1186,14 @@ function HojaExportar({ ocupado, onExportar, onClose }: { ocupado: number | null
 }
 
 /** El detalle en una hoja: en el celular, en una ventana estrecha y desde la búsqueda ⌘K. */
-export function Detalle({ r, onRetry, onClose, pie }: { r: Hallado; onRetry: () => void; onClose: () => void; pie?: ReactNode }) {
+export function Detalle({ r, onRetry, onClose, pie, refresco = 0 }: { r: Hallado; onRetry: () => void; onClose: () => void; pie?: Pie; refresco?: number }) {
   return (
     <Hoja className="det-sheet" etiqueta={t.app.detalle} onClose={onClose}>
       <Ficha
         r={r}
         onRetry={onRetry}
         pie={pie}
+        refresco={refresco}
         acciones={
           <button className="ib cerrar" type="button" onClick={onClose} aria-label={t.app.cerrar}>
             <X aria-hidden={true} focusable={false} />

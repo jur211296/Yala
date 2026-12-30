@@ -85,8 +85,14 @@ export const WEB_RPCS_BANDEJA = [
   "web_separate_draft",
 ] as const;
 
+/**
+ * Las tres de web9_09 (YAL-849): leer, editar y borrar varios registros. Sin ella aplicada, lo que las necesita contesta
+ * `escritura_apagada`; editar y borrar de uno en uno sigue por web6_01.
+ */
+export const WEB_RPCS_REGISTROS = ["web_records_contents", "web_edit_records", "web_delete_records"] as const;
+
 /** Todas las funciones a las que la web puede llamar para escribir en la nube personal. */
-export const WEB_RPCS_TODAS = [...WEB_RPCS, ...WEB_RPCS_FAVORITOS, ...WEB_RPCS_PREFERENCIAS, ...WEB_RPCS_ALERTAS, ...WEB_RPCS_ALTA, ...WEB_RPCS_SALDO, ...WEB_RPCS_CUOTAS, ...WEB_RPCS_BANDEJA] as const;
+export const WEB_RPCS_TODAS = [...WEB_RPCS, ...WEB_RPCS_FAVORITOS, ...WEB_RPCS_PREFERENCIAS, ...WEB_RPCS_ALERTAS, ...WEB_RPCS_ALTA, ...WEB_RPCS_SALDO, ...WEB_RPCS_CUOTAS, ...WEB_RPCS_BANDEJA, ...WEB_RPCS_REGISTROS] as const;
 export type WebRpc = (typeof WEB_RPCS_TODAS)[number];
 
 /** Las tablas personales que la web escribe (las mismas que `web_personal_entities()` en la base). */

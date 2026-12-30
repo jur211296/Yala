@@ -188,11 +188,11 @@ async function readForm(request: Request): Promise<FormData | null> {
   }
 }
 
-/** Un cuerpo JSON pequeño. `null` si no es JSON, no dice su tamaño o pasa de `MAX_JSON_BYTES`. */
-async function readJson(request: Request): Promise<unknown | null> {
+/** Un cuerpo JSON pequeño. `null` si no es JSON, no dice su tamaño o pasa de `max`. */
+async function readJson(request: Request, max = MAX_JSON_BYTES): Promise<unknown | null> {
   const raw = request.headers.get("Content-Length");
   const len = raw === null ? NaN : Number(raw);
-  if (!Number.isFinite(len) || len > MAX_JSON_BYTES) return null;
+  if (!Number.isFinite(len) || len > max) return null;
   if (!(request.headers.get("Content-Type") ?? "").startsWith("application/json")) return null;
   try {
     return await request.json();
@@ -767,7 +767,7 @@ async function groupInvites(ctx: Ctx, live: Live, id: string | null): Promise<Re
  * renueva UNA vez (por petición, no por llamada) y se marca en `live` para que `withLive` lo guarde.
  */
 async function personalWrite(request: Request, ctx: Ctx, live: Live, ruta: RutaDeEscritura, extra: Partial<PeticionDeEscritura> = {}): Promise<Response> {
-  const cuerpo = await readJson(request);
+  const cuerpo = await readJson(request, ruta.maxBytes);
   if (cuerpo === null) return json({ error: "entrada" }, 400);
   const reloj = new RelojHlc(await nodoWeb(live.session.pid ?? live.session.sub), ctx.nowMs);
   let renovado = false;

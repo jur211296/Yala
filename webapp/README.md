@@ -184,6 +184,19 @@ un permiso propio de la web, por el gateway, solo en staging hasta una revisión
 - **Queda en el iPhone:** editar o borrar gastos, repartos que no sean iguales, confirmar o rechazar pagos, estrenar una
   divisa en el grupo y todo lo de membresía (aprobar, quitar, salir).
 
+## Registros: editar todo y elegir varios (YAL-849)
+
+- **Qué se puede cambiar de un registro** lo dice su detalle (`edicion` en `/api/registros?id=…&detalle=1`, `edicionDe` en
+  `src/worker/lecturas/registros.ts`), con las reglas de `BridgedEditPolicy` de la app, y la base lo vuelve a comprobar
+  (`web_record_class`). Una transferencia cambia sus dos patas en una sola operación.
+- **Varios a la vez** (`/api/movimientos/varios/ver`, `editar`, `deshacer` y `borrar`, `src/worker/escrituraVarios.ts`): todo o nada, hasta
+  1.000 por petición. «Deshacer» devuelve lo de antes solo a lo que nadie cambió después.
+- **Borrar espera 5 s** (`src/client/app/borradoAplazado.ts`): lo borrado se esconde al momento, `sin=` lo quita de las cifras y la nube se
+  toca al terminar el aviso. Cerrar la pestaña antes no borra nada.
+- **Repetidos** (`/api/registros/repetidos`): port de `RecordsDuplicateLogic`. La cuenta cuenta siempre.
+- **SQL:** `supabase/web9_09_paridad_registros.sql`; su prueba, `bash test/paridad2-registros/sql/correr.sh`. Sin aplicarla, editar y
+  borrar de uno en uno va por web6_01 y lo demás contesta `escritura_apagada`.
+
 ## Núcleo compartido
 
 Los cálculos y el lector de PostgREST viven en `shared-core/` (los usan el conector, el gateway y la web). La web lo

@@ -866,3 +866,139 @@
     font-size: 13px;
   }
 }
+
+/* ─── Editar un registro: necesidad, etiquetas y «Mi parte» (YAL-849) ─────────────────────────────────────────── */
+
+/* El ojo tapa también los montos de «Mi parte» y de editar varios. */
+.hideamt .nr-tapa {
+  filter: blur(7px);
+}
+/* Lo que manda el grupo se ve, pero no parece un campo por rellenar. */
+.nr-desc:read-only,
+.nr-dia-b:disabled,
+.nr-dia:has(input:disabled) {
+  opacity: 0.55;
+  cursor: default;
+}
+.nr-pista {
+  margin: 0;
+  color: var(--ink2);
+  font-size: 13px;
+}
+.nr-nec::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--dot);
+}
+.nr-parte-vieja {
+  opacity: 0.6;
+}
+.nr-parte {
+  width: 100%;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-radius: 16px;
+  background: var(--suave);
+}
+.nr-parte-h,
+.nr-parte-pie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.nr-parte-pie small {
+  display: block;
+  color: var(--ink2);
+  font-size: 13px;
+}
+.nr-parte-campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 10px;
+}
+.nr-parte-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--ink2);
+  font-size: 13px;
+}
+.nr-parte-campo input,
+.varios-monto {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--ink);
+  font: 600 17px var(--letra);
+}
+.nr-parte-campo input:focus-visible,
+.varios-monto:focus-within {
+  outline: 2px solid var(--acc);
+}
+
+/* ─── Editar varios registros ─────────────────────────────────────────────────────────────────────────────────── */
+
+.varios-monto {
+  max-width: 220px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.varios-monto input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+.varios-tags {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.nr-chip.varios-fuera {
+  color: var(--bad);
+  text-decoration: line-through;
+}
+.varios-res {
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--suave);
+  font-size: 15px;
+}
+.varios-res ul {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.varios-res li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.varios-no {
+  margin: 0;
+  display: flex;
+  gap: 8px;
+  color: var(--bad);
+  font-size: 15px;
+}
+.varios-no svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}

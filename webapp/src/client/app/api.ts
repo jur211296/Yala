@@ -4,6 +4,7 @@ import type { PresupuestoDeGrupo, ResumenDeGrupo } from "../../worker/lecturas/g
 import type { ColumnasDelArchivo, DetalleRegistro } from "../../worker/lecturas/registros";
 import type { Alerta, DatoDeReporte, DiaDeReporte } from "../../worker/lecturas/alertas";
 import type { CuentaConReglas, ModoDeRegla, Regla, TipoDeRegla } from "../../worker/lecturas/reglasCaptura";
+import type { Parte } from "../../worker/miParte";
 
 /**
  * Lo que la página le pide al Worker. Todo va con la cookie (que la página no puede leer) y sin caché. Un 401 en
@@ -74,21 +75,96 @@ export interface DatosRegistro {
   nota_entrada?: string;
   /** «AAAA-MM-DD». */
   fecha: string;
-  /** Ids de etiquetas (la captura con IA las propone; la hoja a mano no las tiene). */
+  /** Ids de etiquetas. Al editar, sin ellas no se tocan. */
   etiquetas?: string[];
+  /** La necesidad puesta a mano; `null`, la de su categoría. Al editar, sin ella no se toca. */
+  necesidad?: string | null;
+  /** «Mi parte»; `null` la quita. Al editar, sin ella no se toca. */
+  parte?: Parte | null;
+}
+
+/** Lo que cambia en un gasto de grupo: el monto, la fecha y la nota se cambian en el grupo. */
+export interface ClasificarDeGrupo {
+  tipo: "grupo";
+  cuenta?: string;
+  subcategoria?: string;
+  etiquetas?: string[];
+}
+
+/** Lo que cambia en un ajuste de saldo, que conserva su signo. */
+export interface EditarAjuste {
+  tipo: "ajuste";
+  importe?: number;
+  nota?: string;
+  fecha: string;
 }
 
 export function crearMovimiento(datos: DatosRegistro): Promise<{ id: string }> {
   return postJson("/api/movimientos/crear", datos);
 }
 
-export function editarMovimiento(id: string, datos: DatosRegistro): Promise<{ id: string; sin_cambios?: boolean }> {
+export function editarMovimiento(id: string, datos: DatosRegistro | ClasificarDeGrupo | EditarAjuste): Promise<{ id: string; sin_cambios?: boolean }> {
   return postJson("/api/movimientos/editar", { id, ...datos });
 }
 
 /** Borra el registro (y la otra pata, si es una transferencia). */
 export function borrarMovimiento(id: string): Promise<{ id: string; borrados: number }> {
   return postJson("/api/movimientos/borrar", { id });
+}
+
+// ─── Varios registros a la vez (YAL-849, web9_09) ───────────────────────────────────────────────────────────────
+
+/** Por qué los elegidos no admiten un cambio. */
+export type MotivoDeBloqueo = "transferencia_cuenta" | "transferencia_categoria" | "transferencia_monto" | "grupo" | "receta";
+
+/** Qué tienen hoy los registros elegidos y qué se les puede cambiar. */
+export interface LoElegido {
+  n: number;
+  /** Los valores distintos: con uno solo, lo comparten todos. `null`: sin cuenta o sin categoría. */
+  cuentas: (string | null)[];
+  subcategorias: (string | null)[];
+  nota: { igual: true; valor: string | null } | { igual: false };
+  /** El monto que comparten, sin signo; `null` si difieren o van en monedas distintas. */
+  monto: number | null;
+  divisas: string[];
+  /** Las monedas de los gastos de grupo que pagaste tú: solo se mueven a una cuenta en esa moneda. */
+  divisas_de_grupo: string[];
+  lado: "gasto" | "ingreso" | null;
+  etiquetas: { todas: string[]; algunas: string[] };
+  bloqueos: Record<"cuenta" | "subcategoria" | "etiquetas" | "nota" | "monto", MotivoDeBloqueo | null>;
+}
+
+export interface CambiosDeVarios {
+  cuenta?: string;
+  subcategoria?: string;
+  poner?: string[];
+  quitar?: string[];
+  /** «» borra la nota de todos. */
+  nota?: string;
+  monto?: number;
+}
+
+/** Lo que devuelve la edición para poder deshacerla. */
+export type ParaDeshacer = { id: string; seq: number; campos: Record<string, unknown> }[];
+
+/** Cuántos caben en una petición. */
+export const VARIOS_MAX = 1000;
+
+export const verVarios = (ids: readonly string[]): Promise<LoElegido> => postJson("/api/movimientos/varios/ver", { ids });
+export const editarVarios = (ids: readonly string[], cambios: CambiosDeVarios): Promise<{ cambiados: number; deshacer: ParaDeshacer }> =>
+  postJson("/api/movimientos/varios/editar", { ids, cambios });
+export const deshacerVarios = (registros: ParaDeshacer): Promise<{ devueltos: number; saltados: number }> => postJson("/api/movimientos/varios/deshacer", { registros });
+
+/** Borra los que haya, de mil en mil. Uno solo va por la función de siempre. */
+export async function borrarRegistros(ids: readonly string[]): Promise<void> {
+  if (ids.length === 1) {
+    await borrarMovimiento(ids[0]!).catch((err: unknown) => {
+      // Se borró en otro aparato mientras esperaba: ya está hecho.
+      if (!(err instanceof ApiError && err.status === 404)) throw err;
+    });
+    return;
+  }
+  for (let i = 0; i < ids.length; i += VARIOS_MAX) await postJson("/api/movimientos/varios/borrar", { ids: ids.slice(i, i + VARIOS_MAX) });
 }
 
 // ─── Favoritos (paridad 3/9, web7_01) ─────────────────────────────────────────────────────────────────────────
@@ -773,7 +849,8 @@ export interface Categoria {
   /** SF Symbol y color guardados, crudos (`null` si no hay): cada pantalla de la app elige su respaldo. */
   icono: string | null;
   color: string | null;
-  subcategorias: { id: string; nombre: string; oculta: boolean; icono: string | null; color: string | null }[];
+  /** `naturaleza`: la necesidad que trae la subcategoría. */
+  subcategorias: { id: string; nombre: string; oculta: boolean; icono: string | null; color: string | null; naturaleza?: string | null }[];
 }
 
 export interface Pendiente {

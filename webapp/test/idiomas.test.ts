@@ -112,6 +112,14 @@ const SAME_AS_SPANISH = new Set([
   "corregir.notaDelAjuste",
   "corregir.partidaCambio",
   "eliminar.registros",
+  // Iguales en portugués en la app: `records.duplicates.menuTitle`, `records.l8b.duplicates.groups` y `.groupSize`, y
+  // `groups.detail.openGroup`, `records.l8b.bulk.title` y `.apply` (YAL-849).
+  "identificar",
+  "enGrupos",
+  "iguales",
+  "abrirGrupo",
+  "editarN",
+  "aplicar",
 ]);
 
 const ALL: Lang[] = LANGS.map((l) => l.code);

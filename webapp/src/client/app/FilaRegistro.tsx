@@ -9,13 +9,17 @@
  * Con `ancha` (Registros) la fila va en columnas: nombre, categoría, cuenta, necesidad e importe. En el celular esas
  * columnas no caben y vuelve la línea «subcategoría · cuenta» (`registros-filtros.css`).
  *
+ * Eligiendo varios (YAL-849), la fila entera es la casilla (`eleccion`), y la cabecera del día marca los suyos.
+ *
  * También la cabecera de cada día (`DiaRegistros`), con lo gastado ese día, y el detalle (`DetalleRegistro`), que
  * Registros pinta a la derecha en escritorio y en una hoja en el celular y desde ⌘K.
  */
 import type { ReactNode } from "react";
+import { Check } from "lucide-react";
 import { locale, localeNumeros, texts } from "../i18n";
 import { tRegistrosDetalle as td } from "../i18n/areas/registros-detalle";
 import { tRegistros as tr0 } from "../i18n/areas/registros";
+import { tVarios as tv } from "../i18n/areas/registros-varios";
 import type { DetalleRegistro as Extra } from "../../worker/lecturas/registros";
 import type { Movimiento } from "./api";
 import { dayLabel, moneyCompleto } from "./format";
@@ -91,12 +95,40 @@ function Necesidad({ m }: { m: Movimiento }) {
   );
 }
 
-export function FilaRegistro({ m, onOpen, abierta, ancha }: { m: Movimiento; onOpen?: (m: Movimiento) => void; abierta?: boolean; /** En columnas. */ ancha?: boolean }) {
+/** La casilla de una fila o de un día. */
+function Casilla({ marcada }: { marcada: boolean }) {
+  return (
+    <span className={`eleg-casilla${marcada ? " on" : ""}`} aria-hidden="true">
+      {marcada ? <Check size={14} strokeWidth={3} aria-hidden={true} focusable={false} /> : null}
+    </span>
+  );
+}
+
+export function FilaRegistro({
+  m,
+  onOpen,
+  abierta,
+  ancha,
+  eleccion,
+  conFecha,
+}: {
+  m: Movimiento;
+  onOpen?: (m: Movimiento) => void;
+  abierta?: boolean;
+  /** En columnas. */
+  ancha?: boolean;
+  /** Eligiendo varios: si está marcada, y cómo marcarla o quitarla. */
+  eleccion?: { marcada: boolean; alternar: (id: string) => void };
+  /** La fecha en la propia fila: entre repetidos de días distintos, la cabecera no la dice. */
+  conFecha?: boolean;
+}) {
   const inner = (
     <>
+      {eleccion ? <Casilla marcada={eleccion.marcada} /> : null}
       <CirculoRegistro m={m} />
       <span className="fila-t">
         <b>{tituloDe(m)}</b>
+        {conFecha ? <small className="fila-f">{dayLabel(m.fecha)}</small> : null}
         <span>{subtituloDe(m)}</span>
         {m.etiquetas.length > 0 ? <Etiquetas etiquetas={m.etiquetas} /> : null}
       </span>
@@ -114,6 +146,13 @@ export function FilaRegistro({ m, onOpen, abierta, ancha }: { m: Movimiento; onO
     </>
   );
   const cls = ancha ? "fila ancha" : "fila";
+  if (eleccion) {
+    return (
+      <button type="button" role="checkbox" aria-checked={eleccion.marcada} className={`${cls} fila-btn`} onClick={() => eleccion.alternar(m.id)}>
+        {inner}
+      </button>
+    );
+  }
   if (!onOpen) return <div className={cls}>{inner}</div>;
   return (
     <button type="button" className={`${cls} fila-btn`} aria-current={abierta ? "true" : undefined} onClick={() => onOpen(m)}>
@@ -122,10 +161,15 @@ export function FilaRegistro({ m, onOpen, abierta, ancha }: { m: Movimiento; onO
   );
 }
 
-export function DiaRegistros({ dia, gastado, divisa }: { dia: string | null; gastado: number | null; divisa: string | null }) {
+export function DiaRegistros({ dia, gastado, divisa, eleccion }: { dia: string | null; gastado: number | null; divisa: string | null; eleccion?: { marcado: boolean; alternar: () => void } }) {
   return (
     <div className="dia">
       <span>{dayLabel(dia)}</span>
+      {eleccion ? (
+        <button type="button" className="eleg-dia" onClick={eleccion.alternar}>
+          {eleccion.marcado ? tv.diaFuera : tv.dia}
+        </button>
+      ) : null}
       {gastado !== null && divisa ? <Monto importe={-gastado} divisa={divisa} className="amt" /> : null}
     </div>
   );
@@ -149,9 +193,9 @@ type Fila = { k: string; v: ReactNode; id?: string };
 /**
  * Las filas del detalle, en el orden de la app (`TransactionDetailSheet.detailsCard`): tipo; origen y destino de una
  * transferencia o la cuenta y sus cuotas; categoría; necesidad; etiquetas; tipo de cambio; «Pagaste · Tu parte · Te
- * deben» o «Monto total»; pago planificado. Delante, la fecha con su hora; detrás, las metas y la nota.
+ * deben» o «Monto total»; pago planificado; grupo. Delante, la fecha con su hora; detrás, las metas y la nota.
  */
-export function filasDelDetalle(m: Movimiento, extra: Extra | null): Fila[] {
+export function filasDelDetalle(m: Movimiento, extra: Extra | null, grupo?: ReactNode): Fila[] {
   const rows: Fila[] = [];
   const fecha = dayLabel(m.fecha);
   rows.push({ k: t.app.fecha, v: extra?.hora ? `${fecha} · ${extra.hora.slice(0, 5)}` : fecha, id: "fecha" });
@@ -197,6 +241,7 @@ export function filasDelDetalle(m: Movimiento, extra: Extra | null): Fila[] {
     rows.push({ k: td.montoTotal, v: moneyCompleto(extra.monto_total, m.divisa), id: "monto-total" });
   }
   if (extra?.pago_planificado) rows.push({ k: td.pagosPlanificados, v: extra.pago_planificado, id: "pago" });
+  if (grupo) rows.push({ k: tv.grupo, v: grupo, id: "grupo" });
   if (extra?.metas.length) rows.push({ k: td.metas, v: extra.metas.join(", "), id: "metas" });
   if (m.nota) rows.push({ k: t.app.nota, v: m.nota, id: "nota" });
   return rows;
@@ -206,8 +251,8 @@ export function filasDelDetalle(m: Movimiento, extra: Extra | null): Fila[] {
  * El detalle de un registro: el círculo grande, el título, la cifra y sus datos. `extra` llega aparte
  * (`/api/registros?id=…&detalle=1`): mientras tanto se ven los datos de la fila, y si no llega, se quedan esos.
  */
-export function DetalleRegistro({ m, acciones, extra = null, pie }: { m: Movimiento; acciones?: ReactNode; extra?: Extra | null; pie?: ReactNode }) {
-  const rows = filasDelDetalle(m, extra);
+export function DetalleRegistro({ m, acciones, extra = null, pie, grupo }: { m: Movimiento; acciones?: ReactNode; extra?: Extra | null; pie?: ReactNode; /** El grupo del que viene, con su enlace. */ grupo?: ReactNode }) {
+  const rows = filasDelDetalle(m, extra, grupo);
   return (
     <>
       <div className="det-h">
@@ -227,7 +272,7 @@ export function DetalleRegistro({ m, acciones, extra = null, pie }: { m: Movimie
           </div>
         ))}
       </div>
-      {m.gasto_de_grupo ? <p className="note-y">{t.app.gastoDeGrupo}</p> : null}
+      {m.gasto_de_grupo && !grupo ? <p className="note-y">{t.app.gastoDeGrupo}</p> : null}
       {/* `pie`: Editar y Eliminar (Registros, escritura directa parte 2). Sin él, el detalle solo se mira (la búsqueda ⌘K). */}
       {pie ?? <p className="note-y">{t.app.registrosNota}</p>}
     </>

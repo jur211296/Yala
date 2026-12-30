@@ -24,11 +24,14 @@
  * en negativo en la divisa de la cuenta de origen y la de entrada en positivo en la de la cuenta de destino. Si las
  * divisas difieren y no se dice cuánto llegó, se convierte con la tasa del día. Cada pata lleva la subcategoría de
  * transferencia que ya exista (la de gasto en la salida, la de ingreso en la entrada); si no hay, ninguna: la web no la
- * crea. De una transferencia ya hecha solo se cambian la nota (de esa pata) y la fecha (de las dos); el importe y las
- * cuentas, borrándola y volviendo a crearla (la base lo rechaza: 403 `no_permitido`).
+ * crea.
  *
- * Fuera: los gastos de grupo (se editan y se borran desde el grupo; la base los protege) y editar un ajuste de saldo
- * (borrarlo sí se puede).
+ * Editar lo que no es un gasto o un ingreso (YAL-849):
+ * - Una transferencia, con `cuenta_destino`: las dos patas a la vez, como `saveTransfer` de la app, por web9_09. Sin
+ *   `cuenta_destino` (una página abierta de antes), o con la nube sin web9_09, solo la nota de esa pata y la fecha de las dos.
+ * - `tipo: "grupo"`: clasificar un gasto de grupo. Con las reglas de `BridgedEditPolicy`: la categoría y las etiquetas y, si lo
+ *   pagaste tú, la cuenta en la misma moneda. Lo demás se cambia en el grupo.
+ * - `tipo: "ajuste"`: la nota, la fecha y el monto de un ajuste de saldo, que conserva su signo.
  */
 import { NOT_DELETED } from "../../../shared-core/src/data";
 import { addDays, dayInZone, InvalidInputError, zonedDayStartUtc, type Day } from "../../../shared-core/src/logic/dates";
@@ -37,6 +40,9 @@ import { STATIC_RATES_PER_USD } from "../../../shared-core/src/logic/fx-static";
 import { num } from "../../../shared-core/src/logic/types";
 import { loadPrefs, loadRates, resolvePreferredCurrency, zoneOf, type ToolContext } from "../../../shared-core/src/toolCore";
 import { empaquetar } from "./escrituraPersonal";
+import { guardarFilas, leerFilas, parejaDe, type FilaEditable, type Plano } from "./filasEditables";
+import { montoDesdeSuCuenta } from "./lecturas/registros";
+import { calcularParte, divisorDe, TIPOS_DE_PARTE, type Parte, type TipoDeParte } from "./miParte";
 import type { PeticionDeEscritura, RespuestaDeEscritura, RutaDeEscritura } from "./rutasEscritura";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -49,6 +55,7 @@ const IMPORTE_MAX = 1_000_000_000;
 const TASA_MAX = 1_000_000_000;
 const ochoDecimales = (tasa: number) => Math.round(tasa * 1e8) / 1e8;
 const ETIQUETAS_MAX = 20;
+const NECESIDADES = ["esencial", "prioritaria", "opcional", "sin_clasificacion"];
 
 /**
  * Los nombres de la subcategoría de transferencia (`Subcategory.transferNames` y `seededTransferNames` de la app). La
@@ -98,6 +105,10 @@ export interface DatosMovimiento {
   fecha: string;
   /** `undefined`: no se tocan. */
   etiquetas: string[] | undefined;
+  /** La necesidad puesta a mano. `null`: la de su categoría; `undefined`: no se toca. */
+  necesidad: string | null | undefined;
+  /** «Mi parte». `null`: sin reparto; `undefined`: no se toca. */
+  parte: Parte | null | undefined;
 }
 
 const limpiar = (v: string) => v.replace(UNSAFE_CHARS, "").replace(/\s+/g, " ").trim();
@@ -126,9 +137,30 @@ function tipoDe(v: unknown): Tipo | null {
   return null;
 }
 
+/** Las etiquetas de un cuerpo: sin repetir. `undefined` si no vienen; `null` si no valen. */
+function etiquetasDe(v: unknown): string[] | undefined | null {
+  if (v === undefined) return undefined;
+  if (!Array.isArray(v) || v.length > ETIQUETAS_MAX) return null;
+  const ids = v.map(uuid);
+  return ids.some((x) => x === null) ? null : [...new Set(ids as string[])];
+}
+
+/** «Mi parte» de un cuerpo, ya comprobada. `undefined` si no vale. */
+function parteDe(v: unknown): Parte | undefined {
+  const o = (v ?? {}) as Record<string, unknown>;
+  const n = (x: unknown) => (typeof x === "number" && Number.isFinite(x) ? x : Number.NaN);
+  const parte: Parte = { tipo: o.tipo as TipoDeParte, total: n(o.total), valor: n(o.valor), de: o.tipo === "shares" ? n(o.de) : null };
+  const enteros = parte.tipo === "equal" || parte.tipo === "shares" ? [parte.valor, parte.de ?? 1] : [];
+  if (!TIPOS_DE_PARTE.includes(parte.tipo) || !(parte.total <= IMPORTE_MAX) || !enteros.every(Number.isInteger)) return undefined;
+  return calcularParte(parte) === null ? undefined : parte;
+}
+
+const diaValido = (v: unknown): v is string =>
+  typeof v === "string" && DAY_RE.test(v) && !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().slice(0, 10) === v;
+
 /**
  * Valida el cuerpo de crear y de editar. Devuelve el primer campo que no vale, para que la página lo marque. Al editar
- * una transferencia no hace falta la cuenta de destino: de una pata solo cambian la nota y la fecha.
+ * una transferencia sin cuenta de destino solo cambian la nota de esa pata y la fecha.
  */
 export function leerDatos(cuerpo: unknown, edicion = false): { ok: true; value: DatosMovimiento } | Fallo {
   if (!cuerpo || typeof cuerpo !== "object" || Array.isArray(cuerpo)) return entrada("cuerpo");
@@ -146,7 +178,7 @@ export function leerDatos(cuerpo: unknown, edicion = false): { ok: true; value: 
   if (!cuenta) return entrada("cuenta");
   let cuentaDestino: string | null = null;
   let importeDestino: number | null = null;
-  if (tipo === "transferencia" && !edicion) {
+  if (tipo === "transferencia" && (!edicion || b.cuenta_destino !== undefined)) {
     cuentaDestino = uuid(b.cuenta_destino);
     if (!cuentaDestino || cuentaDestino === cuenta) return entrada("cuenta_destino");
     if (b.importe_destino !== undefined && b.importe_destino !== null && b.importe_destino !== "") {
@@ -177,17 +209,21 @@ export function leerDatos(cuerpo: unknown, edicion = false): { ok: true; value: 
   const notaEntrada = texto(b.nota_entrada, "nota");
   if (typeof notaEntrada !== "string") return notaEntrada;
   const fecha = typeof b.fecha === "string" ? b.fecha : "";
-  const m = DAY_RE.exec(fecha);
-  const t = m ? Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : Number.NaN;
-  if (!m || Number.isNaN(t) || new Date(t).toISOString().slice(0, 10) !== fecha) return entrada("fecha");
-  let etiquetas: string[] | undefined;
-  if (b.etiquetas !== undefined) {
-    if (!Array.isArray(b.etiquetas) || b.etiquetas.length > ETIQUETAS_MAX) return entrada("etiquetas");
-    const ids = b.etiquetas.map(uuid);
-    if (ids.some((x) => x === null)) return entrada("etiquetas");
-    etiquetas = [...new Set(ids as string[])];
+  if (!diaValido(fecha)) return entrada("fecha");
+  const etiquetas = etiquetasDe(b.etiquetas);
+  if (etiquetas === null) return entrada("etiquetas");
+  // La necesidad y «Mi parte» son de un gasto, como en la app.
+  let necesidad: string | null | undefined;
+  if (b.necesidad !== undefined) {
+    if (b.necesidad !== null && (tipo !== "gasto" || !NECESIDADES.includes(b.necesidad as string))) return entrada("necesidad");
+    necesidad = b.necesidad as string | null;
   }
-  return { ok: true, value: { tipo, importe, divisa, cuenta, cuentaDestino, importeDestino, tasa, subcategoria, nota, notaSalida, notaEntrada, fecha, etiquetas } };
+  let parte: Parte | null | undefined;
+  if (b.parte !== undefined) {
+    parte = b.parte === null ? null : parteDe(b.parte);
+    if (parte === undefined || (parte !== null && tipo !== "gasto")) return entrada("parte");
+  }
+  return { ok: true, value: { tipo, importe, divisa, cuenta, cuentaDestino, importeDestino, tasa, subcategoria, nota, notaSalida, notaEntrada, fecha, etiquetas, necesidad, parte } };
 }
 
 // ─── Lo que hay que leer antes de escribir ────────────────────────────────────────────────────────────────────
@@ -228,9 +264,10 @@ interface TxExistente {
   exchange_rate: number | string | null;
   preferred_currency_code: string | null;
   is_exchange_rate_provisional: boolean | null;
+  need_override: string | null;
 }
 const COLS_TX =
-  "sync_id,date,local_day,amount,currency_code,note,category_ref,subcategory_ref,account_ref,transfer_pair_id,balance_adjustment_type,split_expense_id,split_settlement_id,split_group_zone_id,exchange_rate,preferred_currency_code,is_exchange_rate_provisional";
+  "sync_id,date,local_day,amount,currency_code,note,category_ref,subcategory_ref,account_ref,transfer_pair_id,balance_adjustment_type,split_expense_id,split_settlement_id,split_group_zone_id,exchange_rate,preferred_currency_code,is_exchange_rate_provisional,need_override";
 const COLS_SUB = "sync_id,name,category_ref,is_system,is_default_seed";
 
 async function leerCuentas(ctx: ToolContext, ids: string[]): Promise<Map<string, CuentaFila>> {
@@ -440,6 +477,8 @@ async function crear(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
     date: instante,
     local_day: d.fecha,
     ...grupoMoney(amount, divisa, c.preferida, instante, book, d.tasa),
+    ...(d.necesidad ? { need_override: d.necesidad } : {}),
+    ...(d.parte ? grupoReparto(d.parte) : {}),
     currency_code: divisa,
     note: d.nota || null,
     category_ref: sub.categoria,
@@ -455,8 +494,16 @@ async function crear(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
   return { ok: true, status: 201, body: { id } };
 }
 
+/** El grupo `tx_split` entero: de dónde salió tu parte. */
+const grupoReparto = (parte: Parte | null): Plano => ({
+  split_type: parte?.tipo ?? null,
+  split_total_amount: parte?.total ?? null,
+  split_my_value: parte?.valor ?? null,
+  split_divisor: parte ? divisorDe(parte) : null,
+});
+
 /** La tasa exacta con que se guardó, si es a tu divisa de hoy. `null`: provisional o de otra divisa; se vuelve a convertir. */
-function tasaGuardada(tx: TxExistente, preferida: string): number | null {
+export function tasaGuardada(tx: Pick<TxExistente, "exchange_rate" | "is_exchange_rate_provisional" | "preferred_currency_code" | "currency_code">, preferida: string): number | null {
   const t = num(tx.exchange_rate);
   const vale = t !== null && t > 0 && tx.is_exchange_rate_provisional === false && (tx.preferred_currency_code ?? "").toUpperCase() === preferida;
   return vale && (tx.currency_code ?? "").toUpperCase() !== preferida ? t : null;
@@ -467,13 +514,186 @@ function mismoImporte(a: number | string | null, b: number): boolean {
   return n !== null && Math.abs(n - b) < 0.005;
 }
 
+const diaDe = (tx: { date: string | null; local_day: string | null }, tz: string) => tx.local_day?.slice(0, 10) ?? (tx.date ? dayInZone(new Date(tx.date), tz) : null);
+
+/** Lo que cambia en una pata: su fecha, su cuenta y, si algo de eso toca el dinero, el grupo `money` entero. */
+async function planoDePata(
+  ctx: ToolContext,
+  f: FilaEditable,
+  n: { importe: number; cuenta: string; divisa: string; fecha: string; instante: string },
+  c: Contexto,
+): Promise<Plano> {
+  const cambiaFecha = n.fecha !== diaDe(f, c.tz);
+  const divisaAntes = (f.currency_code ?? "").toUpperCase();
+  const plano: Plano = {};
+  if (cambiaFecha) Object.assign(plano, { date: n.instante, local_day: n.fecha });
+  if (n.cuenta !== (f.account_ref ?? "").toLowerCase()) plano.account_ref = n.cuenta;
+  if (cambiaFecha || n.divisa !== divisaAntes || !mismoImporte(f.amount, n.importe)) {
+    const guardada = n.divisa === divisaAntes && !cambiaFecha ? tasaGuardada(f, c.preferida) : null;
+    Object.assign(plano, grupoMoney(n.importe, n.divisa, c.preferida, n.instante, await loadRates(ctx, claveDe(n.instante)), guardada));
+    if (n.divisa !== divisaAntes) plano.currency_code = n.divisa;
+  }
+  return plano;
+}
+
+/**
+ * Las dos patas de una transferencia a la vez (`saveTransfer` de la app). La nota y las etiquetas, si cambian, son las mismas en
+ * las dos; sin nota, cada una dice adónde va o de dónde viene.
+ */
+async function editarPareja(p: PeticionDeEscritura, id: string, d: DatosMovimiento): Promise<RespuestaDeEscritura> {
+  const leidas = await leerFilas(p, [id]);
+  if (!leidas.ok) return leidas;
+  const esta = leidas.filas.find((f) => f.id === id);
+  if (!esta) return { ok: false, error: "not_found" };
+  if (esta.type !== "transfer") return entrada("tipo");
+  const otra = parejaDe(esta, leidas.filas);
+  const sale = [esta, otra].find((f) => (num(f?.amount) ?? 0) < 0);
+  const entra = sale === esta ? otra : esta;
+  if (!otra || !sale || !entra || (num(entra.amount) ?? 0) <= 0) return { ok: false, error: "not_allowed" };
+
+  const ctx = p.lector;
+  const cuentas = await leerCuentas(ctx, [d.cuenta, d.cuentaDestino!]);
+  const c = await contexto(ctx, p.nowMs, [...cuentas.values()].map((x) => x.currency_code));
+  // Una cuenta archivada se conserva si ya era la de esa pata.
+  const divisaDe = (cuenta: string, f: FilaEditable): string | null => {
+    const fila = cuentas.get(cuenta);
+    const suya = cuenta === (f.account_ref ?? "").toLowerCase();
+    if (!fila || (!suya && fila.is_archived === true)) return null;
+    return ((suya ? f.currency_code : null) ?? fila.currency_code ?? c.preferida).toUpperCase();
+  };
+  const divSale = divisaDe(d.cuenta, sale);
+  if (!divSale) return entrada("cuenta");
+  const divEntra = divisaDe(d.cuentaDestino!, entra);
+  if (!divEntra) return entrada("cuenta_destino");
+  if (!KNOWN_CURRENCIES.has(divSale) || !KNOWN_CURRENCIES.has(divEntra) || (d.divisa && d.divisa !== divSale)) return entrada("divisa");
+  const cambiaFecha = d.fecha !== diaDe(esta, c.tz);
+  if (cambiaFecha && !fechaPermitida(d.fecha, c)) return entrada("fecha");
+  const instante = cambiaFecha || !esta.date ? instanteDe(d.fecha, c, p.nowMs) : esta.date;
+  const llega =
+    divSale === divEntra ? d.importe : (d.importeDestino ?? convertir(d.importe, divSale, divEntra, instante, await loadRates(ctx, claveDe(instante))));
+
+  const cambios: { id: string; seq: number; plano: Plano }[] = [];
+  for (const [f, importe, cuenta, divisa, porDefecto] of [
+    [sale, -d.importe, d.cuenta, divSale, d.notaSalida],
+    [entra, llega, d.cuentaDestino!, divEntra, d.notaEntrada],
+  ] as const) {
+    const plano = await planoDePata(ctx, f, { importe, cuenta, divisa, fecha: d.fecha, instante }, c);
+    if (d.nota !== undefined && (d.nota || porDefecto) !== (f.note ?? "")) plano.note = d.nota || porDefecto || null;
+    if (d.etiquetas !== undefined && !mismas(d.etiquetas, f.tag_refs)) plano.tag_refs = d.etiquetas;
+    if (Object.keys(plano).length > 0) cambios.push({ id: f.id, seq: f.seq, plano });
+  }
+  if (cambios.length === 0) return { ok: true, status: 200, body: { id, sin_cambios: true } };
+  const r = await guardarFilas(p, cambios);
+  return r.ok ? { ok: true, status: 200, body: { id } } : r;
+}
+
+/** ¿Las mismas etiquetas, en cualquier orden? */
+export const mismas = (a: readonly string[], b: readonly string[] | null) => {
+  const s = new Set((b ?? []).map((x) => x.toLowerCase()));
+  return s.size === new Set(a).size && a.every((x) => s.has(x));
+};
+
+/** Clasificar un gasto de grupo: solo lo que `BridgedEditPolicy` deja. El cuerpo trae lo que cambia. */
+async function clasificar(p: PeticionDeEscritura, id: string, b: Record<string, unknown>): Promise<RespuestaDeEscritura> {
+  if (["importe", "fecha", "nota", "divisa", "necesidad", "parte"].some((k) => b[k] !== undefined)) return { ok: false, error: "not_allowed" };
+  const etiquetas = etiquetasDe(b.etiquetas);
+  if (etiquetas === null) return entrada("etiquetas");
+  const sub = b.subcategoria === undefined ? undefined : uuid(b.subcategoria);
+  if (sub === null) return entrada("subcategoria");
+  const cuenta = b.cuenta === undefined ? undefined : uuid(b.cuenta);
+  if (cuenta === null) return entrada("cuenta");
+
+  const leidas = await leerFilas(p, [id]);
+  if (!leidas.ok) return leidas;
+  const f = leidas.filas.find((x) => x.id === id);
+  if (!f) return { ok: false, error: "not_found" };
+  if (f.class !== "paid" && f.class !== "share") return { ok: false, error: "not_allowed" };
+  const plano: Plano = {};
+  if (cuenta !== undefined && cuenta !== (f.account_ref ?? "").toLowerCase()) {
+    if (f.class !== "paid") return { ok: false, error: "not_allowed" };
+    const nueva = (await leerCuentas(p.lector, [cuenta])).get(cuenta);
+    // El puente exige la moneda del gasto (`currencyFilter` del editor de la app).
+    if (!nueva || nueva.is_archived === true || (nueva.currency_code ?? "").toUpperCase() !== (f.currency_code ?? "").toUpperCase()) return entrada("cuenta");
+    plano.account_ref = cuenta;
+  }
+  if (sub !== undefined && sub !== (f.subcategory_ref ?? "").toLowerCase()) {
+    if (f.recipe) return { ok: false, error: "not_allowed" };
+    const s = await leerSubcategoria(p.lector, sub);
+    if (!s || s.esIngreso !== (num(f.amount) ?? 0) > 0) return entrada("subcategoria");
+    Object.assign(plano, { subcategory_ref: sub, category_ref: s.categoria });
+  }
+  if (etiquetas !== undefined && !mismas(etiquetas, f.tag_refs)) plano.tag_refs = etiquetas;
+  if (Object.keys(plano).length === 0) return { ok: true, status: 200, body: { id, sin_cambios: true } };
+  const r = await guardarFilas(p, [{ id, seq: f.seq, plano }]);
+  return r.ok ? { ok: true, status: 200, body: { id } } : r;
+}
+
+/**
+ * Un ajuste de saldo: la nota, la fecha y el monto, con su signo. El monto del saldo inicial de una tarjeta y el de una parte
+ * en cuotas llevan apuntes que se rehacen con él (`SaldoInicialEnCuotasService`): se cambian desde la cuenta.
+ */
+async function editarAjuste(p: PeticionDeEscritura, id: string, b: Record<string, unknown>): Promise<RespuestaDeEscritura> {
+  const importe = b.importe === undefined ? undefined : importeDe(b.importe);
+  if (importe === null) return entrada("importe");
+  const nota = b.nota === undefined ? undefined : texto(b.nota, "nota");
+  if (nota !== undefined && typeof nota !== "string") return nota;
+  if (!diaValido(b.fecha)) return entrada("fecha");
+  const fecha = b.fecha;
+  const ctx = p.lector;
+  const tx = await leerRegistro(ctx, id);
+  if (!tx) return { ok: false, error: "not_found" };
+  if (!esAjuste(tx)) return entrada("tipo");
+  const c = await contexto(ctx, p.nowMs, [tx.currency_code]);
+  const plano: Plano = {};
+  const cambiaFecha = fecha !== diaDe(tx, c.tz);
+  if (cambiaFecha && !fechaPermitida(fecha, c)) return entrada("fecha");
+  const instante = cambiaFecha || !tx.date ? instanteDe(fecha, c, p.nowMs) : tx.date;
+  if (cambiaFecha) Object.assign(plano, { date: instante, local_day: fecha });
+  if (nota !== undefined && nota !== limpiar(tx.note ?? "")) plano.note = nota || null;
+  const antes = num(tx.amount) ?? 0;
+  const amount = importe === undefined ? antes : (antes < 0 ? -1 : 1) * importe;
+  const cambiaMonto = !mismoImporte(antes, amount);
+  if (cambiaMonto && (await montoDesdeSuCuenta(ctx, tx))) return { ok: false, error: "not_allowed" };
+  if (cambiaMonto || cambiaFecha) {
+    const divisa = (tx.currency_code ?? c.preferida).toUpperCase();
+    if (!KNOWN_CURRENCIES.has(divisa)) return entrada("divisa");
+    Object.assign(plano, grupoMoney(amount, divisa, c.preferida, instante, await loadRates(ctx, claveDe(instante)), cambiaFecha ? null : tasaGuardada(tx, c.preferida)));
+  }
+  if (Object.keys(plano).length === 0) return { ok: true, status: 200, body: { id, sin_cambios: true } };
+  const paquete = empaquetar("tx_items", plano);
+  if (!paquete.ok) return entrada(paquete.campo);
+  const r = await p.rpc("web_upsert_tx_item", { p_sync_id: id, p_fields: paquete.campos, p_row_hlc: p.reloj.siguiente() });
+  return r.ok ? { ok: true, status: 200, body: { id } } : r;
+}
+
+/** Un ajuste o un saldo inicial que se edita aquí: ni una transferencia ni nada de un grupo. */
+const esAjuste = (tx: Pick<TxExistente, "balance_adjustment_type" | "split_expense_id" | "split_settlement_id" | "split_group_zone_id">) =>
+  (tx.balance_adjustment_type === "adjustment" || tx.balance_adjustment_type === "initial_balance") && !tx.split_expense_id && !tx.split_settlement_id && !tx.split_group_zone_id;
+
 async function editar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
-  const id = uuid((p.cuerpo as { id?: unknown } | null)?.id);
+  const cuerpo = (p.cuerpo ?? {}) as Record<string, unknown>;
+  const id = uuid(cuerpo.id);
   if (!id) return entrada("id");
+  if (cuerpo.tipo === "grupo") return clasificar(p, id, cuerpo);
+  if (cuerpo.tipo === "ajuste") return editarAjuste(p, id, cuerpo);
   const leido = leerDatos(p.cuerpo, true);
   if (!leido.ok) return leido;
-  const d = leido.value;
+  let d = leido.value;
   const ctx = p.lector;
+  if (d.cuentaDestino) {
+    const r = await editarPareja(p, id, d);
+    if (r.ok || r.error !== "disabled") return r;
+    // La nube aún no tiene web9_09: lo que se podía antes, la nota de esta pata y la fecha de las dos.
+    if (d.etiquetas !== undefined) return r;
+    const pata = await leerRegistro(ctx, id);
+    const esEntrada = (num(pata?.amount) ?? 0) > 0;
+    const otra = esEntrada ? d.cuenta : d.cuentaDestino;
+    const [par] = pata?.transfer_pair_id
+      ? await ctx.reader.one<{ account_ref: string | null }>("tx_items", [["select", "account_ref"], NOT_DELETED, ["transfer_pair_id", `eq.${pata.transfer_pair_id}`], ["sync_id", `not.eq.${id}`]], 1)
+      : [];
+    if (!pata || (par?.account_ref ?? "").toLowerCase() !== otra) return r;
+    d = { ...d, cuenta: esEntrada ? d.cuentaDestino : d.cuenta, importe: esEntrada ? (d.importeDestino ?? d.importe) : d.importe, nota: d.nota === "" ? (esEntrada ? d.notaEntrada : d.notaSalida) : d.nota };
+  }
   const tx = await leerRegistro(ctx, id);
   if (!tx) return { ok: false, error: "not_found" };
   if (tx.split_expense_id || tx.split_settlement_id || tx.split_group_zone_id) return { ok: false, error: "not_allowed" };
@@ -483,7 +703,7 @@ async function editar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
 
   const cuentas = await leerCuentas(ctx, [d.cuenta]);
   const c = await contexto(ctx, p.nowMs, [...cuentas.values()].map((x) => x.currency_code));
-  const diaAntes = tx.local_day?.slice(0, 10) ?? (tx.date ? dayInZone(new Date(tx.date), c.tz) : null);
+  const diaAntes = diaDe(tx, c.tz);
   const cambiaFecha = d.fecha !== diaAntes;
   if (cambiaFecha && !fechaPermitida(d.fecha, c)) return entrada("fecha");
   const instante = cambiaFecha || !tx.date ? instanteDe(d.fecha, c, p.nowMs) : tx.date;
@@ -570,6 +790,10 @@ async function editar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
     if (s && s.esIngreso !== (d.tipo === "ingreso")) return entrada("subcategoria");
   }
   if (d.etiquetas !== undefined) plano.tag_refs = d.etiquetas;
+  // Otra categoría trae su necesidad, como en la app: la que se puso a mano era para la de antes.
+  const necesidad = d.necesidad !== undefined ? d.necesidad : (cambiaSub || d.tipo === "ingreso") ? null : undefined;
+  if (necesidad !== undefined && necesidad !== (tx.need_override ?? null)) plano.need_override = necesidad;
+  if (d.parte !== undefined) Object.assign(plano, grupoReparto(d.parte));
   if (Object.keys(plano).length === 0) return { ok: true, status: 200, body: { id, sin_cambios: true } };
   const paquete = empaquetar("tx_items", plano);
   if (!paquete.ok) return entrada(paquete.campo);
