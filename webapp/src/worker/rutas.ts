@@ -26,6 +26,7 @@ import { cambio } from "./lecturas/cambio";
 import { divisas, serieDivisas } from "./lecturas/divisas";
 import { disponibleParaMetas, metas } from "./lecturas/metas";
 import { candidatosDePago, detalleDePago, pagosDelMes } from "./lecturas/pagos";
+import { pagosRepetidos } from "./lecturas/repetidos";
 import { limitesDelPlan } from "./limitesDelPlan";
 import { ofertaVigente, plan } from "./lecturas/plan";
 import { estadisticas } from "./lecturas/estadisticas";
@@ -93,6 +94,7 @@ const RUTAS = new Map<string, RutaDeLectura>([
   ["/api/estadisticas", completa((l) => estadisticas(l.lector, l.q))],
   ["/api/pagos", completa((l) => pagos(l.lector))],
   ["/api/pagos/mes", completa((l) => pagosDelMes(l.lector, l.q))],
+  ["/api/pagos/repetidos", completa((l) => pagosRepetidos(l.lector))],
   ["/api/pagos/detalle", completa((l) => detalleDePago(l.lector, l.q))],
   ["/api/pagos/candidatos", completa((l) => candidatosDePago(l.lector, l.q))],
   ["/api/presupuestos", completa((l) => presupuestos(l.lector, l.q))],

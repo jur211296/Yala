@@ -318,7 +318,6 @@ export function PagoDetalle({ id, mes, version = 0, lado, onClose, alCambiar, al
             )}
           </section>
           {data?.incompleto ? <p className="note-y">{t.est.incompleto}</p> : null}
-          <p className="fade small">{tp.form.nota}</p>
           {deCuotas ? null : (
             <div className="pl-acciones">
               {d.estado === "activo" && (!d.de_grupo || d.compartido) ? (
@@ -752,7 +751,15 @@ export function HojaFormPago({ id, divisa, hoy: hoyDado, inicial, desde, onCerra
             ) : null}
             <Campos>
               {esGasto ? <Interruptor etiqueta={tl.suscripcion} valor={b.suscripcion} onChange={(v) => poner("suscripcion", v)} /> : null}
-              <Interruptor etiqueta={tf.repite} nota={tf.unaVezNota} valor={b.recurrente} onChange={(v) => poner("recurrente", v)} />
+              <Segmentos
+                etiqueta={tf.cuando}
+                opciones={[
+                  { v: "una", texto: tf.unaVez },
+                  { v: "repetir", texto: tf.repetir },
+                ]}
+                valor={b.recurrente ? "repetir" : "una"}
+                onChange={(v) => poner("recurrente", v === "repetir")}
+              />
               {b.recurrente ? (
                 <Campo etiqueta={tf.cada} htmlFor={`${uid}-cada`}>
                   <span className="fm-cada">

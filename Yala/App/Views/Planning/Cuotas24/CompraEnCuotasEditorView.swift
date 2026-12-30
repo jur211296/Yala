@@ -159,6 +159,10 @@ struct CompraEnCuotasEditorView: View {
             TextField(Cuotas24Text.editorDescription, text: $descripcion,
                       prompt: Text(Cuotas24Text.editorDescriptionPlaceholder))
                 .accessibilityIdentifier("cuotas_editor_description")
+                .onChange(of: descripcion) { _, texto in
+                    guard texto.count > CompraEnCuotasLogic.descripcionMaxima else { return }
+                    descripcion = String(texto.prefix(CompraEnCuotasLogic.descripcionMaxima))
+                }
             TextField(Cuotas24Text.editorAmount, text: $montoTexto, prompt: Text(Cuotas24Text.editorAmount))
                 .amountKeyboard()
                 .accessibilityIdentifier("cuotas_editor_amount")
@@ -168,7 +172,9 @@ struct CompraEnCuotasEditorView: View {
                 }
             }
             .accessibilityIdentifier("cuotas_editor_card")
-            DatePicker(Cuotas24Text.editorDate, selection: $fecha, in: ...Date.now, displayedComponents: .date)
+            DatePicker(Cuotas24Text.editorDate, selection: $fecha,
+                       in: CompraEnCuotasLogic.fechasDeCompra(hasta: .now, elegida: fecha, calendar: .current),
+                       displayedComponents: .date)
             Button {
                 showsCategorias = true
             } label: {
@@ -256,9 +262,9 @@ struct CompraEnCuotasEditorView: View {
                         TextField(Cuotas24Text.editorRate, text: $teaCampo.texto, prompt: Text(Cuotas24Text.editorRate))
                             .amountKeyboard()
                             .accessibilityIdentifier("cuotas_editor_rate")
-                        Text(Cuotas24Text.editorRateFooter)
+                        Text(teaMuyAlta ? Cuotas24Text.editorRateTooHigh : Cuotas24Text.editorRateFooter)
                             .font(DS.Typography.caption)
-                            .foregroundStyle(Color(uiColor: .secondaryLabel))
+                            .foregroundStyle(teaMuyAlta ? Color.hotPink : Color(uiColor: .secondaryLabel))
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("cuotas_editor_rate_footer")
                     }
@@ -432,6 +438,9 @@ struct CompraEnCuotasEditorView: View {
         }
     }
 
+    /// Más de 1000 %: como en la web y en un préstamo, no se puede guardar.
+    private var teaMuyAlta: Bool { tea > CompraEnCuotasLogic.teaMaxima }
+
     /// Lo que da la cuota escrita: la TEA, «sin intereses» o por qué no sirve.
     private var desdeCuota: InteresCuotasLogic.DesdeCuota {
         InteresCuotasLogic.teaDesdeCuota(monto: monto, cuota: abs(AmountInputHelper.parseDecimal(cuotaBancoTexto)),
@@ -481,7 +490,7 @@ struct CompraEnCuotasEditorView: View {
     }
 
     private var puedeGuardar: Bool {
-        if cuotaDelBancoNoSirve { return false }
+        if cuotaDelBancoNoSirve || teaMuyAlta { return false }
         // Antes de guardar el monto puede faltar todavía: las cuotas se eligen igual y el resumen sale cuando lo haya.
         if case .previa = modo { return true }
         guard planActual != nil else { return false }

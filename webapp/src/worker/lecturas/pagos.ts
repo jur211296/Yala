@@ -156,7 +156,7 @@ class Suma {
 }
 
 export interface PagoFuera extends PagoBase {
-  estado: "pausado" | "terminado";
+  dia: Day;
 }
 
 export interface Suscripcion {
@@ -185,8 +185,8 @@ export interface MesDePagos {
   /** Con el mes de hoy: la siguiente fecha, en otro mes, de cada pago activo que ya no tiene nada pendiente en este. */
   siguientes: FechaDePago[];
   totales: Record<Filtro, Totales>;
+  /** Los que están en pausa y caen en este mes, con su fecha. */
   pausados: PagoFuera[];
-  terminados: PagoFuera[];
   suscripciones: Suscripcion[];
   suscripciones_mensual: number;
   /** «Solo gastos» está encendido: no hay ingresos que filtrar. */
@@ -325,7 +325,6 @@ export function calcularMes(
   const fechas: FechaDePago[] = [];
   const siguientes: FechaDePago[] = [];
   const pausados: PagoFuera[] = [];
-  const terminados: PagoFuera[] = [];
   const acum = Object.fromEntries(FILTROS.map((f) => [f, { pagado: new Suma(), por_pagar: new Suma(), vencido: new Suma(), por_cobrar: new Suma() }])) as Record<Filtro, Record<Cifra, Suma>>;
   let sinConvertir = false;
 
@@ -333,7 +332,6 @@ export function calcularMes(
     const b = base(p, refs);
     const activo = p.is_active !== false;
     const terminado = esTerminado(p);
-    if (!activo) (terminado ? terminados : pausados).push({ ...b, estado: terminado ? "terminado" : "pausado" });
     const skipped = skippedKeys(p);
     const id = p.sync_id.toLowerCase();
     const variable = variables.has(id);
@@ -343,8 +341,12 @@ export function calcularMes(
       const saltado = skipped.has(skipKey(d, c.tz));
       const tx = saltado ? undefined : pagadas.get(chargeKey(id, d));
       const pagado = !saltado && (tx !== undefined || (terminado && p.is_recurring === false) || (enGrupo && apuntadoEnElGrupo(p, d, c.tz)));
-      // Pausados y terminados van aparte; solo su fecha ya pagada sale en el mes (cuenta en «Pagado»).
-      if (!activo && !pagado) continue;
+      // Como en la app (PAGO-41): uno en pausa va aparte, en el mes en que cae y con su fecha; uno terminado no sale. La fecha
+      // ya pagada de los dos sí está en el mes y cuenta en «Pagado».
+      if (!activo && !pagado) {
+        if (!terminado) pausados.push({ ...b, dia: d });
+        continue;
+      }
       const enDias = dayDiff(c.hoy, d);
       const estado = estadoDeFecha({ pagado, saltado, pausado: !activo && !terminado, enDias });
       const txImporte = tx ? num(tx.amount ?? null) : null;
@@ -394,9 +396,8 @@ export function calcularMes(
     (a, b) => (b.equivalente_mensual_en_divisa_preferida ?? 0) - (a.equivalente_mensual_en_divisa_preferida ?? 0) || a.nombre.localeCompare(b.nombre, "es"),
   );
 
-  const porDia = (a: FechaDePago, b: FechaDePago) => (a.dia === b.dia ? a.nombre.localeCompare(b.nombre, "es") : a.dia < b.dia ? -1 : 1);
+  const porDia = (a: PagoBase & { dia: Day }, b: PagoBase & { dia: Day }) => (a.dia === b.dia ? a.nombre.localeCompare(b.nombre, "es") : a.dia < b.dia ? -1 : 1);
   fechas.sort(porDia);
-  const porNombre = (a: PagoBase, b: PagoBase) => a.nombre.localeCompare(b.nombre, "es");
   const totales = Object.fromEntries(
     FILTROS.map((f) => {
       const { pagado, por_pagar, vencido, por_cobrar } = acum[f];
@@ -423,8 +424,7 @@ export function calcularMes(
     fechas,
     siguientes: siguientes.sort(porDia),
     totales,
-    pausados: pausados.sort(porNombre),
-    terminados: terminados.sort(porNombre),
+    pausados: pausados.sort(porDia),
     suscripciones,
     suscripciones_mensual: round2(mensual),
     sin_convertir: sinConvertir,
@@ -695,7 +695,7 @@ export function calcularDetalle(leido: ScheduleRow, enlazados: Enlazado[], refs:
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EXTRAS = "sync_id,note,notify_on_due_date,notify_days_before,is_variable_amount,tag_refs";
 
-async function contexto(ctx: ToolContext) {
+export async function contexto(ctx: ToolContext) {
   const prefsP = loadPrefs(ctx);
   prefsP.catch(() => undefined);
   const zone = await zoneOf(ctx, {}, prefsP);
@@ -814,7 +814,7 @@ export async function pagosDelMes(ctx: ToolContext, q: URLSearchParams): Promise
   const compartidos = new Set([...adornos].filter(([, a]) => a.compartido).map(([id]) => id));
   const r = calcularMes(pagos, linked.rows, lookup, mes, { hoy, hoyUtc, tz, fw, divisa, tasas }, variables, compartidos);
   const con = <T extends PagoBase & { dia?: Day }>(filas: T[]) => conAdorno(conPrestamo(filas, prestamos), adornos);
-  const suyos = { fechas: con(r.fechas), siguientes: con(r.siguientes), pausados: con(r.pausados), terminados: con(r.terminados), suscripciones: conAdorno(r.suscripciones, adornos) };
+  const suyos = { fechas: con(r.fechas), siguientes: con(r.siguientes), pausados: con(r.pausados), suscripciones: conAdorno(r.suscripciones, adornos) };
   return { zona_horaria: tz, ...r, ...suyos, solo_gastos: soloGastos, hay_pagos: pagos.length > 0, incompleto: payments.truncated || linked.truncated };
 }
 

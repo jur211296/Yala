@@ -628,8 +628,7 @@ final class ScheduledPaymentsViewModel {
         groupedPayments = DueStatus.allCases
             .compactMap { status -> (status: DueStatus, payments: [ScheduledPaymentSummary])? in
                 guard let payments = grouped[status], !payments.isEmpty else { return nil }
-                // Sort payments within each status by due date
-                let sortedPayments = payments.sorted { $0.dueDate < $1.dueDate }
+                let sortedPayments = payments.sorted(by: ScheduledPaymentSummary.isOrderedBefore)
                 return (status: status, payments: sortedPayments)
             }
             .sorted { $0.status.sortOrder < $1.status.sortOrder }

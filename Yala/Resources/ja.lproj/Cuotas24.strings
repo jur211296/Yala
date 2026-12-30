@@ -38,6 +38,7 @@
 "cuotas.editor.withInterest" = "利息あり";
 "cuotas.editor.rate" = "年率（%）";
 "cuotas.editor.rateFooter" = "銀行から案内された実質年率です。利息がない場合は、毎回同じ金額になります。";
+"cuotas.editor.rateTooHigh" = "年率は 0〜1000% で入力してください。";
 "cuotas.editor.firstPayment" = "初回の支払い";
 "cuotas.editor.summary" = "こうなります";
 "cuotas.editor.summaryInstallment" = "1回あたり";

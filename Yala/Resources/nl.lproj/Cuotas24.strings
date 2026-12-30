@@ -38,6 +38,7 @@
 "cuotas.editor.withInterest" = "Met rente";
 "cuotas.editor.rate" = "Jaarlijkse rente (%)";
 "cuotas.editor.rateFooter" = "Het effectieve jaarpercentage dat je bank je geeft. Zonder rente zijn de termijnen even groot.";
+"cuotas.editor.rateTooHigh" = "Vul een jaarlijkse rente tussen 0 en 1000% in.";
 "cuotas.editor.firstPayment" = "Eerste termijn";
 "cuotas.editor.summary" = "Zo ziet het eruit";
 "cuotas.editor.summaryInstallment" = "Termijn";

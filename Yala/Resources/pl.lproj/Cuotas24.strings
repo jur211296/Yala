@@ -38,6 +38,7 @@
 "cuotas.editor.withInterest" = "Z odsetkami";
 "cuotas.editor.rate" = "Roczne oprocentowanie (%)";
 "cuotas.editor.rateFooter" = "Efektywna roczna stopa, którą podaje bank. Bez odsetek raty są równe.";
+"cuotas.editor.rateTooHigh" = "Wpisz roczne oprocentowanie od 0 do 1000%.";
 "cuotas.editor.firstPayment" = "Pierwsza rata";
 "cuotas.editor.summary" = "Tak to wygląda";
 "cuotas.editor.summaryInstallment" = "Rata";

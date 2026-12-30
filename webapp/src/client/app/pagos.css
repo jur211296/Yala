@@ -700,3 +700,203 @@ button.pcal-d {
 .pag-valor input:focus-visible {
   outline: 2px solid var(--fill);
 }
+
+/* ─── El rótulo del mes, con sus doce meses (PAGO-38) ─── */
+.smes {
+  position: relative;
+}
+.smes-b {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 38px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.smes-b:is(:hover, [aria-expanded="true"]) {
+  background: var(--suave);
+}
+.smes-b svg {
+  color: var(--ink2);
+}
+.smes-p {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 20;
+  width: 268px;
+  padding: 12px;
+  border: 1px solid var(--card-borde);
+  border-radius: 16px;
+  background: var(--sheet);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.22);
+}
+.smes-a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.pmes .smes-a .ib {
+  margin: 0;
+}
+.smes-g {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+.smes-m {
+  min-height: 42px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+.smes-m:hover {
+  background: var(--suave);
+}
+.smes-m.hoy {
+  color: var(--acc);
+  font-weight: 600;
+}
+.smes-m[aria-pressed="true"] {
+  background: var(--tinte);
+  color: var(--acc);
+  font-weight: 600;
+}
+:is(.smes-b, .smes-m, .prep-aviso, .prep-pie):focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}
+
+/* ─── Pagos que se repiten y pagos que cambiaron (PAGO-33 y PAGO-34) ─── */
+.prep {
+  display: grid;
+  gap: 12px;
+}
+.circ.prep-circ {
+  background: var(--fill);
+}
+.cd.prep-aviso {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 14px;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.prep-aviso > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+  text-wrap: pretty;
+}
+.prep-ver {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  color: var(--acc);
+  font-weight: 600;
+}
+.cd.prep-cambio,
+.prep-fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+}
+.prep-t {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.prep-t b {
+  font-weight: 600;
+}
+.prep-t small,
+.prep-sub {
+  margin: 0;
+  color: var(--ink2);
+  font-size: 13px;
+}
+.prep-b {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.prep-lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.prep-fila {
+  padding: 14px 0;
+}
+.prep-fila + .prep-fila {
+  border-top: 1px solid var(--line);
+}
+.prep-h3 {
+  margin: 4px 0 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.prep-pie {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  align-self: flex-start;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--ink2);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.prep-fila .prep-b > :is(.btn-p, .btn-s) {
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 13px;
+}
+/* El total del día elegido, junto al botón que vuelve al mes (PAGO-39). */
+.pgo-dia > h2 > span {
+  margin-inline-end: auto;
+}
+.pgo-dia > h2 > small {
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+@media (max-width: 480px) {
+  .cd.prep-aviso {
+    flex-wrap: wrap;
+  }
+  .prep-aviso > span:nth-child(2) {
+    flex-basis: calc(100% - 60px);
+  }
+  .prep-aviso .prep-ver {
+    margin-inline-start: 52px;
+  }
+  .prep-b > :is(.btn-p, .btn-s) {
+    flex: 1 1 0;
+  }
+  .prep-fila .prep-b > .btn-p {
+    flex-basis: 100%;
+  }
+}

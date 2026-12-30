@@ -194,7 +194,8 @@ describe("en Planificados (PAGO-68)", () => {
     // Un mes que viene: su cuota, y lo que debes hoy.
     expect((await de("2027-03")).prestamo).toMatchObject({ cuota: 11, debes: 6200 });
     const mes = await n.leer("/api/pagos/mes");
-    expect(mes.terminados.find((f: Fila) => f.id === PRESTAMO.viejo).prestamo).toMatchObject({ terminado: true, debes: 0 });
+    // Uno terminado no sale en Planificados, como en la app (PAGO-41): está en Cuotas.
+    expect([...mes.fechas, ...mes.pausados].some((f: Fila) => f.id === PRESTAMO.viejo)).toBe(false);
     expect(mes.fechas.find((f: Fila) => f.nombre === "Netflix").prestamo).toBeUndefined();
   });
 
