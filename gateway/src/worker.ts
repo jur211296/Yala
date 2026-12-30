@@ -11,6 +11,7 @@ import {
   addWebExpense,
   moveWebRecord,
   addWebSettlement,
+  confirmWebSettlement,
   approveWebMember,
   createWebGroup,
   createWebInvite,
@@ -102,6 +103,11 @@ export class WebGroupsWriter extends WorkerEntrypoint<Env> {
 
   async deleteSettlement(token: string, input: WebRowRef): Promise<WebWriteResult> {
     return deleteWebSettlement(this.env, this.tok(token), input, this.defer);
+  }
+
+  /** YAL-853: quien recibe un pago lo confirma (`webapp/supabase/web9_13_paridad_grupos.sql`). */
+  async confirmSettlement(token: string, input: WebRowRef): Promise<WebWriteResult> {
+    return confirmWebSettlement(this.env, this.tok(token), input, this.defer);
   }
 
   async approveMember(token: string, input: WebMemberInput): Promise<WebWriteResult> {

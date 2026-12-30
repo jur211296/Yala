@@ -8,8 +8,9 @@
  *   `web_add_group_expense`, `web_add_group_settlement` (AÑADIR un gasto con sus cuotas o un pago, nuevos, en un grupo
  *   donde es miembro activo; las comprobaciones viven también en la base) y `create_group_invite`; nada de editar ni
  *   borrar. El de la app (`authenticated`) no entra por aquí: se saltaría App Attest.
- * - Una lista CERRADA de tres operaciones, que arma el gateway, no el cliente: añadir un gasto (reparto igual o, desde
- *   YAL-597, partes exactas por miembro), apuntar un pago y crear un enlace de invitación. La web nunca manda un delta.
+ * - Una lista CERRADA de operaciones, que arma el gateway, no el cliente: añadir un gasto (reparto igual o la parte de cada
+ *   miembro, con su tipo de reparto y su categoría), apuntar un pago, crear un enlace y las de gestión de más abajo. La web
+ *   nunca manda un delta.
  * - Un límite por cuenta (`web_groups_write`, cubo `webw:<sub>`), que se aplica también en `observe`.
  *
  * Invariantes, espejo de `/groups/push`: el JWT se reenvía TAL CUAL a PostgREST (la RLS decide; JAMÁS service_role) y la
@@ -36,7 +37,9 @@ import type { GroupSyncDelta } from "../groups/types";
 import type { SyncDeltaResult } from "../sync/types";
 import { nestFieldsByUnit, validateUpsertShape } from "../groups/manifest";
 import { readGroupsForWeb, type Row, type WebGroupRows } from "./groupsReader";
+import { STATIC_RATES_PER_USD } from "../../../shared-core/src/logic/fx-static";
 import { enOrden, equalSplit, ordenDeReparto } from "../../../shared-core/src/logic/groupSplit";
+import type { ModoDeReparto } from "../../../shared-core/src/logic/groupSplitModes";
 import { appMemberRef, memberRefResolver } from "../../../shared-core/src/logic/groupMemberRef";
 
 export const WEB_WRITER_ROLE = "yala_web";
@@ -87,7 +90,14 @@ export interface WebExpenseInput {
    * `participants` sin escribir nada. La web lee eso como «este gateway aún no reparte exacto» y vuelve a su camino viejo.
    */
   parts?: { member: string; amount: number }[];
+  /** Con `parts`, cómo se repartió (YAL-853): la app guarda el importe de cada uno y esta palabra. Sin ella, `exact`. */
+  split?: PartsSplit;
+  /** La subcategoría, como la nombra la app (`SplitExpense.subcategoryName`). */
+  category?: string;
 }
+
+/** Los repartos que llegan con el importe de cada persona ya calculado. */
+export type PartsSplit = Exclude<ModoDeReparto, "equal">;
 
 /**
  * Un gasto que ya está en tus registros pasa al grupo (YAL-850): el mismo monto, moneda e instante del registro y pagado por ti;
@@ -167,17 +177,12 @@ function parseInstant(s: unknown, nowMs: number): string | null {
 
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 const activeMembers = (g: WebGroupRows) => g.members.filter((m) => m.status === "active" && m.deleted !== true);
-/** Divisas que ya usa el grupo: la suya y las de sus gastos y pagos. La web no estrena divisas en un grupo. */
-function groupCurrencies(g: WebGroupRows): Set<string> {
-  const out = new Set<string>();
-  const own = str(g.group?.currency_code);
-  if (own) out.add(own);
-  for (const r of [...g.expenses, ...g.settlements]) {
-    const c = str(r.currency_code);
-    if (c) out.add(c);
-  }
-  return out;
+/** Una de las 54 monedas de la app (`CurrencyCode`), la use ya el grupo o no (GRU-09), o la que tenga guardada una fila suya. */
+function knownCurrency(g: WebGroupRows, currency: string): boolean {
+  if (!CURRENCY_RE.test(currency)) return false;
+  return Object.hasOwn(STATIC_RATES_PER_USD, currency) || [...g.expenses, ...g.settlements].some((r) => str(r.currency_code) === currency);
 }
+const isPartsSplit = (v: unknown): v is PartsSplit => v === "exact" || v === "percentage" || v === "shares";
 
 type Refused = { ok: false; error: WebWriteError; detail?: string };
 
@@ -345,15 +350,18 @@ async function writeExpense(env: Env, ctx: Ctx, input: WebExpenseInput, defer: D
   if (!description || description.length > MAX_DESCRIPTION) return { ok: false, error: "invalid", detail: "description" };
   if (!isAmount(input.amount)) return { ok: false, error: "invalid", detail: "amount" };
   const currency = str(input.currency);
-  if (!CURRENCY_RE.test(currency) || (!record && !groupCurrencies(g).has(currency))) return { ok: false, error: "invalid", detail: "currency" };
+  if (record ? !CURRENCY_RE.test(currency) : !knownCurrency(g, currency)) return { ok: false, error: "invalid", detail: "currency" };
   const date = parseInstant(input.date, nowMs);
   if (!date) return { ok: false, error: "invalid", detail: "date" };
   const active = new Set(activeMembers(g).map((m) => str(m.member_key)));
   if (!active.has(str(input.paidBy))) return { ok: false, error: "invalid", detail: "paidBy" };
   let parts: { member: string; amount: number }[] | null;
-  let splitType: "equal" | "exact" = "equal";
+  let splitType: ModoDeReparto = "equal";
+  const category = record ? record.category : str(input.category).trim();
+  if (category.length > MAX_DESCRIPTION) return { ok: false, error: "invalid", detail: "category" };
   if (Array.isArray(input.parts)) {
-    splitType = "exact";
+    if (input.split !== undefined && !isPartsSplit(input.split)) return { ok: false, error: "invalid", detail: "parts" };
+    splitType = input.split ?? "exact";
     parts = exactParts(input.parts, input.amount, active);
     if (!parts) return { ok: false, error: "invalid", detail: "parts" };
   } else {
@@ -382,7 +390,7 @@ async function writeExpense(env: Env, ctx: Ctx, input: WebExpenseInput, defer: D
     split_type: splitType,
     is_settled: false,
     is_opening_balance: false,
-    ...(record?.category ? { subcategory_name: record.category } : {}),
+    ...(category ? { subcategory_name: category } : {}),
     last_edited_by_member_key: await ref(str(ctx.me.member_key)),
   }, hlc);
   const shares: GroupSyncDelta[] = [];
@@ -410,7 +418,7 @@ async function writeExpense(env: Env, ctx: Ctx, input: WebExpenseInput, defer: D
   for (const s of shares) rows[String(s.sync_id)] = { parent: id };
   const all = [expense, ...shares];
   notify(env, ctx, all, all.map((d) => ({ sync_id: String(d.sync_id), status: "applied" as const, outcome: { inserted: true } })), rows, defer);
-  serverCanary(env, "webGroupsWritten", record ? "record" : splitType === "exact" ? "expense:exact" : "expense");
+  serverCanary(env, "webGroupsWritten", record ? "record" : splitType === "equal" ? "expense" : `expense:${splitType}`);
   return { ok: true, status: "applied" };
 }
 
@@ -424,7 +432,7 @@ export async function addWebSettlement(env: Env, token: string, input: WebSettle
   if (g.settlements.some((s) => str(s.sync_id) === id)) return { ok: true, status: "already" };
   if (!isAmount(input.amount)) return { ok: false, error: "invalid", detail: "amount" };
   const currency = str(input.currency);
-  if (!CURRENCY_RE.test(currency) || !groupCurrencies(g).has(currency)) return { ok: false, error: "invalid", detail: "currency" };
+  if (!knownCurrency(g, currency)) return { ok: false, error: "invalid", detail: "currency" };
   const date = parseInstant(input.date, nowMs);
   if (!date) return { ok: false, error: "invalid", detail: "date" };
   const from = str(input.from);
@@ -581,6 +589,10 @@ export interface WebEditExpenseInput {
   participants?: string[];
   /** …o cuotas exactas por clave, que suman el importe. Uno de los dos. */
   parts?: { member: string; amount: number }[];
+  /** Con `parts`, cómo se reparte ahora. Sin él, son las guardadas sin tocar y su reparto se queda como estaba. */
+  split?: PartsSplit;
+  /** La categoría nueva, o `null` para quitarla. Sin ella no se toca. */
+  category?: string | null;
 }
 
 export interface WebRowRef {
@@ -780,7 +792,7 @@ export async function editWebExpense(env: Env, token: string, input: WebEditExpe
   if (!description || description.length > MAX_DESCRIPTION) return { ok: false, error: "invalid", detail: "description" };
   if (!isAmount(input.amount)) return { ok: false, error: "invalid", detail: "amount" };
   const currency = str(input.currency);
-  if (!CURRENCY_RE.test(currency) || !groupCurrencies(g).has(currency)) return { ok: false, error: "invalid", detail: "currency" };
+  if (!knownCurrency(g, currency)) return { ok: false, error: "invalid", detail: "currency" };
   const date = parseInstant(input.date, nowMs);
   if (!date) return { ok: false, error: "invalid", detail: "date" };
   const live = g.shares.filter((s) => str(s.expense_id) === id);
@@ -792,9 +804,15 @@ export async function editWebExpense(env: Env, token: string, input: WebEditExpe
   if (!allowed.has(str(input.paidBy))) return { ok: false, error: "invalid", detail: "paidBy" };
 
   let parts: { member: string; amount: number }[] | null = null;
-  let splitType: "equal" | "exact" = "equal";
+  let splitType: ModoDeReparto = "equal";
+  if (input.category !== undefined && input.category !== null && (!str(input.category).trim() || str(input.category).trim().length > MAX_DESCRIPTION)) {
+    return { ok: false, error: "invalid", detail: "category" };
+  }
+  const category = input.category === undefined ? undefined : str(input.category).trim() || null;
+  const recategoriza = category !== undefined && category !== (str(current.subcategory_name).trim() || null);
   if (Array.isArray(input.parts)) {
-    splitType = "exact";
+    if (input.split !== undefined && !isPartsSplit(input.split)) return { ok: false, error: "invalid", detail: "parts" };
+    splitType = input.split ?? "exact";
     const ps = input.parts.map((p) => ({ member: str(p?.member), amount: Number(p?.amount) }));
     const cents = ps.reduce((a, p) => a + Math.round(p.amount * 100), 0);
     if (ps.length === 0 || ps.length > MAX_PARTICIPANTS || new Set(ps.map((p) => p.member)).size !== ps.length
@@ -817,6 +835,7 @@ export async function editWebExpense(env: Env, token: string, input: WebEditExpe
   const conserva = cents(current.amount) === cents(input.amount)
     && Math.abs(saved.reduce((n, p) => n + p.amount, 0) - input.amount) <= 0.005
     && saved.every((p) => keys.includes(p.member) && p.amount >= 0)
+    && (input.split === undefined || !Array.isArray(input.parts) || str(current.split_type) === splitType)
     && (splitType === "equal" ? str(current.split_type) === "equal" && sameParts(saved, parts, () => 1) : sameParts(saved, parts, (p) => cents(p.amount)));
   if (conserva) parts = saved;
 
@@ -832,24 +851,27 @@ export async function editWebExpense(env: Env, token: string, input: WebEditExpe
     && live.every((s) => { const i = ids.indexOf(str(s.sync_id)); return i >= 0 && cents(s.amount) === cents(parts[i]!.amount); })
     && cents(current.amount) === cents(input.amount) && str(current.currency_code) === currency
     && str(current.expense_description) === description && Date.parse(str(current.date)) === Date.parse(date)
-    && str(current.paid_by_member_key).toUpperCase() === paidBy.toUpperCase() && (conserva || str(current.split_type) === splitType);
+    && str(current.paid_by_member_key).toUpperCase() === paidBy.toUpperCase() && (conserva || str(current.split_type) === splitType) && !recategoriza;
   if (already) return { ok: true, status: "already" };
 
   const hlc = webHlc(nowMs, randomNode());
-  const expense = delta("split_expenses", g.group_id, id, {
+  const editor = await ref(str(ctx.me.member_key));
+  const expenseWith = (tipo: ModoDeReparto) => delta("split_expenses", g.group_id, id, {
     amount: input.amount,
     currency_code: currency,
     expense_description: description,
     date,
     paid_by_member_key: paidBy,
-    ...(conserva ? {} : { split_type: splitType }),
-    last_edited_by_member_key: await ref(str(ctx.me.member_key)),
+    ...(conserva ? {} : { split_type: tipo }),
+    ...(recategoriza ? { subcategory_name: category } : {}),
+    last_edited_by_member_key: editor,
     edited_at: new Date(nowMs).toISOString(),
   }, hlc);
-  const e = shaped(expense);
+  let expense = expenseWith(splitType);
   const sharesWith = (shareIds: string[]) => parts.map((p, i) =>
     delta("split_shares", g.group_id, shareIds[i]!, { expense_id: id, member_key: refs[i]!, amount: p.amount, is_paid: false }, hlc));
   const send = async (shares: GroupSyncDelta[]) => {
+    const e = shaped(expense);
     const ss = shares.map(shaped);
     if (!e || ss.some((s) => s === null)) return { ok: false, error: "invalid", detail: "shape" } as Refused;
     return manage(env, token, "web_update_group_expense", {
@@ -864,7 +886,15 @@ export async function editWebExpense(env: Env, token: string, input: WebEditExpe
   };
   let shares = sharesWith(ids);
   let r = await send(shares);
-  if (!r.ok && r.error === "invalid" && r.detail === "id") {
+  const rechazada = () => !r.ok && r.error === "invalid" && r.detail === "id";
+  // Una base sin web9_13 no conoce la categoría al editar: se dice, en vez de guardar el resto y perderla.
+  if (rechazada() && recategoriza) return { ok: false, error: "disabled" };
+  // Ni los porcentajes ni las partes: los mismos importes, como montos exactos.
+  if (rechazada() && !conserva && (splitType === "percentage" || splitType === "shares")) {
+    expense = expenseWith("exact");
+    r = await send(shares);
+  }
+  if (rechazada()) {
     // Una base sin web8_03 no admite un id ya usado: cuotas nuevas, como antes. La app quita las que queden de más.
     shares = sharesWith(await Promise.all(parts.map((p) => editShareId(id, editId, p.member))));
     r = await send(shares);
@@ -923,6 +953,31 @@ export async function deleteWebSettlement(env: Env, token: string, input: WebRow
   const d = { entity_type: "split_settlements", group_id: g.group_id, sync_id: id, op: "tombstone", hlc, schema_version: 1 } as GroupSyncDelta;
   const amount = Number(current.amount);
   notify(env, ctx, [d], [{ sync_id: id, status: "applied", outcome: {} }], { [id]: { amount: Number.isFinite(amount) ? formatAmount(amount, str(current.currency_code)) : "" } }, defer);
+  return { ok: true, status: "applied" };
+}
+
+/** «Sí, lo recibí» (GRU-06): solo quien recibe confirma (`SettlementSaldar23Logic`). La base lo comprueba (web9_13). */
+export async function confirmWebSettlement(env: Env, token: string, input: WebRowRef, defer: Defer, nowMs = Date.now()): Promise<WebWriteResult> {
+  const ctx = await open(env, token, input?.groupId);
+  if (!("group" in ctx)) return ctx;
+  const g = ctx.group;
+  const id = str(input.id);
+  if (!UUID_RE.test(id)) return { ok: false, error: "invalid", detail: "id" };
+  const current = g.settlements.find((s) => str(s.sync_id) === id);
+  if (!current) return { ok: false, error: "not_found" };
+  const keyOf = await memberRefResolver(g.group_id, g.members.map((m) => str(m.member_key)));
+  if (keyOf(str(current.to_member_key)) !== str(ctx.me.member_key)) return { ok: false, error: "not_allowed", detail: "receiver" };
+  if (current.is_confirmed === true) return { ok: true, status: "already" };
+  const hlc = webHlc(nowMs, randomNode());
+  const r = await manage(env, token, "web_confirm_group_settlement", { p_group_id: g.group_id, p_sync_id: id, p_row_hlc: hlc }, "settlement-confirm", "id");
+  if (!r.ok) return r;
+  if ((r.body as { already?: unknown } | null)?.already === true) return { ok: true, status: "already" };
+  const d = delta("split_settlements", g.group_id, id, { is_confirmed: true }, hlc);
+  const amount = Number(current.amount);
+  const name = (ref: unknown) => str(g.members.find((m) => str(m.member_key) === keyOf(str(ref)))?.display_name);
+  notify(env, ctx, [d], [{ sync_id: id, status: "applied", outcome: { inserted: false } }], {
+    [id]: { amount: Number.isFinite(amount) ? formatAmount(amount, str(current.currency_code)) : "", from: name(current.from_member_key), to: name(current.to_member_key) },
+  }, defer);
   return { ok: true, status: "applied" };
 }
 
