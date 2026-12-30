@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-ajustes-moneda-y-cuenta
-status: backlog
+status: done
 priority: high
 area: "web, settings"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - webapp/src/client/app/Configurar.tsx
@@ -59,3 +59,12 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-30, YAL-859)
+
+- **AJU-06:** «Eliminar mi cuenta» en Ajustes, con dos confirmaciones y el aviso de saldos pendientes en tus grupos. Vaciar datos queda en `tickets/backlog/2026-12-30-web-vaciar-datos.md`.
+- **AJU-05:** la moneda principal se cambia con vista previa del saldo y confirmación; las secundarias, hasta dos. El iPhone no recalcula nada guardado al cambiar la principal: reconvierte cada registro con la tasa de su día, igual que la web.
+- **AJU-22:** una cuenta solo de Grupos activa Yala completo con el alta de siempre. Antes avisa a quien ya lleva sus finanzas en un iPhone con iCloud.
+- **AJU-31:** «Cerrar las demás sesiones web» pregunta antes.
+- **Pruebas:** `webapp/test/paridad2-ajustes/` (Worker, textos y SQL) y `gateway/test/web.accountDelete.test.ts`.
+- **Para que funcione en producción:** Dan aplica `webapp/supabase/web9_18_paridad_ajustes.sql`, despliega el gateway y después la web, en ese orden.
