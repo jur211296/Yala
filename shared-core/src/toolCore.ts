@@ -383,7 +383,7 @@ const listarCategorias: ToolCore = {
       .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0) || (a.name ?? "").localeCompare(b.name ?? "", "es"))
       .map((c) => {
         const subcategorias = (byCategory.get(c.sync_id) ?? [])
-          .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
+          .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0) || (a.name ?? "").localeCompare(b.name ?? "", "es"))
           .map((s) => {
             const base = { id: s.sync_id, nombre: s.name ?? "(sin nombre)", naturaleza: s.nature_raw_value, oculta: s.is_visible === false };
             // Crudos, sin heredar de la categoría: cada pantalla de la app elige su respaldo y la página hará lo mismo.
@@ -391,7 +391,7 @@ const listarCategorias: ToolCore = {
           });
         const base = { id: c.sync_id, nombre: c.name ?? "(sin nombre)", es_ingreso: c.is_income === true, oculta: c.is_visible === false };
         return look
-          ? { ...base, subcategorias, icono: sfSymbol((c as Look).icon_name), color: hexColor((c as Look).color_hex) }
+          ? { ...base, de_sistema: c.is_system === true, subcategorias, icono: sfSymbol((c as Look).icon_name), color: hexColor((c as Look).color_hex) }
           : { ...base, subcategorias };
       });
     return { categorias, total: categorias.length };

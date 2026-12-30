@@ -300,11 +300,11 @@ describe("archivar una cuenta", () => {
 // ─── Categorías ────────────────────────────────────────────────────────────────────────────────────────────────
 
 describe("categorías", () => {
-  it("una nueva va al final, visible, del lado que se elige", async () => {
+  it("una nueva va al final, visible, del lado que se elige, con su primera subcategoría", async () => {
     const { browser, llamadas } = await montar();
-    const res = await post(browser, "/api/categorias/guardar", { nombre: "Freelance", ingreso: true, color: "#34c759", icono: "briefcase.fill" });
+    const res = await post(browser, "/api/categorias/guardar", { nombre: "Freelance", ingreso: true, color: "#34c759", icono: "briefcase.fill", subcategoria: { nombre: "Proyectos" } });
     expect(res.status).toBe(201);
-    expect(llamadas[0]!.fn).toBe("web_upsert_category");
+    expect(llamadas.map((l) => l.fn)).toEqual(["web_create_category"]);
     expect(plano(llamadas[0]!.args.p_fields)).toEqual({ name: "Freelance", is_income: true, is_visible: true, sort_order: 3, color_hex: "#34C759", icon_name: "briefcase.fill" });
   });
 
@@ -316,9 +316,9 @@ describe("categorías", () => {
 
   it("gasto o ingreso no cambia al editar; el nombre se repite solo del otro lado", async () => {
     await rechazada("/api/categorias/guardar", { id: CAT_OCIO, ingreso: true }, "ingreso");
-    await rechazada("/api/categorias/guardar", { nombre: "COMIDA" }, "nombre_repetido");
+    await rechazada("/api/categorias/guardar", { nombre: "COMIDA", subcategoria: { nombre: "Menú" } }, "nombre_repetido");
     const { browser } = await montar();
-    expect((await post(browser, "/api/categorias/guardar", { nombre: "Comida", ingreso: true })).status).toBe(201);
+    expect((await post(browser, "/api/categorias/guardar", { nombre: "Comida", ingreso: true, subcategoria: { nombre: "Menú" } })).status).toBe(201);
   });
 
   it("validaciones: nombre vacío o de más de 80, oculta que no es sí o no", async () => {
@@ -359,13 +359,14 @@ describe("subcategorías", () => {
       is_visible: true,
       sort_order: 2,
       nature_raw_value: "sin_clasificacion",
+      color_hex: "#F59E0B",
     });
   });
 
   it("editar la necesidad y ocultarla", async () => {
     const { browser, llamadas } = await montar();
     await post(browser, "/api/subcategorias/guardar", { id: SUB_CAFE, necesidad: "prioritaria", oculta: true });
-    expect(plano(llamadas[0]!.args.p_fields)).toEqual({ nature_raw_value: "prioritaria", is_visible: false });
+    expect(plano(llamadas[0]!.args.p_fields)).toEqual({ nature_raw_value: "prioritaria", is_visible: false, color_hex: "#F59E0B" });
   });
 
   it("sin categoría, con una que no existe o cambiándola al editar: 400; el nombre no se repite entre hermanas", async () => {
@@ -409,7 +410,7 @@ describe("etiquetas", () => {
   });
 
   it("nombre de más de 60, repetido o que no es texto: 400", async () => {
-    await rechazada("/api/etiquetas/guardar", { nombre: "x".repeat(61) }, "nombre");
+    await rechazada("/api/etiquetas/guardar", { nombre: "x".repeat(21) }, "nombre");
     await rechazada("/api/etiquetas/guardar", { nombre: "VIAJE" }, "nombre_repetido");
     await rechazada("/api/etiquetas/guardar", { nombre: 7 }, "nombre");
   });
