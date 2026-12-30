@@ -1,6 +1,6 @@
 ---
 id: 2026-12-29-paridad-categorias-y-etiquetas-1
-status: backlog
+status: done
 priority: medium
 area: "web, app, accounts"
 created: 2026-12-29
@@ -45,3 +45,10 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-29, YAL-848)
+
+- **CTA-51.** Editar una categoría o subcategoría trae «Eliminar». Vacía, se confirma y ya. Con registros, una categoría se oculta o pasa entera a otra subcategoría; de una subcategoría se mueven sus registros a otra o a «Sin asignar», o se eliminan con una segunda confirmación. «Grupos», y las que guardan los ajustes de saldo o las transferencias, no se eliminan. Los registros de grupos y las transferencias solo se mueven.
+- **CTA-52.** El iPhone respeta el orden guardado en Ajustes y al registrar: Restaurantes antes que Café se queda así en los dos lados. En «Editar» se arrastra. Guardar una subcategoría ya no reordena a las demás y una nueva va al final. «Ordenar» se queda en la web y su texto ya es cierto.
+
+La nube: `webapp/supabase/web9_08_paridad_categorias.sql` (no se tocó web6_01). Pruebas: `webapp/test/paridad2-categorias/` y `YalaTests/Paridad2Categorias/`.

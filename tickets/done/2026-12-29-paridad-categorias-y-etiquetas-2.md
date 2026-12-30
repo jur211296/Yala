@@ -1,6 +1,6 @@
 ---
 id: 2026-12-29-paridad-categorias-y-etiquetas-2
-status: backlog
+status: done
 priority: medium
 area: "web, accounts"
 created: 2026-12-29
@@ -71,3 +71,13 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-29, YAL-848)
+
+- **CTA-54.** «Mascotas» no se crea en la web sin su primera subcategoría; las dos se guardan juntas.
+- **CTA-55.** «Grupos» y las demás de sistema van aparte, en «Sistema», solo para ver. La nube rechaza renombrarlas, ocultarlas u ordenarlas.
+- **CTA-56.** Cambiar el color de Comida cambia también el de Restaurantes y Café.
+- **CTA-63.** Editar una etiqueta trae «Eliminar», y dice de cuántos registros se quita. Los registros se quedan.
+- **CTA-65.** El nombre de una etiqueta llega a 20 letras, con contador desde las 15, en la página, en el servidor y en la nube. Se cuentan como en el iPhone: un emoji es una.
+
+La nube: `webapp/supabase/web9_08_paridad_categorias.sql` (no se tocó web6_01). Pruebas: `webapp/test/paridad2-categorias/`.
