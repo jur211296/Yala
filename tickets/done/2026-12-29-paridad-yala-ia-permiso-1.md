@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-yala-ia-permiso-1
-status: backlog
+status: done
 priority: high
 area: "web, inbox"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - webapp/src/client/app/ChatIA.tsx
@@ -46,3 +46,11 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución
+
+Terminado el 2026-12-30 (YAL-861). Pruebas en `webapp/test/paridad2-yala-ia/` y `YalaTests/CloudSync/AIConsentAccountSyncTests.swift`.
+
+- **BAN-07** La web pide permiso antes de usar Yala IA y lo guarda en la cuenta. Quitarlo en el iPhone lo quita en la web, y al revés; el servidor lo comprueba antes de cada llamada. «Privacidad y datos IA» en Ajustes quita voz y foto, Yala IA y el resumen por separado.
+- **BAN-44** El tono y el enfoque de Ajustes llegan al chat y al resumen de Estadísticas.
+- Falta para que funcione: aplicar `webapp/supabase/web9_20_permiso_yala_ia.sql` y desplegar la web. El viaje entre un iPhone y la web de verdad se comprueba entonces.

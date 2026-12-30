@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-yala-ia-permiso-2
-status: backlog
+status: done
 priority: medium
 area: "web, inbox, settings, statistics"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - webapp/src/client/app/ChatIA.tsx
@@ -68,3 +68,13 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución
+
+Terminado el 2026-12-30 (YAL-861). Pruebas en `webapp/test/paridad2-yala-ia/`.
+
+- **AJU-20** Ajustes tiene «Privacidad y datos IA» y «Comercios en común». En la web, Comercios en común solo explica qué es: se activa en el iPhone.
+- **BAN-43** La conversación sigue ahí al recargar y se borra al cambiar de día. «Nueva conversación» se puede deshacer.
+- **BAN-49** Se ve cuántas preguntas quedan cuando faltan pocas, y qué pasa al agotarlas. Se cuentan en cada navegador, como en cada iPhone.
+- **BAN-50** El saludo ofrece tres caminos: apuntar, preguntar y crear.
+- **EST-74** El botón de Estadísticas dice lo correcto en alemán y en los otros cuatro idiomas que tenían el mismo fallo.
