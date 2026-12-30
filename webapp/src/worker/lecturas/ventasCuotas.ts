@@ -22,6 +22,9 @@ export interface VentaLeida {
   persona: string | null;
   /** La cuenta en la que entra lo cobrado. */
   cuenta: string | null;
+  /** Los ids de la cuenta y de la subcategoría, para cobrarla y editarla. */
+  cuenta_id: string | null;
+  subcategoria: string | null;
   vendida: Day | null;
 }
 
@@ -57,6 +60,25 @@ export function calendarioDeVenta(v: Datos, hoy: Day): CuotaDeVenta[] {
     const estado = falta === 0 ? "cobrada" : fecha < hoy ? "atrasada" : "por_cobrar";
     return { numero: i + 1, fecha, monto, cobrado: llena / 100, falta, estado, dias: estado === "atrasada" ? diasEntre(fecha, hoy) : 0 };
   });
+}
+
+/** Cómo queda el pago planificado de la venta: la cuota que toca y lo que falta de ella (`VentaCuotasLogic.pendiente`). */
+export interface Pendiente {
+  proxima: Day;
+  monto: number;
+  activa: boolean;
+  /** La fecha de la última cuota cobrada del todo. */
+  ultima_cobrada: Day | null;
+}
+
+export function pendiente(v: Datos): Pendiente {
+  // Con el día de hoy tan atrás que ninguna sale atrasada: aquí solo importa si está cobrada.
+  const cuotas = calendarioDeVenta(v, "0001-01-01");
+  const cobradas = cuotas.filter((c) => c.estado === "cobrada");
+  const ultima = cobradas.at(-1)?.fecha ?? null;
+  const actual = cuotas.find((c) => c.estado !== "cobrada");
+  if (actual) return { proxima: actual.fecha, monto: actual.falta, activa: true, ultima_cobrada: ultima && ultima < actual.fecha ? ultima : null };
+  return { proxima: cuotas.at(-1)!.fecha, monto: cuotas.at(-1)!.monto, activa: false, ultima_cobrada: ultima };
 }
 
 /** Lo que falta cobrar de la venta entera. */

@@ -38,6 +38,22 @@
 .per-grupos .gru-deuda + .gru-deuda::before {
   left: 0;
 }
+/* Una venta en cuotas a esta persona: abre su detalle en Cuotas. */
+.per-venta {
+  width: 100%;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.per-venta > svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--ink2);
+}
 
 .per-pres {
   margin: 0;

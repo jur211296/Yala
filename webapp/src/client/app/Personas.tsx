@@ -9,11 +9,12 @@
  * Saldar apunta un pago en UN grupo, con la hoja de siempre. Los préstamos son de lectura: se apuntan en el iPhone.
  */
 import "./personas.css";
-import { ReceiptText } from "lucide-react";
+import { ChevronRight, ReceiptText } from "lucide-react";
 import { useState } from "react";
 import type { PersonaDetalle, PersonaTarjeta } from "../../worker/groups";
-import { cifra, divisasAproximadas, enFiltro, filtrosDe, filtroValido, neto, porSaldar, restoSinPrestamos, sentidosOpuestos, SIN_GRUPO, TODOS, type Prestamo } from "../../worker/lecturas/personas";
+import { cifra, divisasAproximadas, enFiltro, filtrosDe, filtroValido, neto, porSaldar, restoSinPrestamos, sentidosOpuestos, SIN_GRUPO, TODOS, ventasEnFiltro, type Prestamo } from "../../worker/lecturas/personas";
 import { texts } from "../i18n";
+import { tCuotas, tVender as tv } from "../i18n/areas/cuotas";
 import { tBoleta } from "../i18n/areas/grupos";
 import { tPersonas as tp } from "../i18n/areas/personas";
 import { tSaldos as ts } from "../i18n/areas/grupos-saldos";
@@ -88,7 +89,7 @@ function Lista({ data, abierto, onOpen, verLiquidadas, onLiquidadas }: {
 
 /** La Gota con la cifra y su frase, como `CompartidoPersonHero`: con varias divisas, las demás van en la frase. */
 function CifraDePersona({ data, filtro }: { data: PersonaDetalle; filtro: string }) {
-  const { teDebe, debes } = cifra(data.cortes, filtro);
+  const { teDebe, debes } = cifra(data.cortes, filtro, data.ventas);
   const aprox = divisasAproximadas(data.cortes, filtro);
   const texto = (d: Dinero) => `${aprox.has(d.divisa) ? "≈ " : ""}${moneyCompleto(d.importe, d.divisa)}`;
   const meDebe = teDebe.length > 0;
@@ -176,6 +177,29 @@ function Prestamos({ data, filtro }: { data: PersonaDetalle; filtro: string }) {
         ))}
       </ul>
       <p className="note-y">{tp.notaPrestamos}</p>
+    </section>
+  );
+}
+
+/** Lo que le vendiste en cuotas y aún te debe. Suma en la cifra de arriba, pero no es un saldo de grupo: se cobra en Cuotas. */
+function VentasALaPersona({ data, filtro }: { data: PersonaDetalle; filtro: string }) {
+  const ventas = ventasEnFiltro(data.ventas, filtro);
+  if (ventas.length === 0) return null;
+  return (
+    <section className="cd per-grupos">
+      <h2>{tv.enFicha}</h2>
+      {ventas.map((v) => (
+        <button className="gru-deuda per-venta" type="button" key={v.id} onClick={() => nav().ir(escribirDireccion({ sec: "cuotas", id: v.id }, "panel"))}>
+          <span className="fila-t">
+            <b>{tv.ventaDe(v.titulo)}</b>
+            <span>{tCuotas.teFalta}</span>
+          </span>
+          <span className="amt in">
+            <MontoCompleto importe={v.faltan} divisa={v.divisa} />
+          </span>
+          <ChevronRight aria-hidden={true} focusable={false} />
+        </button>
+      ))}
     </section>
   );
 }
@@ -296,6 +320,7 @@ function Detalle({ id, dir, home, tarjeta, refresco, onSaved, onBack }: {
             })}
           </section>
           <Prestamos data={data} filtro={filtro} />
+          <VentasALaPersona data={data} filtro={filtro} />
         </>
       ) : null}
 

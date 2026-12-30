@@ -437,3 +437,43 @@
 .cuo-max {
   margin-top: -6px;
 }
+
+/* Ventas (YAL-855): el monto de este mes con su nota debajo, los botones de cobrar y el vacío de cada lado. */
+.cuo-q > .monto + small {
+  display: block;
+}
+.cuo-cobrar {
+  margin: 4px 0 14px;
+}
+.cuo-cobrar .btn-p {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.cuo-dicho {
+  flex-basis: 100%;
+  overflow-wrap: anywhere;
+}
+.cuo-dicho:empty {
+  display: none;
+}
+.cuo-sin > b {
+  display: block;
+  margin-bottom: 4px;
+}
+.cuo-van {
+  margin: 0 0 6px;
+  color: var(--ink2);
+  font-size: 15px;
+}
+.det-row .lnk {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--acc);
+  font: inherit;
+  cursor: pointer;
+}
+.det-row .lnk:hover {
+  text-decoration: underline;
+}

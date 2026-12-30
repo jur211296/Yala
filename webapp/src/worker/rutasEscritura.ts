@@ -33,6 +33,7 @@ import { CONFIRMAR_IMPORTACION, PREVISUALIZAR_IMPORTACION } from "./importar";
 import { ANALIZAR_CONCILIACION, APLICAR_CONCILIACION, USAR_CONCILIACION } from "./conciliador";
 import { ASOCIAR_PAGO, DESHACER_PAGO, PAGAR, SALTAR_FECHA, SOLTAR_PAGO } from "./escrituraPagos";
 import { ADELANTAR_CUOTAS, CERRAR_CUOTAS, GUARDAR_CUOTAS } from "./escrituraCuotas";
+import { BORRAR_VENTA, COBRAR_VENTA, GUARDAR_VENTA } from "./escrituraVentas";
 import { BORRAR_FAVORITO, GUARDAR_FAVORITO, LISTAR_FAVORITOS } from "./escrituraFavoritos";
 import { guardarPreferencias } from "./lecturas/preferencias";
 import { BORRAR_ALERTA, GUARDAR_ALERTA, LISTAR_ALERTAS } from "./escrituraAlertas";
@@ -94,7 +95,8 @@ export type MapaDeEscritura = ReadonlyMap<string, RutaDeEscritura>;
  * YAL-851: pagar, saltar o soltar una fecha de un pago planificado (`escrituraPagos.ts`), y usar el dinero de una meta, decir de
  * cuál salió, la TREA de una cuenta y su interés (`escrituraMetas.ts`).
  * Paridad 6: crear y editar una compra en cuotas y quitarle las cuotas (`escrituraCuotas.ts`); y adelantar cuotas
- * (YAL-606), por `web_adelantar_cuotas` de web8_02.
+ * (YAL-606), por `web_adelantar_cuotas` de web8_02. YAL-855: vender en cuotas, cobrar y borrar la venta, por las de web9_14
+ * (`escrituraVentas.ts`).
  * Paridad 7: guardar preferencias sincronizadas de la lista blanca (Panel, Personalización, tarjeta de perfil) por
  * `web_apply_pref` de web7_03 (`lecturas/preferencias.ts`, junto a su lectura).
  * Paridad 8: el correo del banco (ver y activar la dirección, la confirmación de Gmail) por la entrada `WebMailSettings`
@@ -172,6 +174,9 @@ export const RUTAS_DE_ESCRITURA: MapaDeEscritura = new Map<string, RutaDeEscritu
   ["/api/cuotas/guardar", GUARDAR_CUOTAS],
   ["/api/cuotas/cerrar", CERRAR_CUOTAS],
   ["/api/cuotas/adelantar", ADELANTAR_CUOTAS],
+  ["/api/ventas/guardar", GUARDAR_VENTA],
+  ["/api/ventas/cobrar", COBRAR_VENTA],
+  ["/api/ventas/borrar", BORRAR_VENTA],
   ["/api/preferencias/guardar", { escribir: (p) => guardarPreferencias(p) }],
   ["/api/correo/estado", ESTADO_CORREO],
   ["/api/correo/activar", ACTIVAR_CORREO],

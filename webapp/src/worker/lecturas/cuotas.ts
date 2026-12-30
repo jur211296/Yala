@@ -89,6 +89,7 @@ interface VentaRow {
   name: string | null;
   currency_code: string | null;
   account_ref: string | null;
+  subcategory_ref: string | null;
   created_at: string | null;
   sale_total: Numero;
   sale_installment_count: number | null;
@@ -268,9 +269,9 @@ async function leerPrestamos(c: Contexto): Promise<Parte<Prestamo[]>> {
 
 // ─── Ventas ────────────────────────────────────────────────────────────────────────────────────────────────────
 
-async function leerVentas({ reader, lookup, tz, hoy }: Contexto): Promise<Parte<Ventas>> {
+async function leerVentas({ reader, lookup, tz, hoy }: Pick<Contexto, "reader" | "lookup" | "tz" | "hoy">): Promise<Parte<Ventas>> {
   const { rows, truncated } = await reader.all<VentaRow>("scheduled_payments", [
-    ["select", "sync_id,name,currency_code,account_ref,created_at,sale_total,sale_installment_count,sale_first_due_date,sale_counts_as,sale_person_zone_id"],
+    ["select", "sync_id,name,currency_code,account_ref,subcategory_ref,created_at,sale_total,sale_installment_count,sale_first_due_date,sale_counts_as,sale_person_zone_id"],
     NOT_DELETED,
     ["sale_total", "not.is.null"],
     ["order", "created_at.asc,sync_id.asc"],
@@ -297,10 +298,28 @@ async function leerVentas({ reader, lookup, tz, hoy }: Contexto): Promise<Parte<
       modo: modoDe(r.sale_counts_as),
       persona: r.sale_person_zone_id,
       cuenta: nombreDe(lookup.accounts, r.account_ref),
+      cuenta_id: r.account_ref?.toLowerCase() ?? null,
+      subcategoria: r.subcategory_ref?.toLowerCase() ?? null,
       vendida: diaDe(r.created_at, tz),
     }];
   });
   return { valor: resumenDeVentas(ventas, hoy), cortado: truncated || cobros.truncated };
+}
+
+/**
+ * Solo las ventas, para la ficha de una persona y para Planificados. `null`: no se pudieron leer, y lo demás de esas pantallas
+ * sale igual.
+ */
+export async function soloVentas(ctx: ToolContext): Promise<Ventas | null> {
+  try {
+    const prefsP = loadPrefs(ctx);
+    prefsP.catch(() => undefined);
+    const [zona, lookup] = await Promise.all([zoneOf(ctx, {}, prefsP), loadLookup(ctx)]);
+    return (await leerVentas({ reader: ctx.reader, lookup, tz: zona.tz, hoy: dayInZone(ctx.now, zona.tz) })).valor;
+  } catch (e) {
+    console.error(JSON.stringify({ evento: "web_ventas", error: String(e).slice(0, 120) }));
+    return null;
+  }
 }
 
 // ─── Las tarjetas ──────────────────────────────────────────────────────────────────────────────────────────────

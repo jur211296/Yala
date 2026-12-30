@@ -225,6 +225,16 @@ un permiso propio de la web, por el gateway, solo en staging hasta una revisión
   `bash test/paridad2-pagos-metas/sql/correr.sh`. Sin aplicarla lo demás funciona igual, y ese pendiente lo crea el iPhone al abrirse.
 - **Queda en el iPhone:** los pagos de Grupos y los registros de un grupo, que la base no deja enlazar desde la web.
 
+## Ventas en cuotas: crear, cobrar y borrar (YAL-855)
+
+- **Una venta** es un pago planificado de ingreso con las columnas `sale_*` (`/api/ventas/guardar`, `/cobrar` y `/borrar`,
+  `src/worker/escrituraVentas.ts`). Lo cobrado es la suma de sus registros y llena las cuotas en orden, como en el iPhone.
+- **Dos pestañas a la vez:** quien escribe manda lo cobrado que leyó; si ya cambió, la base contesta `conflicto` y no cobra dos veces.
+- **El comprador** es una de tus Personas. Su nombre sale de `/api/grupos`, que es quien lo descifra. Lo que te debe suma en su ficha.
+- **El aviso de cada cuota** vive en el iPhone y no se sincroniza: el formulario lo dice.
+- **SQL:** `supabase/web9_14_paridad_ventas.sql`, después de web6_01 y web9_01, con las tablas de Grupos. Prueba:
+  `bash test/paridad2-cuotas/sql/correr.sh`. Sin aplicarla, guardar, cobrar y borrar dicen que no están disponibles; lo demás funciona.
+
 ## Núcleo compartido
 
 Los cálculos y el lector de PostgREST viven en `shared-core/` (los usan el conector, el gateway y la web). La web lo

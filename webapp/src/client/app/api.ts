@@ -1905,6 +1905,43 @@ export function adelantarCuotas(id: string, cuotas: number): Promise<CuotasAdela
   return postJson("/api/cuotas/adelantar", { id, cuotas });
 }
 
+// ─── Ventas en cuotas (YAL-855) ────────────────────────────────────────────────────────────────────────────────
+
+/** A quién le puedes vender: tu grupo de dos con esa persona, su nombre y cómo te ve ella. */
+export interface Comprador {
+  grupo: string;
+  nombre: string;
+  miNombre: string;
+}
+
+export interface DatosVenta {
+  titulo: string;
+  total: number;
+  cuotas: number;
+  /** «AAAA-MM-DD». */
+  primera: string;
+  cuenta: string;
+  subcategoria: string | null;
+  modo: "ingreso" | "devolucion";
+  persona: string | null;
+  /** Al editar: lo cobrado que se veía. Si entró otro cobro mientras tanto, `conflicto`. */
+  cobrado?: number;
+}
+
+export function guardarVenta(id: string | null, datos: DatosVenta): Promise<{ id: string; creada?: boolean; sin_cambios?: boolean }> {
+  return postJson("/api/ventas/guardar", id ? { id, ...datos } : datos);
+}
+
+/** Apunta lo que te pagaron: entra en la cuenta de la venta y llena sus cuotas en orden. */
+export function cobrarVenta(cobro: { id: string; monto: number; fecha: string; cobrado: number }): Promise<{ id: string; registro: string; terminada: boolean }> {
+  return postJson("/api/ventas/cobrar", cobro);
+}
+
+/** Borra la venta. Sin `conCobros`, los registros de lo que ya cobraste se quedan. */
+export function borrarVenta(id: string, conCobros: boolean): Promise<{ id: string; borrada: true; cobros: number }> {
+  return postJson("/api/ventas/borrar", { id, con_cobros: conCobros });
+}
+
 /** La TEA escrita en % («45,5») a fracción (0,455). `null` si no es un número entre 0 y 1000. */
 export function teaDeTexto(texto: string): number | null {
   const limpio = texto.trim().replace(/\s|%/g, "").replace(",", ".");

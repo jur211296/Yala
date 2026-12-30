@@ -21,7 +21,7 @@ import { tasaDelDia } from "./escrituraMovimientos";
 import { planificacionEditable } from "./escrituraPlanificacion";
 import { catalogos } from "./lecturas/catalogos";
 import { comparativa } from "./lecturas/comparativa";
-import { cuotas } from "./lecturas/cuotas";
+import { cuotas, soloVentas } from "./lecturas/cuotas";
 import { cambio } from "./lecturas/cambio";
 import { divisas, serieDivisas } from "./lecturas/divisas";
 import { disponibleParaMetas, metas } from "./lecturas/metas";
@@ -92,6 +92,8 @@ const RUTAS = new Map<string, RutaDeLectura>([
   ["/api/registros/repetidos", completa((l) => repetidos(l.lector, l.q))],
   ["/api/registros/filtros", completa((l) => opcionesRegistros(l.lector))],
   ["/api/cuotas", completa((l) => cuotas(l.lector))],
+  // Para «Por cobrar · ventas» de Planificados: sin las compras ni los préstamos.
+  ["/api/ventas", completa(async (l) => ({ ventas: await soloVentas(l.lector) }))],
   ["/api/metas", completa((l) => metas(l.lector))],
   ["/api/metas/disponible", completa((l) => disponibleParaMetas(l.lector))],
   ["/api/cuentas", completa((l) => cuentas(l.lector, l.q))],
