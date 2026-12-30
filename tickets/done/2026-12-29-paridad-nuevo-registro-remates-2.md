@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-nuevo-registro-remates-2
-status: backlog
+status: done
 priority: low
 area: "web, records"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - webapp/src/client/app/Apuntar.tsx
@@ -55,3 +55,11 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-30, YAL-867)
+
+El buscador de categorías entiende palabras del día a día («uber» encuentra «Taxis y apps»), con la lista de la app en los 16 idiomas. Una línea dice todo
+lo que falta para guardar y el botón espera apagado. «Recientes» enseña hasta ocho categorías. La cuenta se elige en una lista propia, con las líneas
+bajo su tarjeta y «Nueva cuenta».
+
+Pruebas: `webapp/test/paridad3-nuevo-registro/`. Capturas: `capturas/2026-12-30-paridad3-nuevo-registro/`.

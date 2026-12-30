@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-nuevo-registro-campos
-status: backlog
+status: done
 priority: medium
 area: "web, records"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - webapp/src/client/app/Apuntar.tsx
@@ -77,3 +77,12 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-30, YAL-867)
+
+Nuevo registro de la web tiene los campos de la app: etiquetas (elegir o crear, hasta 20), necesidad, «Mi parte», «Compartido» y «En cuotas». S/ 180
+entre 4 guarda S/ 45 y de dónde salió; S/ 1,200 en 6 abre la compra en cuotas ya rellena, con S/ 200 por cuota. «Compartido» está también en cada
+tarjeta que lee la IA. El editor y la fila de un favorito llevan etiquetas y necesidad, y el registro que sale de él las conserva: «Cena» cuenta en
+Opcional.
+
+Pruebas: `webapp/test/paridad3-nuevo-registro/`. Capturas: `capturas/2026-12-30-paridad3-nuevo-registro/`.

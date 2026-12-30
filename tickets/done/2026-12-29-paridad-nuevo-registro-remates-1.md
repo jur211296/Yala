@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-nuevo-registro-remates-1
-status: backlog
+status: done
 priority: medium
 area: "web, records"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - webapp/src/client/app/Apuntar.tsx
@@ -57,3 +57,11 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-30, YAL-867)
+
+Cerrar con algo escrito pregunta, y lo que quedó a medias se recupera durante 24 horas en ese navegador, con «Empezar de cero». El aviso al guardar
+dura 8 segundos, se detiene al señalarlo y deja editar o deshacer. «#», «!» y «@» proponen etiquetas, categorías y cuentas. Al elegir otro día, una
+nota explica qué hacer con un pago futuro y lleva a Pagos planificados.
+
+Pruebas: `webapp/test/paridad3-nuevo-registro/`. Capturas: `capturas/2026-12-30-paridad3-nuevo-registro/`.
