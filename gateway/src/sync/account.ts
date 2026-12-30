@@ -11,13 +11,11 @@
  */
 import type { Context } from "hono";
 import type { Env } from "../env";
-import { deleteConnectorData } from "../connector/store";
-import { deleteMailData } from "../mail/store";
 import { errorBody, jsonError } from "../errors";
-import { accountQuotaBucket, forgetAccountQuota, gateRequest } from "../ratelimit";
+import { accountQuotaBucket, gateRequest } from "../ratelimit";
 import { verifySessionToken, type SessionClaims } from "../attest/session";
 import { bearerToken, callRpc, getRows, verifyUserToken } from "./userauth";
-import { deleteAccountEntitlement } from "../db";
+import { cleanUpDeletedAccount } from "./accountCleanup";
 
 type Ctx = Context<{ Bindings: Env }>;
 
@@ -268,43 +266,7 @@ export async function handleAccountDelete(c: Ctx): Promise<Response> {
     return jsonError("yala_unavailable", `delete upstream ${status}`, 502);
   }
 
-  // C-8: el entitlement por cuenta vive en D1 (Cloudflare), no en Supabase — el RPC que borra las
-  // 16 tablas de dominio, las prefs y hasta la fila `auth.users` no lo alcanza. Sin esto, el
-  // borrado GDPR dejaría atrás una fila con el `sub` del usuario y su `original_transaction_id`.
-  // Va DESPUÉS del RPC (si el borrado falla, el derecho debe seguir intacto) y no puede tumbar la
-  // respuesta: la cuenta ya está borrada, y la fila huérfana la reclamaría el siguiente bind.
-  try {
-    await deleteAccountEntitlement(c.env, auth.sub);
-  } catch (e) {
-    console.log(`[account-delete] entitlement cleanup falló: ${e instanceof Error ? e.message : "unknown"}`);
-  }
-
-  // El correo del banco (2.3) también vive en D1: la dirección, la cola de movimientos leídos y las huellas de los
-  // avisos vistos. Mismo trato que el derecho: después del RPC y sin tumbar la respuesta.
-  try {
-    await deleteMailData(c.env, auth.sub);
-  } catch (e) {
-    console.log(`[account-delete] mail cleanup falló: ${e instanceof Error ? e.message : "unknown"}`);
-  }
-  // La cola de lo que apuntó la IA de la persona por el conector (2.3): mismo trato.
-  try {
-    await deleteConnectorData(c.env, auth.sub);
-  } catch (e) {
-    console.log(`[account-delete] connector cleanup falló: ${e instanceof Error ? e.message : "unknown"}`);
-  }
-
-  // El contador de uso de la CUENTA (Durable Object `sub:<sub>`) tampoco lo alcanza el RPC. Mismo trato que el
-  // derecho: después del borrado y sin tumbar la respuesta. Lo que se queda es del DISPOSITIVO y no de la cuenta: la
-  // fila de `attest_keys` de D1 (por keyId, sin columna de cuenta; el vínculo cuenta↔clave vivía en `attest_keys` de
-  // Supabase, que borra el RPC) y su contador, que guarda el cupo de prueba de la IA (`forgetAccountQuota`). La
-  // política lo dice en «Cuánto tiempo guardamos tus datos». Lo fija `account.delete.test.ts`.
-  if (c.env.RATE_LIMITER) {
-    try {
-      await forgetAccountQuota(c.env, auth.sub);
-    } catch (e) {
-      console.log(`[account-delete] quota cleanup falló: ${e instanceof Error ? e.message : "unknown"}`);
-    }
-  }
+  await cleanUpDeletedAccount(c.env, auth.sub);
 
   return c.json((out ?? {}) as Record<string, unknown>);
 }

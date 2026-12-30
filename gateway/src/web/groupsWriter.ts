@@ -184,10 +184,10 @@ function knownCurrency(g: WebGroupRows, currency: string): boolean {
 }
 const isPartsSplit = (v: unknown): v is PartsSplit => v === "exact" || v === "percentage" || v === "shares";
 
-type Refused = { ok: false; error: WebWriteError; detail?: string };
+export type Refused = { ok: false; error: WebWriteError; detail?: string };
 
 /** Lo común a toda escritura: interruptores, llave, token firmado con el rol de la web y el límite por cuenta. */
-async function gate(env: Env, token: string, input: () => Refused | null = () => null): Promise<{ sub: string; key: string } | Refused> {
+export async function gate(env: Env, token: string, input: () => Refused | null = () => null): Promise<{ sub: string; key: string } | Refused> {
   if (env.WEB_GROUPS_WRITER !== "on") return { ok: false, error: "disabled" };
   if (parseRolloutPercent(env.GROUPS_BACKEND_ROLLOUT_PERCENT) <= 0) return { ok: false, error: "groups_off" };
   const key = env.GROUPS_ENC_KEY;
