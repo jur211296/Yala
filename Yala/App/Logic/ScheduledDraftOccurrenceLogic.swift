@@ -188,7 +188,10 @@ enum ScheduledDraftOccurrenceLogic {
     /// su día de la semana, y el jueves atrasado de un pago de lunes y jueves se leía como la próxima fecha (hallazgo de
     /// 2.3.1). Ahí manda la regla de `ScheduledPaymentDateCalculator.weeklyDates`: uno de los días elegidos, en una semana
     /// que toca contando desde la de la próxima fecha. Con un solo día elegido, el paso de siempre.
-    static func isOccurrence(_ day: Date, before pointer: Date, schedule: Schedule, calendar: Calendar = .current) -> Bool {
+    static func isOccurrence(
+        _ day: Date, before pointer: Date, schedule: Schedule, calendar: Calendar = .current,
+        firstWeekday: Int = userConfiguredCalendar().firstWeekday
+    ) -> Bool {
         guard schedule.isRecurring else { return false }
         let target = calendar.startOfDay(for: day)
         if schedule.recurrenceType == RecurrenceType.weekly.rawValue {
@@ -196,7 +199,7 @@ enum ScheduledDraftOccurrenceLogic {
             if weekdays.count > 1 {
                 return isMultiWeekdayOccurrence(
                     target, before: calendar.startOfDay(for: pointer), weekdays: weekdays,
-                    interval: max(1, schedule.recurrenceInterval), calendar: calendar)
+                    interval: max(1, schedule.recurrenceInterval), calendar: calendar, firstWeekday: firstWeekday)
             }
         }
         var current = calendar.startOfDay(for: pointer)
@@ -213,12 +216,13 @@ enum ScheduledDraftOccurrenceLogic {
 
     /// La regla de `ScheduledPaymentDateCalculator.weeklyDates` para un día anterior a la próxima fecha.
     private static func isMultiWeekdayOccurrence(
-        _ target: Date, before pointer: Date, weekdays: Set<Int>, interval: Int, calendar: Calendar
+        _ target: Date, before pointer: Date, weekdays: Set<Int>, interval: Int, calendar: Calendar, firstWeekday: Int
     ) -> Bool {
         guard target < pointer, weekdays.contains(calendar.component(.weekday, from: target)) else { return false }
         guard interval > 1 else { return true }
-        guard let pointerWeek = calendar.dateInterval(of: .weekOfYear, for: pointer)?.start,
-              let targetWeek = calendar.dateInterval(of: .weekOfYear, for: target)?.start else { return false }
+        guard let pointerWeek = ScheduledPaymentDateCalculator.weekStart(of: pointer, firstWeekday: firstWeekday, calendar: calendar),
+              let targetWeek = ScheduledPaymentDateCalculator.weekStart(of: target, firstWeekday: firstWeekday, calendar: calendar)
+        else { return false }
         let days = calendar.dateComponents([.day], from: pointerWeek, to: targetWeek).day ?? 0
         return (days / 7) % interval == 0
     }

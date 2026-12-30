@@ -502,7 +502,7 @@
   height: 8px;
   margin-top: 4px;
 }
-.pt-pres .pt-ojo {
+:is(.pt-pres, .pt-filas) .pt-ojo {
   color: var(--ambt);
 }
 .pt-pres .pt-pasado {

@@ -23,7 +23,7 @@ import { marksApproximate } from "../../../../shared-core/src/logic/approx";
 import { convertOn, utcDateKey, type RateBook } from "../../../../shared-core/src/logic/fx";
 import { NO_GROUP_ADJUSTMENT, saleRepaymentLegIds, type GroupAdjustment } from "../../../../shared-core/src/logic/groups";
 import { categoryOf, type Lookup } from "../../../../shared-core/src/logic/lookup";
-import { paymentDatesInMonth, skipKey, skippedKeys, type ScheduleRow } from "../../../../shared-core/src/logic/schedule";
+import { paymentDatesInMonth, skipKey, skippedKeys, withLinkedDays, type ScheduleRow } from "../../../../shared-core/src/logic/schedule";
 import { isIncomeOf, preferredAmount } from "../../../../shared-core/src/logic/summary";
 import { num, round2, type TxRow } from "../../../../shared-core/src/logic/types";
 import { hexColor, loadGroupAdjustment, loadLookup, loadRates, resolvePreferredCurrency, sfSymbol, todayUtcKey, type ToolContext } from "../../../../shared-core/src/toolCore";
@@ -663,7 +663,7 @@ export async function flujoDeCaja(ctx: ToolContext): Promise<FlujoDeCaja> {
       plan,
       lineas: lineas.rows.filter((r) => r.plan_ref === plan.sync_id),
       cambios: cambios.rows,
-      pagos: pagos.rows,
+      pagos: withLinkedDays(pagos.rows, txs.rows, cal.tz),
       txs: txs.rows,
       lookup,
       rates,

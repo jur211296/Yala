@@ -179,10 +179,10 @@ describe("las cápsulas del mes (CalendarioOpcionALogicaTests)", () => {
   const mensual = (id: string, dia: number, amount: number, over: Partial<ScheduleRow> = {}) =>
     pago({ sync_id: id, day_of_month: dia, amount, next_due_date: lima(`2027-01-${String(dia).padStart(2, "0")}`), ...over });
 
-  it("pagado, por pagar y vencido suman cada uno lo suyo: 150, 30 y 25", () => {
+  it("pagado 150; por pagar 55, con los 25 vencidos dentro (YAL-823)", () => {
     const pagos = [mensual(P1, 5, 100), mensual(P2, 6, 50), mensual(P3, 25, 30), mensual(P4, 10, 20), mensual(P5, 12, 5)];
     const r = calcularMes(pagos, [tx(P1, "2027-01-05", -100), tx(P2, "2027-01-06", -50)], SIN_REFS, "2027-01-01", hoy);
-    expect(r.totales.todos).toEqual({ pagado: 150, por_pagar: 30, vencido: 25, por_cobrar: 0 });
+    expect(r.totales.todos).toMatchObject({ pagado: 150, por_pagar: 55, vencido: 25, por_cobrar: 0, total: 205 });
     expect(r.fechas.filter((f) => f.estado === "vencido").map((f) => f.dia)).toEqual(["2027-01-10", "2027-01-12"]);
   });
 
@@ -195,16 +195,16 @@ describe("las cápsulas del mes (CalendarioOpcionALogicaTests)", () => {
       mensual(P5, 3, 10, { is_active: false }),
     ];
     const r = calcularMes(pagos, [tx(P5, "2027-01-03")], SIN_REFS, "2027-01-01", hoy);
-    expect(r.totales.todos).toEqual({ pagado: 10, por_pagar: 0, vencido: 0, por_cobrar: 2000 });
+    expect(r.totales.todos).toMatchObject({ pagado: 10, por_pagar: 0, vencido: 0, por_cobrar: 2000 });
     // Los pausados van aparte: solo su fecha pagada sale en el mes.
     expect(r.fechas.map((f) => f.id).sort()).toEqual([P1, P2, P5].sort());
     expect(r.pausados.map((p) => p.id).sort()).toEqual([P3, P4, P5].sort());
   });
 
-  it("cuadran con la cabecera: pagado + por pagar + vencido = 150", () => {
+  it("cuadran con la cabecera: pagado + por pagar = 150", () => {
     const pagos = [mensual(P1, 5, 100), mensual(P2, 25, 30), mensual(P3, 10, 20), mensual(P4, 26, 9, { skipped_dates_raw: [skipKey("2027-01-26", TZ)] })];
     const t = calcularMes(pagos, [tx(P1, "2027-01-05", -100)], SIN_REFS, "2027-01-01", hoy).totales.todos;
-    expect(t.pagado + t.por_pagar + t.vencido).toBe(150);
+    expect([t.pagado + t.por_pagar, t.total]).toEqual([150, 150]);
   });
 
   it("cada filtro suma solo lo suyo", () => {
@@ -212,7 +212,7 @@ describe("las cápsulas del mes (CalendarioOpcionALogicaTests)", () => {
     const r = calcularMes(pagos, [], SIN_REFS, "2027-01-01", hoy);
     expect(r.totales.suscripciones.por_pagar).toBe(30);
     expect(r.totales.recurrentes.por_pagar).toBe(50);
-    expect(r.totales.ingresos).toEqual({ pagado: 0, por_pagar: 0, vencido: 0, por_cobrar: 900 });
+    expect(r.totales.ingresos).toMatchObject({ pagado: 0, por_pagar: 0, vencido: 0, por_cobrar: 900 });
     expect(r.totales.todos.por_pagar).toBe(80);
   });
 
@@ -405,7 +405,7 @@ describe("las rutas /api/pagos/mes y /api/pagos/detalle", () => {
       ["Luz", "2027-01-10", "vencido"],
       ["Sueldo", "2027-01-28", "proximo"],
     ]);
-    expect(m.totales.todos).toEqual({ pagado: 2400, por_pagar: 0, vencido: 80, por_cobrar: 5000 });
+    expect(m.totales.todos).toMatchObject({ pagado: 2400, por_pagar: 80, vencido: 80, por_cobrar: 5000 });
     expect(m.pausados.map((p) => p.nombre)).toEqual(["Gimnasio"]);
     expect(m.hay_pagos).toBe(true);
   });

@@ -4,12 +4,13 @@
  * - **Tendencias**: lo gastado contra el período anterior (`GraficaGasto.tsx`) o el saldo, en una tarjeta con selector, como en
  *   la app; las entradas y salidas, y el gasto por día de la semana. Cuáles salen y en qué orden, `preferencias.ts`.
  * - **Distribución**: categorías, subcategorías, necesidades y etiquetas; y «Tu gasto del mes» por comercio y por cuenta.
- * - **Planificación**: los próximos cuatro pagos y los presupuestos favoritos.
+ * - **Planificación**: lo que falta pagar del mes a la vista, con su avance y los cuatro pagos que siguen, y los presupuestos
+ *   favoritos.
  * - **Por revisar**: los tres pendientes más recientes de la Bandeja, los mismos datos que ya cargó `Shell.tsx`.
  *
  * Cada cifra es la de la pantalla a la que lleva su tarjeta, porque se pide a la misma lectura con la misma consulta:
  * Tendencias a `/api/estadisticas/tendencias`, Distribución a `/api/estadisticas` (las dos con el período y los filtros del
- * Panel), «Tu gasto del mes» a `/api/panel/gasto-del-mes` (`worker/lecturas/panel.ts`) y Planificación a `/api/pagos` y
+ * Panel), «Tu gasto del mes» a `/api/panel/gasto-del-mes` (`worker/lecturas/panel.ts`) y Planificación a `/api/pagos/mes` y
  * `/api/presupuestos`. Cada sección pide lo suyo al acercarse a la pantalla, y si una lectura falla solo sus tarjetas dicen
  * «Reintentar»: las demás salen.
  *
@@ -22,11 +23,13 @@ import { locale, texts } from "../../i18n";
 import { tPanel as tp } from "../../i18n/areas/panel";
 import { tRegistros as tr } from "../../i18n/areas/registros";
 import { tTendencias as tt } from "../../i18n/areas/tendencias";
+import { tPagos } from "../../i18n/areas/pagos";
+import type { FechaDePago, Filtro as FiltroDePagos, MesDePagos } from "../../../worker/lecturas/pagos";
 import type { GastoDelMes } from "../../../worker/lecturas/panel";
 import { escribirPeriodo, leerPeriodo, limites, type Calendario, type Periodo } from "../../../worker/lecturas/periodos";
 import type { Agrupacion, Tendencias as DatosTendencias, Tramo } from "../../../worker/lecturas/tendencias";
 import type { Borrador } from "../../../worker/lecturas/bandeja";
-import { empaquetar, getJson, marcar, poner, valores, type Filtros, type OpcionesRegistros, type Pagos, type Presupuesto, type Presupuestos } from "../api";
+import { empaquetar, getJson, marcar, poner, valores, type Filtros, type OpcionesRegistros, type Presupuesto, type Presupuestos } from "../api";
 import { Circulo, importeDe, nombreDeOrigen, simboloDe, textoFalta } from "../BandejaDetalle";
 import { useCategorias } from "../categorias";
 import { CirculoTrozo, colorTrozo, nombreTrozo, pct } from "../estadisticas/Distribucion";
@@ -36,7 +39,8 @@ import { money, named } from "../format";
 import { Hoja } from "../Hoja";
 import { Monto, MontoCompleto } from "../Monto";
 import { escribirDireccion, nav } from "../navegacion";
-import { freq } from "../Pagos";
+import { Avance, conSigno, cuando, freq, rotuloMes } from "../Pagos";
+import { textoEstado } from "../PagosCalendario";
 import { prefs, type WidgetPlanificacion, type WidgetTendencias } from "../preferencias";
 import { urlRegistros } from "../Registros";
 import { NoCargo } from "../Shell";
@@ -626,9 +630,107 @@ export function presupuestosDelPanel(lista: readonly ConFavorito[]): ConFavorito
     .slice(0, 2);
 }
 
-/** Los próximos cuatro pagos sin pagar, en el orden de la lista de Pagos planificados. */
-export function proximosPagos(p: Pagos): Pagos["proximos"] {
-  return p.proximos.filter((x) => !x.pagado).slice(0, 4);
+/**
+ * El mes de los pagos según el período del Panel (`PanelViewModel.scheduledPaymentsDisplayMonth`), «AAAA-MM»; `null` es el de
+ * hoy, y lo pone el servidor con la zona de la cuenta. Un rango mira el mes en que empieza.
+ */
+export function mesDeLosPagos(p: Periodo, hoy: string): string | null {
+  const [y, m] = hoy.split("-").map(Number) as [number, number];
+  if (p.tipo === "pasado") return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
+  if (p.tipo === "anio_pasado") return `${y - 1}-${hoy.slice(5, 7)}`;
+  if (p.tipo === "rango" && p.desde && p.desde.slice(0, 7) !== hoy.slice(0, 7)) return p.desde.slice(0, 7);
+  return null;
+}
+
+/** Las cuatro primeras fechas sin pagar: las vencidas, lo que falta del mes y, con el mes de hoy, lo siguiente de otros meses. */
+export function proximosPagos(p: Pick<MesDePagos, "fechas" | "siguientes">, filtro: FiltroDePagos): FechaDePago[] {
+  return [...p.fechas.filter((x) => x.estado === "vencido" || x.estado === "hoy" || x.estado === "proximo"), ...p.siguientes]
+    .filter((x) => x.filtros.includes(filtro))
+    .sort((a, b) => (a.dia < b.dia ? -1 : a.dia > b.dia ? 1 : a.nombre.localeCompare(b.nombre, "es")))
+    .slice(0, 4);
+}
+
+/** El filtro elegido en la tarjeta de pagos: sobrevive a que el Panel se vuelva a montar. */
+const recordado: { pagos: FiltroDePagos } = { pagos: "todos" };
+const FILTROS_DE_PAGOS: readonly { id: FiltroDePagos; texto: string }[] = [
+  { id: "todos", texto: tPagos.todos },
+  { id: "recurrentes", texto: tPagos.recurrentes },
+  { id: "suscripciones", texto: tPagos.suscripciones },
+];
+
+/** Lo que falta pagar del mes a la vista: la misma lectura y la misma cifra que la pantalla de Pagos (YAL-823). */
+function TarjetaPagos({ l, ir }: { l: Lectura<MesDePagos>; ir: () => void }) {
+  const [filtro, setFiltro] = useState<FiltroDePagos>(recordado.pagos);
+  const elegir = (f: FiltroDePagos) => {
+    recordado.pagos = f;
+    setFiltro(f);
+  };
+  const deHoy = !l.d || l.d.mes === l.d.hoy.slice(0, 7);
+  const mes = l.d ? rotuloMes(l.d.mes) : "";
+  return (
+    <Tarjeta titulo={deHoy ? tp.loQueViene : tp.pagos} sub={deHoy ? undefined : mes} a={t.app.pagos} href="/pagos" ir={ir}>
+      <Segun l={l}>
+        {(d) => {
+          const tot = d.totales[filtro];
+          const lista = proximosPagos(d, filtro);
+          return (
+            <>
+              <div className="seg seg3" role="group" aria-label={tp.pagos}>
+                {FILTROS_DE_PAGOS.map((f) => (
+                  <button key={f.id} type="button" aria-pressed={filtro === f.id} onClick={() => elegir(f.id)}>
+                    {f.texto}
+                  </button>
+                ))}
+              </div>
+              {tot.total > 0 ? (
+                <>
+                  <div className="pt-linea">
+                    <span className="sub">{tPagos.porPagar}</span>
+                    <span className="amt">
+                      {tot.aprox.por_pagar ? "≈ " : ""}
+                      <Monto importe={tot.por_pagar} divisa={d.divisa} />
+                    </span>
+                  </div>
+                  <Avance tot={tot} divisa={d.divisa} />
+                </>
+              ) : null}
+              {lista.length === 0 ? (
+                <p className="pt-vacio">
+                  <b>{deHoy ? tPagos.sinProximos : tPagos.nadaEn(mes.charAt(0).toLocaleLowerCase(locale()) + mes.slice(1))}</b>
+                  <span>{deHoy ? tPagos.sinProximosNota : tPagos.nadaEnNota}</span>
+                </p>
+              ) : (
+                <ul className="pt-filas">
+                  {lista.map((x) => (
+                    <li key={`${x.id}-${x.dia}`} className="fila">
+                      {/* El día y el mes, sueltos para la vista y juntos para quien lo escucha. */}
+                      <span className="pt-fecha" aria-hidden="true">
+                        <b>{Number(x.dia.slice(8, 10))}</b>
+                        {mesCorto(x.dia)}
+                      </span>
+                      <span className="fila-t">
+                        <b>{named(x.nombre)}</b>
+                        <span>
+                          <span className="solo-lectores">{fmt({ day: "numeric", month: "long", year: "numeric" }).format(fecha(x.dia))}, </span>
+                          {x.estado === "vencido" ? <span className="pt-ojo">{textoEstado(x)}</span> : x.en_dias <= 7 ? cuando(x.en_dias) : null}
+                          {x.en_dias <= 7 ? " · " : null}
+                          {freq(x.frecuencia, x.cada)}
+                        </span>
+                      </span>
+                      <span className={`amt${x.movimiento === "ingreso" ? " in" : ""}`}>
+                        {x.estimado ? "≈ " : ""}
+                        <Monto importe={conSigno(x)} divisa={x.divisa} signo={x.movimiento === "ingreso"} />
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </>
+          );
+        }}
+      </Segun>
+    </Tarjeta>
+  );
 }
 
 /** La barra de un presupuesto: ámbar en el límite. Pasado, se llena: hasta el límite en índigo y lo que se fue de más, en rosa. */
@@ -649,45 +751,13 @@ function BarraPresupuesto({ p }: { p: Presupuesto }) {
   );
 }
 
-export function SeccionPlanificacion({ widgets, onGo }: { widgets: WidgetPlanificacion[]; onGo: (d: "pagos" | "presupuestos") => void }) {
+export function SeccionPlanificacion({ widgets, periodo, cal, onGo }: { widgets: WidgetPlanificacion[]; periodo: Periodo; cal: Calendario; onGo: (d: "pagos" | "presupuestos") => void }) {
   const [ref, cerca] = useCerca<HTMLElement>();
-  const pagos = useLectura<Pagos>(cerca && widgets.includes("pagos_planificados") ? "/api/pagos" : null);
+  const mes = mesDeLosPagos(periodo, cal.hoy);
+  const pagos = useLectura<MesDePagos>(cerca && widgets.includes("pagos_planificados") ? `/api/pagos/mes${mes ? `?mes=${mes}` : ""}` : null);
   const presupuestos = useLectura<Presupuestos>(cerca && widgets.includes("presupuestos") ? "/api/presupuestos" : null);
   const tarjetas: Record<WidgetPlanificacion, ReactNode> = {
-    pagos_planificados:
-      pagos.d && proximosPagos(pagos.d).length === 0 ? null : (
-        <Tarjeta titulo={tp.loQueViene} a={t.app.pagos} href="/pagos" ir={() => onGo("pagos")}>
-          <Segun l={pagos}>
-            {(d) => (
-              <>
-                <div className="pt-linea">
-                  <span className="sub">{t.pag.porPagar}</span>
-                  <Monto importe={d.total_gastos} divisa={d.divisa} className="amt" />
-                </div>
-                <ul className="pt-filas">
-                  {proximosPagos(d).map((x) => (
-                    <li key={`${x.id}-${x.dia}`} className="fila">
-                      {/* El día y el mes, sueltos para la vista y juntos para quien lo escucha. */}
-                      <span className="pt-fecha" aria-hidden="true">
-                        <b>{Number(x.dia.slice(8, 10))}</b>
-                        {mesCorto(x.dia)}
-                      </span>
-                      <span className="fila-t">
-                        <b>{named(x.nombre)}</b>
-                        <span>
-                          <span className="solo-lectores">{fmt({ day: "numeric", month: "long", year: "numeric" }).format(fecha(x.dia))}, </span>
-                          {freq(x.frecuencia, x.cada)}
-                        </span>
-                      </span>
-                      <MontoCompleto importe={x.movimiento === "ingreso" ? x.importe : -Math.abs(x.importe)} divisa={x.divisa} signo={x.movimiento === "ingreso"} className={`amt${x.movimiento === "ingreso" ? " in" : ""}`} />
-                    </li>
-                  ))}
-                </ul>
-              </>
-            )}
-          </Segun>
-        </Tarjeta>
-      ),
+    pagos_planificados: <TarjetaPagos l={pagos} ir={() => onGo("pagos")} />,
     presupuestos:
       presupuestos.d && presupuestosDelPanel(presupuestos.d.presupuestos).length === 0 ? null : (
         <Tarjeta titulo={tp.presupuestos} a={t.app.verTodos} href="/presupuestos" ir={() => onGo("presupuestos")}>

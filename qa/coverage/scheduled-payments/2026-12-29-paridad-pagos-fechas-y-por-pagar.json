@@ -1,0 +1,11 @@
+{
+  "scenarioIDs": [
+    "PLAN-PARIDAD-WEB-FECHAS-Y-POR-PAGAR"
+  ],
+  "coverage": "YAL-823: un pago cada 2 semanas con domingo cae en los mismos días en la app y en Yala web, porque los dos cuentan la semana con el ajuste de Yala (calendario, avance a la próxima fecha y vuelta atrás de un borrador atrasado). Los mismos ejemplos corren en los dos lados. unit:YalaTests/ParidadPagos (ParidadPagosFechasTests). En la web: conservar los días al editar, elegirlos, reanudar, empezar hoy o después y «Por pagar» con lo vencido (vitest, webapp/test/paridad-pagos).",
+  "lastVerified": "2026-12-29",
+  "codeGlobs": [
+    "Yala/Utils/ScheduledPaymentDateCalculator.swift",
+    "Yala/App/Logic/ScheduledDraftOccurrenceLogic.swift"
+  ]
+}

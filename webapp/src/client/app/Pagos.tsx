@@ -24,7 +24,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { locale, texts } from "../i18n";
 import { tPagos as tp } from "../i18n/areas/pagos";
-import type { FechaDePago, Filtro, MesDePagos, PagoFuera, Suscripcion } from "../../worker/lecturas/pagos";
+import type { FechaDePago, Filtro, MesDePagos, PagoFuera, Suscripcion, Totales } from "../../worker/lecturas/pagos";
 import { borrarPlanificacion, getJson } from "./api";
 import { borradoAplazado } from "./borradoAplazado";
 import { simboloPorNombre, useCategorias, type Simbolo } from "./categorias";
@@ -54,7 +54,7 @@ const FILTROS: { id: Filtro; texto: () => string }[] = [
   { id: "ingresos", texto: () => tp.ingresos },
 ];
 
-function rotuloMes(mes: string): string {
+export function rotuloMes(mes: string): string {
   const [y, m] = mes.split("-").map(Number) as [number, number];
   const s = new Intl.DateTimeFormat(locale(), { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(y, m - 1, 1)));
   return s.charAt(0).toLocaleUpperCase(locale()) + s.slice(1);
@@ -66,7 +66,7 @@ function otroMes(mes: string, n: number): string {
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
 }
 
-function cuando(dias: number): string | null {
+export function cuando(dias: number): string | null {
   if (dias === 0) return t.pag.hoy;
   if (dias === 1) return t.pag.manana;
   if (dias > 1) return t.pag.enDias(dias);
@@ -122,13 +122,33 @@ function Fila({ id, abrir, dia, categoria, nombre, linea, clase, children }: { i
   );
 }
 
+/** Un gasto con su «−» y un ingreso con su «+», como la fila de la app. */
+export const conSigno = (x: { importe: number; movimiento: "gasto" | "ingreso" }) => (x.movimiento === "ingreso" ? x.importe : -Math.abs(x.importe));
+
+/** El avance del mes: la barra con lo pagado sobre el total. Sin nada que pagar, nada. */
+export function Avance({ tot, divisa }: { tot: Totales; divisa: string }) {
+  if (tot.total <= 0) return null;
+  const cifra = (v: number, aprox: boolean) => `${aprox ? "≈ " : ""}${money(v, divisa)}`;
+  return (
+    <span className="pgo-avance">
+      <span className="bar" aria-hidden="true">
+        <i style={{ width: `${Math.min(100, Math.max(0, (tot.pagado / tot.total) * 100))}%` }} />
+      </span>
+      <span>{tp.pagasteDe(cifra(tot.pagado, tot.aprox.pagado), cifra(tot.total, tot.aprox.total))}</span>
+    </span>
+  );
+}
+
 function FilaFecha({ f, abrir }: { f: FechaDePago; abrir: Abrir }) {
   const ingreso = f.movimiento === "ingreso";
   const hecha = f.estado === "pagado" || f.estado === "saltado" || f.estado === "pausado";
-  const [importe, divisa] = f.pagado_con ? [f.pagado_con.importe, f.pagado_con.divisa] : [f.importe, f.divisa];
+  const { importe, divisa } = f.pagado_con ?? f;
   return (
     <Fila id={f.id} abrir={abrir} dia={f.dia} categoria={f.categoria} nombre={f.nombre} linea={[freq(f.frecuencia, f.cada), f.categoria].filter(Boolean).join(" · ")} clase={hecha ? `hecha e-${f.estado}` : `e-${f.estado}`}>
-      <MontoCompleto importe={importe} divisa={divisa} signo={ingreso} className={`amt${ingreso ? " in" : ""}`} />
+      <span className={`amt${ingreso ? " in" : ""}`}>
+        {f.estimado ? "≈ " : ""}
+        <MontoCompleto importe={conSigno({ importe, movimiento: f.movimiento })} divisa={divisa} signo={ingreso} />
+      </span>
       <small className="pgo-e">{f.estado === "proximo" ? (cuando(f.en_dias) ?? textoEstado(f)) : textoEstado(f)}</small>
     </Fila>
   );
@@ -138,7 +158,7 @@ function FilaFuera({ p, abrir }: { p: PagoFuera; abrir: Abrir }) {
   const ingreso = p.movimiento === "ingreso";
   return (
     <Fila id={p.id} abrir={abrir} categoria={p.categoria} nombre={p.nombre} linea={[freq(p.frecuencia, p.cada), p.categoria].filter(Boolean).join(" · ")} clase="hecha">
-      <MontoCompleto importe={p.importe} divisa={p.divisa} signo={ingreso} className="amt" />
+      <MontoCompleto importe={conSigno(p)} divisa={p.divisa} signo={ingreso} className="amt" />
     </Fila>
   );
 }
@@ -147,7 +167,7 @@ function FilaSuscripcion({ s, divisa, abrir, hoy }: { s: Suscripcion; divisa: st
   const proximo = s.proximo_cobro && s.proximo_cobro >= hoy ? s.proximo_cobro : null;
   return (
     <Fila id={s.id} abrir={abrir} categoria={s.categoria} nombre={s.nombre} linea={[freq(s.frecuencia, s.cada), proximo ? t.pag.proximo(fechaCorta(proximo)) : null].filter(Boolean).join(" · ")}>
-      <MontoCompleto importe={s.importe} divisa={s.divisa} className="amt" />
+      <MontoCompleto importe={-Math.abs(s.importe)} divisa={s.divisa} className="amt" />
       {s.divisa !== divisa && s.equivalente_mensual_en_divisa_preferida !== null ? <small className="amt-s">≈ {moneyCompleto(s.equivalente_mensual_en_divisa_preferida, divisa)}</small> : null}
     </Fila>
   );
@@ -234,6 +254,7 @@ export function Pagos() {
         <HojaFormPago
           id={null}
           divisa={data?.divisa ?? "PEN"}
+          hoy={data?.hoy}
           onCerrar={() => setCreando(false)}
           onGuardado={(nuevo) => {
             setCreando(false);
@@ -310,33 +331,36 @@ export function Pagos() {
   const terminados = data.terminados.filter(deFiltro);
   const verSuscripciones = filtro === "todos" || filtro === "suscripciones";
   const r = rotuloMes(mesVisto);
+  const aprox = soloIngresos ? tot.aprox.por_cobrar : tot.aprox.por_pagar;
+  // Por qué lleva «≈» una cifra: el monto estimado lo dice el «?»; el cambio de moneda, esta nota.
+  const notaDeTasa = tot.tasa_dudosa || data.sin_convertir;
 
   const cifra = (
     <CifraPrincipal
       className="cd pgo-total"
       rotulo={`${soloIngresos ? tp.porCobrar : tp.porPagar} · ${r}`}
-      explica={[data.solo_gastos ? tp.totalesExplicaSoloGastos : tp.totalesExplica, ...(data.aproximado ? [t.pag.aproximado] : [])]}
+      explica={[data.solo_gastos ? tp.totalesExplicaSoloGastos : tp.totalesExplica, ...(notaDeTasa ? [t.pag.aproximado] : [])]}
       debajo={
-        <span className="inout ptot">
-          {!soloIngresos ? (
-            <span>
-              {tp.pagado} <b>{money(tot.pagado, data.divisa)}</b>
+        soloIngresos ? null : (
+          <>
+            <Avance tot={tot} divisa={data.divisa} />
+            <span className="inout ptot">
+              {tot.vencido > 0 ? (
+                <span className="ptot-v">
+                  {tp.vencido} <b>{(tot.aprox.vencido ? "≈ " : "") + money(tot.vencido, data.divisa)}</b>
+                </span>
+              ) : null}
+              {tot.por_cobrar > 0 ? (
+                <span>
+                  {tp.porCobrar} <b>{(tot.aprox.por_cobrar ? "≈ " : "") + money(tot.por_cobrar, data.divisa)}</b>
+                </span>
+              ) : null}
             </span>
-          ) : null}
-          {!soloIngresos && tot.vencido > 0 ? (
-            <span className="ptot-v">
-              {tp.vencido} <b>{money(tot.vencido, data.divisa)}</b>
-            </span>
-          ) : null}
-          {!soloIngresos && tot.por_cobrar > 0 ? (
-            <span>
-              {tp.porCobrar} <b>{money(tot.por_cobrar, data.divisa)}</b>
-            </span>
-          ) : null}
-        </span>
+          </>
+        )
       }
     >
-      {data.aproximado ? "≈ " : ""}
+      {aprox ? "≈ " : ""}
       <Monto importe={soloIngresos ? tot.por_cobrar : tot.por_pagar} divisa={data.divisa} tam="grande" />
     </CifraPrincipal>
   );
@@ -485,7 +509,7 @@ export function Pagos() {
           </>
         )}
       </div>
-      {data.aproximado ? <p className="note-y">{t.pag.aproximado}</p> : null}
+      {notaDeTasa ? <p className="note-y">{t.pag.aproximado}</p> : null}
       {data.incompleto ? <p className="note-y">{t.est.incompleto}</p> : null}
       <p className="fade small">{tp.form.nota}</p>
       {hojas}

@@ -18,8 +18,10 @@
  *   pinta la pantalla. Un `movements_raw` que no se lee no se reescribe: se perdería su historia.
  * - pago planificado (`ScheduledPayment`): nombre, monto (unidad `split` entera, con las columnas de reparto que ya
  *   tuviera), divisa, gasto o ingreso, cuenta, subcategoría, nota, una vez o cada N días/semanas/meses/años desde una
- *   fecha y hasta otra opcional. El día del mes, el día de la semana y el mes y día del año salen de la fecha, como en el
- *   editor de la app, así que el primer vencimiento es la propia fecha. Los pagos de Grupos, los préstamos y las ventas
+ *   fecha y hasta otra opcional. El día del mes, los días de la semana y la fecha anual se eligen aparte, como en el editor
+ *   de la app; lo que no llega se conserva de lo guardado o sale de la fecha (`diasDelPago`, YAL-823). El primer vencimiento es
+ *   la primera fecha de ese calendario desde la elegida (`firstDueDay`). Activar uno pausado lo lleva a su próxima fecha desde
+ *   hoy, como «Reanudar» (`resumedDueDay`), y uno nuevo empieza hoy o después. Los pagos de Grupos, los préstamos y las ventas
  *   en cuotas se editan en el iPhone (`no_permitido`): sus cuotas las calcula la app.
  *
  * Aquí vive también la lectura de lo editable (`/api/planificacion/editable`): los formularios necesitan los ids y los
@@ -28,8 +30,9 @@
 import { NOT_DELETED } from "../../../shared-core/src/data";
 import { dayInZone, InvalidInputError, zonedDayStartUtc, type Day } from "../../../shared-core/src/logic/dates";
 import { STATIC_RATES_PER_USD } from "../../../shared-core/src/logic/fx-static";
+import { firstDueDay, maxDayOfMonth, parseWeekdays, repeatDaysFor, resumedDueDay, type RepeatDays, type ScheduleRow } from "../../../shared-core/src/logic/schedule";
 import { num } from "../../../shared-core/src/logic/types";
-import { loadPrefs, zoneOf, type ToolContext } from "../../../shared-core/src/toolCore";
+import { firstWeekday, loadPrefs, zoneOf, type ToolContext } from "../../../shared-core/src/toolCore";
 import { empaquetar, type WebRpc } from "./escrituraPersonal";
 import { leerLazos } from "./lecturas/bandejaLazos";
 import { metas as leerMetas } from "./lecturas/metas";
@@ -491,7 +494,8 @@ async function guardarMeta(p: PeticionDeEscritura): Promise<RespuestaDeEscritura
 export const GRUPO_SPLIT = ["amount", "split_type", "split_total_amount", "split_participant_ids_raw", "split_values_raw"] as const;
 const COLS_PAGO =
   "sync_id,name,note,amount,currency_code,transaction_type,account_ref,subcategory_ref,is_recurring,recurrence_type,recurrence_interval," +
-  "next_due_date,end_date,day_of_month,selected_weekdays,yearly_month,yearly_day,is_active,group_zone_id,split_type,split_total_amount," +
+  "next_due_date,end_date,day_of_month,selected_weekdays,yearly_month,yearly_day,is_active,created_at,last_paid_date,skipped_dates_raw," +
+  "group_zone_id,split_type,split_total_amount," +
   "split_participant_ids_raw,split_values_raw";
 
 interface FilaPago {
@@ -509,10 +513,13 @@ interface FilaPago {
   next_due_date: string | null;
   end_date: string | null;
   day_of_month: number | null;
-  selected_weekdays: string[] | null;
+  selected_weekdays: string[] | string | null;
   yearly_month: number | null;
   yearly_day: number | null;
   is_active: boolean | null;
+  created_at: string | null;
+  last_paid_date: string | null;
+  skipped_dates_raw: string[] | string | null;
   group_zone_id: string | null;
   split_type: string | null;
   split_total_amount: number | string | null;
@@ -538,8 +545,36 @@ async function leerPago(ctx: ToolContext, id: string): Promise<FilaPago | null> 
 export const pagoBloqueado = (f: Pick<FilaPago, "group_zone_id" | "loan_principal" | "sale_total" | "sale_person_zone_id">) =>
   !!f.group_zone_id || !!f.sale_person_zone_id || num(f.loan_principal ?? null) !== null || num(f.sale_total ?? null) !== null;
 
-/** El día de la semana como lo guarda la app (`Calendar.weekday`: 1 = domingo … 7 = sábado). */
-export const diaDeSemana = (d: Day) => new Date(`${d}T00:00:00Z`).getUTCDay() + 1;
+const entero = (min: number, max: number) => (v: unknown) => (typeof v === "number" && Number.isInteger(v) && v >= min && v <= max ? v : null);
+
+/** Los días de la semana elegidos, 1 = domingo … 7 = sábado como `Calendar.weekday`: al menos uno. */
+const diasDeSemana = (v: unknown): number[] | null =>
+  Array.isArray(v) && v.length > 0 && v.length <= 7 && v.every((x) => entero(1, 7)(x) !== null) ? [...new Set(v as number[])].sort((a, b) => a - b) : null;
+
+/** Los días de repetición guardados. */
+const diasGuardados = (f: Pick<FilaPago, "day_of_month" | "selected_weekdays" | "yearly_month" | "yearly_day">): RepeatDays => ({
+  day_of_month: f.day_of_month,
+  weekdays: [...parseWeekdays(f.selected_weekdays)].filter((n) => n >= 1 && n <= 7).sort((a, b) => a - b),
+  yearly_month: f.yearly_month,
+  yearly_day: f.yearly_day,
+});
+
+/**
+ * Los días de repetición con los que queda el pago: lo que llegó; si no, lo guardado mientras la fecha y la frecuencia no
+ * cambien; y si cambian, lo que diga `repeatDaysFor`. Sin esto, poner una fecha de fin a un pago del 31 lo dejaba en el 28.
+ */
+function diasDelPago(frec: string, inicio: Day, pedido: Partial<RepeatDays>, fila: FilaPago | null, tz: string): RepeatDays {
+  const mismaFrecuencia = !!fila && (fila.recurrence_type ?? "monthly") === frec;
+  const guardados = mismaFrecuencia ? diasGuardados(fila) : undefined;
+  const deLaFecha = repeatDaysFor(frec, inicio, guardados);
+  const base = guardados && diaDe(fila!.next_due_date, tz) === inicio ? guardados : deLaFecha;
+  return {
+    day_of_month: frec === "monthly" ? (pedido.day_of_month ?? base.day_of_month ?? deLaFecha.day_of_month) : null,
+    weekdays: frec === "weekly" ? (pedido.weekdays ?? (base.weekdays.length > 0 ? base.weekdays : deLaFecha.weekdays)) : [],
+    yearly_month: frec === "yearly" ? (pedido.yearly_month ?? base.yearly_month ?? deLaFecha.yearly_month) : null,
+    yearly_day: frec === "yearly" ? (pedido.yearly_day ?? base.yearly_day ?? deLaFecha.yearly_day) : null,
+  };
+}
 
 async function guardarPago(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
   const o = objeto(p.cuerpo);
@@ -572,6 +607,14 @@ async function guardarPago(p: PeticionDeEscritura): Promise<RespuestaDeEscritura
   if (!fecha.ok) return fecha;
   const hasta = anulable(o, "hasta", dia);
   if (!hasta.ok) return hasta;
+  const diaMes = opcional(o, "dia_del_mes", entero(1, 31));
+  if (!diaMes.ok) return diaMes;
+  const semana = opcional(o, "dias_semana", diasDeSemana);
+  if (!semana.ok) return semana;
+  const mesAnual = opcional(o, "mes_anual", entero(1, 12));
+  if (!mesAnual.ok) return mesAnual;
+  const diaAnual = opcional(o, "dia_anual", entero(1, 31));
+  if (!diaAnual.ok) return diaAnual;
   const activo = opcional(o, "activo", (v) => (typeof v === "boolean" ? v : null));
   if (!activo.ok) return activo;
   if (nuevo && importe.v === undefined) return entrada("monto");
@@ -583,7 +626,12 @@ async function guardarPago(p: PeticionDeEscritura): Promise<RespuestaDeEscritura
   if (!nuevo && !fila) return { ok: false, error: "not_found" };
   if (fila && pagoBloqueado(fila)) return { ok: false, error: "not_allowed" };
   const id = idLeido.v ?? crypto.randomUUID();
-  const tz = await zona(p.lector);
+  const prefsP = loadPrefs(p.lector);
+  const tz = (await zoneOf(p.lector, {}, prefsP)).tz;
+  const fw = firstWeekday(await prefsP, {});
+  const hoy = dayInZone(new Date(p.nowMs), tz);
+  // Como el selector de la app al crear (`ScheduledPaymentEditorView.startDateRow`).
+  if (nuevo && fecha.v! < hoy) return entrada("fecha");
 
   if (cuenta.v) {
     const c = await unaFila<{ sync_id: string; is_system_account: boolean | null }>(p.lector, "accounts", "sync_id,is_system_account", cuenta.v);
@@ -604,9 +652,9 @@ async function guardarPago(p: PeticionDeEscritura): Promise<RespuestaDeEscritura
   if (nota.v !== undefined) deseado.note = nota.v === "" ? null : nota.v;
   if (activo.v !== undefined) deseado.is_active = activo.v;
 
-  // El calendario: si cambia algo de él, se reescribe entero como `ScheduledPaymentEditorViewModel.save`, con los días
-  // sacados de la fecha (así el primer vencimiento es la fecha misma).
-  if (nuevo || recurrente.v !== undefined || frecuencia.v !== undefined || cada.v !== undefined || fecha.v !== undefined || hasta.v !== undefined) {
+  // El calendario: si cambia algo de él, se reescribe entero como `ScheduledPaymentEditorViewModel.save`.
+  const pedido: Partial<RepeatDays> = { day_of_month: diaMes.v, weekdays: semana.v, yearly_month: mesAnual.v, yearly_day: diaAnual.v };
+  if (nuevo || [recurrente.v, frecuencia.v, cada.v, fecha.v, hasta.v, ...Object.values(pedido)].some((v) => v !== undefined)) {
     const esRecurrente = recurrente.v ?? fila?.is_recurring !== false;
     const frec = frecuencia.v ?? fila?.recurrence_type ?? "monthly";
     if (!(FRECUENCIAS as readonly string[]).includes(frec)) return entrada("frecuencia");
@@ -614,18 +662,26 @@ async function guardarPago(p: PeticionDeEscritura): Promise<RespuestaDeEscritura
     if (!inicio) return entrada("fecha");
     const fin = hasta.v !== undefined ? hasta.v : diaDe(fila?.end_date, tz);
     if (esRecurrente && fin && fin < inicio) return entrada("hasta");
-    const [, m, d] = inicio.split("-").map(Number) as [number, number, number];
-    Object.assign(deseado, {
+    const dias = diasDelPago(frec, inicio, pedido, fila, tz);
+    if (dias.yearly_month && dias.yearly_day && dias.yearly_day > maxDayOfMonth(dias.yearly_month)) return entrada("dia_anual");
+    const regla = {
       is_recurring: esRecurrente,
       recurrence_type: frec,
       recurrence_interval: cada.v ?? fila?.recurrence_interval ?? 1,
-      next_due_date: inicioDelDia(inicio, tz),
-      day_of_month: frec === "monthly" ? d : null,
-      selected_weekdays: frec === "weekly" ? [String(diaDeSemana(inicio))] : null,
-      yearly_month: frec === "yearly" ? m : null,
-      yearly_day: frec === "yearly" ? d : null,
+      day_of_month: dias.day_of_month,
+      selected_weekdays: dias.weekdays.length > 0 ? dias.weekdays.map(String) : null,
+      yearly_month: dias.yearly_month,
+      yearly_day: dias.yearly_day,
       end_date: esRecurrente && fin ? inicioDelDia(fin, tz) : null,
-    });
+    };
+    const vence = esRecurrente ? firstDueDay({ sync_id: id, ...regla } as ScheduleRow, inicio, tz, fw) : inicio;
+    Object.assign(deseado, regla, { next_due_date: inicioDelDia(vence, tz) });
+  }
+
+  // Activar uno pausado, como «Reanudar»: su próxima fecha es la primera desde hoy. Una fecha elegida a mano manda.
+  if (fila?.is_active === false && activo.v === true && fecha.v === undefined) {
+    const vence = resumedDueDay({ ...fila, ...deseado, payment_category: null } as ScheduleRow, hoy, tz, fw);
+    if (vence && vence !== diaDe((deseado.next_due_date as string | undefined) ?? fila.next_due_date, tz)) deseado.next_due_date = inicioDelDia(vence, tz);
   }
 
   if (nuevo) {
@@ -717,6 +773,10 @@ export async function planificacionEditable(ctx: ToolContext, q: URLSearchParams
       cada: f.recurrence_interval ?? 1,
       fecha: diaDe(f.next_due_date, tz),
       hasta: diaDe(f.end_date, tz),
+      dia_del_mes: f.day_of_month,
+      dias_semana: diasGuardados(f).weekdays,
+      mes_anual: f.yearly_month,
+      dia_anual: f.yearly_day,
       activo: f.is_active !== false,
       bloqueado: pagoBloqueado(f),
     },

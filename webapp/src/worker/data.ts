@@ -12,7 +12,7 @@ import { NOT_DELETED, YalaReader } from "../../../shared-core/src/data";
 import { COLUMNS } from "../../../shared-core/src/data";
 import { addDays, addMonths, dayInZone, InvalidInputError, monthStart, zonedDayStartUtc } from "../../../shared-core/src/logic/dates";
 import { lineNode, resolveLines } from "../../../shared-core/src/logic/accountLines";
-import { skipKey, skippedKeys, upcomingPayments, type ScheduleRow } from "../../../shared-core/src/logic/schedule";
+import { skipKey, skippedKeys, upcomingPayments, withLinkedDays, type ScheduleRow } from "../../../shared-core/src/logic/schedule";
 import {
   firstWeekday,
   loadLookup,
@@ -108,6 +108,9 @@ async function conTarjetas(c: ToolContext, r: unknown): Promise<unknown> {
  * (`pagado`, regla del iPhone en `paid.ts`), y «Por pagar» (`total_gastos`) deja fuera lo pagado. `pagados` cuenta los
  * cobros marcados de la lista.
  *
+ * «Por pagar» del Panel y de Pagos NO sale de aquí, sino del mes (`lecturas/pagos.ts`, YAL-823): esta lectura queda para las
+ * suscripciones de Estadísticas y los avisos al pie.
+ *
  * Es `webCore.pagos` con una sola lectura de `scheduled_payments` compartida por la lista y las marcas (dos lecturas
  * podían ver filas distintas si entraba un cambio entre una y otra). «Por pagar» se calcula con el mismo `upcomingPayments`
  * dando lo pagado por saltado: así redondea una sola vez, como antes (restar importes ya redondeados podía mover un
@@ -142,8 +145,9 @@ export async function pagos(ctx: ToolContext) {
   const fw = firstWeekday(prefs, {});
   const preferred = resolvePreferredCurrency(prefs, payments.rows.map((p) => p.currency_code));
   const sctx = { today, todayUtc, tz, preferredCurrency: preferred.code, rates, days: UPCOMING_DAYS, firstWeekday: fw };
-  const base = upcomingPayments(payments.rows, lookup, sctx);
-  const paid = paidCharges(payments.rows, linked.rows, months, tz, fw);
+  const filas = withLinkedDays(payments.rows, linked.rows, tz);
+  const base = upcomingPayments(filas, lookup, sctx);
+  const paid = paidCharges(filas, linked.rows, months, tz, fw);
 
   // Lo pagado, como si estuviera saltado: lo que queda es «Por pagar».
   const paidDays = new Map<string, string[]>();
@@ -151,7 +155,7 @@ export async function pagos(ctx: ToolContext) {
     const [id, day] = key.split("|") as [string, string];
     paidDays.set(id, [...(paidDays.get(id) ?? []), skipKey(day, tz)]);
   }
-  const pendingRows = payments.rows.map((p) => {
+  const pendingRows = filas.map((p) => {
     const extra = paidDays.get(p.sync_id.toLowerCase());
     return extra ? { ...p, skipped_dates_raw: [...skippedKeys(p), ...extra] } : p;
   });
@@ -160,7 +164,7 @@ export async function pagos(ctx: ToolContext) {
   const proximos = base.proximos.map((c) => ({ ...c, pagado: paid.has(chargeKey(c.id, c.dia)) }));
   // «Próximo» de una suscripción: la primera fecha desde hoy sin saltar ni pagar. El núcleo, sin ninguna en 30 días, caía en
   // `next_due_date`, que puede ser una fecha pasada (una saltada, por ejemplo): lote 8 de la auditoría del 16-dic-2026.
-  const porId = new Map(payments.rows.map((p) => [p.sync_id.toLowerCase(), p]));
+  const porId = new Map(filas.map((p) => [p.sync_id.toLowerCase(), p]));
   const suscripciones = base.suscripciones.map((s) => {
     const p = porId.get(s.id.toLowerCase());
     return p ? { ...s, proximo_cobro: proximoCobro(p, today, tz, fw, paid) } : s;

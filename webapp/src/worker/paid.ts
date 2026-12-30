@@ -18,7 +18,7 @@
  * guardado en otra zona justo al cambiar de mes puede caer en un mes distinto (medido por la revisión del lote 2b).
  */
 import { monthStart, txDay, type Day } from "../../../shared-core/src/logic/dates";
-import { paymentDatesInMonth, skipKey, skippedKeys, type ScheduleRow } from "../../../shared-core/src/logic/schedule";
+import { paymentDatesInMonth, skipKey, skippedKeys, withLinkedDays, type ScheduleRow } from "../../../shared-core/src/logic/schedule";
 
 export interface LinkedTx {
   scheduled_payment_ref: string | null;
@@ -35,8 +35,8 @@ export function chargeKey(id: string, day: Day): string {
  * Las fechas de cobro pagadas de los meses que empiezan en `months`, como claves `pago|día`.
  * `months`: primeros días de mes (`YYYY-MM-01`).
  */
-export function paidCharges(payments: ScheduleRow[], linked: LinkedTx[], months: Day[], tz: string, firstWeekday: 1 | 2): Set<string> {
-  return new Set(paidChargeTxs(payments, linked, months, tz, firstWeekday).keys());
+export function paidCharges(payments: ScheduleRow[], linked: LinkedTx[], months: Day[], tz: string, firstWeekday: 1 | 2, today?: Day): Set<string> {
+  return new Set(paidChargeTxs(payments, linked, months, tz, firstWeekday, today).keys());
 }
 
 /**
@@ -69,7 +69,7 @@ export function paidChargeTxs<T extends LinkedTx>(
   for (const list of pieces.values()) list.sort((a, b) => (Date.parse(a.date ?? "") || 0) - (Date.parse(b.date ?? "") || 0));
 
   const paid = new Map<string, T>();
-  for (const p of payments) {
+  for (const p of withLinkedDays(payments, linked, tz)) {
     const id = p.sync_id.toLowerCase();
     const skipped = skippedKeys(p);
     for (const month of months) {

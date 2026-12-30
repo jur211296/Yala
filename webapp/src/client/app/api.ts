@@ -544,6 +544,11 @@ export interface PagoEditable {
   cada: number;
   fecha: string | null;
   hasta: string | null;
+  /** En qué días se repite: el del mes, los de la semana (1 = domingo … 7 = sábado) y la fecha anual. */
+  dia_del_mes: number | null;
+  dias_semana: number[];
+  mes_anual: number | null;
+  dia_anual: number | null;
   activo: boolean;
   /** De Grupos, préstamo o venta en cuotas: se edita en el iPhone. */
   bloqueado: boolean;
@@ -606,6 +611,10 @@ export interface DatosPago {
   cada?: number;
   fecha?: string;
   hasta?: string | null;
+  dia_del_mes?: number;
+  dias_semana?: number[];
+  mes_anual?: number;
+  dia_anual?: number;
   activo?: boolean;
 }
 

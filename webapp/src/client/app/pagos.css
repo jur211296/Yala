@@ -69,6 +69,17 @@
   color: var(--ambt);
 }
 
+/* La barra con lo pagado del mes: en Pagos y en la tarjeta del Panel. */
+.pgo-avance {
+  display: grid;
+  gap: 6px;
+  color: var(--ink2);
+  font-size: 15px;
+}
+.pgo-avance .bar {
+  display: block;
+}
+
 /* La fila de un pago: su fecha, su ícono, su nombre y el importe. */
 .pgo {
   display: flex;
