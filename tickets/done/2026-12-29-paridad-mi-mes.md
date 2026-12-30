@@ -1,10 +1,11 @@
 ---
 id: 2026-12-29-paridad-mi-mes
-status: backlog
+status: done
 priority: high
 area: "web, app, statistics"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
+card: YAL-858
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - Yala/App/Logic/CicloDeCobro/CicloDeCobroStore.swift
@@ -38,3 +39,15 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-30, YAL-858)
+
+- **La web tiene «Mi mes» y «Mi mes pasado»** en Panel, Registros, Estadísticas, Reportes y el detalle de una cuenta, con sus flechas
+  y su comparación. La primera vez pregunta «¿Qué día te pagan?»; después el día se cambia en el mismo menú.
+- **El ejemplo da lo mismo en los dos lados:** con cobro el 25, el 29 de diciembre «Mi mes» va del 25 dic al 24 ene y el alquiler del 5
+  no entra. Lo fijan `webapp/test/paridad2-mi-mes/` y `YalaTests/Paridad2MiMes/`.
+- **Presupuestos** tiene «Mensual | Mi mes» en la web, con las mismas cifras que el iPhone. La tarjeta del Panel, la nota de salud y Yala
+  IA siguen por mes de calendario en los dos lados.
+- **Viajan con la cuenta** el día, «Mi mes» como período predeterminado y la elección de Presupuestos. Lo que ya estaba elegido en un
+  iPhone se sube una vez.
+- **Falta desplegar:** `webapp/supabase/web9_13_mi_mes.sql` antes que la web. Sin él, la web usa el día del iPhone y no deja cambiarlo.
