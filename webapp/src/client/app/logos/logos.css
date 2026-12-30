@@ -1,0 +1,140 @@
+/* Los logos de los comercios y bancos en Pagos planificados: siempre en círculo, sobre blanco, como en la app. */
+.logo-c {
+  overflow: hidden;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent);
+}
+.logo-c img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.logo-i {
+  font-size: 15px;
+  letter-spacing: -0.02em;
+}
+.circ.chico.logo-i {
+  font-size: 13px;
+}
+/* En el calendario las iniciales son parte del dibujo, no texto: se encogen con el círculo. */
+.pcal-l .logo-i {
+  font-size: 0.55em;
+}
+.logo-n {
+  background: var(--suave);
+  color: var(--ink2);
+}
+
+.logo-fila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.logo-val {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.logo-val b {
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.logo-val > svg {
+  flex: none;
+  color: var(--ink2);
+  transition: transform 0.15s;
+}
+.logo-fila[aria-expanded="true"] .logo-val > svg {
+  transform: rotate(180deg);
+}
+.logo-panel {
+  display: grid;
+  gap: 2px;
+  padding-top: 6px;
+}
+.logo-op {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.logo-op:hover {
+  background: var(--suave);
+}
+.logo-op > span:not(.circ) {
+  flex: 1;
+  min-width: 0;
+}
+.logo-op small {
+  display: block;
+  color: var(--ink2);
+  font-size: 13px;
+}
+.logo-op > svg {
+  flex: none;
+  color: var(--fill);
+}
+.logo-fila:focus-visible,
+.logo-op:focus-visible {
+  outline: 2px solid var(--fill);
+  outline-offset: 2px;
+}
+.logo-buscar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: var(--suave);
+  color: var(--ink2);
+}
+.fm-campo .logo-buscar input {
+  flex: 1;
+  min-width: 0;
+  min-height: 42px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  text-align: start;
+  outline: none;
+}
+.logo-buscar:focus-within {
+  outline: 2px solid var(--fill);
+}
+.logo-lista {
+  display: grid;
+  max-height: 280px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+@media (prefers-reduced-motion: reduce) {
+  .logo-val > svg {
+    transition: none;
+  }
+}

@@ -49,3 +49,4 @@ export function useCategorias(): Categoria[] | null {
   return cats;
 }
 
+export type Cats = ReturnType<typeof useCategorias>;

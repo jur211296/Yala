@@ -81,6 +81,7 @@ import {
   type PairingRecord,
 } from "./pairing";
 import { InvalidInputError, toolContext } from "./data";
+import { subirFotoA, verFoto } from "./logoDePago";
 import { rutaDeLectura } from "./rutas";
 import { registroParaGrupo } from "./escrituraMovimientos";
 import { rutaDeEscritura, RUTAS_DE_ALTA, RUTAS_DE_ESCRITURA, type MapaDeEscritura, type PeticionDeEscritura, type RutaDeEscritura } from "./rutasEscritura";
@@ -112,6 +113,7 @@ import {
   type WebInviteResult,
   type WebInvitesResult,
   type WebWriteResult,
+  type WebExactExpenseInput,
 } from "./groupsWrite";
 import { equalSplit } from "../../../shared-core/src/logic/groupSplit";
 import { loadPrefs, loadRates, zoneOf } from "../../../shared-core/src/toolCore";
@@ -276,6 +278,7 @@ async function route(request: Request, url: URL, ctx: Ctx): Promise<Response> {
       if (path === "/api/grupos/detalle") return withLive(request, ctx, (live) => oneGroup(ctx, live, url.searchParams.get("id")));
       if (path === "/api/grupos/invitaciones") return withLive(request, ctx, (live) => groupInvites(ctx, live, url.searchParams.get("id")));
       if (path === "/api/sesiones") return withLive(request, ctx, async (live) => json({ sesiones: await liveEntries(ctx, live.session.sub, live.session.pid) }));
+      if (path === "/api/pagos/foto") return withFull(request, ctx, (live) => verFoto(env, ctx.fetcher, live.session.access, live.session.sub, url.searchParams.get("ref")));
       // El resto de lecturas (Panel, Registros, Estadísticas…) están en `rutas.ts`.
       const ruta = rutaDeLectura(path);
       if (ruta)
@@ -837,7 +840,17 @@ async function personalWrite(request: Request, ctx: Ctx, live: Live, ruta: RutaD
     const correo = ctx.env.GATEWAY_WEB_MAIL ? clienteCorreo(ctx.env.GATEWAY_WEB_MAIL, () => live.session.access, renovar) : undefined;
     const lectorDeGrupos = ctx.env.GATEWAY_GROUPS;
     const grupo = lectorDeGrupos ? (id: string) => unGrupo(lectorDeGrupos, live.session.access, id) : undefined;
-    r = await ruta.escribir({ cuerpo, sub: live.session.sub, nowMs: ctx.now * 1000, env: ctx.env, reloj, rpc, lector: readCtx(ctx, live), correo, grupo, ...extra });
+    const escritorDeGrupos = ctx.env.GATEWAY_GROUPS_WRITER;
+    const gastoDeGrupo = escritorDeGrupos
+      ? async (gasto: WebExactExpenseInput) => {
+          const una = () => escribirGastoExacto((t, i) => escritorDeGrupos.addExpense(t, i), live.session.access, gasto, equalSplit);
+          const primera = await una();
+          return !primera.ok && primera.error === "role" && (await renovar()) ? una() : primera;
+        }
+      : undefined;
+    const subirFoto: PeticionDeEscritura["subirFoto"] = (ref, bytes) =>
+      conRenovacion(live.session.access, (token) => subirFotoA(ctx.env, ctx.fetcher, token, live.session.sub, ref, bytes), renovar);
+    r = await ruta.escribir({ cuerpo, sub: live.session.sub, nowMs: ctx.now * 1000, env: ctx.env, reloj, rpc, lector: readCtx(ctx, live), correo, grupo, gastoDeGrupo, subirFoto, ...extra });
   } catch (err) {
     // Un throw se saltaría el guardado de los tokens renovados en `withLive`: se devuelve un 503.
     if (err instanceof InvalidInputError) return json({ error: "entrada" }, 400);

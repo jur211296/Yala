@@ -9,7 +9,9 @@
 import { locale } from "../i18n";
 import { tPagos as tp } from "../i18n/areas/pagos";
 import { celdasDelMes, marcaDelDia, type FechaDePago, type Marca } from "../../worker/lecturas/pagos";
+import { simboloPorNombre, type Cats } from "./categorias";
 import { named } from "./format";
+import { LogoDePago } from "./logos/LogoDePago";
 
 function nombresDeDias(fw: 1 | 2): string[] {
   const f = new Intl.DateTimeFormat(locale(), { weekday: "narrow", timeZone: "UTC" });
@@ -35,12 +37,34 @@ export function textoEstado(f: Pick<FechaDePago, "estado" | "movimiento">): stri
   return ESTADO[f.estado]();
 }
 
+/** Los logos de los pagos del día (PAGO-25), como en la app: uno solo, grande; hasta cuatro, juntos; con más, tres y «+N». */
+function LogosDelDia({ pagos, cats }: { pagos: readonly FechaDePago[]; cats: Cats }) {
+  const ver = pagos.length > 4 ? pagos.slice(0, 3) : pagos;
+  return (
+    <span className={`pcal-l${pagos.length === 1 ? " uno" : ""}`} aria-hidden="true">
+      {ver.map((f) => {
+        const sim = simboloPorNombre(cats, f.categoria, { primero: "subcategoria" });
+        const clase = f.estado === "pagado" || f.estado === "saltado" ? "hecho" : "";
+        return (
+          <LogoDePago key={f.id} nombre={f.nombre} logo={f.logo} foto={f.foto} clase={clase}>
+            <span className={`circ ${clase}`} style={{ background: sim.color }}>
+              <sim.Icono size={12} strokeWidth={2.4} aria-hidden={true} focusable={false} />
+            </span>
+          </LogoDePago>
+        );
+      })}
+      {pagos.length > 4 ? <small>+{pagos.length - 3}</small> : null}
+    </span>
+  );
+}
+
 export function PagosCalendario({
   mes,
   rotuloMes,
   hoy,
   fw,
   fechas,
+  cats,
   elegido,
   onDia,
 }: {
@@ -49,6 +73,7 @@ export function PagosCalendario({
   hoy: string;
   fw: 1 | 2;
   fechas: readonly FechaDePago[];
+  cats: Cats;
   elegido: string | null;
   onDia: (dia: string) => void;
 }) {
@@ -88,6 +113,7 @@ export function PagosCalendario({
               onClick={() => onDia(dia)}
             >
               <span className="pcal-n">{n}</span>
+              <LogosDelDia pagos={del} cats={cats} />
             </button>
           );
         })}

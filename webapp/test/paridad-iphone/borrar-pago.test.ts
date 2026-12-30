@@ -34,7 +34,8 @@ describe("borrar un pago en la nube", () => {
   it("si la base no deja borrar el pago, su borrador no se toca", async () => {
     const { post, llamadas } = await montar({ responder: () => Response.json({ code: "P0001", message: "yala_not_allowed" }, { status: 400 }) });
     expect((await post("/api/pagos/borrar", { id: ALQUILER })).status).toBe(403);
-    expect(funciones(llamadas)).toEqual(["web_delete_scheduled_payment"]);
+    // La segunda es la de uno compartido con un grupo (web9_23): si tampoco lo deja, se queda como estaba.
+    expect(funciones(llamadas)).toEqual(["web_delete_scheduled_payment", "web_delete_shared_payment"]);
   });
 
   it("si el borrador falla, o la nube no tiene web9_01, el pago queda borrado igual", async () => {

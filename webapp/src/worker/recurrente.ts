@@ -195,11 +195,12 @@ async function crear(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
   const creado = await guardarPago(
     { ...p, cuerpo: datos },
     {
+      moneda: { divisa: (l.r.currency_code ?? "").toUpperCase(), cuenta: l.r.account_ref?.toLowerCase() ?? null },
       completar: (pago, { tz, primerDia, hoy }) => {
         const dia = dayInZone(instante, tz);
         // El vencimiento del registro ya está pagado, y lo de antes de hoy no se le pide a la Bandeja. El de hoy, sí.
         const { cambio } = avanzarMientras(pago as unknown as PagoDeBandeja, { tz, primerDia }, (d) => d <= dia || d < hoy);
-        return { ...cambio, last_paid_date: instante, tag_refs: l.r.tag_refs ?? [], need_override: pago.transaction_type === "income" ? null : l.r.need_override };
+        return { ...cambio, last_paid_date: instante, ...("etiquetas" in datos ? {} : { tag_refs: l.r.tag_refs ?? [] }), need_override: pago.transaction_type === "income" ? null : l.r.need_override };
       },
     },
   );

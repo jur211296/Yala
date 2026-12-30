@@ -1,4 +1,5 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { defineConfig, type Plugin } from "vite";
@@ -28,9 +29,31 @@ function archivosDePdf(): Plugin {
   };
 }
 
+/**
+ * Los logos de los comercios, que son los del iPhone (`MerchantLogos.xcassets`): se publican tal cual en `/assets/logos-<huella>/` sin
+ * copiarlos al repo. La huella cambia con cualquier imagen, así que el navegador puede guardarlos para siempre (`app/logos/`).
+ */
+function logosDeComercio(): Plugin {
+  const raiz = join(import.meta.dirname, "../Yala/App/Logic/MerchantLogos/MerchantLogos.xcassets");
+  const logos = readdirSync(raiz)
+    .filter((d) => d.endsWith(".imageset") && existsSync(join(raiz, d, "logo.png")))
+    .sort()
+    .map((d) => ({ nombre: d.slice(0, -".imageset".length), datos: readFileSync(join(raiz, d, "logo.png")) }));
+  const huella = createHash("sha256");
+  for (const l of logos) huella.update(l.nombre).update(l.datos);
+  const carpeta = `assets/logos-${huella.digest("hex").slice(0, 10)}/`;
+  return {
+    name: "logos-de-comercio",
+    config: () => ({ define: { __LOGOS_DE_COMERCIO__: JSON.stringify(`/${carpeta}`) } }),
+    generateBundle() {
+      for (const l of logos) this.emitFile({ type: "asset", fileName: `${carpeta}${l.nombre}.png`, source: l.datos });
+    },
+  };
+}
+
 // Solo la página del navegador. El Worker lo empaqueta wrangler (`main` en wrangler.toml) y sirve esta carpeta como
 // sus «assets»: misma origen, sin CORS y con las cabeceras de seguridad que pone el Worker a todo.
 export default defineConfig({
-  plugins: [react(), archivosDePdf()],
+  plugins: [react(), archivosDePdf(), logosDeComercio()],
   build: { outDir: "dist/client", emptyOutDir: true, sourcemap: false },
 });

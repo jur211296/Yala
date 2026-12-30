@@ -582,3 +582,121 @@ button.pcal-d .pcal-n {
   width: 16px;
   height: 16px;
 }
+
+/* ─── Logos, compartido y formulario (YAL-872) ─── */
+.pgo-nom {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.pgo-nom b {
+  min-width: 0;
+}
+.pgo-nom .pest {
+  flex: none;
+}
+.pdet-top > .circ + * {
+  margin-inline-end: auto;
+}
+.pdet-reparto {
+  margin: 0;
+}
+button.pcal-d {
+  align-content: start;
+  height: auto;
+  min-height: 40px;
+  padding-bottom: 4px;
+}
+.pcal-l {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px;
+  max-width: 44px;
+  margin-top: 4px;
+}
+.pcal-l .circ {
+  width: 20px;
+  height: 20px;
+}
+.pcal-l.uno .circ {
+  width: 26px;
+  height: 26px;
+}
+.pcal-l .hecho {
+  opacity: 0.45;
+}
+.pcal-l small {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  color: var(--ink2);
+  font-size: 13px;
+  font-weight: 600;
+}
+.pag-resumen {
+  margin: 0 14px;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 500;
+  text-wrap: pretty;
+}
+.pag-entre {
+  margin: 0;
+  padding: 8px 14px 10px;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+.pag-entre legend {
+  float: inline-start;
+  width: 100%;
+  padding: 4px 0;
+  color: var(--ink2);
+}
+.pag-quien {
+  display: flex;
+  align-items: center;
+  clear: both;
+  gap: 12px;
+  min-height: 44px;
+}
+.pag-quien label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 44px;
+  cursor: pointer;
+}
+.pag-quien label span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pag-quien input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--fill);
+}
+.pag-valor {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ink2);
+}
+.pag-valor input {
+  width: 84px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--suave);
+  color: var(--ink);
+  font: inherit;
+  text-align: end;
+}
+.pag-valor input:focus-visible {
+  outline: 2px solid var(--fill);
+}

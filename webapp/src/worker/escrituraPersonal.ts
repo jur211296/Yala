@@ -142,8 +142,14 @@ export const WEB_RPCS_FLUJO = ["web_write_cashflow", "web_reset_cashflow", "web_
 /** La de web9_22 (YAL-870): el interruptor general de «Alertas de presupuesto». Sin ella aplicada, se lee y se enciende en el iPhone. */
 export const WEB_RPCS_ALERTAS_DE_PRESUPUESTO = ["web_set_budget_alerts"] as const;
 
+/**
+ * Las tres de web9_23 (YAL-872): guardar un pago compartido con un grupo o con un nombre largo, eliminarlo y moverlo cuando su gasto ya
+ * está en el grupo. Sin ella aplicada, solo eso contesta `escritura_apagada`.
+ */
+export const WEB_RPCS_PAGOS_DE_GRUPO = ["web_save_payment", "web_delete_shared_payment", "web_note_shared_payment"] as const;
+
 /** Todas las funciones a las que la web puede llamar para escribir en la nube personal. */
-export const WEB_RPCS_TODAS = [...WEB_RPCS, ...WEB_RPCS_FAVORITOS, ...WEB_RPCS_PREFERENCIAS, ...WEB_RPCS_ALERTAS, ...WEB_RPCS_ALTA, ...WEB_RPCS_SALDO, ...WEB_RPCS_CUOTAS, ...WEB_RPCS_BANDEJA, ...WEB_RPCS_REGISTROS, ...WEB_RPCS_IMPORTAR_CONCILIAR, ...WEB_RPCS_PARTIR, ...WEB_RPCS_BANDEJA_GRUPOS, ...WEB_RPCS_PAGOS, ...WEB_RPCS_VENTAS, ...WEB_RPCS_PRESTAMOS, ...WEB_RPCS_DIVISAS, ...WEB_RPCS_FLUJO, ...WEB_RPCS_PERMISO_IA, ...WEB_RPCS_ALERTAS_DE_PRESUPUESTO] as const;
+export const WEB_RPCS_TODAS = [...WEB_RPCS, ...WEB_RPCS_FAVORITOS, ...WEB_RPCS_PREFERENCIAS, ...WEB_RPCS_ALERTAS, ...WEB_RPCS_ALTA, ...WEB_RPCS_SALDO, ...WEB_RPCS_CUOTAS, ...WEB_RPCS_BANDEJA, ...WEB_RPCS_REGISTROS, ...WEB_RPCS_IMPORTAR_CONCILIAR, ...WEB_RPCS_PARTIR, ...WEB_RPCS_BANDEJA_GRUPOS, ...WEB_RPCS_PAGOS, ...WEB_RPCS_VENTAS, ...WEB_RPCS_PRESTAMOS, ...WEB_RPCS_DIVISAS, ...WEB_RPCS_FLUJO, ...WEB_RPCS_PERMISO_IA, ...WEB_RPCS_ALERTAS_DE_PRESUPUESTO, ...WEB_RPCS_PAGOS_DE_GRUPO] as const;
 export type WebRpc = (typeof WEB_RPCS_TODAS)[number];
 
 /** Las tablas personales que la web escribe (las mismas que `web_personal_entities()` en la base). */

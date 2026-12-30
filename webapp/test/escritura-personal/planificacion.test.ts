@@ -398,18 +398,18 @@ describe("pagos planificados", () => {
       is_variable_amount: false,
       payment_category: "recurring",
       notify_on_due_date: true,
-      notify_days_before: 0,
+      notify_days_before: 3,
       skipped_dates_raw: [],
     });
   });
 
   it("semanal toma el día de la semana de la fecha (1 = domingo); anual, su mes y día; una vez, sin fecha final", async () => {
     const { browser, llamadas } = await montar();
-    await post(browser, "/api/pagos/guardar", { nombre: "Clase", monto: 30, divisa: "PEN", cuenta: SOLES, frecuencia: "weekly", cada: 2, fecha: "2027-01-17", hasta: "2027-06-30" });
+    await post(browser, "/api/pagos/guardar", { nombre: "Clase", monto: 30, divisa: "PEN", cuenta: SOLES, subcategoria: SUB_MERCADO, frecuencia: "weekly", cada: 2, fecha: "2027-01-17", hasta: "2027-06-30" });
     expect(plano(llamadas[0]!.args.p_fields)).toMatchObject({ selected_weekdays: ["1"], recurrence_interval: 2, day_of_month: null, end_date: "2027-06-30T05:00:00.000Z" });
-    await post(browser, "/api/pagos/guardar", { nombre: "Dominio", monto: 15, divisa: "USD", cuenta: DOLARES, frecuencia: "yearly", fecha: "2027-03-09" });
+    await post(browser, "/api/pagos/guardar", { nombre: "Dominio", monto: 15, divisa: "USD", cuenta: DOLARES, subcategoria: SUB_MERCADO, frecuencia: "yearly", fecha: "2027-03-09" });
     expect(plano(llamadas[1]!.args.p_fields)).toMatchObject({ yearly_month: 3, yearly_day: 9, day_of_month: null, selected_weekdays: null });
-    await post(browser, "/api/pagos/guardar", { nombre: "Matrícula", monto: 500, divisa: "PEN", cuenta: SOLES, tipo: "expense", recurrente: false, fecha: "2027-03-01", hasta: "2027-06-30" });
+    await post(browser, "/api/pagos/guardar", { nombre: "Matrícula", monto: 500, divisa: "PEN", cuenta: SOLES, subcategoria: SUB_MERCADO, tipo: "expense", recurrente: false, fecha: "2027-03-01", hasta: "2027-06-30" });
     expect(plano(llamadas[2]!.args.p_fields)).toMatchObject({ is_recurring: false, end_date: null });
   });
 
@@ -429,12 +429,11 @@ describe("pagos planificados", () => {
     expect(plano(llamadas[0]!.args.p_fields)).toEqual({ next_due_date: "2027-02-12T05:00:00.000Z", day_of_month: 12 });
   });
 
-  it("un pago de Grupos o un préstamo no se toca desde la web", async () => {
+  it("un préstamo no se toca aquí; de uno compartido no se cambia el monto sin su reparto", async () => {
     const { browser, llamadas } = await montar();
-    for (const id of [PAGO_GRUPO, PRESTAMO]) {
-      const res = await post(browser, "/api/pagos/guardar", { id, monto: 1 });
-      expect([res.status, await res.json()]).toEqual([403, { error: "no_permitido" }]);
-    }
+    const res = await post(browser, "/api/pagos/guardar", { id: PRESTAMO, monto: 1 });
+    expect([res.status, await res.json()]).toEqual([403, { error: "no_permitido" }]);
+    await rechazada("/api/pagos/guardar", { id: PAGO_GRUPO, monto: 1 }, "reparto");
     expect(llamadas).toEqual([]);
     const r = (await (await browser.request(`/api/planificacion/editable?tipo=pago&id=${PRESTAMO}`)).json()) as { pago: { bloqueado: boolean } };
     expect(r.pago.bloqueado).toBe(true);
@@ -446,6 +445,7 @@ describe("pagos planificados", () => {
     await rechazada("/api/pagos/guardar", { nombre: "X", monto: 1, divisa: "PEN", cuenta: SOLES }, "fecha");
     await rechazada("/api/pagos/guardar", { nombre: "X", monto: 1, divisa: "PEN", cuenta: GRUPOS, fecha: "2027-01-20" }, "cuenta");
     await rechazada("/api/pagos/guardar", { nombre: "X", monto: 1, divisa: "PEN", cuenta: SOLES, fecha: "2027-01-20", frecuencia: "hourly" }, "frecuencia");
+    await rechazada("/api/pagos/guardar", { nombre: "X", monto: 1, divisa: "PEN", cuenta: SOLES, fecha: "2027-01-20" }, "subcategoria");
     await rechazada("/api/pagos/guardar", { id: PAGO, fecha: "2027-03-01", hasta: "2027-02-01" }, "hasta");
     await rechazada("/api/pagos/guardar", { id: PAGO, cada: 0 }, "cada");
     await rechazada("/api/pagos/guardar", { id: PAGO, subcategoria: NO_EXISTE }, "subcategoria");
@@ -469,6 +469,7 @@ describe("pagos planificados", () => {
         id: PAGO, nombre: "Netflix", monto: 44.9, divisa: "PEN", tipo: "expense", cuenta: SOLES, subcategoria: SUB_MERCADO, nota: "", recurrente: true,
         frecuencia: "monthly", cada: 1, fecha: "2027-02-05", hasta: null, dia_del_mes: 5, dias_semana: [], mes_anual: null, dia_anual: null,
         activo: true, bloqueado: false,
+        suscripcion: false, variable: false, aviso_el_dia: true, aviso_dias_antes: 0, etiquetas: [], logo: null, foto: null, compartido: null,
       },
     });
   });
