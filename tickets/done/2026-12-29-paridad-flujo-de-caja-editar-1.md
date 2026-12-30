@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-flujo-de-caja-editar-1
-status: backlog
+status: done
 priority: high
 area: "web, statistics"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - webapp/src/client/app/FlujoDeCaja.tsx
@@ -33,3 +33,12 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-30, YAL-863)
+
+El Flujo de caja sin plan abre el armado del iPhone: «Tienes hoy», tus ingresos y gastos de los últimos seis meses ya elegidos (se marcan, se quitan y se cambia cómo se calcula cada uno), cuánto te queda al mes y «Crear mi plan». Sin ingresos en los registros pregunta cuánto recibes. La propuesta es la de `generateSuggestions`, fijada con los datos y las cifras de `FlujoCrearPlanArmadoTests`.
+
+- Servidor: `webapp/src/worker/lecturas/flujoPlan.ts` y `webapp/src/worker/escrituraFlujo.ts`. Pantalla: `webapp/src/client/app/flujo/CrearPlan.tsx`.
+- Pruebas: `webapp/test/paridad2-flujo-editar/plan.test.ts`.
+
+Para verse necesita `webapp/supabase/web9_19_paridad_flujo.sql` aplicada y un despliegue de la web. Capturas: `capturas/2026-12-30-paridad2-flujo-editar/`.
