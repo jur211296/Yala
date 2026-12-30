@@ -1,0 +1,57 @@
+ventana s 6.4 actualizaciones 101786 ms 348
+  3840     8.2 ms  Layout: DynamicLayoutComputer<GlassEntryLayout> · GeometryReaderLayout
+  3832     6.2 ms  Layout: DynamicLayoutComputer<GlassEntryLayout> · _ZStackLayout
+  3073     1.9 ms  Transaction · PlaceholderContentView
+  2562     6.1 ms  GlassEffectAnchor · GlassEffectContainerModifier
+  2556     2.9 ms  Layout: DynamicLayoutComputer<GlassEntryLayout> · GlassMaterialEffect
+  2248    10.2 ms  Layout: DynamicLayoutComputer<GlassEntryLayout> · GlassEntryLayout.Resolved
+  2144     6.9 ms  Layout: DynamicLayoutComputer<GlassEntryLayout> · GlassEffectLayout.Resolved
+  1796     1.5 ms  Transaction · TupleView
+  1492    13.4 ms  GeometryReader<ModifiedContent>.Child · GeometryReader
+  1489     1.1 ms  Transaction · _AnimationModifier
+  1477     4.5 ms  Preference List · TransactionalPreferenceTransformModifier
+  1284     8.6 ms  GlassEntryLayout.GlassEntryLayout.Resolved<ForEach>.Init · GlassEntryLayout.Resolved
+  1284     8.6 ms  GlassEffectLayout.GlassEffectLayout.Resolved<ForEach, Array>.ResolvedEntryGeometries · GlassEffectLayout.Resolved
+  1284     5.2 ms  GlassEntryLayout.GlassEntryLayout.Resolved<ForEach>.ResolvedItemGeometries · GlassEntryLayout.Resolved
+  1280     1.5 ms  View Transform · _GeometryGroupEffect
+  1280    23.1 ms  ResolvedStorageFilter · GlassContainerResolver
+  1280     2.5 ms  GlassContainerResolver<GlassContainerEffectsView>.InitContent · GlassContainerResolver
+  1280     1.7 ms  Layout: DynamicLayoutComputer<GlassEntryLayout> · GeometryReader
+  1278     1.9 ms  View Transform · KickEffect
+  1278     1.8 ms  View Transform · ScalePulseEffect
+  1278     2.1 ms  View Transform · GlassAppearanceScaleEffect
+  1278     6.4 ms  GlassEffectShapePathModifier.GlassEntryUnanimatedPath · GlassEffectShapePathModifier
+  1278     5.5 ms  GlassEffectShapePathModifier.ResolvedMaterialPath · GlassEffectShapePathModifier
+  1278     1.3 ms  Preference List · GlassEffectLayout.Resolved
+  1278     3.1 ms  GlassEffectAnimatedPathSet · GlassMaterialEffect
+  1272     0.8 ms  Transaction · FocusEventProxyModifier
+  1272     2.1 ms  Layout: DynamicLayoutComputer<GlassEntryLayout> · CoreInteractionRepresentableEffect
+  1255     1.6 ms  DisplayList Item: RendererEffectDisplayList<OpacityRendererEffect> · OpacityRendererEffect
+  1136     1.0 ms  DisplayList Item: GlassEffectContextDisplayList · OpacityRendererEffect
+  1080     0.9 ms  Transaction · _ConditionalContent
+  1060     1.5 ms  Layout: DynamicLayoutComputer<GlassEntryLayout> · GlassEntryModifier
+  1059     0.6 ms  Transaction · GeometryReaderLayout
+--- por tiempo
+   40.6 ms    424  LazySubviewPlacements<LazyVStackLayout> · LazyVStackLayout
+   23.1 ms   1280  ResolvedStorageFilter · GlassContainerResolver
+   17.3 ms    422  GlassEffectResolvedMaterial · GlassMaterialEffect
+   13.7 ms      3  ForEachChild<Array<PivotFlatRow>, UUID, TupleView<( PivotRowView,  ModifiedContent?)>> · ForEach
+   13.4 ms   1492  GeometryReader<ModifiedContent>.Child · GeometryReader
+   10.2 ms   2248  Layout: DynamicLayoutComputer<GlassEntryLayout> · GlassEntryLayout.Resolved
+    8.6 ms   1284  GlassEffectLayout.GlassEffectLayout.Resolved<ForEach, Array>.ResolvedEntryGeometries · GlassEffectLayout.Resolved
+    8.6 ms   1284  GlassEntryLayout.GlassEntryLayout.Resolved<ForEach>.Init · GlassEntryLayout.Resolved
+    8.4 ms    848  View Transform · SystemScrollView
+    8.2 ms   3840  Layout: DynamicLayoutComputer<GlassEntryLayout> · GeometryReaderLayout
+    6.9 ms   2144  Layout: DynamicLayoutComputer<GlassEntryLayout> · GlassEffectLayout.Resolved
+    6.4 ms   1278  GlassEffectShapePathModifier.GlassEntryUnanimatedPath · GlassEffectShapePathModifier
+    6.2 ms   3832  Layout: DynamicLayoutComputer<GlassEntryLayout> · _ZStackLayout
+    6.1 ms   2562  GlassEffectAnchor · GlassEffectContainerModifier
+    5.5 ms   1278  GlassEffectShapePathModifier.ResolvedMaterialPath · GlassEffectShapePathModifier
+    5.2 ms   1284  GlassEntryLayout.GlassEntryLayout.Resolved<ForEach>.ResolvedItemGeometries · GlassEntryLayout.Resolved
+    4.9 ms    844  Preference List · ToolbarModifier
+    4.5 ms   1477  Preference List · TransactionalPreferenceTransformModifier
+    4.4 ms     13  DynamicContainerInfo<DynamicLayoutViewAdaptor> · _HStackLayout
+    3.1 ms   1278  GlassEffectAnimatedPathSet · GlassMaterialEffect
+    2.9 ms   2556  Layout: DynamicLayoutComputer<GlassEntryLayout> · GlassMaterialEffect
+    2.8 ms     27  Text Content · Text
+vidrio: 45812 de 101786 actualizaciones, 147 ms de 348

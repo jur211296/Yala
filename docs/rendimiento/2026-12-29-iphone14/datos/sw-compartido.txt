@@ -1,0 +1,57 @@
+ventana s 3.0 actualizaciones 6268 ms 65
+   338     0.5 ms  Transaction · PlaceholderContentView
+   313     0.5 ms  Transaction · _ConditionalContent
+   221     0.2 ms  Transaction · TupleView
+   186     0.8 ms  DisplayList Item: CanvasDisplayList<EmptyView> · OpacityRendererEffect
+   139     7.7 ms  DisplayList Item: CanvasDisplayList<EmptyView> · Canvas
+   136     0.3 ms  Transaction · _AnimationModifier
+   133     0.5 ms  Preference List · [unknown view: created before tracing started?]
+   124     0.6 ms  DisplayList Item: CanvasDisplayList<EmptyView> · _ZStackLayout
+   122     0.6 ms  Preference List · TransactionalPreferenceTransformModifier
+   108     0.5 ms  Transaction · _VariadicView_Children.Element
+   108     0.3 ms  Transaction · _ViewList_View
+   108     0.1 ms  Transaction · _ViewModifier_Content
+   108     0.2 ms  Transaction · _InsetViewModifier
+   107     0.3 ms  ScrollChanged · 
+   104     3.0 ms  View Transform · SystemScrollView
+   103     1.5 ms  ScrollViewAdjustedState · SystemScrollView
+   103     1.8 ms  ScrollPrefetch · 
+    99     2.5 ms  LazySubviewPlacements<LazyVStackLayout> · LazyVStackLayout
+    98     2.6 ms  UpdatedHostingScrollView · SystemScrollView
+    95     0.3 ms  DynamicTransaction · [unknown view: created before tracing started?]
+    95     0.1 ms  MergedTransaction · [unknown view: created before tracing started?]
+    93     0.2 ms  DisplayList Item: CanvasDisplayList<EmptyView> · _OverlayModifier
+    93     0.2 ms  DisplayList Item: CanvasDisplayList<EmptyView> · _InsetViewModifier
+    66     0.2 ms  HostPreferencesTransform<SheetPreference.Key> · [unknown view: created before tracing started?]
+    62     0.3 ms  DisplayList Item: CanvasDisplayList<EmptyView> · _VStackLayout
+    54     0.1 ms  Layout: LayoutChildGeometries · OpacityRendererEffect
+    54     0.3 ms  Preference List · AlertModifier
+    47     2.9 ms  UpdateFilter<CompasDeLaGotaViva, Canvas<EmptyView>> · TimelineView
+    45     1.0 ms  RootTransform · Root View for BarItemView
+    44     0.8 ms  RootTransform · Root View for NavigationBarPlatterContent
+    36     0.3 ms  Preference List · _PreferenceTransformModifier
+    36     0.4 ms  Preference List · ToolbarModifier
+--- por tiempo
+    7.7 ms    139  DisplayList Item: CanvasDisplayList<EmptyView> · Canvas
+    3.2 ms      5  BotonMas.body · BotonMas
+    3.0 ms    104  View Transform · SystemScrollView
+    2.9 ms     47  UpdateFilter<CompasDeLaGotaViva, Canvas<EmptyView>> · TimelineView
+    2.6 ms     98  UpdatedHostingScrollView · SystemScrollView
+    2.5 ms     99  LazySubviewPlacements<LazyVStackLayout> · LazyVStackLayout
+    1.8 ms    103  ScrollPrefetch · 
+    1.6 ms      5  MascotaEscondible.body · MascotaEscondible
+    1.5 ms    103  ScrollViewAdjustedState · SystemScrollView
+    1.2 ms     20  ForEachChild<Array<( Int,  BotonMasOpcion)>, String, ModifiedContent<ModifiedContent, AccessibilityAttachmentModifier>> · ForEach
+    1.2 ms      1  AnyGestureInfo<Void> · Root Gesture
+    1.1 ms      3  AnyGestureInfo<Void> · [unknown view: created before tracing started?]
+    1.1 ms     31  Action Callback · 
+    1.0 ms     45  RootTransform · Root View for BarItemView
+    0.9 ms      5  Layout: RootGeometry · Root View for AnyView
+    0.8 ms     44  RootTransform · Root View for NavigationBarPlatterContent
+    0.8 ms    186  DisplayList Item: CanvasDisplayList<EmptyView> · OpacityRendererEffect
+    0.8 ms     18  RootTransform · [unknown view: created before tracing started?]
+    0.7 ms     10  View Creation / Reuse · _ZStackLayout
+    0.6 ms    124  DisplayList Item: CanvasDisplayList<EmptyView> · _ZStackLayout
+    0.6 ms    122  Preference List · TransactionalPreferenceTransformModifier
+    0.6 ms      7  ButtonBehavior.body · ButtonBehavior
+vidrio: 280 de 6268 actualizaciones, 2 ms de 65
