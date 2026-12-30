@@ -13,6 +13,8 @@
  * - Búsqueda: `RecordsListSearchLogic` (nota, categoría, subcategoría, cuenta, etiquetas e importe, sin tildes).
  * - Una tarjeta con varias divisas se elige entera, con sus líneas (`AccountLineLogic`).
  * - Una cuenta excluida de las estadísticas y sin archivar no enseña sus registros (`Account.keepsHistory`).
+ *
+ * Con esos mismos filtros, «Seleccionar los N» (`seleccionables`) y los posibles repetidos (`repetidos`), YAL-849.
  */
 import { COLUMNS, NOT_DELETED, UpstreamError, type YalaReader } from "../../../../shared-core/src/data";
 import { linesByHead } from "../../../../shared-core/src/logic/accountLines";
@@ -20,7 +22,7 @@ import { addDays, dayInZone, InvalidInputError, zonedDayStartUtc } from "../../.
 import { categoryOf, type Lookup } from "../../../../shared-core/src/logic/lookup";
 import { eligibleForStats, isIncomeOf, preferredAmount, storedConversionMissing, summarize } from "../../../../shared-core/src/logic/summary";
 import { buildRateBook, convertOn, normalizeCode, utcDateKey, type RateBook } from "../../../../shared-core/src/logic/fx";
-import { isCollectedLeg } from "../../../../shared-core/src/logic/groups";
+import { isCollectedLeg, LOAN_TO_GROUPS_NAMES } from "../../../../shared-core/src/logic/groups";
 import { onScreen } from "../../../../shared-core/src/logic/stats";
 import { num, round2, type TxRow } from "../../../../shared-core/src/logic/types";
 import {
@@ -36,6 +38,7 @@ import {
   type ToolContext,
 } from "../../../../shared-core/src/toolCore";
 import { ocultoEnRegistros, paraEstadisticas } from "./compartido";
+import { parteGuardada, type Parte } from "../miParte";
 import { estadoDeCompra, terminos, type EstadoCompra } from "./cuotasCalculo";
 import { cuentasDe } from "./metas";
 import { metaDeUso } from "./metasCalculo";
@@ -208,6 +211,10 @@ function condiciones(q: URLSearchParams, lookup: Lookup, lim: Limites | null, tz
     out.push(`or(local_day.gte.${lim.desde},and(local_day.is.null,date.gte."${inicio}"))`);
     out.push(`or(local_day.lte.${lim.hasta},and(local_day.is.null,date.lt."${fin}"))`);
   }
+
+  // Lo que espera su borrado con «Deshacer»: ni se ve ni suma.
+  const sin = lados(q, "sin", (v) => UUID.test(v)).si;
+  if (sin.length > 0) out.push(`sync_id.not.in.(${sin.join(",")})`);
 
   const ocultas = cuentas.filter(ocultaSusRegistros).map((a) => a.sync_id);
   if (ocultas.length > 0) out.push(fuera("account_ref", ocultas));
@@ -389,6 +396,173 @@ export async function registros(ctx: ToolContext, q: URLSearchParams) {
     out.detalle = await detalleDe(ctx, id, lookup, cal);
   }
   return out;
+}
+
+// ─── Elegir varios ─────────────────────────────────────────────────────────────────────────────────────────────
+
+/** Un registro que se puede elegir, con lo que hace falta para contar y para decir qué se borra. */
+export interface Elegible {
+  id: string;
+  dia: string | null;
+  importe: number;
+  divisa: string;
+  /** El importe en tu divisa principal; `null` si no se guardó. */
+  en_preferida: number | null;
+  /** La pareja de una transferencia: las dos patas son un solo movimiento. */
+  par: string | null;
+  /** Viene de un grupo: se borra desde el grupo. */
+  de_grupo: boolean;
+}
+
+const COLS_ELEGIBLE =
+  "sync_id,date,local_day,amount,currency_code,amount_in_preferred_currency,preferred_currency_code,balance_adjustment_type,transfer_pair_id,split_expense_id,split_settlement_id,split_lines_raw";
+type FilaElegible = Pick<TxRow, "sync_id" | "date" | "local_day" | "amount" | "currency_code" | "amount_in_preferred_currency" | "preferred_currency_code" | "balance_adjustment_type" | "transfer_pair_id" | "split_expense_id" | "split_lines_raw"> & {
+  split_settlement_id: string | null;
+};
+
+/** Una pata que escribe el puente de Grupos: lleva `of` y no `l` (`isDerivedMarker` y las patas de una venta). */
+function escritaPorElPuente(raw: string | null | undefined): boolean {
+  if (!raw) return false;
+  try {
+    const o = JSON.parse(raw) as { of?: unknown; l?: unknown } | null;
+    return typeof o?.of === "string" && !Array.isArray(o.l);
+  } catch {
+    return false;
+  }
+}
+const vieneDeGrupo = (t: Pick<FilaElegible, "split_expense_id" | "split_settlement_id" | "split_lines_raw">) =>
+  t.split_expense_id !== null || (t.split_settlement_id ?? null) !== null || escritaPorElPuente(t.split_lines_raw);
+
+/** Las filas del período con los filtros puestos, como las de la lista. */
+async function filasDe<T extends { sync_id: string }>(ctx: ToolContext, q: URLSearchParams, columnas: string, extra: string[] = []) {
+  const [cal, lookup, ocultos] = await Promise.all([calendarioDe(ctx), loadLookup(ctx), ocultoEnRegistros(ctx)]);
+  const lim = limitesDe(q, cal) ?? limites({ tipo: "todo" }, cal);
+  const r = await ctx.reader.all<T>(
+    "tx_items",
+    conY([["select", columnas], NOT_DELETED, ["date", "not.is.null"], ["order", "date.desc,sync_id.desc"]], [...condiciones(q, lookup, lim, cal.tz), ...ocultos, ...extra]),
+  );
+  return { ...r, cal, lookup };
+}
+
+/** `GET /api/registros/seleccion?<filtros>`: todos los registros del período, para «Seleccionar los N» y «Seleccionar día». */
+export async function seleccionables(ctx: ToolContext, q: URLSearchParams) {
+  const { rows, truncated, cal } = await filasDe<FilaElegible>(ctx, q, COLS_ELEGIBLE);
+  const { code } = resolvePreferredCurrency(cal.prefs, rows.map((t) => t.preferred_currency_code));
+  const registros: Elegible[] = rows.map((t) => ({
+    id: t.sync_id,
+    dia: t.local_day ?? (t.date ? dayInZone(new Date(t.date), cal.tz) : null),
+    importe: num(t.amount) ?? 0,
+    divisa: normalizeCode(t.currency_code ?? "USD") ?? "USD",
+    en_preferida: (t.preferred_currency_code ?? "").toUpperCase() === code ? num(t.amount_in_preferred_currency) : null,
+    par: t.balance_adjustment_type === "transfer" ? (t.transfer_pair_id?.trim().toUpperCase() ?? null) : null,
+    de_grupo: vieneDeGrupo(t),
+  }));
+  return { registros, divisa: code, incompleto: truncated };
+}
+
+// ─── Posibles repetidos (`RecordsDuplicateLogic`) ──────────────────────────────────────────────────────────────
+
+export const CRITERIOS = ["monto", "nota", "subcategoria", "fecha"] as const;
+export type Criterio = (typeof CRITERIOS)[number];
+
+/** Lo mínimo de un registro para saber si está repetido y cuál se queda. */
+export interface Candidato {
+  id: string;
+  importe: number;
+  divisa: string;
+  nota: string | null;
+  subcategoria: string | null;
+  /** El día en tu zona. */
+  dia: string;
+  /** El instante, para elegir cuál se queda. */
+  fecha: string;
+  creado: string | null;
+  /** `false`: viene de un grupo y no se borra aquí. */
+  borrable: boolean;
+  cuenta: string | null;
+}
+
+/**
+ * La firma con los criterios puestos. La cuenta entra SIEMPRE: el mismo almuerzo pagado una vez en efectivo y otra con
+ * tarjeta no es una copia, y borrar uno cambiaría el saldo de otra cuenta.
+ */
+function firma(x: Candidato, por: readonly Criterio[]): string {
+  return JSON.stringify([
+    x.cuenta ?? "",
+    por.includes("monto") ? `${x.importe.toFixed(2)}:${x.divisa}` : null,
+    por.includes("nota") ? (x.nota ?? "").trim().toLowerCase() : null,
+    por.includes("subcategoria") ? (x.subcategoria ?? "") : null,
+    por.includes("fecha") ? x.dia : null,
+  ]);
+}
+
+const instante = (s: string | null) => (s ? Date.parse(s) || 0 : 0);
+
+/** Los grupos de dos o más, el que se queda delante (`keepsBefore`), del grupo más reciente al más antiguo. */
+export function gruposDeRepetidos(candidatos: readonly Candidato[], por: readonly Criterio[]): Candidato[][] {
+  if (por.length === 0) return [];
+  const grupos = new Map<string, Candidato[]>();
+  for (const x of candidatos) {
+    const k = firma(x, por);
+    grupos.set(k, [...(grupos.get(k) ?? []), x]);
+  }
+  const antes = (a: Candidato, b: Candidato) =>
+    Number(a.borrable) - Number(b.borrable) || instante(a.creado) - instante(b.creado) || instante(a.fecha) - instante(b.fecha) || (a.id < b.id ? -1 : 1);
+  const ultima = (g: Candidato[]) => Math.max(...g.map((x) => instante(x.fecha)));
+  return [...grupos.values()]
+    .filter((g) => g.length > 1)
+    .map((g) => g.sort(antes))
+    .sort((a, b) => ultima(b) - ultima(a) || (a[0]!.id < b[0]!.id ? -1 : 1));
+}
+
+/** Se queda el primero de cada grupo; lo que viene de un grupo de Compartido no se borra y se cuenta. */
+export function planDeQuitar(grupos: readonly Candidato[][]): { quitar: string[]; de_grupo: number } {
+  const sobran = grupos.flatMap((g) => g.slice(1));
+  return { quitar: sobran.filter((x) => x.borrable).map((x) => x.id), de_grupo: sobran.filter((x) => !x.borrable).length };
+}
+
+/**
+ * `GET /api/registros/repetidos?por=monto,nota,subcategoria,fecha&<filtros>`: los posibles repetidos dentro de lo que se está
+ * viendo, sin transferencias ni ajustes (su pareja es legítima), y cuáles quitaría «Quitar repetidos».
+ */
+export async function repetidos(ctx: ToolContext, q: URLSearchParams) {
+  const por = lados(q, "por", (v) => (CRITERIOS as readonly string[]).includes(v)).si as Criterio[];
+  const { rows, truncated, cal } = await filasDe<TxRow & { created_at: string | null; split_settlement_id: string | null }>(
+    ctx,
+    q,
+    `${COLS_ELEGIBLE},note,subcategory_ref,account_ref,created_at`,
+    ["balance_adjustment_type.is.null"],
+  );
+  const grupos = gruposDeRepetidos(
+    rows.map((t) => ({
+      id: t.sync_id,
+      importe: num(t.amount) ?? 0,
+      divisa: normalizeCode(t.currency_code ?? "USD") ?? "USD",
+      nota: t.note,
+      subcategoria: t.subcategory_ref,
+      dia: t.local_day ?? dayInZone(new Date(t.date!), cal.tz),
+      fecha: t.date!,
+      creado: t.created_at,
+      borrable: !vieneDeGrupo(t),
+      cuenta: t.account_ref,
+    })),
+    por,
+  );
+  // Las filas, como las de la lista: las arma `buscar_movimientos`.
+  const idsDeGrupos = grupos.flatMap((g) => g.map((x) => x.id));
+  let pedidos: string[] = [];
+  const lector = conCondiciones(ctx, () => [dentro("sync_id", pedidos)]);
+  const filas = new Map<string, unknown>();
+  for (let i = 0; i < idsDeGrupos.length; i += 200) {
+    pedidos = idsDeGrupos.slice(i, i + 200);
+    const r = (await buscarMovimientos.run(lector, { limite: 200 })) as { movimientos: { id: string }[] };
+    for (const m of r.movimientos) filas.set(m.id, m);
+  }
+  return {
+    grupos: grupos.map((g) => g.map((x) => filas.get(x.id)).filter((m) => m !== undefined)).filter((g) => g.length > 1),
+    ...planDeQuitar(grupos),
+    incompleto: truncated,
+  };
 }
 
 // ─── «Últimos registros» del Panel ─────────────────────────────────────────────────────────────────────────────
@@ -599,6 +773,36 @@ export interface DetalleRegistro {
   cuotas: { cuotas: number; estado: EstadoCompra } | null;
   pago_planificado: string | null;
   metas: string[];
+  /** Lo que la hoja de editar necesita y la fila no trae (YAL-849). */
+  edicion: EdicionDeRegistro;
+}
+
+/** Una pata de una transferencia, para editar las dos a la vez. */
+export interface PataEditable {
+  id: string;
+  cuenta: string | null;
+  importe: number;
+  divisa: string | null;
+  nota: string | null;
+}
+
+export interface EdicionDeRegistro {
+  /**
+   * `todo`, un gasto o un ingreso tuyo; `transferencia`; `ajuste`; `pagado`, un gasto de grupo que pagaste tú (cuenta,
+   * categoría y etiquetas); `parte`, tu parte de uno que pagó otro (categoría y etiquetas); `nada`, se cambia en el grupo.
+   */
+  clase: "todo" | "transferencia" | "ajuste" | "pagado" | "parte" | "nada";
+  /** Tu parte va partida en líneas: la categoría sale de ellas y no se cambia suelta. */
+  receta: boolean;
+  /** El monto de este ajuste se cambia desde su cuenta. */
+  monto_en_su_cuenta: boolean;
+  etiquetas: string[];
+  /** La necesidad puesta a mano; `null`: la de su categoría. */
+  necesidad: string | null;
+  parte: Parte | null;
+  transferencia: { sale: PataEditable; entra: PataEditable } | null;
+  /** El grupo del que viene. */
+  grupo: string | null;
 }
 
 type FilaDelDetalle = TxRow & {
@@ -610,10 +814,16 @@ type FilaDelDetalle = TxRow & {
   /** web8_02: cuántas de las últimas se adelantaron. Falta mientras la nube no tenga la columna. */
   installment_prepaid_count?: number | null;
   meta_ref?: string | null;
+  split_type?: string | null;
+  split_my_value?: number | string | null;
+  split_divisor?: number | string | null;
+  split_settlement_id?: string | null;
+  split_group_zone_id?: string | null;
 };
 
 // `meta_ref` ya viene en `COLUMNS.tx` (y el lector la quita si la nube no la tiene).
 const NUEVAS = "installment_count,installment_annual_rate,installment_first_due_date";
+const DE_SIEMPRE = ",exchange_rate,split_total_amount,split_type,split_my_value,split_divisor,split_settlement_id,split_group_zone_id";
 
 /**
  * Lee compras en cuotas con cuántas se adelantaron (`leer` recibe lo que se suma al `select`). Solo si la nube aún no tiene
@@ -630,7 +840,7 @@ export function conAdelantadas<T>(leer: (extra: string) => Promise<T>): Promise<
 async function filaDelDetalle(ctx: ToolContext, id: string): Promise<FilaDelDetalle | null> {
   const leer = async (select: string) =>
     (await ctx.reader.one<FilaDelDetalle>("tx_items", [["select", select], NOT_DELETED, ["sync_id", `eq.${id}`]], 1))[0] ?? null;
-  for (const extra of [`,exchange_rate,split_total_amount,${NUEVAS}`, ",exchange_rate,split_total_amount", ""]) {
+  for (const extra of [`${DE_SIEMPRE},${NUEVAS}`, DE_SIEMPRE, ""]) {
     try {
       const select = `${COLUMNS.tx}${extra}`;
       return await (extra.endsWith(NUEVAS) ? conAdelantadas((mas) => leer(select + mas)) : leer(select));
@@ -694,6 +904,66 @@ export function conversionDe(tx: FilaDelDetalle, rates: RateBook): DetalleRegist
   return { importe: round2(valor), divisa: destino, tasa: Math.abs(out.value / nativo) };
 }
 
+/** `Account.type` de una tarjeta de crédito, como lo guarda la app. */
+const TARJETA = "Tarjeta de crédito";
+
+/** ¿El monto de este ajuste solo se cambia desde su cuenta? */
+export async function montoDesdeSuCuenta(ctx: ToolContext, tx: { sync_id: string; balance_adjustment_type: string | null; account_ref: string | null }): Promise<boolean> {
+  if (tx.balance_adjustment_type === "adjustment") {
+    const [f] = await ctx.reader.one<{ installment_count: number | null }>("tx_items", [["select", "installment_count"], NOT_DELETED, ["sync_id", `eq.${tx.sync_id}`]], 1);
+    return (f?.installment_count ?? null) !== null;
+  }
+  if (tx.balance_adjustment_type !== "initial_balance" || !tx.account_ref) return false;
+  const [a] = await ctx.reader.one<{ type: string | null }>("accounts", [["select", "type"], NOT_DELETED, ["sync_id", `eq.${tx.account_ref}`]], 1);
+  return a?.type === TARJETA;
+}
+
+type Pata2 = Pick<TxRow, "sync_id" | "account_ref" | "amount" | "currency_code" | "note">;
+
+/** Qué deja cambiar este registro: `BridgedEditPolicy` de la app. La base lo vuelve a comprobar (`web_record_class`). */
+export function edicionDe(tx: FilaDelDetalle, lookup: Lookup, otras: readonly Pata2[], montoEnSuCuenta: boolean): EdicionDeRegistro {
+  const cuenta = tx.account_ref ? lookup.accounts.get(tx.account_ref) : undefined;
+  const sub = tx.subcategory_ref ? lookup.subcategories.get(tx.subcategory_ref) : undefined;
+  const receta = (() => {
+    try {
+      const l = (JSON.parse(tx.split_lines_raw ?? "null") as { l?: unknown } | null)?.l;
+      return Array.isArray(l) && l.length > 0;
+    } catch {
+      return false;
+    }
+  })();
+  const clase = ((): EdicionDeRegistro["clase"] => {
+    if (escritaPorElPuente(tx.split_lines_raw) || tx.split_settlement_id) return "nada";
+    if (tx.split_expense_id) {
+      if (tx.balance_adjustment_type || !cuenta) return "nada";
+      if (cuenta.is_system_account !== true) return "pagado";
+      const deSistema = sub?.is_system === true || LOAN_TO_GROUPS_NAMES.includes((sub?.name ?? "").toLowerCase());
+      return deSistema ? "nada" : "parte";
+    }
+    if (tx.split_group_zone_id) return "nada";
+    if (tx.transfer_pair_id || tx.balance_adjustment_type === "transfer") return "transferencia";
+    if (!tx.balance_adjustment_type) return "todo";
+    return tx.balance_adjustment_type === "adjustment" || tx.balance_adjustment_type === "initial_balance" ? "ajuste" : "nada";
+  })();
+  let transferencia: EdicionDeRegistro["transferencia"] = null;
+  if (clase === "transferencia" && otras.length === 1) {
+    const pata = (t: Pata2): PataEditable => ({ id: t.sync_id, cuenta: t.account_ref, importe: Math.abs(num(t.amount) ?? 0), divisa: t.currency_code, nota: t.note });
+    const [a, b] = [tx as Pata2, otras[0]!];
+    const signo = (t: Pata2) => Math.sign(num(t.amount) ?? 0);
+    if (signo(a) * signo(b) < 0) transferencia = signo(a) < 0 ? { sale: pata(a), entra: pata(b) } : { sale: pata(b), entra: pata(a) };
+  }
+  return {
+    clase,
+    receta,
+    monto_en_su_cuenta: montoEnSuCuenta,
+    etiquetas: tx.tag_refs ?? [],
+    necesidad: tx.need_override,
+    parte: clase === "todo" ? parteGuardada(tx.split_type, num(tx.split_total_amount), num(tx.split_my_value), num(tx.split_divisor)) : null,
+    transferencia,
+    grupo: tx.split_group_zone_id ?? null,
+  };
+}
+
 async function detalleDe(ctx: ToolContext, id: string, lookup: Lookup, cal: { hoy: string; tz: string }): Promise<DetalleRegistro | null> {
   const tx = await filaDelDetalle(ctx, id);
   if (!tx) return null;
@@ -708,11 +978,11 @@ async function detalleDe(ctx: ToolContext, id: string, lookup: Lookup, cal: { ho
   const pareja = tx.transfer_pair_id
     ? callar(
         ctx.reader
-          .one<{ sync_id: string; account_ref: string | null }>("tx_items", [["select", "sync_id,account_ref"], NOT_DELETED, ["transfer_pair_id", `eq.${tx.transfer_pair_id}`]], 5)
+          .one<Pata2>("tx_items", [["select", "sync_id,account_ref,amount,currency_code,note"], NOT_DELETED, ["transfer_pair_id", `eq.${tx.transfer_pair_id}`]], 5)
           .then((rows) => rows.filter((r) => r.sync_id !== tx.sync_id)),
         [],
       )
-    : Promise.resolve([]);
+    : Promise.resolve([] as Pata2[]);
   const patas = tx.split_expense_id
     ? callar(
         ctx.reader
@@ -751,7 +1021,10 @@ async function detalleDe(ctx: ToolContext, id: string, lookup: Lookup, cal: { ho
   const dia = (tx.date ? utcDateKey(tx.date) : null) ?? tx.local_day ?? cal.hoy;
   const tasas = storedConversionMissing(tx) ? callar(loadRates(ctx, addDays(dia, -2), addDays(dia, 2)), buildRateBook([])) : Promise.resolve(buildRateBook([]));
 
-  const [otras, legs, nombreDelPago, deMetas, rates] = await Promise.all([pareja, patas, pago, metas, tasas]);
+  // Si no se sabe, el monto se cambia desde su cuenta: es lo que no rompe nada.
+  const enSuCuenta = tx.balance_adjustment_type && tx.balance_adjustment_type !== "transfer" ? callar(montoDesdeSuCuenta(ctx, tx), true) : Promise.resolve(false);
+
+  const [otras, legs, nombreDelPago, deMetas, rates, montoEnSuCuenta] = await Promise.all([pareja, patas, pago, metas, tasas, enSuCuenta]);
 
   let transferencia: DetalleRegistro["transferencia"] = null;
   if (tx.transfer_pair_id || tx.balance_adjustment_type === "transfer") {
@@ -786,5 +1059,6 @@ async function detalleDe(ctx: ToolContext, id: string, lookup: Lookup, cal: { ho
     cuotas: t ? { cuotas: t.cuotas, estado: estadoDeCompra(t, cal.hoy) } : null,
     pago_planificado: nombreDelPago,
     metas: deMetas,
+    edicion: edicionDe(tx, lookup, otras, montoEnSuCuenta),
   };
 }

@@ -1,6 +1,6 @@
 ---
 id: 2026-12-29-paridad-registros-editar-todo
-status: backlog
+status: done
 priority: high
 area: "web, records"
 created: 2026-12-29
@@ -79,3 +79,19 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-29, YAL-849)
+
+- **REG-15.** La hoja de editar cambia las etiquetas, la necesidad y «Mi parte» (las cuatro formas de repartir de la app).
+- **REG-17.** Un gasto de grupo se clasifica: categoría y etiquetas y, si lo pagaste tú, la cuenta en la misma moneda. Un préstamo, un
+  pago de grupo o una línea se cambian en el grupo.
+- **REG-16.** De una transferencia cambian el monto, las dos cuentas, la fecha, la nota y las etiquetas, en las dos patas a la vez y también
+  entre monedas distintas.
+- **REG-18.** De un ajuste de saldo cambian la nota, la fecha y el monto. El monto del saldo inicial de una tarjeta y el de una parte en
+  cuotas se cambian desde su cuenta: llevan apuntes que se rehacen con él.
+- **REG-45.** El detalle dice el grupo por su nombre, con enlace.
+- **REG-47.** El detalle se vuelve a pedir al refrescar la lista y, si falla, ofrece «Reintentar».
+- **De paso:** «Editar registro» no cargaba las categorías y la suya salía vacía («Categoría» en vez de «Taxi»).
+- REG-16 y REG-17 necesitan `webapp/supabase/web9_09_paridad_registros.sql`. Sin ella, de una transferencia siguen cambiando la nota y la
+  fecha.
+- Pruebas: `webapp/test/paridad2-registros/editar.test.ts` y `sql/correr.sh`.

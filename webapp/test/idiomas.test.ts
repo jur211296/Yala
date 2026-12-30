@@ -78,6 +78,14 @@ const SPANISH_FORBIDDEN =
 const SAME_AS_SPANISH = new Set([
   // «Usar S/ 650» es igual en portugués (`presupuestosIA.tarjeta.usar` de pt-BR y pt-PT).
   "usarMonto",
+  // Iguales en portugués en la app: `records.duplicates.menuTitle`, `records.l8b.duplicates.groups` y `.groupSize`, y
+  // `groups.detail.openGroup`, `records.l8b.bulk.title` y `.apply` (YAL-849).
+  "identificar",
+  "enGrupos",
+  "iguales",
+  "abrirGrupo",
+  "editarN",
+  "aplicar",
   "app.beta",
   "app.ia",
   "app.origen.applePay",

@@ -1,6 +1,6 @@
 ---
 id: 2026-12-29-paridad-registros-elegir-varios-1
-status: backlog
+status: done
 priority: medium
 area: "web, records"
 created: 2026-12-29
@@ -40,3 +40,13 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-29, YAL-849)
+
+- **REG-08.** «Seleccionar» marca registros sueltos, un día o «los N» del período con los filtros puestos, y los elimina de una vez. La
+  pregunta dice de qué fecha a qué fecha y por cuánto. Lo que viene de un grupo se queda y se dice.
+- **REG-09.** «Editar N registros» cambia la cuenta, la categoría, las etiquetas, la nota o el monto, con el resumen de lo pendiente, los
+  bloqueos de la app y «Deshacer». Es todo o nada, hasta 1.000 a la vez.
+- Necesita `webapp/supabase/web9_09_paridad_registros.sql`, que aplica Dan antes de desplegar la web.
+- Pruebas: `webapp/test/paridad2-registros/varios.test.ts`, `seleccion.test.ts` y `sql/correr.sh`. Capturas:
+  `capturas/2026-12-29-paridad2-registros/`.

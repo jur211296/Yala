@@ -35,7 +35,7 @@ import { preferencias } from "./lecturas/preferencias";
 import { gastoDelMes } from "./lecturas/panel";
 import { detalleDePresupuesto } from "./lecturas/presupuestos";
 import { tendencias } from "./lecturas/tendencias";
-import { opcionesRegistros, registros, resumenRegistros, ultimosRegistros } from "./lecturas/registros";
+import { opcionesRegistros, registros, repetidos, resumenRegistros, seleccionables, ultimosRegistros } from "./lecturas/registros";
 
 /** Lo que una ruta de lectura recibe: siempre de la persona de la sesión. */
 export interface Lectura {
@@ -87,6 +87,8 @@ const RUTAS = new Map<string, RutaDeLectura>([
   ["/api/presupuestos", completa((l) => presupuestos(l.lector))],
   ["/api/presupuestos/detalle", completa((l) => detalleDePresupuesto(l.lector, l.q))],
   ["/api/registros/resumen", completa((l) => resumenRegistros(l.lector, l.q))],
+  ["/api/registros/seleccion", completa((l) => seleccionables(l.lector, l.q))],
+  ["/api/registros/repetidos", completa((l) => repetidos(l.lector, l.q))],
   ["/api/registros/filtros", completa((l) => opcionesRegistros(l.lector))],
   ["/api/cuotas", completa((l) => cuotas(l.lector))],
   ["/api/metas", completa((l) => metas(l.lector))],

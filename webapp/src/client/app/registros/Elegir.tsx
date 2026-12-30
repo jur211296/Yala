@@ -1,0 +1,81 @@
+/**
+ * El modo de elegir varios en Registros: la barra de abajo, que siempre está a la vista, y la pregunta antes de borrar
+ * (`RecordsSelectionBar` y `RecordBulkActionLogic.DeleteDialog` de la app).
+ */
+import { Pencil, Trash2, X } from "lucide-react";
+import { texts } from "../../i18n";
+import { tRegistrosDetalle as td } from "../../i18n/areas/registros-detalle";
+import { tVarios as tv } from "../../i18n/areas/registros-varios";
+import { Hoja } from "../Hoja";
+import "./elegir.css";
+
+const t = texts();
+
+export function BarraDeEleccion({
+  n,
+  todos,
+  listo,
+  onTodos,
+  onEditar,
+  onBorrar,
+  onSalir,
+}: {
+  n: number;
+  /** Cuántos marca «Seleccionar los N», y si ya lo están. */
+  todos: { total: number; marcados: boolean };
+  /** Ya se sabe qué son los elegidos: se pueden cambiar o borrar. */
+  listo: boolean;
+  onTodos: () => void;
+  onEditar: () => void;
+  onBorrar: () => void;
+  onSalir: () => void;
+}) {
+  return (
+    <div className="eleg-barra" role="toolbar" aria-label={tv.seleccionar}>
+      <button className="ib" type="button" onClick={onSalir} aria-label={t.app.cancelar}>
+        <X aria-hidden={true} focusable={false} />
+      </button>
+      <span className="eleg-n" role="status">
+        {n === 0 ? tv.pista : tv.elegidos(n)}
+      </span>
+      <button className="btn-s" type="button" onClick={onTodos} disabled={todos.total === 0} aria-busy={!listo}>
+        {todos.marcados ? tv.ninguno : tv.todos(todos.total)}
+      </button>
+      {n > 0 ? (
+        <span className="eleg-acc">
+          <button className="btn-s" type="button" onClick={onEditar} disabled={!listo}>
+            <Pencil aria-hidden={true} focusable={false} />
+            {td.editar}
+          </button>
+          <button className="btn-s eleg-borrar" type="button" onClick={onBorrar} disabled={!listo}>
+            <Trash2 aria-hidden={true} focusable={false} />
+            {td.borrar}
+          </button>
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+export function PreguntaDeBorrado({ titulo, cifra, mensaje, accion, onBorrar, onCerrar }: { titulo: string; cifra?: string | null; mensaje: string; accion: string; onBorrar?: () => void; onCerrar: () => void }) {
+  return (
+    <Hoja className="eleg-pregunta" etiquetadaPor="eleg-pregunta-t" onClose={onCerrar}>
+      <h2 id="eleg-pregunta-t">{titulo}</h2>
+      <p>
+        {cifra ? <span className="eleg-cifra">{cifra} </span> : null}
+        {mensaje}
+      </p>
+      <div className="reg-acc">
+        <button className="btn-s" type="button" onClick={onCerrar}>
+          {onBorrar ? t.app.cancelar : t.app.cerrar}
+        </button>
+        {onBorrar ? (
+          <button className="btn-s reg-peligro" type="button" onClick={onBorrar}>
+            <Trash2 aria-hidden={true} focusable={false} />
+            {accion}
+          </button>
+        ) : null}
+      </div>
+    </Hoja>
+  );
+}

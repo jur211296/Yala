@@ -22,6 +22,7 @@ import { DEVOLVER_BORRADOR, ELIMINAR_BORRADOR, ES_ESE_PAGO, SEPARAR_BORRADOR, UN
 import { ARCHIVAR_CUENTA, GUARDAR_CATEGORIA, GUARDAR_CUENTA, GUARDAR_ETIQUETA, GUARDAR_SUBCATEGORIA } from "./escrituraCatalogos";
 import { CAMBIAR_MONEDA, CONTENIDO_DE_CUENTA, CORREGIR_SALDO, ELIMINAR_CUENTA, VER_CAMBIO_DE_MONEDA, VER_ELIMINACION } from "./escrituraCuentas";
 import { BORRAR_MOVIMIENTO, CREAR_MOVIMIENTO, EDITAR_MOVIMIENTO } from "./escrituraMovimientos";
+import { BORRAR_VARIOS, DESHACER_VARIOS, EDITAR_VARIOS, VER_VARIOS } from "./escrituraVarios";
 import { CONFIRMAR_IMPORTACION, PREVISUALIZAR_IMPORTACION } from "./importar";
 import { ANALIZAR_CONCILIACION, APLICAR_CONCILIACION, USAR_CONCILIACION } from "./conciliador";
 import { ADELANTAR_CUOTAS, CERRAR_CUOTAS, GUARDAR_CUOTAS } from "./escrituraCuotas";
@@ -61,6 +62,8 @@ export interface PeticionDeEscritura {
 export type RespuestaDeEscritura = { ok: true; status?: number; body: unknown } | { ok: false; error: EscrituraError; campo?: string };
 
 export interface RutaDeEscritura {
+  /** El cuerpo más grande que acepta, en bytes. Sin él, el de siempre (`MAX_JSON_BYTES`). */
+  maxBytes?: number;
   escribir: (p: PeticionDeEscritura) => Promise<RespuestaDeEscritura>;
 }
 
@@ -75,6 +78,7 @@ export type MapaDeEscritura = ReadonlyMap<string, RutaDeEscritura>;
  * (`escrituraPlanificacion.ts`). Paridad 1: importar un archivo CSV o Excel, previsualizar y confirmar por lotes
  * (`importar.ts`). Paridad 2: conciliar una cuenta con su estado de cuenta, analizar y aplicar (`conciliador.ts`).
  * Paridad 3: listar, crear, editar, ordenar y borrar favoritos (`escrituraFavoritos.ts`, funciones de web7_01).
+ * YAL-849: ver, editar, deshacer y borrar varios registros a la vez, por las de web9_09 (`escrituraVarios.ts`).
  * Paridad 6: crear y editar una compra en cuotas y quitarle las cuotas (`escrituraCuotas.ts`); y adelantar cuotas
  * (YAL-606), por `web_adelantar_cuotas` de web8_02.
  * Paridad 7: guardar preferencias sincronizadas de la lista blanca (Panel, Personalización, tarjeta de perfil) por
@@ -89,6 +93,10 @@ export const RUTAS_DE_ESCRITURA: MapaDeEscritura = new Map<string, RutaDeEscritu
   ["/api/movimientos/crear", CREAR_MOVIMIENTO],
   ["/api/movimientos/editar", EDITAR_MOVIMIENTO],
   ["/api/movimientos/borrar", BORRAR_MOVIMIENTO],
+  ["/api/movimientos/varios/ver", VER_VARIOS],
+  ["/api/movimientos/varios/editar", EDITAR_VARIOS],
+  ["/api/movimientos/varios/deshacer", DESHACER_VARIOS],
+  ["/api/movimientos/varios/borrar", BORRAR_VARIOS],
   ["/api/bandeja/aprobar", APROBAR_BORRADOR],
   ["/api/bandeja/editar", EDITAR_BORRADOR],
   ["/api/bandeja/descartar", DESCARTAR_BORRADOR],

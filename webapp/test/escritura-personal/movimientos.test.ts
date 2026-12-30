@@ -361,7 +361,7 @@ describe("editar un registro", () => {
     expect(llamadas).toHaveLength(1);
   });
 
-  it("una pata de transferencia: nota de esa pata y fecha de las dos; importe o cuenta, 403", async () => {
+  it("una pata de transferencia sin cuenta de destino: nota de esa pata y fecha de las dos; importe o cuenta, 403", async () => {
     const { browser, llamadas } = await montar();
     const res = await post(browser, "/api/movimientos/editar", { id: TX_PATA_PEN, tipo: "transferencia", importe: 50, cuenta: SOLES, nota: "A la caja", fecha: "2027-01-13" });
     expect(res.status).toBe(200);
@@ -372,7 +372,7 @@ describe("editar un registro", () => {
     expect(plano(llamadas[0]!.args.p_fields)).toEqual({ date: "2027-01-13T17:00:00.000Z", local_day: "2027-01-13", note: "A la caja" });
     expect(plano(llamadas[1]!.args.p_fields)).toEqual({ date: "2027-01-13T17:00:00.000Z", local_day: "2027-01-13" });
 
-    const otroImporte = await post(browser, "/api/movimientos/editar", { id: TX_PATA, tipo: "transferencia", importe: 90, cuenta: SOLES, cuenta_destino: DOLARES, fecha: "2027-01-14" });
+    const otroImporte = await post(browser, "/api/movimientos/editar", { id: TX_PATA, tipo: "transferencia", importe: 90, cuenta: SOLES, fecha: "2027-01-14" });
     expect([otroImporte.status, await otroImporte.json()]).toEqual([403, { error: "no_permitido" }]);
     expect(llamadas).toHaveLength(2);
   });
@@ -428,14 +428,14 @@ describe("editar un registro", () => {
     expect(llamadas).toHaveLength(0);
   });
 
-  it("un gasto de grupo y un ajuste de saldo no se editan; uno que no está, 404; cambiar de tipo a transferencia, 400", async () => {
+  it("un gasto de grupo y un ajuste de saldo no se editan como un gasto; uno que no está, 404; cambiar de tipo a transferencia, 400", async () => {
     const { browser, llamadas } = await montar();
     const base = { tipo: "gasto", importe: 30, cuenta: SOLES, fecha: "2027-01-14" };
     expect((await post(browser, "/api/movimientos/editar", { ...base, id: TX_GRUPO })).status).toBe(403);
     expect((await post(browser, "/api/movimientos/editar", { ...base, id: TX_AJUSTE, tipo: "ingreso", importe: 5 })).status).toBe(403);
     const no = await post(browser, "/api/movimientos/editar", { ...base, id: "dddddddd-0000-4000-8000-0000000000ff" });
     expect([no.status, await no.json()]).toEqual([404, { error: "no_existe" }]);
-    const tipo = await post(browser, "/api/movimientos/editar", { ...base, id: TX_GASTO, tipo: "transferencia", cuenta_destino: DOLARES });
+    const tipo = await post(browser, "/api/movimientos/editar", { ...base, id: TX_GASTO, tipo: "transferencia" });
     expect([tipo.status, await tipo.json()]).toEqual([400, { error: "entrada", campo: "tipo" }]);
     expect(llamadas).toHaveLength(0);
   });

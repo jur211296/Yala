@@ -1,9 +1,16 @@
 /**
  * Apuntar un gasto, un ingreso o una transferencia desde la web. Desde la escritura directa (parte 2, 17-dic-2026) se
  * guarda en la nube al momento (`/api/movimientos/crear`) y entra en los saldos sin pasar por el iPhone; la cuenta es
- * obligatoria. Con `registro` edita uno que ya existe (`/api/movimientos/editar`): de una transferencia solo cambian la
- * nota y la fecha, el resto se ve pero no se toca. Un error de la nube (409 cuenta volviendo a iCloud, escritura aún
- * apagada…) se dice con su texto (`tApuntar.noGuardado`).
+ * obligatoria. Un error de la nube (409 cuenta volviendo a iCloud, escritura aún apagada…) se dice con su texto
+ * (`tApuntar.noGuardado`).
+ *
+ * Con `registro` edita uno que ya existe (`/api/movimientos/editar`), y qué se puede cambiar lo dice su detalle (`edicion.clase`,
+ * YAL-849), como en la app:
+ * - un gasto o un ingreso, todo: también las etiquetas y, en un gasto, la necesidad y «Mi parte» (`apuntar/MiParte.tsx`);
+ * - una transferencia, el monto, las dos cuentas, la fecha, la nota y las etiquetas, en las dos patas a la vez;
+ * - un gasto de grupo, la categoría y las etiquetas y, si lo pagaste tú, la cuenta en la misma moneda;
+ * - un ajuste de saldo, la nota, la fecha y el monto.
+ * Solo viaja lo que cambió. Una transferencia sin su otra pata sigue como antes: la nota y la fecha.
  *
  * Transferencia: «De la cuenta» y «A la cuenta»; el monto va en la divisa de la de origen y, si la de destino tiene
  * otra, «Llegan» trae la cifra ya calculada con la tasa a la vista, y se puede cambiar cualquiera de las dos. La nota por
@@ -49,6 +56,9 @@ import { tApuntar, tFavoritos } from "../i18n/areas/apuntar";
 import { deArea, TEXTOS } from "../i18n/areas/comun";
 import { tCuentas } from "../i18n/areas/cuentas";
 import { tCaptura } from "../i18n/areas/ia";
+import { tRegistros } from "../i18n/areas/registros";
+import { tVarios as tv } from "../i18n/areas/registros-varios";
+import type { Parte } from "../../worker/miParte";
 import { STATIC_RATES_PER_USD } from "../../../../shared-core/src/logic/fx-static";
 import {
   ApiError,
@@ -58,8 +68,10 @@ import {
   motivoDeEscritura,
   postJson,
   type Categoria,
+  type ClasificarDeGrupo,
   type Cuenta,
   type DatosRegistro,
+  type EditarAjuste,
   type Enviado,
   type Favorito,
   type Movimiento,
@@ -74,7 +86,9 @@ import { SelectorCategoria } from "./apuntar/SelectorCategoria";
 import { CapturaIA, type ModoCaptura } from "./apuntar/CapturaIA";
 import { EditorFavorito, FilaFavoritos, HojaFavoritos, useFavoritos, type InicialFavorito } from "./Favoritos";
 import { cuentaAlAbrir, cuentaParaMoneda, destinoAlAbrir, monedasDeTusCuentas, recordarCuenta, SIN_FILTRO, ultimaCuenta, type FiltroDeCuentas } from "./apuntar/cuentas";
-import { CapsulaTasa, useTasa, useTasaDelRegistro } from "./apuntar/tasa";
+import { CapsulaTasa, tasaDelDetalle, useTasa } from "./apuntar/tasa";
+import { esNecesidad, SelectorEtiquetas, SelectorNecesidad, useDetalleParaEditar } from "./apuntar/edicion";
+import { MiParte } from "./apuntar/MiParte";
 import { convertido } from "./apuntar/tasaEscrita";
 import { indice, loQueRellena, normalizar, SIN_CONSENSO, sugerir, MIN_LETRAS, type Consenso, type FilaParaSugerir, type Sugerencia } from "./apuntar/sugerencias";
 import "./apuntar/apuntar.css";
@@ -168,8 +182,18 @@ export function Apuntar({
   const enLaNube = !editar;
   /** «Solo gastos»: no se elige el tipo. Lo nuevo es un gasto y lo que ya existe conserva el suyo. */
   const { soloGastos } = usePreferencias();
-  /** Una pata de transferencia que ya existe: solo cambian la nota y la fecha. */
-  const pataFija = registro?.tipo === "transferencia";
+  /** Qué se puede cambiar de un registro que ya existe. */
+  const { detalle, fallo: detalleFallo, reintentar: pedirDetalle } = useDetalleParaEditar(registro?.id ?? null);
+  const edicion = detalle?.edicion ?? null;
+  const pareja = edicion?.transferencia ?? null;
+  /** Una transferencia cuya otra pata no se conoce: solo cambian la nota y la fecha. */
+  const pataFija = registro?.tipo === "transferencia" && !pareja;
+  const deGrupo = edicion ? edicion.clase === "pagado" || edicion.clase === "parte" : registro?.gasto_de_grupo === true;
+  const ajuste = registro?.tipo === "ajuste_de_saldo";
+  /** Lo de un grupo lo manda el grupo: el monto, la nota y la fecha se ven y no se tocan. */
+  const montoFijo = pataFija || deGrupo || (ajuste && edicion?.monto_en_su_cuenta !== false);
+  /** Hasta que llega el detalle no se sabe qué se puede cambiar en estos tres. */
+  const esperaDetalle = !!registro && !detalle && (registro.tipo === "transferencia" || deGrupo || ajuste);
   const [tipo, setTipo] = useState<"gasto" | "ingreso" | "transferencia">(previo?.tipo ?? "gasto");
   const [importe, setImporte] = useState(previo ? previo.importe.toFixed(2) : "");
   const [descripcion, setDescripcion] = useState(previo?.descripcion ?? "");
@@ -195,6 +219,9 @@ export function Apuntar({
   const favs = useFavoritos(conIA);
   const [favElegido, setFavElegido] = useState<string | null>(null);
   const [etiquetas, setEtiquetas] = useState<string[]>([]);
+  /** La necesidad puesta a mano (`null`: la de la categoría) y «Mi parte», al editar. */
+  const [necesidad, setNecesidad] = useState<string | null>(null);
+  const [parte, setParte] = useState<Parte | null>(null);
   const [verFavoritos, setVerFavoritos] = useState(false);
   const [nuevoFavorito, setNuevoFavorito] = useState<InicialFavorito | null>(null);
   const amountRef = useRef<HTMLInputElement>(null);
@@ -208,11 +235,30 @@ export function Apuntar({
   useEffect(() => {
     if (!previo && !eligio.current) setCuenta((c) => c || primera);
   }, [primera, previo === null]);
+  // Lo que el detalle sabe y la fila no: se pone una vez, al llegar.
+  useEffect(() => {
+    if (!edicion) return;
+    setEtiquetas(edicion.etiquetas);
+    setNecesidad(edicion.necesidad);
+    setParte(edicion.parte);
+    if (!edicion.transferencia) return;
+    const { sale, entra } = edicion.transferencia;
+    setCuenta(sale.cuenta ?? "");
+    setDestino(entra.cuenta ?? "");
+    setImporte(sale.importe.toFixed(2));
+    // Lo que llegó, como la tasa que sale de las dos cifras: al corregir el monto, sigue.
+    if (sale.divisa !== entra.divisa && sale.importe > 0) setTasaPuesta(entra.importe / sale.importe);
+  }, [edicion]);
   const faltanCuentas = !editar && cuentas === null;
   const esTransferencia = tipo === "transferencia";
 
   // La cuenta de un borrador o de un registro puede haberse archivado después: sigue en la lista (solo ella) y se conserva.
-  const opcionesCuenta = todas.filter((c) => !c.archivada || (previo && c.id === previo.cuenta));
+  const opcionesCuenta = todas.filter(
+    (c) =>
+      (!c.archivada || c.id === previo?.cuenta || c.id === pareja?.sale.cuenta) &&
+      // Un gasto de grupo solo se mueve a otra cuenta en su moneda.
+      (!deGrupo || c.id === previo?.cuenta || c.divisa === registro?.divisa),
+  );
   const laCuenta = todas.find((c) => c.id === cuenta);
   const elDestino = todas.find((c) => c.id === destino);
   // En una transferencia nueva, el monto va en la divisa de la cuenta de origen.
@@ -237,10 +283,10 @@ export function Apuntar({
 
   // ─── El tipo de cambio ───────────────────────────────────────────────────────────────────────────────────────
   /** Un gasto o un ingreso en otra moneda que la tuya. Un borrador de la Bandeja no guarda tasa. */
-  const otraQueLaTuya = enLaNube && !esTransferencia && divisa !== divisaPreferida;
+  const otraQueLaTuya = enLaNube && !esTransferencia && !deGrupo && !ajuste && divisa !== divisaPreferida;
   /** Al editar sin cambiar de día ni de moneda se queda la tasa con la que se guardó. */
   const conLaSuya = otraQueLaTuya && !!registro && divisa === registro.divisa && fecha === registro.fecha;
-  const tasaSuya = useTasaDelRegistro(conLaSuya ? registro.id : null, divisaPreferida);
+  const tasaSuya = conLaSuya ? tasaDelDetalle(detalle, detalleFallo, divisaPreferida) : null;
   const tasaDelDia = useTasa(divisa, otraDivisa ? divisaDestino : divisaPreferida, fecha, otraDivisa || (otraQueLaTuya && (!conLaSuya || tasaSuya === "sin_tasa")));
   const tasa = tasaPuesta ?? (conLaSuya && typeof tasaSuya === "number" ? tasaSuya : tasaDelDia);
   const grupos = useMemo(
@@ -298,9 +344,9 @@ export function Apuntar({
 
   /** Los nombres de las etiquetas: los registros los traen sin su identificador. Solo se piden si hacen falta. */
   const [catalogo, setCatalogo] = useState<OpcionesRegistros["etiquetas"] | null>(null);
-  const faltanNombres = catalogo === null && (etiquetas.length > 0 || base.some((s) => s.etiquetas));
+  const faltanNombres = catalogo === null && (etiquetas.length > 0 || registro !== undefined || base.some((s) => s.etiquetas));
   useEffect(() => {
-    if (!conIA || !faltanNombres) return;
+    if (editar || !faltanNombres) return;
     let vigente = true;
     getJson<OpcionesRegistros>("/api/registros/filtros").then(
       (r) => vigente && setCatalogo(r.etiquetas),
@@ -310,7 +356,7 @@ export function Apuntar({
     return () => {
       vigente = false;
     };
-  }, [conIA, faltanNombres]);
+  }, [faltanNombres]);
 
   const elegirDescripcion = (s: Sugerencia) => {
     setDescripcion(s.texto);
@@ -424,7 +470,7 @@ export function Apuntar({
   /** Lo que llega, calculado; menos de un céntimo no es un importe. */
   const llegaCalculado = otraDivisa && tasa !== null && monto !== null ? Math.max(0.01, convertido(monto, tasa)) : null;
   /** Un registro viejo sin categoría se puede corregir sin ponérsela; uno nuevo, o uno que la tenía, la lleva siempre. */
-  const pideCategoria = enLaNube && !esTransferencia && !(registro && !registro.subcategoria_id && tipo === registro.tipo);
+  const pideCategoria = enLaNube && !esTransferencia && !deGrupo && !ajuste && !(registro && !registro.subcategoria_id && tipo === registro.tipo);
 
   const abrirCalendario = () => {
     const el = dateRef.current;
@@ -444,16 +490,44 @@ export function Apuntar({
     return tApuntar.noGuardado[(campo ?? motivo) as keyof typeof tApuntar.noGuardado] ?? tApuntar.noGuardado.otro;
   };
 
+  /** La necesidad que trae la categoría elegida. */
+  const naturaleza = grupos.flatMap((c) => c.subcategorias).find((x) => x.id === subcategoria)?.naturaleza;
+  const cambiarSubcategoria = (id: string) => {
+    // Otra categoría trae su necesidad, como en la app.
+    if (id !== subcategoria) setNecesidad(null);
+    setSubcategoria(id);
+    setError(null);
+  };
+  const cambianEtiquetas = edicion !== null && [...etiquetas].sort().join() !== [...edicion.etiquetas].sort().join();
+
+  const sinTocarMonto = ajuste && importe === previo?.importe.toFixed(2);
+  /** Lo que se guarda de un registro que no es un gasto ni un ingreso tuyo, o `null` si lo es. */
+  const datosDeLaClase = (n: number): ClasificarDeGrupo | EditarAjuste | null => {
+    if (!registro) return null;
+    if (deGrupo) {
+      return {
+        tipo: "grupo",
+        ...(cuenta !== (registro.cuenta_id ?? "") ? { cuenta } : {}),
+        ...(subcategoria && subcategoria !== registro.subcategoria_id ? { subcategoria } : {}),
+        ...(cambianEtiquetas ? { etiquetas } : {}),
+      };
+    }
+    if (!ajuste) return null;
+    return { tipo: "ajuste", fecha, ...(montoFijo || sinTocarMonto ? {} : { importe: n }), ...(descripcion.trim() !== (registro.nota ?? "").trim() ? { nota: descripcion.trim() } : {}) };
+  };
+
   const send = async (otro: boolean) => {
-    if (sending || faltanCuentas) return;
-    const n = importeDeLaCuenta(importe);
+    if (sending || faltanCuentas || esperaDetalle) return;
+    // Un ajuste de cero se puede fechar o anotar sin inventarle un monto.
+    const n = registro && (montoFijo || sinTocarMonto) ? Math.abs(registro.importe ?? 0) : importeDeLaCuenta(importe);
     if (n === null) {
       // El de Grupos dice lo mismo y además lo de los dos decimales.
       setError(t.grp.errores.importe!);
       amountRef.current?.focus();
       return;
     }
-    if (enLaNube && !cuenta) {
+    const deClase = datosDeLaClase(n);
+    if (enLaNube && !deClase && !cuenta) {
       setError(tApuntar.noGuardado.cuenta);
       return;
     }
@@ -479,6 +553,11 @@ export function Apuntar({
     setError(null);
     try {
       if (enLaNube) {
+        if (registro && deClase) {
+          await editarMovimiento(registro.id, deClase);
+          onSent();
+          return;
+        }
         const nombre = (id: string) => todas.find((c) => c.id === id)?.nombre ?? "";
         const datos: DatosRegistro = esTransferencia
           ? {
@@ -506,10 +585,21 @@ export function Apuntar({
               fecha,
               ...(otraQueLaTuya && tasaPuesta !== null ? { tasa: tasaPuesta } : {}),
               ...(!registro && etiquetas.length > 0 ? { etiquetas } : {}),
+              ...(edicion && tipo === "gasto" && (necesidad !== edicion.necesidad || subcategoria !== (registro?.subcategoria_id ?? "")) ? { necesidad } : {}),
+              ...(edicion && tipo === "gasto" && JSON.stringify(parte) !== JSON.stringify(edicion.parte) ? { parte } : {}),
             };
+        if (cambianEtiquetas) datos.etiquetas = etiquetas;
         // Al editar, la nota solo viaja si cambió: una nota del iPhone con saltos de línea o más larga que el
         // campo no se reescribe por cambiar el importe.
-        if (registro && descripcion.trim() === (registro.nota ?? "").trim()) delete datos.nota;
+        if (registro && descripcion.trim() === (registro.nota ?? "").trim()) {
+          // «Transferencia a Efectivo» deja de ser verdad con otra cuenta: cada pata vuelve a decir la suya.
+          const eraLaDeSiempre =
+            pareja !== null &&
+            (cuenta !== pareja.sale.cuenta || destino !== pareja.entra.cuenta) &&
+            [tApuntar.transferenciaA(nombre(pareja.entra.cuenta ?? "")), tApuntar.transferenciaDe(nombre(pareja.sale.cuenta ?? ""))].includes(registro.nota ?? "");
+          if (eraLaDeSiempre) datos.nota = "";
+          else delete datos.nota;
+        }
         if (registro) await editarMovimiento(registro.id, datos);
         else await crearMovimiento(datos);
         recordarCuenta(cuenta);
@@ -560,6 +650,13 @@ export function Apuntar({
       e.preventDefault();
       void send(true);
     }
+  };
+
+  const notaDelPie = (): string => {
+    if (!enLaNube) return t.app.apuntarNota;
+    if (deGrupo) return edicion?.clase === "parte" ? tv.grupoParte : tv.grupoPagado;
+    if (detalle && pataFija) return tApuntar.soloNotaYFecha;
+    return ajuste && edicion?.monto_en_su_cuenta ? tv.montoEnSuCuenta : tApuntar.nota;
   };
 
   const dias = [haceDias(0), haceDias(1), haceDias(2)];
@@ -626,7 +723,7 @@ export function Apuntar({
         </div>
       ) : null}
 
-      {pataFija || soloGastos ? null : (
+      {registro?.tipo === "transferencia" || deGrupo || ajuste || soloGastos ? null : (
         <div className="nr-tipo" role="group" aria-label={t.app.tipo}>
           {/* Un borrador de la Bandeja no puede ser transferencia; un registro no cambia a transferencia ni deja de serlo. */}
           {(editar || registro ? (["gasto", "ingreso"] as const) : (["gasto", "ingreso", "transferencia"] as const)).map((x) => (
@@ -637,9 +734,10 @@ export function Apuntar({
               onClick={() => {
                 setTipo(x);
                 setSubcategoria("");
+                setNecesidad(null);
                 setError(null);
                 setFavElegido(null);
-                setEtiquetas([]);
+                if (!registro) setEtiquetas([]);
                 rellenado.current = { ...rellenado.current, subcategoria: null, etiquetas: null };
                 olvidarTasa();
                 if (x === "transferencia" && !destino) setDestino(destinoAlAbrir(todas, filtro, cuenta));
@@ -674,7 +772,7 @@ export function Apuntar({
             <select
               aria-label={`${tApuntar.divisa}: ${divisa}`}
               value={divisa}
-              disabled={esTransferencia}
+              disabled={esTransferencia || deGrupo || ajuste}
               onChange={(e) => elegirMoneda(e.target.value)}
               onKeyDown={alTeclear}
             >
@@ -711,7 +809,7 @@ export function Apuntar({
               if (tasaPuesta !== null) setLlegan(null);
             }}
             onKeyDown={alTeclear}
-            readOnly={pataFija}
+            readOnly={montoFijo}
             maxLength={40}
             // El ancho sigue a lo escrito, para que la cifra quede centrada con su divisa (como en la app).
             style={{ width: `${Math.max(4, importe.length) + 0.4}ch` }}
@@ -772,8 +870,9 @@ export function Apuntar({
         placeholder={t.app.descripcionEj}
         maxLength={120}
         autoComplete="off"
+        readOnly={deGrupo}
       />
-      {descSugeridas.length > 0 && !esTransferencia ? (
+      {descSugeridas.length > 0 && !esTransferencia && !deGrupo && !ajuste ? (
         <div className="nr-desc-sug" role="group" aria-label={tApuntar.sugerencias}>
           {descSugeridas.map((s) => (
             <button key={s.normalizado} type="button" className="nr-chip nr-chip-txt" onClick={() => elegirDescripcion(s)}>
@@ -786,7 +885,7 @@ export function Apuntar({
       <Campo nombre={t.app.fecha}>
         <div className="nr-dias" role="group" aria-label={t.app.fecha} onKeyDown={alTeclear}>
           {[tApuntar.hoy, tApuntar.ayer, tApuntar.anteayer].map((nombre, i) => (
-            <button key={nombre} type="button" className="nr-dia-b" aria-pressed={fecha === dias[i]} onClick={() => setFecha(dias[i]!)}>
+            <button key={nombre} type="button" className="nr-dia-b" aria-pressed={fecha === dias[i]} disabled={deGrupo} onClick={() => setFecha(dias[i]!)}>
               {nombre}
             </button>
           ))}
@@ -801,22 +900,20 @@ export function Apuntar({
               max={todayKey()}
               onChange={(e) => setFecha(e.target.value || todayKey())}
               onClick={abrirCalendario}
+              disabled={deGrupo}
               required
             />
           </label>
         </div>
       </Campo>
 
-      {esTransferencia ? null : (
+      {esTransferencia || ajuste || edicion?.receta ? null : (
         <Campo nombre={t.app.categoria}>
           <div className="nr-sug" role="group" aria-label={t.app.categoria}>
             {sugeridas.map((sc) => {
               const Icono = iconoLucide(sc.icono);
               return (
-                <button key={sc.id} type="button" className="nr-chip" aria-pressed={subcategoria === sc.id} onClick={() => {
-                    setSubcategoria(subcategoria === sc.id ? "" : sc.id);
-                    setError(null);
-                  }}>
+                <button key={sc.id} type="button" className="nr-chip" aria-pressed={subcategoria === sc.id} onClick={() => cambiarSubcategoria(subcategoria === sc.id ? "" : sc.id)}>
                   <span className="nr-chip-ic" style={{ background: colorSeguro(sc.color, COLOR_POR_DEFECTO) }} aria-hidden="true">
                     <Icono size={13} strokeWidth={2.4} aria-hidden={true} focusable={false} />
                   </span>
@@ -827,19 +924,42 @@ export function Apuntar({
             <SelectorCategoria
               grupos={grupos}
               valor={subcategoria}
-              onCambio={(id) => {
-                setSubcategoria(id);
-                setError(null);
-              }}
+              onCambio={cambiarSubcategoria}
               deshabilitado={categorias === null}
-              ninguna={pideCategoria ? undefined : t.app.sinCategoria}
+              ninguna={pideCategoria || deGrupo ? undefined : t.app.sinCategoria}
               falta={error === tApuntar.faltaCategoria && !subcategoria}
             />
           </div>
         </Campo>
       )}
 
-      {etiquetas.length > 0 && catalogo ? (
+      {edicion?.clase === "todo" && tipo === "gasto" && subcategoria ? (
+        <Campo nombre={tRegistros.necesidad}>
+          <SelectorNecesidad valor={necesidad} deCategoria={esNecesidad(naturaleza) ? naturaleza : "sin_clasificacion"} nombre={tRegistros.necesidad} onCambio={setNecesidad} />
+        </Campo>
+      ) : null}
+
+      {edicion && !ajuste && !pataFija ? (
+        <Campo nombre={t.app.etiquetas}>
+          <SelectorEtiquetas catalogo={catalogo} elegidas={etiquetas} onCambio={setEtiquetas} />
+        </Campo>
+      ) : null}
+
+      {edicion?.clase === "todo" && tipo === "gasto" && !detalle?.cuotas ? (
+        <Campo nombre={tv.miParte}>
+          <MiParte
+            parte={parte}
+            monto={monto}
+            divisa={divisa}
+            onCambio={(p, m) => {
+              setParte(p);
+              if (m !== null) setImporte(m.toFixed(2));
+            }}
+          />
+        </Campo>
+      ) : null}
+
+      {!registro && etiquetas.length > 0 && catalogo ? (
         <Campo nombre={t.app.etiquetas}>
           <div className="nr-sug" role="group" aria-label={t.app.etiquetas}>
             {catalogo
@@ -861,12 +981,14 @@ export function Apuntar({
             <select
               aria-label={esTransferencia && !pataFija ? tApuntar.desde : t.app.cuenta}
               value={cuenta}
-              disabled={cuentas === null || pataFija}
+              disabled={cuentas === null || pataFija || ajuste || (deGrupo && edicion?.clase !== "pagado")}
               title={laCuenta?.nombre}
               onChange={(e) => cambiarCuenta(e.target.value)}
               onKeyDown={alTeclear}
             >
               <option value="">{cuentas === null && !fallo ? t.cargando : esTransferencia && !pataFija ? tApuntar.desde : t.app.cuenta}</option>
+              {/* La cuenta de un gasto de grupo que pagó otro es la de Grupos, que no está entre las tuyas. */}
+              {cuenta && !laCuenta && registro ? <option value={cuenta}>{registro.cuenta ?? t.app.sinCuenta}</option> : null}
               {opcionesCuenta.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.nombre} · {c.divisa}
@@ -886,8 +1008,8 @@ export function Apuntar({
                   olvidarTasa();
                 }} onKeyDown={alTeclear}>
                 <option value="">{tApuntar.hacia}</option>
-                {visibles
-                  .filter((c) => c.id !== cuenta)
+                {todas
+                  .filter((c) => c.id !== cuenta && (!c.archivada || c.id === pareja?.entra.cuenta))
                   .map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.nombre} · {c.divisa}
@@ -908,13 +1030,21 @@ export function Apuntar({
           </button>
         </p>
       ) : null}
+      {registro && detalleFallo ? (
+        <p className="err" role="alert">
+          {t.app.noCargo}{" "}
+          <button className="btn-s" type="button" onClick={pedirDetalle}>
+            {t.app.reintentar}
+          </button>
+        </p>
+      ) : null}
       {error ? (
         <p className="err" role="alert">
           {error}
         </p>
       ) : null}
       <div className="nr-botones">
-        <button className="btn-p nr-enviar" type="submit" disabled={sending || faltanCuentas}>
+        <button className="btn-p nr-enviar" type="submit" disabled={sending || faltanCuentas || esperaDetalle}>
           {enLaNube ? <Check aria-hidden={true} focusable={false} /> : <Send aria-hidden={true} focusable={false} />}
           {sending ? (enLaNube ? tApuntar.guardando : t.app.enviando) : registro ? tApuntar.guardar : editar ? t.app.guardar : tApuntar.guardar}
         </button>
@@ -925,7 +1055,7 @@ export function Apuntar({
           </button>
         )}
       </div>
-      <p className="nr-nota">{pataFija ? tApuntar.soloNotaYFecha : enLaNube ? tApuntar.nota : t.app.apuntarNota}</p>
+      <p className="nr-nota">{notaDelPie()}</p>
       {conIA && !favs.motivo ? (
         <button className="nr-fav-guardar" type="button" onClick={guardarComoFavorito} disabled={faltanCuentas}>
           <Star aria-hidden={true} focusable={false} />
