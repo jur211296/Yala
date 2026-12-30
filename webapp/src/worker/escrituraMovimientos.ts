@@ -399,7 +399,7 @@ export function grupoMoney(amount: number, divisa: string, preferida: string, in
   };
 }
 
-function convertir(importe: number, de: string, a: string, instante: string, book: RateBook): number {
+export function convertir(importe: number, de: string, a: string, instante: string, book: RateBook): number {
   const c = convertOn(importe, de, a, claveDe(instante), book);
   return c ? Math.max(0.01, Math.round(c.value * 100) / 100) : importe;
 }

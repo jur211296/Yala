@@ -1,5 +1,5 @@
 import type { Linea, ParaPartir } from "../../worker/recetaDeTuParte";
-import type { YaRegistrado } from "../../worker/lecturas/bandeja";
+import type { OpcionesDeGrupo, YaRegistrado } from "../../worker/lecturas/bandeja";
 import type { Calendario } from "../../worker/lecturas/periodos";
 import type { PresupuestoDeGrupo, ResumenDeGrupo } from "../../worker/lecturas/grupoEstadisticas";
 import type { ColumnasDelArchivo, DetalleRegistro } from "../../worker/lecturas/registros";
@@ -358,6 +358,10 @@ export interface AprobacionBorrador {
   /** «AAAA-MM-DD». */
   fecha: string;
   nota?: string;
+  /** Sus ids. Sin ellas, las del borrador. */
+  etiquetas?: string[];
+  /** La puesta a mano; sin ella, la de su categoría. */
+  necesidad?: string;
 }
 
 /** Crea el registro y saca el borrador de pendientes, en un solo paso. */
@@ -378,10 +382,72 @@ export interface CambiosBorrador {
   subcategoria?: string | null;
   fecha?: string;
   nota?: string;
+  etiquetas?: string[];
 }
 
 export function editarBorrador(id: string, cambios: CambiosBorrador): Promise<{ id: string; sin_cambios?: boolean }> {
   return postJson("/api/bandeja/editar", { id, ...cambios });
+}
+
+// ─── Un pendiente de grupo, una transferencia y llevar uno a un grupo (YAL-852) ───────────────────────────────
+
+/** Lo que hace falta para completar un pendiente de grupo. */
+export function opcionesDeGrupo(id: string): Promise<OpcionesDeGrupo> {
+  return postJson("/api/bandeja/grupo", { id });
+}
+
+/** `ya`: ese gasto o ese pago ya estaba en tus cuentas, y solo se quitó el pendiente. */
+type HechoDeGrupo = Promise<{ id: string; ya?: boolean }>;
+
+export function completarDeGrupo(id: string, datos: { cuenta?: string; subcategoria?: string; visto?: number }): HechoDeGrupo {
+  return postJson("/api/bandeja/grupo/completar", { id, ...datos });
+}
+
+/** «¿Ya lo apuntaste?»: `registro` pasa a ser el de ese gasto. */
+export function enlazarDeGrupo(id: string, registro: string, visto: number): HechoDeGrupo {
+  return postJson("/api/bandeja/grupo/enlazar", { id, registro, visto });
+}
+
+/** Ajustar el registro al monto nuevo, o dejarlo como está. */
+export function montoDeGrupo(id: string, ajustar: boolean, visto: number): HechoDeGrupo {
+  return postJson("/api/bandeja/grupo/monto", { id, ajustar, visto });
+}
+
+/** Antes de crear el gasto: ¿el pendiente sigue ahí? Da el id del gasto, siempre el mismo para ese pendiente. */
+export function prepararParaGrupo(id: string, grupo: string): Promise<{ gasto: string }> {
+  return postJson("/api/bandeja/a-grupo", { id, grupo });
+}
+
+/** El gasto ya está creado en el grupo: el pendiente se va. */
+export function llevarAGrupo(id: string, grupo: string, gasto: string): Promise<{ id: string }> {
+  return postJson("/api/bandeja/a-grupo", { id, grupo, gasto });
+}
+
+/** `cuenta`: de donde sale. `importe`: el del borrador, en la moneda de su cuenta. */
+export interface TransferenciaDeBorrador {
+  importe: number;
+  cuenta: string;
+  cuenta_destino: string;
+  fecha: string;
+  nota?: string;
+  etiquetas?: string[];
+}
+
+/** `pareja`: el pendiente que es la otra parte, o «distinta» si se contestó que no. */
+export function transferirBorrador(id: string, datos: TransferenciaDeBorrador & { nota_salida: string; nota_entrada: string }, pareja?: string, aunqueSeParezca = false): Promise<{ id: string; pareja?: string }> {
+  return postJson("/api/bandeja/transferir", { id, ...datos, ...(pareja ? { pareja } : {}), ...(aunqueSeParezca ? { aunqueSeParezca } : {}) });
+}
+
+export interface OtraParte {
+  id: string;
+  importe: number;
+  divisa: string;
+  cuenta: string;
+}
+
+/** La otra parte de la transferencia, si también está en la Bandeja (409 `otra_parte`). */
+export function otraParteDe(err: unknown): OtraParte | null {
+  return err instanceof ApiError && err.body.error === "otra_parte" ? (err.body.pareja as OtraParte) : null;
 }
 
 /** Lo deja descartado (pasa a Archivados, como en el iPhone). */
@@ -818,6 +884,7 @@ export function motivoDeEscritura(err: unknown): string {
     no_permitido: "no_permitido",
     sin_permiso_de_escritura: "permiso",
     conflicto: "conflicto",
+    cambio: "cambio",
     duplicado: "duplicado",
     limite: "limite",
   };

@@ -20,8 +20,8 @@
  * guarda y se responde 409 `duplicado` con el registro; la página pregunta y, si la persona quiere, repite con
  * `aunqueSeParezca`.
  *
- * Fuera, y se dice (403 `no_permitido` o 400 en la subcategoría): los borradores de un grupo (se completan desde el
- * grupo) y marcarlo como transferencia (el iPhone crea las dos patas y pide la otra cuenta). Tampoco aprende el comercio (`MerchantMemoryService`):
+ * Aparte: completar los de un grupo (`escrituraBandejaGrupos.ts`) y guardar uno como transferencia
+ * (`escrituraBandejaTransferencia.ts`). Aquí los dos responden 403 `no_permitido` o 400. Tampoco aprende el comercio (`MerchantMemoryService`):
  * eso lo hace el iPhone con lo que aprueba él.
  *
  * Editar manda solo lo que cambia, con las copias que la Bandeja pinta (`cached_*`) y sin lo ya completado en
@@ -63,15 +63,16 @@ function diaValido(v: unknown): v is string {
 
 // ─── Lo que hay que leer antes de escribir ────────────────────────────────────────────────────────────────────
 
-interface CuentaFila {
+export interface CuentaFila {
   sync_id: string;
   name: string | null;
   currency_code: string | null;
   type: string | null;
   is_archived: boolean | null;
+  is_system_account: boolean | null;
 }
 
-interface SubLeida {
+export interface SubLeida {
   id: string;
   nombre: string | null;
   categoria: string;
@@ -82,7 +83,7 @@ interface SubLeida {
 }
 
 export async function leerCuenta(ctx: ToolContext, id: string): Promise<CuentaFila | null> {
-  const [f] = await ctx.reader.one<CuentaFila>("accounts", [["select", "sync_id,name,currency_code,type,is_archived"], NOT_DELETED, ["sync_id", `eq.${id}`]], 1);
+  const [f] = await ctx.reader.one<CuentaFila>("accounts", [["select", "sync_id,name,currency_code,type,is_archived,is_system_account"], NOT_DELETED, ["sync_id", `eq.${id}`]], 1);
   return f ?? null;
 }
 
@@ -98,7 +99,7 @@ async function conAspecto(ctx: ToolContext, tabla: string, cols: string, aspecto
 }
 
 /** La subcategoría, su categoría y si es la de transferencia (la nube no guarda el papel: por el nombre, como la parte 2). */
-async function leerSubcategoria(ctx: ToolContext, id: string): Promise<SubLeida | null> {
+export async function leerSubcategoria(ctx: ToolContext, id: string): Promise<SubLeida | null> {
   const [sub] = await conAspecto(ctx, "subcategories", "sync_id,name,category_ref,is_system,is_default_seed", "icon_name", id) as {
     name: string | null;
     category_ref: string | null;
@@ -124,13 +125,13 @@ async function leerSubcategoria(ctx: ToolContext, id: string): Promise<SubLeida 
   };
 }
 
-interface Contexto {
+export interface Contexto {
   tz: string;
   preferida: string;
   hoy: Day;
 }
 
-async function contexto(ctx: ToolContext, nowMs: number, candidatas: (string | null)[]): Promise<Contexto> {
+export async function contexto(ctx: ToolContext, nowMs: number, candidatas: (string | null)[]): Promise<Contexto> {
   const prefs = loadPrefs(ctx);
   const { tz } = await zoneOf(ctx, {}, prefs);
   const preferida = resolvePreferredCurrency(await prefs, candidatas).code;
@@ -138,18 +139,18 @@ async function contexto(ctx: ToolContext, nowMs: number, candidatas: (string | n
 }
 
 /** Como al aprobar en la app: nunca un día futuro, y nada de hace más de 10 años. */
-function fechaPermitida(fecha: string, c: Contexto): boolean {
+export function fechaPermitida(fecha: string, c: Contexto): boolean {
   return fecha <= c.hoy && fecha >= addDays(c.hoy, -3650);
 }
 
 /** El instante de un día elegido a mano: hoy, ahora; otro día, a mediodía de tu zona. */
-function instanteDe(fecha: string, c: Contexto, nowMs: number): string {
+export function instanteDe(fecha: string, c: Contexto, nowMs: number): string {
   if (fecha === c.hoy) return instanteGuardable(nowMs, c.tz);
   return new Date(zonedDayStartUtc(fecha as Day, c.tz).getTime() + 12 * 3_600_000).toISOString();
 }
 
 /** `effectiveDate` del borrador (`date ?? created_at`), en ms; `NaN` si no hay. */
-function efectivaMs(b: FilaBorrador): number {
+export function efectivaMs(b: FilaBorrador): number {
   const d = b.date ? Date.parse(b.date) : Number.NaN;
   return Number.isFinite(d) ? d : b.created_at ? Date.parse(b.created_at) : Number.NaN;
 }
@@ -161,6 +162,16 @@ export async function pendiente(ctx: ToolContext, id: string): Promise<{ ok: tru
   if (b.status_raw && b.status_raw !== "pending") return { ok: false, error: "conflict" };
   if (esBorradorDeGrupo(b)) return { ok: false, error: "not_allowed" };
   return { ok: true, b };
+}
+
+/** 409 `cambio`: no se guardó nada porque algo cambió mientras se miraba, y el pendiente sigue en la Bandeja. */
+export const CAMBIO: RespuestaDeEscritura = { ok: true, status: 409, body: { error: "cambio" } };
+
+/** Un `conflict` o `not_found` puede ser del pendiente o de lo que se eligió con él: si sigue ahí, es `cambio`. */
+export async function algoCambio(ctx: ToolContext, id: string, r: Extract<RespuestaDeEscritura, { ok: false }>): Promise<RespuestaDeEscritura> {
+  if (r.error !== "conflict" && r.error !== "not_found") return r;
+  const b = await borradorPorId(ctx, id);
+  return b && (b.status_raw ?? "pending") === "pending" ? CAMBIO : r;
 }
 
 // ─── El pago del que sale ─────────────────────────────────────────────────────────────────────────────────────
@@ -249,6 +260,7 @@ async function aprobar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
     category_ref: sub.categoria,
     subcategory_ref: sub.id,
     account_ref: d.cuenta,
+    ...(d.necesidad ? { need_override: d.necesidad } : {}),
     ...(etiquetas.length ? { tag_refs: etiquetas } : {}),
     ...(pago ? { scheduled_payment_ref: pago.sync_id.toLowerCase() } : {}),
     ...(cuotas
@@ -303,7 +315,7 @@ async function aprobar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
 }
 
 /** Los últimos registros de este pago, para saber si una fecha atrasada ya está cubierta. */
-async function enlazadas(ctx: ToolContext, pago: PagoDeBandeja) {
+export async function enlazadas(ctx: ToolContext, pago: PagoDeBandeja) {
   const filas = await ctx.reader.one<{ sync_id: string; date: string | null }>(
     "tx_items",
     [["select", "sync_id,date"], NOT_DELETED, ["scheduled_payment_ref", `eq.${pago.sync_id}`], ["order", "date.desc,sync_id.asc"]],

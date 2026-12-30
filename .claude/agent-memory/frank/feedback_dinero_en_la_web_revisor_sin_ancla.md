@@ -21,3 +21,8 @@ y se prueba con dos sesiones (`webapp/test/paridad2-cuentas/sql/correr.sh`).
 **Segunda vez, YAL-848 (29-dic-2026), con el mismo resultado:** 71 casos SQL en verde y el revisor reprodujo cuatro fallos más. Dos
 que conviene probar siempre: una protección que depende de un NOMBRE se pierde al renombrar (la nube no guarda `systemRole`), y el
 candado consultivo por fila de `web_personal_apply` agota la tabla de candados con unas 12.000 filas (web9_07 sigue con él).
+
+**Tercera vez, YAL-852 (29-dic-2026):** 2658 pruebas y 52 casos SQL en verde, y ocho fallos reproducidos. Los dos graves, en una
+operación de DOS pasos por servicios distintos (el gateway crea el gasto y luego la base quita el pendiente): el segundo paso falla y
+reintentar crea otro gasto. Se cura con un id que sale del pendiente, comprobar antes del primer paso y repetir solo el segundo.
+Otro que se repite: un `conflict` puede ser de lo elegido, no del pendiente, y la página lo daba por resuelto y lo escondía.

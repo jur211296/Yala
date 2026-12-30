@@ -231,7 +231,7 @@ export function Apuntar({
   const favs = useFavoritos(conIA);
   const [favElegido, setFavElegido] = useState<string | null>(null);
   const [etiquetas, setEtiquetas] = useState<string[]>([]);
-  /** La necesidad puesta a mano (`null`: la de la categoría) y «Mi parte», al editar. */
+  /** La necesidad puesta a mano (`null`: la de la categoría) y, al editar, «Mi parte». */
   const [necesidad, setNecesidad] = useState<string | null>(null);
   const [parte, setParte] = useState<Parte | null>(null);
   const [verFavoritos, setVerFavoritos] = useState(false);
@@ -391,7 +391,7 @@ export function Apuntar({
     };
     const pone = loQueRellena(posible, { cuentaAMano: eligio.current, subcategoria, etiquetas, antes: rellenado.current });
     if (pone.cuenta) ponerCuenta(pone.cuenta);
-    if (pone.subcategoria) setSubcategoria(pone.subcategoria);
+    if (pone.subcategoria) cambiarSubcategoria(pone.subcategoria);
     if (pone.etiquetas) setEtiquetas(pone.etiquetas);
     rellenado.current = {
       cuenta: pone.cuenta ?? rellenado.current.cuenta,
@@ -441,6 +441,7 @@ export function Apuntar({
     if (viva(f.cuenta)) cambiarCuenta(f.cuenta!);
     if (f.tipo === "transferencia") {
       setSubcategoria("");
+      setNecesidad(null);
       setDestino(viva(f.destino) && f.destino !== f.cuenta ? f.destino! : "");
       setEtiquetas([]);
     } else {
@@ -453,6 +454,7 @@ export function Apuntar({
         (c) => !c.oculta && c.es_ingreso === (f.tipo === "ingreso") && c.subcategorias.some((s) => !s.oculta && s.id === f.subcategoria),
       );
       setSubcategoria(sigue ? f.subcategoria! : "");
+      setNecesidad(sigue ? f.naturaleza : null);
       setEtiquetas(f.etiquetas);
     }
     if (f.nota?.trim()) {
@@ -620,8 +622,8 @@ export function Apuntar({
               ...(otraQueLaTuya && tasaPuesta !== null ? { tasa: tasaPuesta } : {}),
               ...(!registro && etiquetas.length > 0 ? { etiquetas } : {}),
               ...(registro && edicion && tipo === "gasto" && (necesidad !== edicion.necesidad || subcategoria !== (registro?.subcategoria_id ?? "")) ? { necesidad } : {}),
-              // Una copia lleva la necesidad puesta a mano y «Mi parte» del original.
-              ...(duplicar && tipo === "gasto" && necesidad ? { necesidad } : {}),
+              ...(!registro && tipo === "gasto" && subcategoria && necesidad ? { necesidad } : {}),
+              // Una copia lleva «Mi parte» del original.
               ...(duplicar && tipo === "gasto" && parte ? { parte } : {}),
               ...(registro && edicion && tipo === "gasto" && JSON.stringify(parte) !== JSON.stringify(edicion.parte) ? { parte } : {}),
             };
@@ -651,6 +653,7 @@ export function Apuntar({
           setDescripcion("");
           setElegidaDesc(null);
           setSubcategoria("");
+          setNecesidad(null);
           setFavElegido(null);
           setEtiquetas([]);
           amountRef.current?.focus();
@@ -987,7 +990,7 @@ export function Apuntar({
         </Campo>
       )}
 
-      {edicion?.clase === "todo" && tipo === "gasto" && subcategoria ? (
+      {(edicion ? edicion.clase === "todo" : enLaNube && !registro) && tipo === "gasto" && subcategoria ? (
         <Campo nombre={tRegistros.necesidad}>
           <SelectorNecesidad valor={necesidad} deCategoria={esNecesidad(naturaleza) ? naturaleza : "sin_clasificacion"} nombre={tRegistros.necesidad} onCambio={setNecesidad} />
         </Campo>
