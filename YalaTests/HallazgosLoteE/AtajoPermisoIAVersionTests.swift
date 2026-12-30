@@ -88,7 +88,8 @@ struct AtajoPermisoIAVersionTests {
         "Yala/App/Views/Settings/AIPrivacySettingsView.swift": (6, "El interruptor de Ajustes: enseña si se aceptó alguna vez y lo retira."),
         "Yala/App/AppBootstrapper.swift": (1, "La semilla de XCUITest `-uitest-ai-consent`: escribe aceptado y versión."),
         "Yala/App/Views/Image/CuentaSolaAlLeer/CuentaSolaReglasHoja.swift": (1, "Decide si vuelve a preguntar a quien aceptó una versión vieja: lee aceptado, versión y última pregunta."),
-        "Yala/Utils/DataWipeService.swift": (1, "El borrado de datos retira la clave.")
+        "Yala/Utils/DataWipeService.swift": (1, "El borrado de datos retira la clave."),
+        "Yala/Services/CloudSync/AIConsentAccountSync.swift": (1, "Lleva el permiso entre el teléfono y la cuenta junto con su versión; no manda nada a la IA (YAL-861).")
     ]
 
     @Test func ningunaEntradaDeLaIALeeElPermisoSinSuVersion() throws {

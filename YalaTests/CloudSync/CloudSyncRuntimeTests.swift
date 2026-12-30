@@ -100,6 +100,7 @@ struct CloudSyncRuntimeTests {
         onRemoteChangesApplied: (() -> Void)? = nil,
         prefsSession: (any SyncHTTPSession)? = nil,
         prefsOutbox: PrefsOutbox? = nil,
+        consentDefaults: UserDefaults = makeIsolatedDefaults(prefix: "ai-consent"),
         clientToken: String? = "jwt",
         clientSessionKept: Bool = false
     ) -> CloudSyncRuntime {
@@ -118,7 +119,8 @@ struct CloudSyncRuntimeTests {
             prefsClient: prefsSession.map {
                 PrefsSyncClient(baseURL: URL(string: "https://x.test")!, tokenProvider: { "jwt" }, urlSession: $0)
             },
-            prefsOutbox: prefsOutbox
+            prefsOutbox: prefsOutbox,
+            consentDefaults: consentDefaults
         )
     }
 
@@ -336,6 +338,99 @@ struct CloudSyncRuntimeTests {
 
         #expect(prefsSession.callCount >= 1)                      // el paso corrió
         #expect(prefsOutbox.entries(forUserID: "u1").isEmpty)     // applied → purgada del outbox
+    }
+
+    // MARK: - El permiso de Yala IA viaja con la cuenta (YAL-861)
+
+    /// Corre `body` en la nube, con los permisos de IA del teléfono en `consents` y un almacén propio.
+    private func withAIConsents(
+        _ consents: AIConsentAccountSync.Values, _ body: (ModelContext, PrefsOutbox, UserDefaults, URL) async throws -> Void
+    ) async throws {
+        let prevFlag = CloudSyncFlags.syncRuntimeEnabled
+        let prevMode = CloudSyncFlags.storageMode
+        let prevAlmacen = ConciliadorIAServicio.almacen
+        let defaults = makeIsolatedDefaults(prefix: "ai-consent")
+        CloudSyncFlags.syncRuntimeEnabled = true
+        CloudSyncFlags.storageMode = .cloud
+        ConciliadorIAServicio.almacen = defaults
+        AIConsentAccountSync.write(consents, defaults)
+        defer {
+            CloudSyncFlags.syncRuntimeEnabled = prevFlag
+            CloudSyncFlags.storageMode = prevMode
+            ConciliadorIAServicio.almacen = prevAlmacen
+        }
+        let dir = freshDir(); defer { cleanup(dir) }
+        let prefsDir = freshDir(); defer { cleanup(prefsDir) }
+        try await body(try makeContext(dir), PrefsOutbox(directoryURL: prefsDir), defaults,
+                       prefsDir.appendingPathComponent(PrefsOutbox.fileName))
+    }
+
+    /// La prueba de BAN-07: quitas el permiso del chat en el iPhone y su cuenta se entera en el ciclo siguiente.
+    @Test func syncCycle_consentRevokedHere_reachesTheAccountInTheSameCycle() async throws {
+        try await withAIConsents([.chat: "false"]) { context, prefsOutbox, defaults, _ in
+            AIConsentAccountSync.remember([.chat: "true"], owner: "u1", defaults)
+            let prefs = RecordingPrefsSession(body: Data(
+                #"{"results":[{"key":"aiChatConsentAccepted","status":"applied"}],"prefs":[],"max_server_seq":0}"#.utf8))
+            let runtime = makeRuntime(session: StubCloudSession(userID: "u1", claim: .routeReturningUser),
+                                      prefsSession: prefs, prefsOutbox: prefsOutbox, consentDefaults: defaults)
+            _ = await runtime.syncCycle(context: context)
+            #expect(prefs.pushBodies.count == 1)
+            #expect(prefs.pushBodies.first?.contains(#""aiChatConsentAccepted""#) == true)
+            #expect(prefs.pushBodies.first?.contains(#""false""#) == true)
+            #expect(AIConsentAccountSync.agreed(owner: "u1", defaults)?[.chat] == "false")
+        }
+    }
+
+    @Test func syncCycle_consentRevokedOnTheWeb_turnsOffHere_andIsNotSentBack() async throws {
+        try await withAIConsents([.capture: "true"]) { context, prefsOutbox, defaults, _ in
+            defaults.set(true, forKey: ConciliadorIAServicio.clavePermiso)
+            AIConsentAccountSync.remember([.capture: "true"], owner: "u1", defaults)
+            let prefs = RecordingPrefsSession(body: Data(
+                #"{"results":[],"prefs":[{"key":"aiDataConsentAccepted","value":"false","hlc":"","server_seq":7}],"max_server_seq":7}"#.utf8))
+            let runtime = makeRuntime(session: StubCloudSession(userID: "u1", claim: .routeReturningUser),
+                                      prefsSession: prefs, prefsOutbox: prefsOutbox, consentDefaults: defaults)
+            _ = await runtime.syncCycle(context: context)
+            #expect(AIConsentAccountSync.read(defaults)[.capture] == "false")
+            #expect(!defaults.bool(forKey: ConciliadorIAServicio.clavePermiso), "el del conciliador se va con el de voz y foto")
+            #expect(prefs.pushBodies.isEmpty)
+            #expect(prefsOutbox.entries(forUserID: "u1").isEmpty)
+        }
+    }
+
+    /// Lo que aceptó otra persona en este teléfono no es de esta cuenta: se vuelve a la primera vez, y gana el «no» de la cuenta.
+    @Test func syncCycle_anotherOwnersConsent_startsOver() async throws {
+        try await withAIConsents([.chat: "true"]) { context, prefsOutbox, defaults, _ in
+            AIConsentAccountSync.remember([.chat: "true"], owner: "otra", defaults)
+            let prefs = RecordingPrefsSession(body: Data(
+                #"{"results":[],"prefs":[{"key":"aiChatConsentAccepted","value":"false","hlc":"","server_seq":3}],"max_server_seq":3}"#.utf8))
+            let runtime = makeRuntime(session: StubCloudSession(userID: "u1", claim: .routeReturningUser),
+                                      prefsSession: prefs, prefsOutbox: prefsOutbox, consentDefaults: defaults)
+            _ = await runtime.syncCycle(context: context)
+            #expect(AIConsentAccountSync.read(defaults)[.chat] == "false")
+            #expect(AIConsentAccountSync.agreed(owner: "u1", defaults)?[.chat] == "false")
+        }
+    }
+
+    /// El «no» de aquí todavía no subió, el archivo deja de poder leerse a mitad del ciclo y la cuenta trae un «sí» viejo: el permiso
+    /// sigue quitado y la página se vuelve a bajar después. Con la lectura tolerante, ese «sí» lo encendía otra vez.
+    @Test func syncCycle_consentRevokedHere_survivesAnOutboxThatStopsBeingReadable() async throws {
+        try await withAIConsents([.chat: "false"]) { context, prefsOutbox, defaults, file in
+            AIConsentAccountSync.remember([.chat: "true"], owner: "u1", defaults)
+            let prefs = RecordingPrefsSession(body: Data(
+                #"{"results":[{"key":"aiChatConsentAccepted","status":"noop","reason":"upstream_500"}],"prefs":[{"key":"aiChatConsentAccepted","value":"true","hlc":"","server_seq":9}],"max_server_seq":9}"#.utf8))
+            prefs.onFirstPush = { chmod(file.path, 0o000) }
+            let runtime = makeRuntime(session: StubCloudSession(userID: "u1", claim: .routeReturningUser),
+                                      prefsSession: prefs, prefsOutbox: prefsOutbox, consentDefaults: defaults)
+            _ = await runtime.syncCycle(context: context)
+            #expect(AIConsentAccountSync.read(defaults)[.chat] == "false")
+            chmod(file.path, 0o644)
+            #expect(prefsOutbox.pullCursor == 0, "el cursor quieto: la página se vuelve a bajar")
+
+            // Control: con el archivo legible, el mismo «sí» viejo tampoco gana, y el cursor avanza.
+            _ = await runtime.syncCycle(context: context)
+            #expect(AIConsentAccountSync.read(defaults)[.chat] == "false")
+            #expect(prefsOutbox.pullCursor == 9)
+        }
     }
 
     /// El outbox de prefs que no se deja LEER aplaza el paso entero: ni push ni pull (un pull desde el cursor 0 revertía

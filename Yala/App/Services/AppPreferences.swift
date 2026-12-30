@@ -415,8 +415,8 @@ final class AppPreferences {
         }
     }
 
-    /// La respuesta al texto N1 de Yala IA en la nube (`YalaIACloudExploreConsent`); `nil` = aún no se preguntó. Del
-    /// teléfono, sin sincronizar. La lee `YalaIAChatRouting` por `YalaIACloudExploreConsentStore`, sobre la misma key.
+    /// La respuesta al texto N1 de Yala IA en la nube (`YalaIACloudExploreConsent`); `nil` = aún no se preguntó. Los
+    /// permisos de IA viajan con la cuenta por `AIConsentAccountSync`, nunca por `synced: true`. La lee `YalaIAChatRouting` por `YalaIACloudExploreConsentStore`, sobre la misma key.
     var aiCloudExploreConsent: YalaIACloudExploreConsent? = nil {
         didSet {
             guard oldValue != aiCloudExploreConsent, !isLoadingFromDefaults else { return }

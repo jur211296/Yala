@@ -130,6 +130,9 @@ final class CloudSyncRuntime {
     private let prefsClient: PrefsSyncClient?
     private let prefsOutbox: PrefsOutbox?
 
+    /// Dónde viven los permisos de IA del teléfono (`AIConsentAccountSync`). Los tests pasan uno aislado.
+    private let consentDefaults: UserDefaults
+
     /// El contexto sobre el que opera (el `mainContext` compartido en prod). Se fija en `start()`.
     private var context: ModelContext?
 
@@ -251,7 +254,8 @@ final class CloudSyncRuntime {
         session: CloudSyncSessionProviding,
         onRemoteChangesApplied: (() -> Void)?,
         prefsClient: PrefsSyncClient? = nil,
-        prefsOutbox: PrefsOutbox? = nil
+        prefsOutbox: PrefsOutbox? = nil,
+        consentDefaults: UserDefaults = .standard
     ) {
         self.engine = engine
         self.pushClient = pushClient
@@ -263,6 +267,7 @@ final class CloudSyncRuntime {
         self.onRemoteChangesApplied = onRemoteChangesApplied
         self.prefsClient = prefsClient
         self.prefsOutbox = prefsOutbox
+        self.consentDefaults = consentDefaults
     }
 
     /// Lo que el cierre de sesión pregunta con el candado del dominio cerrado: ¿quedan ediciones personales que el motor no
@@ -923,6 +928,9 @@ final class CloudSyncRuntime {
         guard CloudSyncFlags.storageMode == .cloud else { return }
         guard let prefsClient, let prefsOutbox, let userID = session.currentUserID else { return }
 
+        // Un permiso de IA que la persona acaba de quitar sale en este mismo push, sin esperar a bajar nada.
+        uploadConsentRevocations(owner: userID, outbox: prefsOutbox)
+
         // UNA lectura del outbox para las dos mitades, y si no se deja leer este ciclo no hace NADA: con `[]` se saltaba
         // el push y con el cursor a 0 bajaba todas las prefs, cuyo merge (gana el remoto) revertía en pantalla los
         // cambios que esperaban en el archivo; luego `setPullCursor` escribía un estado vacío encima (ticket
@@ -969,6 +977,18 @@ final class CloudSyncRuntime {
         guard epoch == sessionEpoch else { return }
         if case .page(let page) = pullOutcome {
             PreferenceSyncService.shared.applyPulledPrefs(page.prefs)
+            // Lo que espera subir decide si un permiso de IA quitado aquí se respeta, así que se lee antes de mover el cursor: si no
+            // se deja leer, la página se vuelve a bajar en el ciclo siguiente y los permisos se quedan como están.
+            let waiting: [(key: String, entry: PrefsOutbox.Entry)]
+            do {
+                waiting = try prefsOutbox.syncSnapshot(forUserID: userID).entries
+            } catch {
+                CloudSyncBreadcrumb.prefsOutboxUnreadable(step: "consents")
+                #if DEBUG
+                print("CloudSyncRuntime.syncPrefsOnce: el outbox de prefs no se deja leer tras bajar: \(error)")
+                #endif
+                return
+            }
             // Cursor y reloj en UNA escritura: el reloj integra lo que bajó para que el cambio siguiente de este teléfono
             // sobre una preferencia ya vista gane en el servidor (`PrefsOutbox.recordPull`). Sin nada que cambiar no escribe.
             do {
@@ -984,8 +1004,71 @@ final class CloudSyncRuntime {
                 #if DEBUG
                 print("CloudSyncRuntime.syncPrefsOnce: recordPull falló: \(error)")
                 #endif
+                return
+            }
+            await syncConsentsOnce(
+                page: page.prefs, isFullPage: since == 0, pending: Set(waiting.compactMap { AIConsentAccountSync.Key(rawValue: $0.key) }),
+                owner: userID, client: prefsClient, outbox: prefsOutbox, epoch: epoch)
+        }
+    }
+
+    // MARK: - El permiso de Yala IA (YAL-861)
+
+    /// Encola los permisos de IA quitados en este teléfono. Lo que no se pueda encolar se reintenta en el ciclo siguiente.
+    private func uploadConsentRevocations(owner: String, outbox: PrefsOutbox) {
+        let defaults = consentDefaults
+        guard let agreed = AIConsentAccountSync.agreed(owner: owner, defaults) else { return }
+        let revoked = AIConsentAccountSync.revocations(local: AIConsentAccountSync.read(defaults), agreed: agreed)
+        guard !revoked.isEmpty else { return }
+        AIConsentAccountSync.remember(enqueueConsents(revoked, agreed: agreed, owner: owner, outbox: outbox), owner: owner, defaults)
+    }
+
+    /// Pone de acuerdo los permisos de IA del teléfono con los de la cuenta, después de bajar las preferencias. Las reglas, en
+    /// `AIConsentAccountSync`. Lo que haya que subir sale en el push del ciclo siguiente.
+    private func syncConsentsOnce(
+        page: [PulledPref], isFullPage: Bool, pending: Set<AIConsentAccountSync.Key>, owner: String, client: PrefsSyncClient,
+        outbox: PrefsOutbox, epoch: Int
+    ) async {
+        let defaults = consentDefaults
+        var prefs = page
+        // La primera vez con esta cuenta hacen falta todos sus permisos, y el cursor ya puede haberlos pasado de largo.
+        if AIConsentAccountSync.agreed(owner: owner, defaults) == nil, !isFullPage {
+            let outcome = await client.pull(since: 0)
+            guard epoch == sessionEpoch, case .page(let full) = outcome else { return }
+            prefs = full.prefs
+        }
+        // Sin `await` de aquí abajo: lo leído es lo que se escribe.
+        let agreed = AIConsentAccountSync.agreed(owner: owner, defaults)
+        let remote = AIConsentAccountSync.values(
+            fromWire: Dictionary(prefs.compactMap { pref in pref.value.map { (pref.key, $0) } }, uniquingKeysWith: { _, last in last }))
+        let plan = AIConsentAccountSync.plan(
+            local: AIConsentAccountSync.read(defaults), agreed: agreed, remote: remote, pending: pending)
+
+        AIConsentAccountSync.write(plan.write, defaults)
+        // Quitar el permiso de voz y foto retira también el del conciliador, igual que en Ajustes.
+        if plan.write[.capture] == AIConsentAccountSync.Key.capture.refusal { ConciliadorIAServicio.retirarPermiso() }
+
+        let settled = plan.agreed.filter { plan.upload[$0.key] == nil }
+        let known = settled.merging(enqueueConsents(plan.upload, agreed: agreed ?? [:], owner: owner, outbox: outbox)) { mine, _ in mine }
+        if known != agreed { AIConsentAccountSync.remember(known, owner: owner, defaults) }
+    }
+
+    /// Encola `values` y devuelve lo acordado con ellos dentro. Lo que falle se queda como estaba: se vuelve a notar.
+    private func enqueueConsents(
+        _ values: AIConsentAccountSync.Values, agreed: AIConsentAccountSync.Values, owner: String, outbox: PrefsOutbox
+    ) -> AIConsentAccountSync.Values {
+        var agreed = agreed
+        for (key, value) in values {
+            do {
+                try outbox.enqueue(key: key.rawValue, userID: owner, value: .string(value))
+                agreed[key] = value
+            } catch {
+                #if DEBUG
+                print("CloudSyncRuntime.enqueueConsents: \(key.rawValue) no se encoló: \(error)")
+                #endif
             }
         }
+        return agreed
     }
 
     // MARK: - Helpers
