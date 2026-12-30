@@ -31,7 +31,7 @@ import { parseRolloutPercent } from "../config";
 import { withinHardLimit } from "../ratelimit";
 import { serverCanary } from "../serverCanary";
 import { fanOutGroupPush } from "../groups/routes";
-import type { GroupNoticeAlert } from "../groups/notice";
+import type { GroupNoticeAlert, GroupPushNoticeRow } from "../groups/notice";
 import { composeGroupNotice } from "../groups/notice";
 import type { GroupSyncDelta } from "../groups/types";
 import type { SyncDeltaResult } from "../sync/types";
@@ -212,7 +212,7 @@ export async function gate(env: Env, token: string, input: () => Refused | null 
  * La puerta de una escritura en un grupo: además de `gate`, el grupo existe, quien escribe es miembro activo y el grupo
  * no está archivado. `archivedOk` la abre en un grupo archivado: desarchivarlo y salir de él (paridad 5/9).
  */
-async function open(env: Env, token: string, groupId: string, opts: { archivedOk?: boolean } = {}): Promise<Ctx | Refused> {
+async function open(env: Env, token: string, groupId: string, opts: { archivedOk?: boolean; hiddenOk?: boolean } = {}): Promise<Ctx | Refused> {
   const g0 = await gate(env, token, () =>
     typeof groupId !== "string" || groupId.length < 8 || groupId.length > 120 ? { ok: false, error: "invalid", detail: "group" } : null,
   );
@@ -224,6 +224,8 @@ async function open(env: Env, token: string, groupId: string, opts: { archivedOk
   if (!group || !group.group) return { ok: false, error: "not_found" };
   const me = activeMembers(group).find((m) => str(m.member_key) === group.me && str(m.user_id) === g0.sub);
   if (!me) return { ok: false, error: "not_allowed", detail: "member" };
+  // Eliminado para todos (`softDelete`): la fila sigue, el grupo no.
+  if (group.group.is_hidden_for_all === true && !opts.hiddenOk) return { ok: false, error: "not_found" };
   if (group.group.is_archived === true && !opts.archivedOk) return { ok: false, error: "not_allowed", detail: "archived" };
   return { sub: g0.sub, token, key: g0.key, group, me };
 }
@@ -283,7 +285,7 @@ function formatAmount(amount: number, currency: string): string {
   }
 }
 
-function notify(env: Env, ctx: Ctx, deltas: GroupSyncDelta[], results: SyncDeltaResult[], rows: Record<string, Record<string, string>>, defer: Defer): void {
+function notify(env: Env, ctx: Ctx, deltas: GroupSyncDelta[], results: SyncDeltaResult[], rows: Record<string, GroupPushNoticeRow>, defer: Defer): void {
   if (!results.some((r) => r.status === "applied")) return;
   const gid = ctx.group.group_id;
   const notice = {
@@ -503,13 +505,38 @@ export function inviteUrl(groupId: string, token: string, group: Row, members: R
   return url.toString();
 }
 
-/** Crear un enlace de invitación: lo decide `create_group_invite` (admin, o «miembros pueden invitar»). */
+/** Un enlace se vuelve a dar mientras le quede al menos esto. */
+const INVITE_REUSE_MS = 24 * 3600 * 1000;
+
+/**
+ * El enlace que ya sirve, el más nuevo con al menos un día y un uso por delante (GRU-21): abrir «Invitar» tres veces no deja tres
+ * enlaces vivos. Solo un administrador puede leerlos; si la lectura falla, se crea uno.
+ */
+async function reusableInvite(env: Env, ctx: Ctx, nowMs: number): Promise<WebInviteResult | null> {
+  const g = ctx.group;
+  const { ok, body } = await callRpc(env, ctx.token, "web_list_group_invites", { p_group_id: g.group_id });
+  if (!ok || !Array.isArray(body)) return null;
+  const sirve = (body as Row[]).filter((r) => {
+    const until = Date.parse(str(r.expires_at));
+    return TOKEN_RE.test(str(r.token)) && Number.isFinite(until) && until - nowMs >= INVITE_REUSE_MS
+      && (r.max_uses === null || r.max_uses === undefined || Number(r.uses) < Number(r.max_uses));
+  }).sort((a, b) => Date.parse(str(b.created_at)) - Date.parse(str(a.created_at)))[0];
+  if (!sirve) return null;
+  serverCanary(env, "webGroupsWritten", "invite-reused");
+  return { ok: true, url: inviteUrl(g.group_id, str(sirve.token), g.group ?? {}, g.members, ctx.me), expiresAt: new Date(Date.parse(str(sirve.expires_at))).toISOString() };
+}
+
+/** Un enlace de invitación, el vigente o uno nuevo: lo decide `create_group_invite` (admin, o «miembros pueden invitar»). */
 export async function createWebInvite(env: Env, token: string, groupId: string, nowMs = Date.now()): Promise<WebInviteResult> {
   const ctx = await open(env, token, groupId);
   if (!("group" in ctx)) return ctx;
   const g = ctx.group;
   const isAdmin = ctx.me.role === "admin";
   if (!isAdmin && g.group?.members_can_invite !== true) return { ok: false, error: "not_allowed", detail: "invite" };
+  if (isAdmin) {
+    const vigente = await reusableInvite(env, ctx, nowMs);
+    if (vigente) return vigente;
+  }
   const { ok, status, body } = await callRpc(env, token, "create_group_invite", {
     p_group_id: g.group_id,
     p_ttl_seconds: INVITE_TTL_SECONDS,
@@ -573,6 +600,11 @@ export interface WebUpdateGroupInput {
   color?: string;
   currency?: string;
   archived?: boolean;
+  /** YAL-878 (web9_27): «Menos pagos», «una sola moneda» (solo el dueño), el reparto por defecto y el presupuesto, o `null` sin él. */
+  simplifyDebts?: boolean;
+  singleCurrency?: boolean;
+  defaultSplit?: ModoDeReparto;
+  budget?: number | null;
 }
 
 export interface WebEditExpenseInput {
@@ -618,17 +650,35 @@ function refusedBy(http: number, body: unknown, invalidDetail: string): Refused 
   switch (m) {
     case "yala_expense_locked":
       return { ok: false, error: "not_allowed", detail: "locked" };
+    case "yala_owner_only":
+      return { ok: false, error: "not_allowed", detail: "owner_only" };
+    case "yala_single_currency_off":
+      return { ok: false, error: "not_allowed", detail: "single_currency" };
+    case "yala_group_has_debts":
+      return { ok: false, error: "not_allowed", detail: "debts" };
+    case "yala_opening_pair_taken":
+      return { ok: false, error: "not_allowed", detail: "opening_pair" };
+    case "yala_opening_balance_locked":
+      return { ok: false, error: "not_allowed", detail: "opening_locked" };
+    case "yala_last_admin":
+      return { ok: false, error: "not_allowed", detail: "last_admin" };
+    case "yala_member_not_eligible":
+      return { ok: false, error: "not_allowed", detail: "no_account" };
+    case "yala_cannot_change_owner_role":
     case "yala_cannot_remove_owner":
     case "yala_owner_cannot_leave":
       return { ok: false, error: "not_allowed", detail: "owner" };
+    case "yala_opening_balance_not_admin":
     case "yala_not_authorized":
       return { ok: false, error: "not_allowed", detail: "admin" };
     case "yala_not_found":
     case "yala_member_not_found":
     case "yala_invalid_invite":
+    case "yala_group_deleted":
       return { ok: false, error: "not_found" };
     case "yala_conflict":
       return { ok: false, error: "conflict" };
+    case "yala_opening_balance_group_closed":
     case "yala_group_archived":
       return { ok: false, error: "not_allowed", detail: "archived" };
     case "yala_bad_request":
@@ -653,6 +703,7 @@ async function manage(env: Env, token: string, fn: string, args: Record<string, 
 }
 
 const isAdmin = (ctx: Ctx) => str(ctx.me.role) === "admin";
+const isOwner = (ctx: Ctx) => str(ctx.group.group?.owner_user_id) === ctx.sub;
 const cleanText = (v: unknown) => str(v).trim();
 
 /** Crear un grupo: quien llama queda de dueño y administrador (`create_group`). */
@@ -687,7 +738,10 @@ export async function createWebGroup(env: Env, token: string, input: WebCreateGr
   return { ok: true, status: already ? "already" : "applied", groupId: id };
 }
 
-/** Cambiar nombre, ícono, color o divisa del grupo, o archivarlo y desarchivarlo. Solo un administrador. */
+const MAX_BUDGET = 1e14;
+const NEW_SETTINGS = ["simplify_debts", "show_debts_in_single_currency", "default_split_type", "budget_limit_amount"];
+
+/** Cambiar los ajustes del grupo, o archivarlo y desarchivarlo. Un administrador; la moneda y «una sola moneda», el dueño. */
 export async function updateWebGroup(env: Env, token: string, input: WebUpdateGroupInput, defer: Defer, nowMs = Date.now()): Promise<WebWriteResult> {
   const ctx = await open(env, token, input?.groupId, { archivedOk: true });
   if (!("group" in ctx)) return ctx;
@@ -712,6 +766,31 @@ export async function updateWebGroup(env: Env, token: string, input: WebUpdateGr
     if (!CURRENCY_RE.test(str(input.currency))) return { ok: false, error: "invalid", detail: "currency" };
     if (input.currency !== str(g.group?.currency_code)) fields.currency_code = input.currency;
   }
+  if (input.simplifyDebts !== undefined) {
+    if (typeof input.simplifyDebts !== "boolean") return { ok: false, error: "invalid", detail: "simplifyDebts" };
+    if (input.simplifyDebts !== (g.group?.simplify_debts !== false)) fields.simplify_debts = input.simplifyDebts;
+  }
+  if (input.singleCurrency !== undefined) {
+    if (typeof input.singleCurrency !== "boolean") return { ok: false, error: "invalid", detail: "singleCurrency" };
+    if (input.singleCurrency !== (g.group?.show_debts_in_single_currency === true)) fields.show_debts_in_single_currency = input.singleCurrency;
+  }
+  if (input.defaultSplit !== undefined) {
+    if (input.defaultSplit !== "equal" && !isPartsSplit(input.defaultSplit)) return { ok: false, error: "invalid", detail: "defaultSplit" };
+    if (input.defaultSplit !== (str(g.group?.default_split_type) || "equal")) fields.default_split_type = input.defaultSplit;
+  }
+  if (input.budget !== undefined) {
+    if (input.budget !== null && !(typeof input.budget === "number" && Number.isFinite(input.budget) && input.budget > 0 && input.budget < MAX_BUDGET)) {
+      return { ok: false, error: "invalid", detail: "budget" };
+    }
+    const saved = Number(g.group?.budget_limit_amount ?? 0);
+    const budget = input.budget === null ? null : Math.round(input.budget * 100) / 100;
+    if ((budget ?? 0) !== (saved > 0 ? saved : 0)) fields.budget_limit_amount = budget;
+  }
+  // La moneda y «una sola moneda» son del dueño, y la moneda pide ese ajuste encendido (`GroupSettingsView`).
+  if (("currency_code" in fields || "show_debts_in_single_currency" in fields) && !isOwner(ctx)) return { ok: false, error: "not_allowed", detail: "owner_only" };
+  if ("currency_code" in fields && !(fields.show_debts_in_single_currency ?? g.group?.show_debts_in_single_currency === true)) {
+    return { ok: false, error: "not_allowed", detail: "single_currency" };
+  }
   if (input.archived !== undefined) {
     if (typeof input.archived !== "boolean") return { ok: false, error: "invalid", detail: "archived" };
     if (input.archived !== (g.group?.is_archived === true)) fields.is_archived = input.archived;
@@ -733,6 +812,8 @@ export async function updateWebGroup(env: Env, token: string, input: WebUpdateGr
     p_key: ctx.key,
     p_row_hlc: hlc,
   }, "group-update", "fields");
+  // Una base sin web9_27 no conoce estos cuatro ajustes: rechaza la llamada entera y no guarda nada.
+  if (!r.ok && r.error === "invalid" && NEW_SETTINGS.some((k) => k in fields)) return { ok: false, error: "disabled" };
   if (!r.ok) return r;
   notify(env, ctx, [d], [{ sync_id: "", status: "applied", outcome: { inserted: false } }], {}, defer);
   return { ok: true, status: "applied" };
@@ -1064,4 +1145,181 @@ export async function revokeWebInvite(env: Env, token: string, input: { groupId:
   if (!TOKEN_RE.test(invite)) return { ok: false, error: "invalid", detail: "token" };
   const r = await manage(env, token, "web_revoke_group_invite", { p_group_id: ctx.group.group_id, p_token: invite }, "invite-revoke", "token");
   return r.ok ? { ok: true, status: "applied" } : r;
+}
+
+// ─── YAL-878: eliminar, dejar el grupo, administradores, saldos iniciales y entrar (web9_27) ──────────────────────
+
+/** Eliminar el grupo para todos: solo el dueño y sin deudas de nadie. Las cuenta la base (`web_group_has_debts`). */
+export async function deleteWebGroup(env: Env, token: string, groupId: string, defer: Defer, nowMs = Date.now()): Promise<WebWriteResult> {
+  const ctx = await open(env, token, groupId, { archivedOk: true, hiddenOk: true });
+  if (!("group" in ctx)) return ctx;
+  if (!isOwner(ctx)) return { ok: false, error: "not_allowed", detail: "owner_only" };
+  if (ctx.group.group?.is_hidden_for_all === true) return { ok: true, status: "already" };
+  const hlc = webHlc(nowMs, randomNode());
+  const r = await manage(env, token, "web_delete_group", { p_group_id: ctx.group.group_id, p_key: ctx.key, p_row_hlc: hlc }, "group-delete", "group");
+  if (!r.ok) return r;
+  if ((r.body as { already?: unknown } | null)?.already === true) return { ok: true, status: "already" };
+  const d = { ...delta("split_groups", ctx.group.group_id, "", { is_hidden_for_all: true }, hlc), sync_id: null } as GroupSyncDelta;
+  notify(env, ctx, [d], [{ sync_id: "", status: "applied", outcome: { inserted: false } }], {}, defer);
+  return { ok: true, status: "applied" };
+}
+
+/** El dueño deja el grupo a otra persona y sale, todo o nada. */
+export async function transferWebGroup(env: Env, token: string, input: WebMemberInput): Promise<WebWriteResult> {
+  const ctx = await open(env, token, input?.groupId, { archivedOk: true });
+  if (!("group" in ctx)) return ctx;
+  if (!isOwner(ctx)) return { ok: false, error: "not_allowed", detail: "owner_only" };
+  const key = str(input.memberKey);
+  if (key === str(ctx.me.member_key)) return { ok: false, error: "not_allowed", detail: "self" };
+  const target = memberOf(ctx.group, key);
+  if (!target || target.status !== "active") return { ok: false, error: "not_found" };
+  if (!str(target.user_id)) return { ok: false, error: "not_allowed", detail: "no_account" };
+  const r = await manage(env, token, "web_transfer_group_and_leave", { p_group_id: ctx.group.group_id, p_member_key: key }, "group-transfer", "member");
+  return r.ok ? { ok: true, status: "applied" } : r;
+}
+
+/** Hacer o quitar administrador (`set_member_role`). A quien creó el grupo no se le quita. */
+export async function setWebMemberRole(env: Env, token: string, input: WebMemberInput & { admin: boolean }): Promise<WebWriteResult> {
+  const ctx = await open(env, token, input?.groupId);
+  if (!("group" in ctx)) return ctx;
+  if (typeof input.admin !== "boolean") return { ok: false, error: "invalid", detail: "role" };
+  if (!isAdmin(ctx)) return { ok: false, error: "not_allowed", detail: "admin" };
+  const target = memberOf(ctx.group, str(input.memberKey));
+  if (!target || target.status !== "active") return { ok: false, error: "not_found" };
+  const role = input.admin ? "admin" : "member";
+  if (str(target.role) === role) return { ok: true, status: "already" };
+  const r = await manage(env, token, "web_set_group_member_role", { p_group_id: ctx.group.group_id, p_member_key: str(target.member_key), p_role: role }, "member-role", "member");
+  return r.ok ? { ok: true, status: "applied" } : r;
+}
+
+export interface WebOpeningBalanceInput {
+  groupId: string;
+  /** uuid en minúsculas: uno por formulario al crear, el del saldo al cambiarlo. */
+  id: string;
+  edit: boolean;
+  debtor: string;
+  creditor: string;
+  amount: number;
+  currency: string;
+  date: string;
+  /** Cómo lo nombra la app en el idioma de quien lo pone («Saldo inicial»). */
+  description: string;
+  /** Los de la misma pareja y moneda que la persona aceptó reemplazar. */
+  replaces?: string[];
+}
+
+/**
+ * Poner o cambiar un saldo inicial (GRU-18): un gasto `is_opening_balance` pagado por quien cobra, con una sola parte, la de quien
+ * debe (`setOpeningBalance`). Uno por pareja y moneda; si ya hay otro, la base contesta `opening_pair` hasta que la persona acepte
+ * reemplazarlo.
+ */
+export async function saveWebOpeningBalance(env: Env, token: string, input: WebOpeningBalanceInput, defer: Defer, nowMs = Date.now()): Promise<WebWriteResult> {
+  const ctx = await open(env, token, input?.groupId);
+  if (!("group" in ctx)) return ctx;
+  if (!isAdmin(ctx)) return { ok: false, error: "not_allowed", detail: "admin" };
+  const g = ctx.group;
+  const id = str(input.id);
+  if (!UUID_RE.test(id) || typeof input.edit !== "boolean") return { ok: false, error: "invalid", detail: "id" };
+  const replaces = Array.isArray(input.replaces) ? input.replaces.map(str) : [];
+  if (replaces.length > MAX_PARTICIPANTS || replaces.some((r) => !UUID_RE.test(r))) return { ok: false, error: "invalid", detail: "id" };
+  const description = cleanText(input.description);
+  if (!description || description.length > MAX_DESCRIPTION) return { ok: false, error: "invalid", detail: "description" };
+  if (!isAmount(input.amount)) return { ok: false, error: "invalid", detail: "amount" };
+  const currency = str(input.currency);
+  if (!knownCurrency(g, currency)) return { ok: false, error: "invalid", detail: "currency" };
+  const chosen = parseInstant(input.date, nowMs);
+  if (!chosen) return { ok: false, error: "invalid", detail: "date" };
+  const date = new Date(Math.min(Date.parse(chosen), nowMs)).toISOString();
+  const [debtor, creditor] = [str(input.debtor), str(input.creditor)];
+  const active = new Set(activeMembers(g).map((m) => str(m.member_key)));
+  if (debtor === creditor || !active.has(debtor) || !active.has(creditor)) return { ok: false, error: "invalid", detail: "members" };
+  const current = g.expenses.find((e) => str(e.sync_id) === id);
+  if (input.edit && current?.is_opening_balance !== true) return { ok: false, error: "not_found" };
+  if (!input.edit && current) return { ok: true, status: "already" };
+
+  const hlc = webHlc(nowMs, randomNode());
+  const now = new Date(nowMs).toISOString();
+  const debtorRef = await appMemberRef(g.group_id, debtor);
+  const own = g.shares.filter((s) => str(s.expense_id) === id && str(s.member_key).toUpperCase() === debtorRef.toUpperCase()).map((s) => str(s.sync_id)).sort()[0];
+  const expense = delta("split_expenses", g.group_id, id, {
+    amount: input.amount,
+    currency_code: currency,
+    expense_description: description,
+    date,
+    ...(input.edit ? { edited_at: now } : { created_at: now, is_settled: false }),
+    paid_by_member_key: await appMemberRef(g.group_id, creditor),
+    split_type: "exact",
+    is_opening_balance: true,
+    last_edited_by_member_key: await appMemberRef(g.group_id, str(ctx.me.member_key)),
+  }, hlc);
+  const share = delta("split_shares", g.group_id, own ?? (await appShareId(id, debtorRef)), { expense_id: id, member_key: debtorRef, amount: input.amount, is_paid: false }, hlc);
+  const [e, s] = [shaped(expense), shaped(share)];
+  if (!e || !s) return { ok: false, error: "invalid", detail: "shape" };
+  const r = await manage(env, token, "web_save_opening_balance", {
+    p_group_id: g.group_id,
+    p_expense_id: id,
+    p_edit: input.edit,
+    p_fields: e.fields,
+    p_field_hlcs: e.field_hlcs,
+    p_share: { sync_id: share.sync_id, fields: s.fields, field_hlcs: s.field_hlcs },
+    p_replaces: replaces,
+    p_key: ctx.key,
+    p_row_hlc: hlc,
+  }, input.edit ? "opening-edit" : "opening", "id");
+  if (!r.ok) return r;
+  if ((r.body as { already?: unknown } | null)?.already === true) return { ok: true, status: "already" };
+  const inserted = !input.edit;
+  notify(env, ctx, [expense, share], [expense, share].map((d) => ({ sync_id: String(d.sync_id), status: "applied" as const, outcome: { inserted } })),
+    openingRows(id, input.amount, currency, String(share.sync_id)), defer);
+  return { ok: true, status: "applied" };
+}
+
+const openingRows = (id: string, amount: number, currency: string, share?: string): Record<string, GroupPushNoticeRow> => ({
+  [id]: { amount: Number.isFinite(amount) ? formatAmount(amount, currency) : "", opening: true },
+  ...(share ? { [share]: { parent: id } } : {}),
+});
+
+/** Quitar un saldo inicial. Uno que ya no está es «ya estaba». */
+export async function deleteWebOpeningBalance(env: Env, token: string, input: WebRowRef, defer: Defer, nowMs = Date.now()): Promise<WebWriteResult> {
+  const ctx = await open(env, token, input?.groupId);
+  if (!("group" in ctx)) return ctx;
+  if (!isAdmin(ctx)) return { ok: false, error: "not_allowed", detail: "admin" };
+  const g = ctx.group;
+  const id = str(input.id);
+  if (!UUID_RE.test(id)) return { ok: false, error: "invalid", detail: "id" };
+  const current = g.expenses.find((e) => str(e.sync_id) === id);
+  if (!current) return { ok: true, status: "already" };
+  if (current.is_opening_balance !== true) return { ok: false, error: "invalid", detail: "id" };
+  const hlc = webHlc(nowMs, randomNode());
+  const r = await manage(env, token, "web_delete_opening_balance", { p_group_id: g.group_id, p_expense_id: id, p_row_hlc: hlc }, "opening-delete", "id");
+  if (!r.ok) return r.error === "not_found" ? { ok: true, status: "already" } : r;
+  const d = { entity_type: "split_expenses", group_id: g.group_id, sync_id: id, op: "tombstone", hlc, schema_version: 1 } as GroupSyncDelta;
+  notify(env, ctx, [d], [{ sync_id: id, status: "applied", outcome: {} }], openingRows(id, Number(current.amount), str(current.currency_code)), defer);
+  return { ok: true, status: "applied" };
+}
+
+/** `consent`: la versión del texto de Grupos que la persona aceptó en la hoja (`GroupsConsentText.version`). */
+export interface WebJoinInput {
+  invite: string;
+  displayName: string;
+  consent: number;
+}
+export type WebJoinResult = { ok: true; groupId: string; status: "active" | "pendingApproval"; already: boolean } | Refused;
+
+/** Pedir entrar con una invitación (GRU-39): `join_group`, igual que la app; queda esperando a un administrador. */
+export async function joinWebGroup(env: Env, token: string, input: WebJoinInput): Promise<WebJoinResult> {
+  const invite = str(input?.invite);
+  const name = cleanText(input?.displayName);
+  const g0 = await gate(env, token, () => {
+    if (!TOKEN_RE.test(invite)) return { ok: false, error: "invalid", detail: "token" };
+    if (!name || Array.from(name).length > MAX_MEMBER_NAME) return { ok: false, error: "invalid", detail: "displayName" };
+    if (!Number.isInteger(input.consent) || input.consent < 1) return { ok: false, error: "invalid", detail: "consent" };
+    return null;
+  });
+  if (!("sub" in g0)) return g0;
+  const r = await manage(env, token, "web_join_group", { p_token: invite, p_display_name: name, p_consent_version: input.consent, p_key: g0.key }, "member-join", "token");
+  if (!r.ok) return r;
+  const b = r.body as { group_id?: unknown; status?: unknown; changed?: unknown } | null;
+  if (!str(b?.group_id)) return { ok: false, error: "upstream" };
+  return { ok: true, groupId: str(b?.group_id), status: b?.status === "active" ? "active" : "pendingApproval", already: b?.changed === false };
 }

@@ -135,3 +135,36 @@ export async function readGroupsForWeb(env: Env, token: string, only?: string): 
   if (failed) return { ok: false, error: "upstream" };
   return { ok: true, groups: results.filter((g): g is WebGroupRows => g !== null), truncated: truncated || capped };
 }
+
+/** Un grupo en el que la persona espera que la aprueben, o en el que le dijeron que no (`web_my_group_requests`, web9_27). */
+export interface WebGroupRequest {
+  groupId: string;
+  name: string;
+  icon: string;
+  color: string;
+  status: "pendingApproval" | "rejected";
+}
+export type WebGroupRequestsResult = { ok: true; requests: WebGroupRequest[] } | { ok: false; error: "disabled" | "token" | "role" | "upstream" | "groups_off" | "no_key" };
+
+/** Las solicitudes propias. Va aparte: la lectura de grupos solo mira membresías activas, y de estas no se lee nada más del grupo. */
+export async function readGroupRequestsForWeb(env: Env, token: string): Promise<WebGroupRequestsResult> {
+  if (env.WEB_GROUPS_READER !== "on") return { ok: false, error: "disabled" };
+  if (parseRolloutPercent(env.GROUPS_BACKEND_ROLLOUT_PERCENT) <= 0) return { ok: false, error: "groups_off" };
+  const key = env.GROUPS_ENC_KEY;
+  if (!key) return { ok: false, error: "no_key" };
+  if (!(await verifyUserToken(env, token))) return { ok: false, error: "token" };
+  if (decodeClaims(token)?.role !== "yala_web") return { ok: false, error: "role" };
+  const { ok, status, body } = await callRpc(env, token, "web_my_group_requests", { p_key: key });
+  if (!ok) return { ok: false, error: status === 404 ? "disabled" : "upstream" };
+  const text = (v: unknown) => (typeof v === "string" ? v : "");
+  return {
+    ok: true,
+    requests: (Array.isArray(body) ? (body as Row[]) : []).filter((r) => text(r.group_id)).map((r) => ({
+      groupId: text(r.group_id),
+      name: text(r.name),
+      icon: text(r.icon_name),
+      color: text(r.color_hex),
+      status: r.status === "rejected" ? "rejected" as const : "pendingApproval" as const,
+    })),
+  };
+}
