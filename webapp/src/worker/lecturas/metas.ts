@@ -26,6 +26,7 @@ import {
   llegas as llegasDe,
   mesDe,
   necesitasAlMes,
+  paraMetas as paraMetasDe,
   ritmo as ritmoDe,
   sinAsignar as sinAsignarDe,
   tasaDeAhorro as tasaDeAhorroDe,
@@ -76,6 +77,8 @@ export interface MetaLeida {
   /** En céntimos de la meta. */
   barras: Barra[];
   movimientos: MovimientoDeMeta[];
+  /** Lo que aparta en cada mes pedido, en la divisa de la meta. */
+  aparta?: Record<Mes, number>;
 }
 
 export interface CuentaDeMetas {
@@ -269,7 +272,8 @@ function enLaCuenta(r: RegistroRow, divisa: string | null, rates: RateBook): num
   return raw;
 }
 
-export async function metas(ctx: ToolContext): Promise<Metas> {
+/** Con `meses`, cada meta trae además lo que aparta en cada uno (`aparta`): lo pide el Flujo de caja. */
+export async function metas(ctx: ToolContext, meses: readonly Mes[] = []): Promise<Metas> {
   const prefsP = loadPrefs(ctx);
   prefsP.catch(() => undefined);
   const zonaP = zoneOf(ctx, {}, prefsP);
@@ -289,10 +293,10 @@ export async function metas(ctx: ToolContext): Promise<Metas> {
     if (sinPermiso(e)) return { ...vacia, disponible: false };
     throw e;
   }
-  return calcular(ctx, leidas.rows, leidas.truncated, zona.tz, vacia);
+  return calcular(ctx, leidas.rows, leidas.truncated, zona.tz, vacia, meses);
 }
 
-async function calcular(ctx: ToolContext, filas: MetaRow[], cortadas: boolean, tz: string, vacia: Metas): Promise<Metas> {
+async function calcular(ctx: ToolContext, filas: MetaRow[], cortadas: boolean, tz: string, vacia: Metas, meses: readonly Mes[]): Promise<Metas> {
   const goals = filas
     .filter((r) => r.is_archived !== true)
     .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0) || (ms(a.created_at) || 0) - (ms(b.created_at) || 0));
@@ -440,6 +444,7 @@ async function calcular(ctx: ToolContext, filas: MetaRow[], cortadas: boolean, t
       })),
       barras: barrasDe(meta, e, tasa, nowMs, tz).map((b) => ({ ...b, monto: importe(b.monto) })),
       movimientos: movs,
+      ...(meses.length ? { aparta: Object.fromEntries(meses.map((m) => [m, importe(paraMetasDe(m, [meta], e, nowMs, tz))])) } : {}),
     };
   });
 

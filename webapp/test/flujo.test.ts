@@ -20,14 +20,14 @@ import { escribirDireccion, leerDireccion } from "../src/client/app/navegacion";
 vi.mock("../src/client/app/Shell", () => ({ NoCargo: () => null, Desactualizado: () => null, ultimoPedido: () => () => () => undefined }));
 vi.mock("../src/client/app/mascota/GotaDice", () => ({ GotaDice: () => null }));
 vi.mock("../src/client/app/mascota/Vacio", () => ({ Vacio: () => null }));
-const { cascada, comoVa, filasDeLaTabla, masAjustado, mesElegido, queda, sinMeses } = (await import(/* @vite-ignore */ new URL("../src/client/app/FlujoDeCaja.tsx", import.meta.url).href)) as {
+const { cascada, comoVa, filasDeLaTabla, masAjustado, mesElegido, queda, SIN_PERMISO } = (await import(/* @vite-ignore */ new URL("../src/client/app/FlujoDeCaja.tsx", import.meta.url).href)) as {
   cascada: (m: MesDelFlujo) => { clave: string; importe: number; de: number; a: number }[];
   comoVa: (f: Fila) => { como: string; importe: number } | null;
   filasDeLaTabla: (m: readonly MesDelFlujo[]) => Fila[];
   masAjustado: (m: readonly MesDelFlujo[]) => MesDelFlujo | null;
   mesElegido: (m: readonly MesDelFlujo[], pedido: string | undefined) => MesDelFlujo | undefined;
   queda: (m: MesDelFlujo) => number;
-  sinMeses: (d: Pick<FlujoDeCaja, "disponible">) => { titulo: string; texto: string };
+  SIN_PERMISO: { titulo: string; texto: string };
 };
 
 type Filas = Record<string, Record<string, unknown>[]>;
@@ -163,8 +163,7 @@ describe("lo que contesta sin plan o sin permiso", () => {
   it("sin permiso en ninguna de las tres, la pantalla dice que aquí todavía no se puede ver", async () => {
     const r = await flujoDeCaja(contexto(s, "cashflow_"));
     expect(r).toMatchObject({ disponible: false, hay_plan: false, meses: [] });
-    expect(sinMeses(r).titulo).toBe(tFlujo.noDisponible);
-    expect(sinMeses({ disponible: true }).titulo).toBe(tFlujo.sinPlan);
+    expect(SIN_PERMISO.titulo).toBe(tFlujo.noDisponible);
   });
   it("sin plan, lo dice", async () => {
     expect(await flujoDeCaja(contexto({ ...s, rows: { ...s.rows, cashflow_plans: [] } }))).toMatchObject({ disponible: true, hay_plan: false, meses: [] });
@@ -194,7 +193,7 @@ describe("piezas sueltas", () => {
 describe("la pantalla", () => {
   const fila = (id: string, real: number, falta = 0, plan: number | null = null): Fila => ({ id, nombre: id, icono: null, color: null, real, falta, plan });
   const mes = (m: string, tipo: MesDelFlujo["tipo"], o: Partial<MesDelFlujo> = {}): MesDelFlujo => ({
-    mes: `${m}-01`, tipo, empieza: 100, entro: 0, falta_entrar: 0, salio: 0, falta_salir: 0, movio: [], cierra: 100, ingresos: [], gastos: [], otros_ingresos: null, otros_gastos: null, convertidos: null, ...o,
+    mes: `${m}-01`, tipo, empieza: 100, entro: 0, falta_entrar: 0, salio: 0, falta_salir: 0, movio: [], cierra: 100, ingresos: [], gastos: [], otros_ingresos: null, otros_gastos: null, convertidos: null, prestamos: [], metas: null, tarjetas: [], ...o,
   });
   const dic = mes("2026-12", "real", { salio: 90, cierra: 10 });
   const ene = mes("2027-01", "hoy", { empieza: 100, entro: 50, salio: 30, falta_salir: 10, movio: [{ motivo: "ajustes", importe: -5 }, { motivo: "cambio", importe: 2 }], cierra: 107 });
@@ -236,7 +235,7 @@ describe("la pantalla", () => {
   });
 
   it("la tabla junta las categorías de todos los meses, las no consideradas al final y sin filas en cero", () => {
-    const otros = { ...fila("otros", 900), dentro: [], variable: 0 };
+    const otros = { ...fila("otros", 900), dentro: [], variable: 0, partidas: [], detecta: true };
     const filas = filasDeLaTabla([{ ...dic, gastos: [fila("a", 10), fila("c", 0)], otros_gastos: otros }, { ...feb, gastos: [fila("a", 0, 5), fila("b", 0, 40)] }]);
     expect(filas.map((f) => f.id)).toEqual(["b", "a", "otros"]);
   });

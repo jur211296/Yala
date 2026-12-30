@@ -33,6 +33,8 @@ import { saludFinanciera } from "./lecturas/saludFinanciera";
 import { flujo } from "./lecturas/sankey";
 import { flujoDeCaja } from "./lecturas/flujo";
 import { lineaDelFlujo } from "./lecturas/flujoLinea";
+import { calculo as calculoDeLinea, opciones as opcionesDelFlujo, propuesta as propuestaDelFlujo } from "./lecturas/flujoPlan";
+import type { LectorDePrestamos } from "./lecturas/flujoPrestamos";
 import { preferencias } from "./lecturas/preferencias";
 import { gastoDelMes } from "./lecturas/panel";
 import { detalleDePresupuesto } from "./lecturas/presupuestos";
@@ -49,6 +51,8 @@ export interface Lectura {
   /** El id de la persona. */
   sub: string;
   nowMs: number;
+  /** Los préstamos con personas, por el gateway de Grupos. Sin su binding, `undefined`. */
+  prestamos?: LectorDePrestamos;
 }
 
 export interface RutaDeLectura {
@@ -111,7 +115,10 @@ const RUTAS = new Map<string, RutaDeLectura>([
   ["/api/panel/gasto-del-mes", completa((l) => gastoDelMes(l.lector, l.q))],
   ["/api/ajustes/catalogos", completa((l) => catalogos(l.lector))],
   ["/api/reportes/comparativa", completa((l) => comparativa(l.lector, l.q))],
-  ["/api/flujo-de-caja", completa((l) => flujoDeCaja(l.lector))],
+  ["/api/flujo-de-caja", completa((l) => flujoDeCaja(l.lector, l.prestamos))],
+  ["/api/flujo-de-caja/propuesta", completa((l) => propuestaDelFlujo(l.lector))],
+  ["/api/flujo-de-caja/opciones", completa((l) => opcionesDelFlujo(l.lector))],
+  ["/api/flujo-de-caja/calculo", completa((l) => calculoDeLinea(l.lector, l.q))],
   ["/api/flujo-de-caja/linea", completa((l) => lineaDelFlujo(l.lector, l.q))],
   ["/api/salud-financiera", completa((l) => saludFinanciera(l.lector, l.q))],
   ["/api/divisas", completa((l) => divisas(l.lector))],

@@ -320,6 +320,8 @@ export interface Prestamo {
   fecha: string;
   fechaAcordada: string | null;
   nota: string | null;
+  /** Los abonos que le tocaron, en orden: cuánto y cuándo. */
+  abonos: { pago: string; importe: number; fecha: string }[];
 }
 
 /**
@@ -335,15 +337,29 @@ export function prestamos(pagos: readonly PagoConElla[]): Prestamo[] {
     .map((p) => {
       const total = centimos(p.importe);
       let falta = total;
+      const suyos: Prestamo["abonos"] = [];
       for (const a of abonos) {
         if (a.pago.deMi === p.deMi || a.pago.divisa !== p.divisa || ms(a.pago) < ms(p)) continue;
         const usa = Math.min(falta, a.queda);
+        if (usa > 0) suyos.push({ pago: a.pago.id, importe: usa / 100, fecha: a.pago.fecha });
         a.queda -= usa;
         falta -= usa;
       }
       const { id, importe, divisa, fecha, fechaAcordada, nota } = p;
-      return { id, sentido: p.deMi ? "lePreste" : "mePresto", importe, abonado: (total - falta) / 100, pendiente: falta / 100, divisa, fecha, fechaAcordada, nota };
+      return { id, sentido: p.deMi ? "lePreste" : "mePresto", importe, abonado: (total - falta) / 100, pendiente: falta / 100, divisa, fecha, fechaAcordada, nota, abonos: suyos };
     });
+}
+
+/**
+ * Los pagos que no son gasto ni ingreso (`PrestamosEnEstadisticas.pagosDePrestamo`): los préstamos y los que devuelven uno
+ * ENTERO. Un abono que sobra no: lo que sobra paga otra cosa.
+ */
+export function pagosDePrestamo(pagos: readonly PagoConElla[]): Set<string> {
+  const lista = prestamos(pagos);
+  const aplicado = new Map<string, number>();
+  for (const a of lista.flatMap((p) => p.abonos)) aplicado.set(a.pago, (aplicado.get(a.pago) ?? 0) + centimos(a.importe));
+  const enteros = pagos.filter((p) => !p.esPrestamo && aplicado.get(p.id) === centimos(p.importe));
+  return new Set([...lista.map((p) => p.id), ...enteros.map((p) => p.id)]);
 }
 
 /**

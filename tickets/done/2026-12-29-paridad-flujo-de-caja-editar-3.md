@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-flujo-de-caja-editar-3
-status: backlog
+status: done
 priority: high
 area: "web, app, statistics"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - Yala/Services/CloudSync/EntityEmissionMap.swift
@@ -62,3 +62,14 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-30, YAL-863)
+
+- **EST-68.** La devolución de un préstamo con fecha suma o resta en su mes; sin fecha sale en gris y no cuenta. Ana te devuelve S/ 500 el 15 de enero: enero cierra S/ 500 más alto. Los trece casos de `PrestamosFlujoSaldoTests` dan el mismo cierre. La marca la sube el iPhone con YAL-857, así que `EntityEmissionMap.swift` no cambió.
+- **EST-65.** «Gastos no considerados» e «Ingresos no considerados» se abren por categoría y subcategoría, con «+» y, en los meses que vienen, «Considerar a futuro».
+- **EST-66.** «Cuántos meses ver» (de 1 a 24 adelante, de 0 a 12 atrás) y «Reiniciar plan». «Mostrar acumulado» no se puso: ninguna pantalla lo usa.
+- **EST-69.** «Para metas», con lo que quedaría después y la meta que se cumple ese mes, y el pago de cada tarjeta. Te quedan 800 y aportas 300: después te quedarían 500.
+
+Pruebas: `webapp/test/paridad2-flujo-editar/extras.test.ts` y `plan.test.ts`.
+
+Para verse necesita `webapp/supabase/web9_19_paridad_flujo.sql` aplicada y un despliegue de la web. Capturas: `capturas/2026-12-30-paridad2-flujo-editar/`.

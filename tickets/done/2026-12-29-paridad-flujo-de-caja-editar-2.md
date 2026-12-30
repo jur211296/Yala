@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-flujo-de-caja-editar-2
-status: backlog
+status: done
 priority: high
 area: "web, statistics"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - webapp/src/client/app/FlujoDeCaja.tsx
@@ -33,3 +33,14 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-30, YAL-863)
+
+«Agregar línea» desde tus gastos o ingresos, desde un pago planificado o a mano; «Cambiar» en el detalle abre «Cálculo del monto»; y «Eliminar línea». Se ofrecen las formas de calcular de la app: pagos planificados con extra, promedio de 6 y de 3 meses, último mes y monto fijo, también en otra moneda. Promedio de 12 meses y tendencia salen si la línea ya los tenía, como en el iPhone.
+
+El ejemplo, fijado con una prueba: Supermercado de S/ 600 a 700 desde enero deja diciembre en 600 y de enero en adelante en 700.
+
+- Servidor: `webapp/src/worker/escrituraFlujo.ts`. Pantalla: `CalculoLinea.tsx` y `AgregarLinea.tsx`, en `webapp/src/client/app/flujo/`.
+- Pruebas: `webapp/test/paridad2-flujo-editar/plan.test.ts` y `sql/correr.sh`.
+
+Para verse necesita `webapp/supabase/web9_19_paridad_flujo.sql` aplicada y un despliegue de la web. Capturas: `capturas/2026-12-30-paridad2-flujo-editar/`.

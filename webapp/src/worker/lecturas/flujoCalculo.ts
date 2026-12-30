@@ -102,12 +102,16 @@ export interface PartidaOtros {
   real: number;
   programado: number;
   proyectado: number;
+  /** De lo que lleva, lo que se dejó fuera de lo que se estima por aislado. */
+  aislado: number;
+  /** Los que se repiten. En un mes que viene, también los apagados en «Considerar a futuro». */
+  fijos: { fijo: Fijo; considerado: boolean }[];
 }
 
 export interface Lado {
   lineas: Map<string, LineaMes>;
   grupos: GrupoMes[];
-  otros: { real: number; fechado: number; pendiente: number; falta: number; faltaVariable: number; partidas: PartidaOtros[] };
+  otros: { real: number; fechado: number; pendiente: number; falta: number; faltaVariable: number; partidas: PartidaOtros[]; detecta: boolean; historia: number };
   /** Lo que ya pasó. */
   real: number;
   /** Lo que ya pasó y lo que falta. */
@@ -241,6 +245,11 @@ export interface Fijo {
   dia: number;
   unaVezAlMes: boolean;
   categoria: string | null;
+  /** En cuántos meses se vio con un monto parecido, y cuántos se miraron. */
+  vistos: number;
+  ventana: number;
+  /** El comercio como lo escribe la persona, si el fijo es de uno. */
+  visible: string | null;
 }
 
 export const baseDe = (m: Pick<Movimiento, "categoria" | "subcategoria">): Base => (m.subcategoria ? `s:${m.subcategoria}` : m.categoria ? `c:${m.categoria}` : "n");
@@ -265,6 +274,8 @@ function claveDelGrupo(f: Fijo): string {
   const [tipo, id] = [f.base.slice(0, 1), f.base.slice(2)];
   return `${f.esIngreso ? "in" : "out"}|${tipo === "n" ? "n" : `${tipo}:${id.toUpperCase()}`}`;
 }
+/** Con la que se apaga y se enciende (`Fijo.claveEstable`). */
+export const claveEstable = (f: Fijo) => (f.comercio === null ? claveDelGrupo(f) : `${claveDelGrupo(f)}|${f.comercio}`);
 export function estaApagado(f: Fijo, excluidos: ReadonlySet<string>): boolean {
   if (!excluidos.size) return false;
   const grupo = claveDelGrupo(f);
@@ -274,6 +285,8 @@ export function estaApagado(f: Fijo, excluidos: ReadonlySet<string>): boolean {
 
 class Deteccion {
   detecta = false;
+  /** Cuántos meses completos miró. */
+  historia = 0;
   fijos: Fijo[] = [];
   fijosAFuturo: Fijo[] = [];
   variable = 0;
@@ -337,6 +350,9 @@ function fijoDe(base: Base, comercio: string | null, movs: readonly Movimiento[]
     dia: Math.min(Math.max(1, Math.round(mediana(suyos.map((m) => m.dia)))), 31),
     unaVezAlMes: mediana(parecidos.map((mes) => suyos.filter((m) => m.mes === mes).length)) <= 1,
     categoria: muestra.categoria,
+    vistos: parecidos.length,
+    ventana: ventana.length,
+    visible: comercio === null ? null : (muestra.nota?.trim() ?? comercio),
   };
 }
 
@@ -361,6 +377,7 @@ export function detectar(esIngreso: boolean, historia: readonly Movimiento[], pr
   const out = new Deteccion(esIngreso);
   const ventana = primerMes === null ? [] : Array.from({ length: VENTANA }, (_, i) => addMonths(mesEnCurso, -1 - i)).filter((v) => v >= primerMes);
   if (!ventana.length) return out;
+  out.historia = ventana.length;
   const cuentan = historia.filter((m) => m.esIngreso === esIngreso && m.pago === null && !m.fechado);
   const movs = cuentan.filter((m) => ventana.includes(m.mes));
   const enCurso = cuentan.filter((m) => m.mes === mesEnCurso && m.importe > 0);
@@ -494,7 +511,7 @@ function ladoDe(
   };
   const partidas = new Map<Base, PartidaOtros>();
   const partida = (base: Base, categoria: string | null) => {
-    const p = partidas.get(base) ?? { base, categoria, real: 0, programado: 0, proyectado: 0 };
+    const p = partidas.get(base) ?? { base, categoria, real: 0, programado: 0, proyectado: 0, aislado: 0, fijos: [] };
     partidas.set(base, p);
     return p;
   };
@@ -513,8 +530,10 @@ function ladoDe(
     const base = baseDe(m);
     partida(base, m.categoria)[m.fechado ? "programado" : "real"] += m.importe;
     if (m.pago !== null || det.fijo(m)) continue;
-    if (proyecta && det.esAislado(m)) aislado.set(base, (aislado.get(base) ?? 0) + m.importe);
-    else {
+    if (proyecta && det.esAislado(m)) {
+      aislado.set(base, (aislado.get(base) ?? 0) + m.importe);
+      partida(base, m.categoria).aislado += m.importe;
+    } else {
       otrosVariable += m.importe;
       if (m.importe < 0) devuelto.set(base, (devuelto.get(base) ?? 0) - m.importe);
     }
@@ -559,8 +578,9 @@ function ladoDe(
     // Un sueldo que llegó a fin del mes anterior ya es el de este.
     const tardios = f.unaVezAlMes && f.dia <= TEMPRANO ? suma(mesAnterior.filter((m) => m.dia >= TARDIO && det.reconoce(m) === f)) : 0;
     const llevado = (llevadoPorFijo.get(f) ?? 0) + (tardios > 0 ? Math.min(tardios, f.monto) : 0);
-    const listo = llevado >= (1 - TOLERANCIA) * f.monto || (futuro && estaApagado(f, e.excluidos));
-    return { fijo: f, falta: listo ? 0 : Math.max(f.monto - llevado - pendiente, 0) };
+    const apagado = futuro && estaApagado(f, e.excluidos);
+    const listo = llevado >= (1 - TOLERANCIA) * f.monto || apagado;
+    return { fijo: f, apagado, falta: listo ? 0 : Math.max(f.monto - llevado - pendiente, 0) };
   });
   const bruta = brutos.reduce((a, b) => a + b.falta, 0);
   const absorbido = esIngreso ? Math.max(faltaLibres - variable, 0) : 0;
@@ -568,7 +588,9 @@ function ladoDe(
   let faltaFijos = 0;
   for (const b of brutos) {
     faltaFijos += b.falta * factor;
-    partida(b.fijo.base, b.fijo.categoria).proyectado += b.falta * factor;
+    const suya = partida(b.fijo.base, b.fijo.categoria);
+    suya.proyectado += b.falta * factor;
+    suya.fijos.push({ fijo: b.fijo, considerado: !b.apagado });
   }
 
   const real = [...lineas.values()].reduce((a, l) => a + l.real, 0) + grupos.reduce((a, g) => a + g.sinSub.real, 0) + otros.real;
@@ -578,7 +600,7 @@ function ladoDe(
   return {
     lineas,
     grupos,
-    otros: { ...otros, falta, faltaVariable, partidas: [...partidas.values()].filter((p) => Math.abs(p.real + p.programado + p.proyectado) > 0.0005) },
+    otros: { ...otros, falta, faltaVariable, partidas: [...partidas.values()].filter((p) => p.fijos.length > 0 || Math.abs(p.real + p.programado + p.proyectado) > 0.0005), detecta: det.detecta, historia: det.historia },
     real,
     total,
   };
@@ -627,6 +649,9 @@ export function explicar(metodo: Metodo, mes: Day, totalDe: (mes: Day) => number
   }
 }
 export const estimar = (metodo: Metodo, mes: Day, totalDe: (mes: Day) => number): number => explicar(metodo, mes, totalDe).monto;
+
+/** Los cambios «desde un mes», para guardarlos (`CashFlowAmountChangeLogic.encode`). `null`: ninguno. */
+export const escribirCambios = (cambios: readonly { mes: string; monto: number }[]): string | null => (cambios.length ? cambios.map((c) => `${c.mes}=${c.monto}`).join(",") : null);
 
 /** «2026-01=500,2026-04=650» → en qué mes cambió el monto y a cuánto (`CashFlowAmountChangeLogic.parse`). */
 export function cambiosDe(raw: string | null | undefined): { mes: string; monto: number }[] {

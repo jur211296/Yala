@@ -90,6 +90,13 @@ const SAME_AS_SPANISH = new Set([
   "enGrupos",
   "iguales",
   "abrirGrupo",
+  // «Total en %@» es igual en francés (`flujoDetalleLinea.others.total`).
+  "otros.total",
+  // «Solo %@» es igual en italiano (`flujoCambiarLimite.scope.only`).
+  "calculo.soloMes",
+  // Iguales en portugués (`flujoDetalleLinea.others.scheduled` y `metas.cashflow.line`).
+  "otros.programado",
+  "metas.para",
   "editarN",
   "aplicar",
   "app.beta",
