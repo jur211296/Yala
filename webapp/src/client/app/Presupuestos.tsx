@@ -16,17 +16,23 @@
 import "./presupuestos.css";
 import { useCallback, useEffect, useState } from "react";
 import { Plus, Star } from "lucide-react";
+import { payCycle } from "../../../../shared-core/src/logic/payCycle";
 import { texts } from "../i18n";
+import { tMiMes as tm } from "../i18n/areas/mi-mes";
 import { tPresupuestos as tb } from "../i18n/areas/presupuestos";
 import type { ListaDePresupuestos as Data, PresupuestoDeLaLista as Presupuesto } from "../../worker/lecturas/presupuestos";
 import { getJson } from "./api";
 import { alNavegar } from "./CuentaDetalle";
 import { money, named } from "./format";
+import { textoDeFallo } from "./formulario";
+import { fechasDelCiclo, HojaDiaDeCobro } from "./MiMes";
+import { guardarYRecargar, prefs, textoDePreferencia, usePreferencias } from "./preferencias";
+import { ultimoPedido } from "./Shell";
 import { Vacio } from "./mascota/Vacio";
 import { Monto } from "./Monto";
 import { simboloPorNombre } from "./categorias";
 import { leerDireccion, nav, usePaso } from "./navegacion";
-import { avisoDeIngreso, BarraPresupuesto, etiquetaDias, HojaFormPresupuesto, limiteEscrito, lineaDeLaRegla, nombreDelPeriodo, palabraDelEstado, PresupuestoDetalle, totalDePresupuestos } from "./PresupuestoDetalle";
+import { avisoDeIngreso, BarraPresupuesto, etiquetaDias, HojaFormPresupuesto, limiteEscrito, lineaDeLaRegla, nombreDelCiclo, nombreDelPeriodo, palabraDelEstado, PresupuestoDetalle, totalDePresupuestos } from "./PresupuestoDetalle";
 import { useAncho } from "./Registros";
 import "./formulario.css";
 import { PresupuestosSugeridosIA } from "./panel/InsightsIA";
@@ -35,16 +41,14 @@ const t = texts();
 
 /** Desde qué ancho de ventana el detalle va al costado: donde la barra lateral ya va completa. */
 const ANCHO_DETALLE = "(min-width: 1121px)";
-const urlDe = (id: string) => `/presupuestos/${encodeURIComponent(id)}`;
 
 /** `sinDias`: los días que quedan ya están en la cifra de arriba, que es del mismo período. */
-function FilaPresupuesto({ p, hoy, sinDias, elegida, onAbrir }: { p: Presupuesto; hoy: string; sinDias: boolean; elegida: boolean; onAbrir: () => void }) {
+function FilaPresupuesto({ p, hoy, sinDias, elegida, url, onAbrir }: { p: Presupuesto; url: string; hoy: string; sinDias: boolean; elegida: boolean; onAbrir: () => void }) {
   const over = p.limite > 0 && p.restante < 0;
   const sim = simboloPorNombre(null, null, { sf: p.simbolo.icono, color: p.simbolo.color ?? "var(--fill)" });
   const palabra = over ? null : palabraDelEstado(p.estado);
   const regla = [lineaDeLaRegla(p), avisoDeIngreso(p)].filter(Boolean).join(" · ");
   const dias = p.activo ? (sinDias ? null : etiquetaDias(p.periodo, hoy, p.dias_restantes)) : t.pre.estados.inactivo;
-  const url = urlDe(p.id);
   return (
     <a className="pre-f" data-estado={p.estado} href={url} aria-current={elegida || undefined} onClick={alNavegar(url, onAbrir)}>
       <span className="circ" style={{ background: sim.color }} aria-hidden="true">
@@ -74,11 +78,51 @@ function FilaPresupuesto({ p, hoy, sinDias, elegida, onAbrir }: { p: Presupuesto
   );
 }
 
+/**
+ * «Mensual | Mi mes»: por qué mes cuentan los presupuestos mensuales, como el menú de la app. Sin día elegido, «Mi mes» pregunta
+ * «¿Qué día te pagan?»; con él, enseña sus fechas y deja cambiarlo.
+ */
+function MesDeLosMensuales({ hoy, porCobro, onElegir }: { hoy: string; porCobro: boolean; onElegir: (porCobro: boolean) => void }) {
+  const { diaDeCobro } = usePreferencias();
+  const [eligiendoDia, setEligiendoDia] = useState(false);
+  return (
+    <div className="mm-mes">
+      <div className="seg" role="group" aria-label={tb.periodo}>
+        <button type="button" aria-pressed={!porCobro} onClick={() => onElegir(false)}>
+          {tm.mensual}
+        </button>
+        <button type="button" aria-pressed={porCobro} onClick={() => (diaDeCobro === null ? setEligiendoDia(true) : onElegir(true))}>
+          {tm.nombre}
+        </button>
+      </div>
+      {diaDeCobro === null ? <span>{`${tm.nombre} · ${tm.queEs}`}</span> : null}
+      {porCobro && diaDeCobro !== null ? (
+        <>
+          <span>{fechasDelCiclo(payCycle(hoy, diaDeCobro))}</span>
+          <button className="mm-dia" type="button" aria-haspopup="dialog" onClick={() => setEligiendoDia(true)}>
+            {tm.fila(diaDeCobro)}
+          </button>
+        </>
+      ) : null}
+      {eligiendoDia ? (
+        <HojaDiaDeCobro
+          hoy={hoy}
+          onClose={() => setEligiendoDia(false)}
+          onGuardado={() => {
+            setEligiendoDia(false);
+            onElegir(true);
+          }}
+        />
+      ) : null}
+    </div>
+  );
+}
+
 export function Presupuestos() {
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState(false);
   const paso = usePaso();
-  const { sec, id } = leerDireccion(paso.url, "presupuestos");
+  const { sec, id, q } = leerDireccion(paso.url, "presupuestos");
   const abierto = sec === "presupuestos" ? id : null;
   const [creando, setCreando] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -86,11 +130,30 @@ export function Presupuestos() {
   const ancho = useAncho(ANCHO_DETALLE);
   const [refresco, setRefresco] = useState(0);
 
+  const { presupuestosPorCobro, diaDeCobro } = usePreferencias();
+  /** Lo que se acaba de tocar: vale aunque no se haya podido guardar. */
+  const [elegido, setElegido] = useState<boolean | null>(null);
+  const [falloAlElegir, setFalloAlElegir] = useState<string | null>(null);
+  // El mes de la cifra que trajo hasta aquí manda en esta visita; si no, lo elegido.
+  const visita = q.mensual === "cobro" ? true : q.mensual === "calendario" ? false : null;
+  const porCobro = diaDeCobro !== null && (elegido ?? visita ?? presupuestosPorCobro);
+  const deLaVisita = elegido === null && visita !== null ? `?mensual=${visita ? "cobro" : "calendario"}` : "";
+  const urlLista = `/presupuestos${deLaVisita}`;
+  const urlDe = (x: string) => `/presupuestos/${encodeURIComponent(x)}${deLaVisita}`;
+
+  const [pedir] = useState(ultimoPedido);
   const load = useCallback(() => {
     setError(false);
-    getJson<Data>("/api/presupuestos").then(setData, () => setError(true));
-  }, []);
-  useEffect(load, [load]);
+    return pedir(getJson<Data>(`/api/presupuestos${porCobro ? "?mensual=cobro" : ""}`), setData, () => setError(true));
+  }, [pedir, porCobro]);
+  useEffect(() => load(), [load]);
+
+  const elegirMes = (cobro: boolean) => {
+    setElegido(cobro);
+    setFalloAlElegir(null);
+    if (q.mensual) nav().ir(abierto ? `/presupuestos/${encodeURIComponent(abierto)}` : "/presupuestos", { reemplazar: true });
+    if (cobro !== prefs().presupuestosPorCobro) guardarYRecargar(textoDePreferencia("presupuestosPorCobro", cobro)!).catch((err: unknown) => setFalloAlElegir(textoDeFallo(err, {})));
+  };
 
   const alCambiar = (mensaje: string, borrado?: boolean) => {
     if (borrado) setAviso(mensaje);
@@ -103,12 +166,12 @@ export function Presupuestos() {
   /** El del costado: el elegido o, sin elegir, el primero de la lista. */
   const alLado = ancho && data ? (abierto ?? activos[0]?.id ?? inactivos[0]?.id ?? null) : null;
   const cerrar = () => {
-    if (!ancho) nav().cerrar("/presupuestos");
-    else if (abierto) nav().ir("/presupuestos", { reemplazar: true });
+    if (!ancho) nav().cerrar(urlLista);
+    else if (abierto) nav().ir(urlLista, { reemplazar: true });
   };
   const hojas = (
     <>
-      {abierto && !ancho ? <PresupuestoDetalle key={abierto} id={abierto} onClose={cerrar} alCambiar={alCambiar} /> : null}
+      {abierto && !ancho ? <PresupuestoDetalle key={abierto} id={abierto} porCobro={porCobro} onClose={cerrar} alCambiar={alCambiar} /> : null}
       {creando ? (
         <HojaFormPresupuesto
           id={null}
@@ -185,19 +248,27 @@ export function Presupuestos() {
 
   const total = totalDePresupuestos(data.presupuestos);
   const fila = (p: Presupuesto) => (
-    <FilaPresupuesto key={p.id} p={p} hoy={data.hoy} sinDias={total !== null && p.limite > 0} elegida={p.id === alLado} onAbrir={() => nav().ir(urlDe(p.id), { reemplazar: ancho && abierto !== null })} />
+    <FilaPresupuesto key={p.id} p={p} url={urlDe(p.id)} hoy={data.hoy} sinDias={total !== null && p.limite > 0} elegida={p.id === alLado} onAbrir={() => nav().ir(urlDe(p.id), { reemplazar: ancho && abierto !== null })} />
   );
 
   return (
     <>
       <div className="plan-nuevo">{crear("btn-s")}</div>
       {avisoBorrado}
+      {data.presupuestos.some((p) => p.periodo.tipo === "mensual") ? <MesDeLosMensuales hoy={data.hoy} porCobro={porCobro} onElegir={elegirMes} /> : null}
+      {falloAlElegir ? (
+        <p className="fm-error" role="alert">
+          {falloAlElegir}
+        </p>
+      ) : null}
       <div className={alLado ? "plan-par con" : "plan-par"}>
         <div className="plan-col">
           {total ? (
             <section className="cd pre-total" aria-label={total.restante < 0 ? t.pre.tePasastePor : t.pre.teQuedan}>
               <span className="pre-total-r">
-                {total.restante < 0 ? t.pre.tePasastePor : t.pre.teQuedan} · {nombreDelPeriodo(total.de.periodo.tipo as Parameters<typeof nombreDelPeriodo>[0], total.de.periodo, 0, data.hoy)}
+                {total.restante < 0 ? t.pre.tePasastePor : t.pre.teQuedan} · {data.dia_de_cobro !== null && total.de.periodo.tipo === "mensual"
+                  ? nombreDelCiclo(total.de.periodo, 0, data.hoy)
+                  : nombreDelPeriodo(total.de.periodo.tipo as Parameters<typeof nombreDelPeriodo>[0], total.de.periodo, 0, data.hoy)}
               </span>
               <div className="pre-total-l">
                 <span className={total.restante < 0 ? "paso" : undefined}>
@@ -227,7 +298,7 @@ export function Presupuestos() {
           {data.presupuestos.some((p) => p.aproximado) ? <p className="note-y">{t.pre.aproximado}</p> : null}
           <p className="fade small">{tb.form.nota}</p>
         </div>
-        {alLado ? <PresupuestoDetalle key={alLado} id={alLado} lado refresco={refresco} onClose={cerrar} alCambiar={alCambiar} /> : null}
+        {alLado ? <PresupuestoDetalle key={alLado} id={alLado} porCobro={porCobro} lado refresco={refresco} onClose={cerrar} alCambiar={alCambiar} /> : null}
       </div>
       {hojas}
     </>

@@ -82,7 +82,7 @@ import { ChipsFiltros, HojaFiltros, SelectorPeriodo, SelectorTipo, type SeccionF
 import { Desactualizado, NoCargo, ultimoPedido } from "./Shell";
 import { escribirPeriodo, leerPeriodo, limites, type Calendario, type Periodo } from "../../worker/lecturas/periodos";
 import { tPreferencias as tp } from "../i18n/areas/preferencias";
-import { periodoInicial, prefs } from "./preferencias";
+import { calendarioDePrefs, periodoInicial, prefs } from "./preferencias";
 
 const t = texts();
 const tc = deArea(TEXTOS);
@@ -300,7 +300,7 @@ export function Registros({
     nav().ir(urlDe(e), { reemplazar: true, texto: empaquetar(e) });
   };
   const hojaFiltros = capaDe(usePaso(), "filtros");
-  const [cal, setCal] = useState<Calendario>({ hoy: todayKey(), primerDia: 2 });
+  const [cal, setCal] = useState<Calendario>(() => calendarioDePrefs(todayKey()));
   const [opciones, setOpciones] = useState<OpcionesRegistros | null>(null);
   const [opcionesFallo, setOpcionesFallo] = useState(false);
   const [texto, setTexto] = useState(guardado.texto);

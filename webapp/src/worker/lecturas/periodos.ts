@@ -1,19 +1,24 @@
 /**
- * Los nueve períodos de la app y las flechas para ir al anterior y al siguiente. Port de `DetailPeriod.dateInterval`
+ * Los once períodos de la app y las flechas para ir al anterior y al siguiente. Port de `DetailPeriod.dateInterval`
  * (`Yala/App/Models/SharedModels.swift`) y de `PeriodStepLogic` (`Yala/App/Logic/PeriodStepLogic.swift`); los casos de sus
  * tests de Swift están en `test/registros-filtros.test.ts` con los mismos números.
  *
  * Aquí se cuenta en DÍAS inclusivos, no en instantes (como todo `shared-core/src/logic/dates.ts`): «mes pasado» acaba el
  * último día del mes y lo fechado el día 1 a medianoche es del mes nuevo y de nadie más. Los períodos en curso acaban hoy.
  *
+ * «Mi mes» (`cobro`) va del día en que te pagan al anterior del siguiente cobro (`shared-core/src/logic/payCycle.ts`). En
+ * curso cuenta hasta hoy, como «Este mes»; lo que se enseña es el ciclo entero (`cicloEntero`). Sin día elegido es el mes de
+ * calendario, como en la app.
+ *
  * Lo usan el Worker (los límites de una consulta) y la página (las flechas y el nombre), así que aquí no entra nada que
  * lea de la nube: hoy y el primer día de la semana los da `calendarioDe` (`registros.ts`), con la zona y la preferencia
  * guardadas.
  */
 import { addDays, addMonths, assertDay, daysInclusive, monthEnd, monthStart, weekStart, yearEnd, yearStart, type Day } from "../../../../shared-core/src/logic/dates";
+import { isPayCycle, payCycle } from "../../../../shared-core/src/logic/payCycle";
 
 /** En el orden de la app. Son también lo que se escribe en la dirección: no los cambies. */
-export const PERIODOS = ["semana", "7dias", "30dias", "mes", "pasado", "anio", "anio_pasado", "todo", "rango"] as const;
+export const PERIODOS = ["semana", "7dias", "30dias", "mes", "pasado", "cobro", "cobro_pasado", "anio", "anio_pasado", "todo", "rango"] as const;
 export type TipoPeriodo = (typeof PERIODOS)[number];
 
 export interface Periodo {
@@ -32,6 +37,8 @@ export interface Calendario {
   hoy: Day;
   /** 1 = domingo, 2 = lunes, como la app. */
   primerDia: 1 | 2;
+  /** El día en que te pagan, de 1 a 31; sin él, no se ha elegido. */
+  diaDeCobro?: number | null;
 }
 
 export interface Limites {
@@ -47,7 +54,7 @@ const haceAnios = (day: Day, n: number): Day => {
 };
 
 /** El primer y el último día que cuentan. */
-export function limites(p: Periodo, { hoy, primerDia }: Calendario): Limites {
+export function limites(p: Periodo, { hoy, primerDia, diaDeCobro }: Calendario): Limites {
   switch (p.tipo) {
     case "semana":
       return { desde: weekStart(hoy, primerDia), hasta: hoy };
@@ -59,6 +66,10 @@ export function limites(p: Periodo, { hoy, primerDia }: Calendario): Limites {
       return { desde: monthStart(hoy), hasta: hoy };
     case "pasado":
       return { desde: addMonths(hoy, -1), hasta: addDays(monthStart(hoy), -1) };
+    case "cobro":
+      return { desde: payCycle(hoy, diaDeCobro).desde, hasta: hoy };
+    case "cobro_pasado":
+      return payCycle(hoy, diaDeCobro, -1);
     case "anio":
       return { desde: yearStart(hoy), hasta: hoy };
     case "anio_pasado":
@@ -70,7 +81,18 @@ export function limites(p: Periodo, { hoy, primerDia }: Calendario): Limites {
   }
 }
 
-type Unidad = "semana" | "mes" | "anio" | number;
+/** El ciclo entero de «Mi mes» o «Mi mes pasado», hasta su último día aunque vaya a medias; `null` en los demás (`wholePayCycle`). */
+export function cicloEntero(p: Periodo, { hoy, diaDeCobro }: Calendario): Limites | null {
+  if (p.tipo === "cobro") return payCycle(hoy, diaDeCobro);
+  return p.tipo === "cobro_pasado" ? payCycle(hoy, diaDeCobro, -1) : null;
+}
+
+/** «Mi mes», «Mi mes pasado» o un ciclo más antiguo al que llevaron las flechas, que es un rango (`followsPayCycle`). */
+export function sigueElCobro(p: Periodo, cal: Calendario): boolean {
+  return p.tipo === "cobro" || p.tipo === "cobro_pasado" || (p.tipo === "rango" && isPayCycle(limites(p, cal), cal.diaDeCobro));
+}
+
+type Unidad = "semana" | "mes" | "anio" | "cobro" | number;
 
 /** De qué tamaño es el paso. Un rango que cubre un mes, un año o una semana enteros avanza así; otro, por sus días. */
 function unidad(p: Periodo, { desde, hasta }: Limites, cal: Calendario): Unidad | null {
@@ -78,6 +100,9 @@ function unidad(p: Periodo, { desde, hasta }: Limites, cal: Calendario): Unidad 
     case "mes":
     case "pasado":
       return "mes";
+    case "cobro":
+    case "cobro_pasado":
+      return "cobro";
     case "anio":
     case "anio_pasado":
       return "anio";
@@ -94,6 +119,7 @@ function unidad(p: Periodo, { desde, hasta }: Limites, cal: Calendario): Unidad 
       if (desde === monthStart(desde) && hasta === monthEnd(desde)) return "mes";
       if (desde === yearStart(desde) && hasta === yearEnd(desde)) return "anio";
       if (desde === weekStart(desde, cal.primerDia) && hasta === addDays(desde, 6)) return "semana";
+      if (isPayCycle({ desde, hasta }, cal.diaDeCobro)) return "cobro";
       return Math.max(1, daysInclusive(desde, hasta));
   }
 }
@@ -120,6 +146,14 @@ export function mover(p: Periodo, hacia: -1 | 1, cal: Calendario): Periodo | nul
     if (desde === yearStart(hoy)) return { tipo: "anio" };
     if (desde === haceAnios(yearStart(hoy), 1)) return { tipo: "anio_pasado" };
     return { tipo: "rango", desde, hasta: yearEnd(desde) };
+  }
+  if (u === "cobro") {
+    const ciclo = payCycle(lim.desde, cal.diaDeCobro, hacia);
+    const actual = payCycle(hoy, cal.diaDeCobro);
+    if (ciclo.desde > actual.desde) return null;
+    if (ciclo.desde === actual.desde) return { tipo: "cobro" };
+    if (ciclo.desde === payCycle(hoy, cal.diaDeCobro, -1).desde) return { tipo: "cobro_pasado" };
+    return { tipo: "rango", ...ciclo };
   }
   if (u === "semana") {
     const desde = addDays(weekStart(lim.desde, primerDia), 7 * hacia);

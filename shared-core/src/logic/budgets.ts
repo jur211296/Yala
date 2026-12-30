@@ -32,6 +32,7 @@ import { marksApproximate } from "./approx";
 import { categoryOf, type Lookup } from "./lookup";
 import { isIncomeOf } from "./summary";
 import { convertOn, type RateBook } from "./fx";
+import { payCycle } from "./payCycle";
 import { NO_GROUP_ADJUSTMENT, type GroupAdjustment } from "./groups";
 import { addDays, dayInZone, daysInclusive, monthEnd, monthStart, txDay, weekStart, yearEnd, yearStart, type Day } from "./dates";
 import { num, round2, type BudgetRow, type TxRow } from "./types";
@@ -108,7 +109,11 @@ export function daysLeftIn(period: { desde: Day; hasta: Day }, today: Day): numb
   return period.desde <= today && today <= period.hasta ? daysInclusive(today, period.hasta) : 0;
 }
 
-export function budgetPeriod(b: BudgetRow, today: Day, tz: string, firstWeekday: 1 | 2): { tipo: string; desde: Day; hasta: Day } {
+/**
+ * `payday`: los mensuales van por «Mi mes», del día en que te pagan al anterior del siguiente cobro
+ * (`BudgetPeriodInterval.monthly(payCycle:)`). Solo lo pide la pantalla de Presupuestos con «Mi mes» puesto.
+ */
+export function budgetPeriod(b: BudgetRow, today: Day, tz: string, firstWeekday: 1 | 2, payday?: number | null): { tipo: string; desde: Day; hasta: Day } {
   const type = b.period_type ?? "monthly";
   switch (type) {
     case "weekly": {
@@ -124,6 +129,7 @@ export function budgetPeriod(b: BudgetRow, today: Day, tz: string, firstWeekday:
       return { tipo: "unico", desde: monthStart(today), hasta: monthEnd(today) };
     case "monthly":
     default:
+      if (payday) return { tipo: "mensual", ...payCycle(today, payday) };
       return { tipo: "mensual", desde: monthStart(today), hasta: monthEnd(today) };
   }
 }
@@ -216,7 +222,7 @@ export function budgetStatuses(
   budgets: BudgetRow[],
   txs: TxRow[],
   lookup: Lookup,
-  ctx: BudgetContext & { today: Day; firstWeekday: 1 | 2; soloActivos: boolean },
+  ctx: BudgetContext & { today: Day; firstWeekday: 1 | 2; soloActivos: boolean; payday?: number | null },
 ): { presupuestos: BudgetStatus[]; avisos: string[] } {
   const avisos: string[] = [];
   let unconvertible = 0;
@@ -228,7 +234,7 @@ export function budgetStatuses(
   for (const b of budgets) {
     const active = isBudgetActive(b);
     if (ctx.soloActivos && !active) continue;
-    const period = budgetPeriod(b, ctx.today, ctx.tz, ctx.firstWeekday);
+    const period = budgetPeriod(b, ctx.today, ctx.tz, ctx.firstWeekday, ctx.payday);
     const r = budgetExpenses(b, eligible, period, lookup, ctx, cardLines);
     unconvertible += r.unconvertible;
     if (r.filters.unknownNatures) unknownNatures += 1;

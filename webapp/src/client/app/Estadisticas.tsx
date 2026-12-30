@@ -25,7 +25,7 @@ import { canonicalMerchant } from "../../../../shared-core/src/logic/merchant";
 import { escribirPeriodo, limites, type Calendario, type Periodo } from "../../worker/lecturas/periodos";
 import { empaquetar, filtroHormiga, getJson, marcar, poner, valores, type Filtros, type Movimiento, type OpcionesRegistros, type Pagos } from "./api";
 import { dayLabel, money, todayKey } from "./format";
-import { periodoInicial, prefs } from "./preferencias";
+import { calendarioDePrefs, periodoInicial, prefs, urlDePresupuestos } from "./preferencias";
 import { tPreferencias as tp } from "../i18n/areas/preferencias";
 import { DetalleCategoria, filtrosDe } from "./estadisticas/DetalleCategoria";
 import { Tendencias } from "./estadisticas/Tendencias";
@@ -137,10 +137,11 @@ function Ir({ href, children }: { href: string; children: ReactNode }) {
 /** Desde qué parte de su límite un presupuesto pide mirarlo (el «en el límite» de la app). */
 const CERCA = 0.8;
 
-/** «Para decidir hoy»: el presupuesto que más se pasa o el que está por hacerlo, y lo que falta pagar este mes. */
+/** «Para decidir hoy»: el presupuesto que más se pasa o el que está por hacerlo, y lo que falta pagar este mes o, con «Mi mes», hasta el próximo cobro. */
 function ParaDecidir({ s }: { s: NonNullable<LecturaSalud["d"]> }) {
-  const p = s.hoja.presupuestos.filter((x) => x.limite > 0 && x.gastado >= x.limite * CERCA).sort((a, b) => b.gastado / b.limite - a.gastado / a.limite)[0];
-  const c = s.hoja.compromisos;
+  const ciclo = s.para_decidir;
+  const p = (ciclo ?? s.hoja).presupuestos.filter((x) => x.limite > 0 && x.gastado >= x.limite * CERCA).sort((a, b) => b.gastado / b.limite - a.gastado / a.limite)[0];
+  const c = ciclo ? { ...s.hoja.compromisos, pendiente: ciclo.pendiente, fechas_pendientes: ciclo.fechas_pendientes, fin_de_mes: ciclo.hasta } : s.hoja.compromisos;
   const pagos = c.hay_pagos && c.pendiente > 0;
   if (!p && !pagos) return null;
   const pasado = p && p.gastado > p.limite;
@@ -149,7 +150,7 @@ function ParaDecidir({ s }: { s: NonNullable<LecturaSalud["d"]> }) {
       <h2 id="est-deci">{tv.decidir}</h2>
       <div className="est-par">
         {p ? (
-          <GotaDice estado={pasado ? "presupuestoPasado" : "ayuda"} acciones={<Ir href={escribirDireccion({ sec: "presupuestos", id: p.id }, "panel")}>{tSalud.budgetCtaView}</Ir>}>
+          <GotaDice estado={pasado ? "presupuestoPasado" : "ayuda"} acciones={<Ir href={urlDePresupuestos({ id: p.id, porCobro: !!ciclo })}>{tSalud.budgetCtaView}</Ir>}>
             <b className="amt-s">{pasado ? tb.gota.paso(p.nombre, money(p.gastado - p.limite, p.divisa)) : tb.gota.cerca(p.nombre, pct(Math.floor((p.gastado / p.limite) * 100)))}</b>{" "}
             <span className="amt-s">{tb.gastadoDe(money(p.gastado, p.divisa), money(p.limite, p.divisa))}.</span>
           </GotaDice>
@@ -384,7 +385,7 @@ export function Estadisticas({ refresco }: { refresco: number }) {
   }, [paso.texto]);
   const { periodo, tab, lado, dim, filtros } = estado;
   const [leido, setLeido] = useState<{ query: string; d: Data } | null>(null);
-  const [cal, setCal] = useState<Calendario>({ hoy: todayKey(), primerDia: 2 });
+  const [cal, setCal] = useState<Calendario>(() => calendarioDePrefs(todayKey()));
   const [error, setError] = useState(false);
   const [opciones, setOpciones] = useState<OpcionesRegistros | null>(null);
   const [opcionesFallo, setOpcionesFallo] = useState(false);

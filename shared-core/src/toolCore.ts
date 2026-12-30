@@ -70,6 +70,11 @@ export interface ToolContext {
    * sirven. Lo pone el código del Worker al construir el contexto, nunca un argumento de la herramienta.
    */
   apariencia?: boolean;
+  /**
+   * Solo Yala web, en la pantalla de Presupuestos con «Mi mes» puesto: `estado_presupuestos` cuenta los mensuales desde ese
+   * día. El conector y el gateway no lo ponen: ahí los mensuales van por mes de calendario, como Yala IA en el iPhone.
+   */
+  diaDeCobro?: number | null;
 }
 
 export interface ToolCore {
@@ -84,10 +89,11 @@ export interface ToolCore {
 
 const ORDER_ID: [string, string] = ["order", "sync_id.asc"];
 
-export async function loadPrefs(ctx: ToolContext): Promise<Map<string, string>> {
+/** `extra`: las claves de más que pide Yala web (el día de cobro). El conector y el gateway piden siempre las tres. */
+export async function loadPrefs(ctx: ToolContext, extra: readonly string[] = []): Promise<Map<string, string>> {
   const { rows } = await ctx.reader.all<PreferenceRow>("user_preferences", [
     ["select", COLUMNS.prefs],
-    ["key", "in.(defaultCurrencyCode,firstWeekday,timeZoneIdentifier)"],
+    ["key", `in.(${["defaultCurrencyCode", "firstWeekday", "timeZoneIdentifier", ...extra].join(",")})`],
     ["order", "key.asc"],
   ]);
   return new Map(rows.filter((r) => r.value !== null).map((r) => [r.key, r.value as string]));
@@ -643,13 +649,13 @@ const estadoPresupuestos: ToolCore = {
     let from: Day | null = null;
     let to: Day | null = null;
     for (const b of shown) {
-      const p = budgetPeriod(b, today, tz, fw);
+      const p = budgetPeriod(b, today, tz, fw, ctx.diaDeCobro);
       if (!from || p.desde < from) from = p.desde;
       if (!to || p.hasta > to) to = p.hasta;
     }
     const txs = from && to ? await loadTxInRange(ctx, from, to, tz) : { rows: [] as TxRow[], truncated: false };
     const groups = await loadGroupAdjustment(ctx, txs.rows, lookup, rates);
-    const result = budgetStatuses(budgets.rows, txs.rows, lookup, { today, todayUtc, tz, rates, groups, firstWeekday: fw, soloActivos });
+    const result = budgetStatuses(budgets.rows, txs.rows, lookup, { today, todayUtc, tz, rates, groups, firstWeekday: fw, soloActivos, payday: ctx.diaDeCobro });
     return {
       ...result,
       zona_horaria: tz,

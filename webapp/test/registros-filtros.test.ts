@@ -33,7 +33,7 @@ const lunes = (hoy: string): Calendario => ({ hoy, primerDia: 2 });
 const p = (tipo: TipoPeriodo): Periodo => ({ tipo });
 const rango = (desde: string, hasta: string, paso?: number): Periodo => ({ tipo: "rango", desde, hasta, ...(paso ? { paso } : {}) });
 
-describe("los nueve períodos (`DetailPeriod.dateInterval`)", () => {
+describe("los períodos de calendario (`DetailPeriod.dateInterval`)", () => {
   // Miércoles 15 de julio de 2026, la fecha de los tests de Swift.
   const cal = lunes("2026-07-15");
   it.each<[TipoPeriodo, string, string]>([
@@ -50,7 +50,7 @@ describe("los nueve períodos (`DetailPeriod.dateInterval`)", () => {
     expect(limites(p(tipo), cal)).toEqual({ desde, hasta });
   });
 
-  it("son los nueve de la app", () => expect(PERIODOS).toHaveLength(9));
+  it("son los once de la app: estos y «Mi mes» y «Mi mes pasado», que están en `paridad2-mi-mes`", () => expect(PERIODOS).toHaveLength(11));
 
   it("la semana empieza en domingo si la persona lo eligió", () => {
     expect(limites(p("semana"), { hoy: "2026-07-15", primerDia: 1 }).desde).toBe("2026-07-12");
@@ -206,7 +206,7 @@ describe("el período, en la consulta", () => {
     otro.supabase.seed("user_preferences", bea, [{ key: "firstWeekday", value: "1" }]);
     await otro.socialLogin(bea);
     const r = (await (await otro.browser.request("/api/registros?periodo=semana")).json()) as PaginaRegistros;
-    expect(r.calendario).toEqual({ hoy: "2027-01-15", primerDia: 1 });
+    expect(r.calendario).toEqual({ hoy: "2027-01-15", primerDia: 1, diaDeCobro: null });
     expect(r.movimientos.map((m) => m.nota)).not.toContain("A Visa"); // sábado 9
   });
   it("uno mal escrito es un 400", async () => {

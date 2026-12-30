@@ -37,7 +37,7 @@ import { named, todayKey } from "./format";
 import { Icons } from "./icons";
 import { Gota, useGotaVisible } from "./mascota/Gota";
 import { Monto } from "./Monto";
-import { contenidoAvatar, estiloDePreferencias, fijarPreferencias, periodoInicial, prefs, textoSobre, type Preferencias } from "./preferencias";
+import { contenidoAvatar, estiloDePreferencias, fijarPreferencias, periodoInicial, prefs, textoSobre, usePreferencias, type Preferencias } from "./preferencias";
 import { colorSeguro, COLOR_POR_DEFECTO, iconoLucide } from "./simbolos";
 import { Panel } from "./Panel";
 import { calendarioDelPanel, consultaDelGasto, leerEstadoPanel } from "./panel/Tarjetas";
@@ -551,6 +551,14 @@ export function Shell({ me }: { me: Me }) {
   }, [hojaRegistro, hojaDuplicar, registroEditado]);
   /** Se guardó o se borró en la nube: saldos, Panel y listas se vuelven a pedir ya. */
   const trasEscribir = () => setRefresco((n) => n + 1);
+  // Otro día de cobro: «Mi mes» es el mismo período con otros días, así que lo que se ve se vuelve a pedir.
+  const { diaDeCobro } = usePreferencias();
+  const diaVisto = useRef<number | null | undefined>(undefined);
+  useEffect(() => {
+    if (!preferencias) return;
+    if (diaVisto.current !== undefined && diaVisto.current !== diaDeCobro) trasEscribir();
+    diaVisto.current = diaDeCobro;
+  }, [preferencias, diaDeCobro]);
   /** Pagar una fecha o usar una meta cambia los saldos y la Bandeja; la pantalla abierta se queda como está. */
   const trasMoverDinero = () => {
     loadCuentas();

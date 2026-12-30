@@ -7,6 +7,7 @@
  */
 import { useSyncExternalStore } from "react";
 import {
+  CICLO_DE_LA_APP,
   PANEL_DE_FABRICA,
   PERFIL_DE_FABRICA,
   PERIODO_DE_LA_APP,
@@ -19,7 +20,8 @@ import {
   type WidgetPlanificacion,
   type WidgetTendencias,
 } from "../../worker/lecturas/preferencias";
-import type { Periodo, TipoPeriodo } from "../../worker/lecturas/periodos";
+import { PAY_CYCLE_KEYS } from "../../../../shared-core/src/logic/payCycle";
+import type { Calendario, Periodo, TipoPeriodo } from "../../worker/lecturas/periodos";
 import { locale } from "../i18n";
 import { ApiError, getJson, guardarPreferencias } from "./api";
 import { ORDEN_DE_LA_WEB } from "./panel/columnas";
@@ -109,6 +111,21 @@ export function seccionesDelPanel(p: Preferencias = actuales): SeccionesDelPanel
 /** El período con que abren Registros y Estadísticas cuando la dirección no trae otro. */
 export function periodoInicial(p: Preferencias = actuales): Periodo {
   return { tipo: p.periodo ?? "mes" };
+}
+
+/** El calendario de la página hasta que llega el del servidor: hoy, y el primer día de la semana y el de cobro guardados. */
+export function calendarioDePrefs(hoy: string, p: Preferencias = actuales): Calendario {
+  return { hoy, primerDia: p.primerDia, diaDeCobro: p.diaDeCobro };
+}
+
+/**
+ * La dirección de Presupuestos en el mes de la cifra que lleva a ella. Los mensuales van por calendario en la tarjeta del Panel
+ * y en la nota de salud, y por «Mi mes» en los avisos de Estadísticas con ese período. Si no es lo elegido en Presupuestos, va
+ * en la dirección y vale para esa visita (`SceneNavigation.navigateToBudgets(byPayCycle:)`).
+ */
+export function urlDePresupuestos({ id, porCobro = false }: { id?: string; porCobro?: boolean } = {}, p: Preferencias = actuales): string {
+  const visita = p.diaDeCobro !== null && porCobro !== p.presupuestosPorCobro ? `?mensual=${porCobro ? "cobro" : "calendario"}` : "";
+  return `/presupuestos${id ? `/${encodeURIComponent(id)}` : ""}${visita}`;
 }
 
 
@@ -317,12 +334,21 @@ export function cambiosDelPanel(e: EdicionPanel, p: Preferencias = actuales): Re
 
 const PERIODO_A_LA_APP: Partial<Record<TipoPeriodo, string>> = Object.fromEntries(Object.entries(PERIODO_DE_LA_APP).map(([app, web]) => [web, app]));
 
-/** Los períodos que se pueden elegir por defecto: los de la app (sin «Personalizado»). */
-export const PERIODOS_POR_DEFECTO = Object.values(PERIODO_DE_LA_APP);
+/** «Mi mes» y «Mi mes pasado» → su nombre en la app y el período de calendario que lee una versión que no los conoce. */
+const CICLO_A_LA_APP: Partial<Record<TipoPeriodo, { ciclo: string; parecido: string }>> = Object.fromEntries(
+  Object.entries(CICLO_DE_LA_APP).map(([ciclo, { web, parecido }]) => [web, { ciclo, parecido }]),
+);
+
+/** Los períodos que se pueden elegir por defecto: los de la app, en su orden (sin «Personalizado»). «Mi mes pasado», con día elegido. */
+export function periodosPorDefecto(p: Preferencias = actuales): TipoPeriodo[] {
+  const calendario = Object.values(PERIODO_DE_LA_APP);
+  const i = calendario.indexOf("anio");
+  return [...calendario.slice(0, i), "cobro", ...(p.diaDeCobro === null ? [] : (["cobro_pasado"] as const)), ...calendario.slice(i)];
+}
 
 /** Un ajuste de «Personalización» → la clave de la app y su texto. `null`: no es un valor que la app sepa leer. */
 export function textoDePreferencia(
-  campo: "decimales" | "formato" | "variaciones" | "periodo" | "primerDia" | "soloGastos" | "iconosDeColor" | "divisa" | "gruposEnSaldo" | "gruposEnEstadisticas" | "gruposEnRegistros",
+  campo: "decimales" | "formato" | "variaciones" | "periodo" | "primerDia" | "soloGastos" | "iconosDeColor" | "divisa" | "gruposEnSaldo" | "gruposEnEstadisticas" | "gruposEnRegistros" | "diaDeCobro" | "presupuestosPorCobro",
   valor: unknown,
 ): Record<string, string> | null {
   switch (campo) {
@@ -344,9 +370,16 @@ export function textoDePreferencia(
       return typeof valor === "boolean" ? { includeGroupTransactionsInFeed: String(valor) } : null;
     case "primerDia":
       return valor === 1 || valor === 2 ? { firstWeekday: String(valor) } : null;
+    case "diaDeCobro":
+      return typeof valor === "number" && Number.isInteger(valor) && valor >= 1 && valor <= 31 ? { [PAY_CYCLE_KEYS.day]: String(valor) } : null;
+    case "presupuestosPorCobro":
+      return typeof valor === "boolean" ? { [PAY_CYCLE_KEYS.budgets]: String(valor) } : null;
     case "periodo": {
+      const ciclo = CICLO_A_LA_APP[valor as TipoPeriodo];
+      if (ciclo) return { [PAY_CYCLE_KEYS.defaultPeriod]: ciclo.ciclo, defaultPeriod: ciclo.parecido };
       const app = PERIODO_A_LA_APP[valor as TipoPeriodo];
-      return app ? { defaultPeriod: app } : null;
+      // El ciclo guardado se quita: con «Este mes» puesto en su clave, volvería a valer.
+      return app ? { defaultPeriod: app, ...(actuales.cicloGuardado ? { [PAY_CYCLE_KEYS.defaultPeriod]: "" } : {}) } : null;
     }
     case "divisa":
       return typeof valor === "string" && /^[A-Z]{3}$/.test(valor) ? { defaultCurrencyCode: valor } : null;
@@ -444,6 +477,6 @@ export async function guardarYRecargar(cambios: Record<string, string>): Promise
   } catch {
     // Se guardó; la lectura vuelve con el siguiente refresco.
   }
-  // Una base sin web9_02 o web9_06 aún no admite esas claves: lo demás quedó guardado y la hoja lo dice.
+  // Una base sin web9_02, web9_06 o web9_13 aún no admite esas claves: lo demás quedó guardado y la hoja lo dice.
   if (sin_guardar?.length) throw new ApiError(409, { error: "escritura_apagada" });
 }

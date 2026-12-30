@@ -45,7 +45,7 @@ import { compartidoDe, sumaEnElSaldo } from "./compartido";
 import { resumenDeCompras, terminos, type CompraLeida, type Terminos } from "./cuotasCalculo";
 import { filtroDeCuentas } from "./panel";
 import { escribirPeriodo, leerPeriodo, limites, type Calendario, type Limites } from "./periodos";
-import { calendarioDe, conAdelantadas } from "./registros";
+import { calendarioDe, calendarioParaLaPagina, conAdelantadas } from "./registros";
 import { soloGastosDe } from "./soloGastos";
 import { cicloDe, estadoDeCuenta, estadoDelPago, usoDeLinea, type Tarjeta } from "./tarjeta";
 
@@ -466,7 +466,7 @@ export async function detalleDeCuenta(original: ToolContext, q: URLSearchParams)
   const lim = limites(periodo, cal);
   const todas = [...lookup.accounts.values()];
   const divisa = resolvePreferredCurrency(cal.prefs, todas.map((a) => a.currency_code)).code;
-  const base = { divisa, solo_gastos: soloGastos, calendario: { hoy, primerDia: cal.primerDia }, periodo: escribirPeriodo(periodo), limites: lim };
+  const base = { divisa, solo_gastos: soloGastos, calendario: calendarioParaLaPagina(cal), periodo: escribirPeriodo(periodo), limites: lim };
   const grupo = agrupar(todas).find((g) => [g.cuenta, ...g.lineas].some((a) => a.sync_id === id));
   if (!grupo) return { ...base, cuenta: null, miembros: [], tarjeta: null, ahorro: null, incompleto: false };
 

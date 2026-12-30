@@ -12,6 +12,7 @@
  * Nada de aquí lee la nube: lo carga `saludFinanciera.ts`.
  */
 import { addDays, addMonths, monthEnd, monthStart, weekStart, yearEnd, yearStart, type Day } from "../../../../shared-core/src/logic/dates";
+import { payCycle } from "../../../../shared-core/src/logic/payCycle";
 import type { TipoPeriodo } from "./periodos";
 
 // ─── Pesos y constantes (las de la app) ──────────────────────────────────────────────────────────────────────────
@@ -190,8 +191,9 @@ export function notaRitmo(diasConRegistro: readonly Day[], ultimoRegistro: Day |
 export const esPeriodoCorto = (tipo: TipoPeriodo) => tipo === "semana" || tipo === "7dias";
 
 /** El ciclo natural completo: «Este mes» mira el mes entero (lo que falta pagar hasta el 30 cuenta), «Este año», el año. */
-export function intervaloDeCompromisos(tipo: TipoPeriodo, periodo: Intervalo, hoy: Day): Intervalo {
+export function intervaloDeCompromisos(tipo: TipoPeriodo, periodo: Intervalo, hoy: Day, diaDeCobro?: number | null): Intervalo {
   if (tipo === "mes") return { desde: monthStart(hoy), hasta: monthEnd(hoy) };
+  if (tipo === "cobro") return payCycle(hoy, diaDeCobro);
   if (tipo === "anio") return { desde: yearStart(hoy), hasta: yearEnd(hoy) };
   return periodo;
 }

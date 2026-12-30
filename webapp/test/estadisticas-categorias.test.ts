@@ -297,7 +297,7 @@ describe("la lectura", () => {
     expect(r.distribucion.necesidades.map((x) => [x.id, x.importe])).toEqual([["esencial", 100], ["prioritaria", 38], ["opcional", 60], ["sin_clasificacion", 22]]);
     expect(cats(r.distribucion_ingreso.categorias)).toEqual([["Ingresos", 5000]]);
     expect(r.distribucion_ambos.total).toBe(5220);
-    expect(r.calendario).toEqual({ hoy: "2027-01-15", primerDia: 2 });
+    expect(r.calendario).toEqual({ hoy: "2027-01-15", primerDia: 2, diaDeCobro: null });
     for (const lado of ["gasto", "ingreso", "ambos"] as const) {
       const rep = repartoDe(r, lado);
       expect(rep.categorias.reduce((s, c) => s + c.importe, 0)).toBeCloseTo(rep.total, 2);

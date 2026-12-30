@@ -1,5 +1,5 @@
 /**
- * Estadísticas (lote 4 de la auditoría del 16-dic-2026): Resumen, Distribución y Tendencias en los nueve períodos de la
+ * Estadísticas (lote 4 de la auditoría del 16-dic-2026): Resumen, Distribución y Tendencias en los períodos de la
  * app, con sus filtros.
  *
  * Los totales, el gasto más alto y las conversiones son los del núcleo (`shared-core/src/logic`), que ya tienen paridad con
@@ -20,6 +20,7 @@ import { addDays, addMonths, daysInclusive, InvalidInputError, monthEnd, txDay, 
 import { buildRateBook, utcDateKey } from "../../../../shared-core/src/logic/fx";
 import { NO_GROUP_ADJUSTMENT } from "../../../../shared-core/src/logic/groups";
 import { categoryOf, type Lookup } from "../../../../shared-core/src/logic/lookup";
+import { dayInPreviousPayCycle, payCycle } from "../../../../shared-core/src/logic/payCycle";
 import { highestExpense, onScreen, periodDays, variationPct, type StatsContext } from "../../../../shared-core/src/logic/stats";
 import { eligibleForStats, isIncomeOf, preferredAmount, storedConversionMissing, summarize } from "../../../../shared-core/src/logic/summary";
 import { round2, type CategoryRow, type SubcategoryRow, type TxRow } from "../../../../shared-core/src/logic/types";
@@ -28,8 +29,8 @@ import type { DistribucionPanel, Estadisticas, Lado, Reparto, Trozo, TrozoCatego
 import { paraEstadisticas } from "./compartido";
 import { gastosHormiga } from "./hormiga";
 import { cabezas, comercioDe } from "./panel";
-import { escribirPeriodo, leerPeriodo, limites, type Calendario, type Limites, type Periodo } from "./periodos";
-import { calendarioDe } from "./registros";
+import { escribirPeriodo, leerPeriodo, limites, sigueElCobro, type Calendario, type Limites, type Periodo } from "./periodos";
+import { calendarioDe, calendarioParaLaPagina } from "./registros";
 
 /** Meses de Tendencias. */
 const MESES = 6;
@@ -61,12 +62,19 @@ export function anteriorA(p: Periodo, cal: Calendario): Limites | null {
     }
     case "pasado":
       return { desde: addMonths(desde, -1), hasta: addDays(desde, -1) };
+    // De cobro a cobro, cortado en el mismo día del ciclo anterior (`payCycleDay` de `DateAlignmentHelper`).
+    case "cobro":
+      return { desde: payCycle(cal.hoy, cal.diaDeCobro, -1).desde, hasta: dayInPreviousPayCycle(cal.hoy, cal.diaDeCobro) };
+    case "cobro_pasado":
+      return payCycle(desde, cal.diaDeCobro, -1);
     case "anio":
     case "anio_pasado":
       return { desde: unAnioAntes(desde), hasta: unAnioAntes(hasta) };
     case "7dias":
     case "30dias":
     case "rango":
+      // Un ciclo más antiguo, al que llevaron las flechas: con el ciclo anterior, no con los mismos días.
+      if (sigueElCobro(p, cal)) return payCycle(desde, cal.diaDeCobro, -1);
       return { desde: addDays(desde, -daysInclusive(desde, hasta)), hasta: addDays(desde, -1) };
   }
 }
@@ -340,7 +348,7 @@ export async function estadisticas(todo: ToolContext, q: URLSearchParams): Promi
 
   return {
     periodo: escribirPeriodo(periodo),
-    calendario: { hoy: cal.hoy, primerDia: cal.primerDia },
+    calendario: calendarioParaLaPagina(cal),
     resumen: {
       divisa: s.divisa,
       periodo: lim,

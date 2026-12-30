@@ -9,6 +9,7 @@
  * `leerPreferencias` es pura: la usan la ruta y las pruebas.
  */
 import { STATIC_RATES_PER_USD } from "../../../../shared-core/src/logic/fx-static";
+import { PAY_CYCLE_KEYS, payDay } from "../../../../shared-core/src/logic/payCycle";
 import type { PreferenceRow } from "../../../../shared-core/src/logic/types";
 import type { ToolContext } from "../../../../shared-core/src/toolCore";
 import type { TipoPeriodo } from "./periodos";
@@ -38,6 +39,9 @@ const CLAVES = [
   "includeGroupsInPanelTotal",
   "includeGroupTransactionsInStats",
   "includeGroupTransactionsInFeed",
+  PAY_CYCLE_KEYS.day,
+  PAY_CYCLE_KEYS.defaultPeriod,
+  PAY_CYCLE_KEYS.budgets,
 ] as const;
 
 /** Las secciones del Panel de la app (`PanelSectionKind`): las dos primeras van siempre arriba; el resto se ordena. */
@@ -102,6 +106,12 @@ export interface Preferencias {
   variaciones: boolean;
   /** El período con que abren Registros y Estadísticas; `null` = el mes. */
   periodo: TipoPeriodo | null;
+  /** El día en que te pagan, de 1 a 31 (`CicloDeCobroLogic.savedDay`); `null` si no se ha elegido. */
+  diaDeCobro: number | null;
+  /** Hay un ciclo guardado como período predeterminado, valga o no: al elegir otro período, hay que quitarlo. */
+  cicloGuardado: boolean;
+  /** Presupuestos enseña los mensuales por «Mi mes» (`CicloDeCobroStore.budgetsUsePayCycle`). */
+  presupuestosPorCobro: boolean;
   /** 1 = domingo, 2 = lunes (`FirstWeekday`). */
   primerDia: 1 | 2;
   soloGastos: boolean;
@@ -143,6 +153,22 @@ export const PERIODO_DE_LA_APP: Record<string, TipoPeriodo> = {
   allTime: "todo",
 };
 
+/**
+ * «Mi mes» como período predeterminado, sin romper una versión que no lo conoce (`DefaultPeriodStorage` en la app): en
+ * `defaultPeriod` va el período de calendario parecido y el ciclo, en su clave, que solo vale mientras las dos coincidan.
+ */
+export const CICLO_DE_LA_APP: Record<string, { web: TipoPeriodo; parecido: string }> = {
+  payCycle: { web: "cobro", parecido: "thisMonth" },
+  lastPayCycle: { web: "cobro_pasado", parecido: "lastMonth" },
+};
+
+function periodoGuardado(m: Map<string, string>): TipoPeriodo | null {
+  const clave = m.get("defaultPeriod") ?? "";
+  const ciclo = CICLO_DE_LA_APP[m.get(PAY_CYCLE_KEYS.defaultPeriod) ?? ""];
+  if (ciclo && ciclo.parecido === clave && payDay(m.get(PAY_CYCLE_KEYS.day)) !== null) return ciclo.web;
+  return PERIODO_DE_LA_APP[clave] ?? null;
+}
+
 export const PERFIL_DE_FABRICA: Perfil = { simbolo: "person.fill", tipo: "simbolo", emoji: null, color: null, tarjeta: null, nombre: null };
 
 export const PREFERENCIAS_DE_FABRICA: Preferencias = {
@@ -150,6 +176,9 @@ export const PREFERENCIAS_DE_FABRICA: Preferencias = {
   formato: "simbolo",
   variaciones: true,
   periodo: null,
+  diaDeCobro: null,
+  cicloGuardado: false,
+  presupuestosPorCobro: false,
   primerDia: 2,
   soloGastos: false,
   iconosDeColor: true,
@@ -232,7 +261,11 @@ export function leerPreferencias(filas: PreferenceRow[]): Preferencias {
     decimales,
     formato: m.get("currencyDisplayFormat") === "code" ? "codigo" : "simbolo",
     variaciones: bool(m.get("showVariations"), true),
-    periodo: PERIODO_DE_LA_APP[m.get("defaultPeriod") ?? ""] ?? null,
+    periodo: periodoGuardado(m),
+    diaDeCobro: payDay(m.get(PAY_CYCLE_KEYS.day)),
+    cicloGuardado: (m.get(PAY_CYCLE_KEYS.defaultPeriod) ?? "") !== "",
+    // Sin día elegido no hay ciclo que enseñar.
+    presupuestosPorCobro: m.get(PAY_CYCLE_KEYS.budgets) === "true" && payDay(m.get(PAY_CYCLE_KEYS.day)) !== null,
     primerDia: p === 1 ? 1 : 2,
     soloGastos: bool(m.get("expensesOnlyMode"), false),
     iconosDeColor: bool(m.get("colorfulIcons"), true),
@@ -268,8 +301,8 @@ export async function preferencias(ctx: ToolContext): Promise<Preferencias> {
 
 /**
  * Las claves que la web puede escribir: la misma lista blanca que `web_pref_keys()` de
- * `webapp/supabase/web9_06_paridad_compartido.sql` (web7_03, las dos de Tendencias de web9_02 y las tres de Compartido). La
- * base la vuelve a comprobar; aquí se rechaza antes de gastar una llamada. Fuera a propósito: el idioma (`appLanguageOverride`), la zona y los consentimientos (los escribe la app).
+ * `webapp/supabase/web9_13_mi_mes.sql` (web7_03, las dos de Tendencias de web9_02, las tres de Compartido de web9_06 y las tres
+ * de «Mi mes»). La base la vuelve a comprobar; aquí se rechaza antes de gastar una llamada. Fuera a propósito: el idioma (`appLanguageOverride`), la zona y los consentimientos (los escribe la app).
  */
 export const CLAVES_ESCRIBIBLES = [
   "panelSectionsHidden",
@@ -292,12 +325,15 @@ export const CLAVES_ESCRIBIBLES = [
   "includeGroupsInPanelTotal",
   "includeGroupTransactionsInStats",
   "includeGroupTransactionsInFeed",
+  PAY_CYCLE_KEYS.day,
+  PAY_CYCLE_KEYS.defaultPeriod,
+  PAY_CYCLE_KEYS.budgets,
 ] as const;
 export type ClaveEscribible = (typeof CLAVES_ESCRIBIBLES)[number];
 
 /**
  * Las que rechaza una base a la que le falta la última migración: sin web9_02, las de Tendencias y los nombres del iPhone en
- * las de Planificación; sin web9_06, las tres de Compartido.
+ * las de Planificación; sin web9_06, las tres de Compartido; sin web9_13, las tres de «Mi mes».
  */
 const CLAVES_RECIENTES: readonly string[] = [
   "panelTendenciasOrder",
@@ -307,6 +343,9 @@ const CLAVES_RECIENTES: readonly string[] = [
   "includeGroupsInPanelTotal",
   "includeGroupTransactionsInStats",
   "includeGroupTransactionsInFeed",
+  PAY_CYCLE_KEYS.day,
+  PAY_CYCLE_KEYS.defaultPeriod,
+  PAY_CYCLE_KEYS.budgets,
 ];
 
 const SECCIONES_RE = "(accounts|health|tendencias|distribucion|planificacion|latestRecords|tools)";
@@ -336,6 +375,10 @@ const VALOR: Record<ClaveEscribible, (v: string) => boolean> = {
   includeGroupsInPanelTotal: esBool,
   includeGroupTransactionsInStats: esBool,
   includeGroupTransactionsInFeed: esBool,
+  [PAY_CYCLE_KEYS.day]: (v) => payDay(v) !== null,
+  // "" también es un valor: el predeterminado deja de ser «Mi mes».
+  [PAY_CYCLE_KEYS.defaultPeriod]: (v) => v === "" || Object.prototype.hasOwnProperty.call(CICLO_DE_LA_APP, v),
+  [PAY_CYCLE_KEYS.budgets]: esBool,
 };
 
 /** El JSON corto de `ProfileStyle` (claves `k`, `e`, `a`, `t`), o "" (el de siempre). */
@@ -370,8 +413,8 @@ export function preferenciaValida(clave: string, valor: unknown): valor is strin
  *
  * Todo se valida antes de llamar: una clave que no vale es 400 `entrada` con su `campo` y no se guarda ninguna. Si la base
  * falla a mitad, lo ya guardado se queda (cada clave es independiente, como en `/prefs/push`) y la respuesta es el error:
- * la página vuelve a leer `/api/preferencias`. Sin web7_03, 409 `escritura_apagada`. Con web7_03 y sin web9_02 o
- * web9_06, la base dice que no a las claves de `CLAVES_RECIENTES`: las demás se guardan y esas vuelven en `sin_guardar`, para que la página lo diga.
+ * la página vuelve a leer `/api/preferencias`. Sin web7_03, 409 `escritura_apagada`. Con web7_03 y sin web9_02, web9_06 o
+ * web9_13, la base dice que no a las claves de `CLAVES_RECIENTES`: las demás se guardan y esas vuelven en `sin_guardar`, para que la página lo diga.
  */
 /**
  * Lo que la ruta usa de `PeticionDeEscritura` (`rutasEscritura.ts`), escrito aquí de forma estructural: este fichero lo
@@ -398,9 +441,16 @@ export async function guardarPreferencias<E extends string>(p: PeticionDePrefere
   }
   const aplicadas: string[] = [];
   const sinGuardar: string[] = [];
-  for (const [clave, valor] of pares) {
+  // «Mi mes» viaja en dos claves: si la base no acepta el ciclo, guardar solo su parecido cambiaría el período sin pedirlo.
+  const ciclo = prefs[PAY_CYCLE_KEYS.defaultPeriod];
+  const enOrden = [...pares].sort(([a], [b]) => Number(a === "defaultPeriod") - Number(b === "defaultPeriod"));
+  for (const [clave, valor] of enOrden) {
+    if (clave === "defaultPeriod" && ciclo && sinGuardar.includes(PAY_CYCLE_KEYS.defaultPeriod)) {
+      sinGuardar.push(clave);
+      continue;
+    }
     const r = await p.rpc("web_apply_pref", { p_key: clave, p_value: valor, p_hlc: p.reloj.siguiente() });
-    // El valor ya pasó la misma validación que hace la base: si lo rechaza, es que le falta web9_02 o web9_06.
+    // El valor ya pasó la misma validación que hace la base: si lo rechaza, es que le falta web9_02, web9_06 o web9_13.
     if (!r.ok && r.error === "invalid" && CLAVES_RECIENTES.includes(clave)) {
       sinGuardar.push(clave);
       continue;
