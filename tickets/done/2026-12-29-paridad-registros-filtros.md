@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-registros-filtros
-status: backlog
+status: done
 priority: high
 area: "web, app, records"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - Yala/App/Views/Records/RecordsFiltersView.swift
@@ -82,3 +82,16 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-30, YAL-864)
+
+- **REG-05.** Regla única: la categoría entera es todo lo suyo. En la app, «Más filtros» guarda la categoría y no sus subcategorías visibles:
+  «Comida» suma S/ 130.00 en los dos lados, y entra también lo que no tiene subcategoría. Ocultar una categoría entera funciona igual.
+- **REG-24.** En la app, «Gastos», «Ingresos» y «Solo gastos» ya no enseñan transferencias, ajustes ni saldos iniciales.
+- **REG-23.** En la web, el período y los filtros elegidos en el Panel, Registros o Estadísticas siguen puestos al entrar en las otras.
+  Reportes comparte solo el período, porque su Comparativa no filtra.
+- **REG-28.** La hoja de Filtros busca categorías y subcategorías por nombre.
+- **REG-29.** «Limpiar filtros» los quita, aplica y cierra. **REG-30.** Cerrar con cambios pregunta «¿Descartar los filtros?». Las dos, en las
+  tres hojas de filtros de la web.
+- **Aplazado por Jürgen (29-dic, 19:50):** qué pasa al tocar una gráfica o sus filas y leyendas en Panel, Distribución y Estadísticas. No se
+  tocó: lo que abre una gráfica no se comparte entre pantallas.
