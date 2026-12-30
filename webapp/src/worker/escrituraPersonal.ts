@@ -59,8 +59,14 @@ export const WEB_RPCS_ALERTAS = ["web_list_notification_items", "web_upsert_noti
 /** Las tres de web7_05 (el alta desde la web, paridad 9/9): activar la cuenta, su estado y la semilla. */
 export const WEB_RPCS_ALTA = ["web_activate_cloud_account", "web_onboarding_state", "web_onboarding_seed"] as const;
 
-/** La de web8_01 (YAL-596): el saldo inicial de una cuenta recién creada en la web. */
-export const WEB_RPCS_SALDO = ["web_set_initial_balance"] as const;
+/**
+ * Las cuatro de web9_07 (YAL-847): lo que cuelga de una cuenta, corregir su saldo, eliminarla y cambiar su moneda. Sin ella
+ * aplicada, al editar una cuenta no sale nada de eso.
+ */
+export const WEB_RPCS_CUENTAS = ["web_account_contents", "web_correct_balance", "web_remove_account", "web_change_account_currency"] as const;
+
+/** El saldo y la vida de una cuenta: la de web8_01 (YAL-596), que pone el saldo inicial al crearla, y las de web9_07. */
+export const WEB_RPCS_SALDO = ["web_set_initial_balance", ...WEB_RPCS_CUENTAS] as const;
 
 /** La de web8_02 (YAL-598, YAL-606): cuántas de las últimas cuotas de una compra van adelantadas. */
 export const WEB_RPCS_CUOTAS = ["web_adelantar_cuotas"] as const;
@@ -79,14 +85,8 @@ export const WEB_RPCS_BANDEJA = [
   "web_separate_draft",
 ] as const;
 
-/**
- * Las cuatro de web9_07 (YAL-847): lo que cuelga de una cuenta, corregir su saldo, eliminarla y cambiar su moneda. Sin ella
- * aplicada, al editar una cuenta no sale nada de eso.
- */
-export const WEB_RPCS_CUENTAS = ["web_account_contents", "web_correct_balance", "web_remove_account", "web_change_account_currency"] as const;
-
 /** Todas las funciones a las que la web puede llamar para escribir en la nube personal. */
-export const WEB_RPCS_TODAS = [...WEB_RPCS, ...WEB_RPCS_FAVORITOS, ...WEB_RPCS_PREFERENCIAS, ...WEB_RPCS_ALERTAS, ...WEB_RPCS_ALTA, ...WEB_RPCS_SALDO, ...WEB_RPCS_CUOTAS, ...WEB_RPCS_BANDEJA, ...WEB_RPCS_CUENTAS] as const;
+export const WEB_RPCS_TODAS = [...WEB_RPCS, ...WEB_RPCS_FAVORITOS, ...WEB_RPCS_PREFERENCIAS, ...WEB_RPCS_ALERTAS, ...WEB_RPCS_ALTA, ...WEB_RPCS_SALDO, ...WEB_RPCS_CUOTAS, ...WEB_RPCS_BANDEJA] as const;
 export type WebRpc = (typeof WEB_RPCS_TODAS)[number];
 
 /** Las tablas personales que la web escribe (las mismas que `web_personal_entities()` en la base). */

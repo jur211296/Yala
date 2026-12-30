@@ -104,7 +104,7 @@ describe("crear una cuenta con saldo inicial", () => {
   });
 
   it("la función está en la lista cerrada de salida", () => {
-    expect([...WEB_RPCS_SALDO]).toEqual(["web_set_initial_balance"]);
+    expect(WEB_RPCS_SALDO).toContain("web_set_initial_balance");
     expect(WEB_RPCS_TODAS).toContain("web_set_initial_balance");
   });
 });
