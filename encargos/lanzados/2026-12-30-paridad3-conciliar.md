@@ -82,8 +82,8 @@ Por qué: lo pide el encargo y las siete diferencias viven en la misma hoja y el
 **D2 · ¿Desde dónde se parte?** → Desde `2.4` con la rama de Yala IA (#1802) mezclada.
 Por qué: las fotos usan el permiso de IA que trae ese PR. Alternativa descartada: escribir otro permiso aquí, que quedaría duplicado.
 
-**D3 · ¿Qué necesita SQL?** → Solo «A la Bandeja»: `web9_21_paridad_conciliar.sql`, con rollback y prueba. Convertir a cuotas y mover van por `web_upsert_tx_item` (web6_01), y «Ajustar» por `web_correct_balance` (web9_07), que admite la fecha del cierre.
-Por qué: ninguna función de la web crea un pendiente con origen «Estado de cuenta». Sin el SQL aplicado, el botón lo dice y lo demás funciona. Alternativa descartada: una función única para todo el cierre, que obligaría a esperar el SQL para registrar.
+**D3 · ¿Qué necesita SQL?** → Solo «A la Bandeja»: `web9_21_paridad_conciliar.sql`, con rollback y prueba. Convertir a cuotas y mover van por `web_upsert_tx_item` (web6_01), y «Ajustar» por `web_import_special` (web9_03), el único camino que admite un ajuste con la fecha del cierre.
+Por qué: ninguna función de la web crea un pendiente con origen «Estado de cuenta». Sin el SQL aplicado, el botón no sale y lo demás funciona. Alternativa descartada: una función única para todo el cierre, que obligaría a esperar el SQL para registrar.
 
 **D4 · ¿Quién apunta los intereses de una compra pasada a cuotas?** → El iPhone, al bajar el cambio, como ya hace con las cuotas creadas en la web.
 Por qué: `InteresCuotasService` es el único dueño de esos registros y es idempotente. Alternativa descartada: escribirlos también en la web, con riesgo de duplicarlos. La web lo avisa al terminar.

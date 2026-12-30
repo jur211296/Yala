@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-conciliar-cuotas-y-cierre-1
-status: backlog
+status: done
 priority: high
 area: "web, accounts"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - webapp/src/client/app/Conciliador.tsx
@@ -40,3 +40,11 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución
+
+Terminado el 2026-12-30 (YAL-868). Pruebas en `webapp/test/paridad3-conciliar/cuotas.test.ts` y `aplicar.test.ts`.
+
+- **CTA-03** La web reconoce la cuota de una compra que ya tienes como un solo gasto y ofrece pasarla a cuotas: Saga S/ 1,200 con «CUOTA 01/06» de S/ 200 propone 6 cuotas, y ya no dice «Monto distinto». Si no la tienes, ofrece la compra completa o solo esa cuota. El interés que apuntó el iPhone se cuenta dentro de la cuota.
+- **CTA-05** Tocar el nombre de una fila abre su edición: nombre y categoría, y en una compra completa también el total y la fecha.
+- El interés de una compra que se pasa a cuotas en la web lo apunta el iPhone al abrir Yala, y la web lo dice al terminar.

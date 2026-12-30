@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-conciliar-cuotas-y-cierre-2
-status: backlog
+status: done
 priority: medium
 area: "web, accounts"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - webapp/src/client/app/Conciliador.tsx
@@ -51,3 +51,12 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución
+
+Terminado el 2026-12-30 (YAL-868). Pruebas en `webapp/test/paridad3-conciliar/aplicar.test.ts` y `sql/`.
+
+- **CTA-06** «A la Bandeja» guarda lo marcado para revisarlo después, con origen «Estado de cuenta» y sin exigir categoría.
+- **CTA-07** Cada registro que solo está en Yala se puede mover a otra cuenta de su moneda o dejar donde está. Las transferencias, los ajustes y los gastos de grupo no se mueven.
+- **CTA-08** Si al terminar no cuadra, ofrece «Ajustar» la diferencia, moneda por moneda, con fecha del último día del período: banco S/ 945 y Yala S/ 950 ofrece ajustar S/ -5.00.
+- Falta para que funcione: aplicar `webapp/supabase/web9_21_paridad_conciliar.sql` en staging y producción antes de desplegar la web. Sin él, «A la Bandeja» no sale y lo demás funciona.
