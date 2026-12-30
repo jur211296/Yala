@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-bandeja-textos
-status: backlog
+status: done
 priority: low
 area: "web, inbox"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - webapp/src/client/app/Bandeja.tsx
@@ -55,3 +55,12 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-30, YAL-877)
+
+- **BAN-28:** la pantalla se llama «Bandeja» en la app y en la web (en español; los demás idiomas ya coincidían), y el texto de vacío es el mismo en los dos y nombra el correo, en los 16 idiomas.
+- **BAN-29:** la confianza solo sale cuando es baja (menos del 70 %), y lo que llegó aparece al tocar el origen.
+- **BAN-31:** tras guardar, «Ver registro».
+- **BAN-33:** tarjeta «Apunta desde tu IA» con la Bandeja vacía, y los pasos para Claude, ChatGPT y Grok. La pantalla completa es BAN-51, de otra sesión.
+
+Pruebas: `webapp/test/paridad3-bandeja/`. Capturas: `capturas/2026-12-30-paridad3-bandeja/`.

@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-bandeja-aprender-y-avisos-1
-status: backlog
+status: done
 priority: medium
 area: "web, inbox"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - webapp/src/client/app/Bandeja.tsx
@@ -40,3 +40,10 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-30, YAL-877)
+
+- **BAN-19:** la web propone también la cuenta (dos registros con ese nombre y los tres últimos en la misma) y, al guardar, la corrección queda aprendida para el iPhone. Pide el SQL `web9_26`; sin él, guardar funciona igual.
+- **BAN-20:** hecha la franja «Por vencer» (vencidos, hoy y los próximos 3 días). El chip «Avisos» queda en `2026-12-30-bandeja-web-chip-avisos`: guardar en la nube el historial de avisos es una decisión de Jürgen que no está tomada.
+
+Pruebas: `webapp/test/paridad3-bandeja/`. Capturas: `capturas/2026-12-30-paridad3-bandeja/`.
