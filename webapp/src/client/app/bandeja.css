@@ -466,6 +466,66 @@
 .bd-campo-cat .nr-cats {
   flex-basis: 100%;
 }
+/* Necesidad y etiquetas: el nombre arriba y las opciones debajo, a todo el ancho. */
+.bd-campo-chips {
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 0;
+}
+.bd-campo-chips > :last-child {
+  flex-basis: 100%;
+}
+.bd-campo-chips .seg {
+  display: flex;
+}
+.bd-campo-chips .seg button {
+  flex: 1 1 auto;
+  padding-inline: 8px;
+}
+/* Completar uno de grupo. */
+.bd-grupo p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.bd-grupo h4 {
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+.bd-apuntado {
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--acc) 30%, transparent);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--acc) 5%, transparent);
+}
+.bd-cand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.bd-cand svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: var(--acc);
+}
+.bd-cand .fila-t {
+  flex: 1;
+}
+/* A quién se lleva: las filas de la lista, dentro de su hoja. */
+.bd-quien {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
 .bd-acciones {
   display: flex;
   flex-wrap: wrap;

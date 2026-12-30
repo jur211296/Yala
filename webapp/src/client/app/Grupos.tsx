@@ -323,14 +323,31 @@ export function AmountField({ divisa, divisas, setDivisa, value, onChange, input
   );
 }
 
-function ExpenseSheet({ data, onClose, onDone }: { data: GrupoDetalle; onClose: () => void; onDone: (msg: string) => void }) {
+/** Con lo que abre un gasto de grupo que viene de un pendiente de la Bandeja. */
+export interface GastoInicial {
+  importe: string;
+  /** La del pendiente; `null`: no se sabe. */
+  divisa: string | null;
+  descripcion: string;
+  fecha: string;
+}
+
+export function ExpenseSheet({ data, inicial, onClose, onDone }: {
+  data: GrupoDetalle;
+  inicial?: GastoInicial;
+  onClose: () => void;
+  /** `id`: el del gasto creado. */
+  onDone: (msg: string, id: string) => void | Promise<void>;
+}) {
   const id = useOnceId();
   const me = data.miembros.find((m) => m.esTu);
-  const [importe, setImporte] = useState("");
-  const [divisa, setDivisa] = useState(data.divisa ?? data.divisas[0] ?? "PEN");
-  const [descripcion, setDescripcion] = useState("");
+  // La web no estrena divisas en un grupo: si la del pendiente no es una de las suyas, el monto se escribe a mano.
+  const cabe = !inicial?.divisa || data.divisas.includes(inicial.divisa);
+  const [importe, setImporte] = useState(cabe ? (inicial?.importe ?? "") : "");
+  const [divisa, setDivisa] = useState((cabe && inicial?.divisa) || data.divisa || data.divisas[0] || "PEN");
+  const [descripcion, setDescripcion] = useState(inicial?.descripcion ?? "");
   const [pagadoPor, setPagadoPor] = useState(me?.clave ?? data.miembros[0]?.clave ?? "");
-  const [fecha, setFecha] = useState(todayKey());
+  const [fecha, setFecha] = useState(inicial?.fecha ?? todayKey());
   const [entre, setEntre] = useState<string[]>(data.miembros.map((m) => m.clave));
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
@@ -355,7 +372,7 @@ function ExpenseSheet({ data, onClose, onDone }: { data: GrupoDetalle; onClose: 
       detalle: `${cuerpo.descripcion} · ${moneyCompleto(n, divisa)}`,
       enviar: async () => {
         await postJson("/api/grupos/gasto", cuerpo);
-        onDone(t.grp.gastoHecho);
+        await onDone(t.grp.gastoHecho, id);
       },
       alFallar: (err) => setError(errorText(err)),
       textoDe: errorText,

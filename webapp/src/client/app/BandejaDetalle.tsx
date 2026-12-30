@@ -6,7 +6,8 @@
  * Un pendiente se completa aquí mismo (`EditorBorrador`): Gasto o Ingreso, monto, fecha, cuenta, categoría y descripción.
  * «Guardar» lo pasa a tus registros al momento, «Dejar para después» lo deja corregido en la Bandeja de todos tus aparatos
  * y «Descartar» (con un segundo toque, sin diálogos del navegador) lo manda a Archivados. Al que llegó sin categoría, la
- * Gota le propone las que ya usaste con ese nombre. Los de un grupo siguen en el iPhone: se completan desde el grupo.
+ * Gota le propone las que ya usaste con ese nombre. También se guarda como transferencia entre dos cuentas y se lleva a un
+ * grupo con «Compartido» (`BandejaCompartir.tsx`). Los de un grupo se completan con su hoja (`BandejaGrupo.tsx`).
  *
  * Si ya hay un registro parecido a lo que se va a guardar, el Worker no lo guarda y aquí se pregunta. Un pendiente unido se
  * puede separar, y en Archivados: ver su registro, volver a pendientes y eliminar para siempre (YAL-821).
@@ -40,16 +41,21 @@ import { deArea } from "../i18n/areas/comun";
 import { MARCAS, TEXTOS, type TextosBandeja } from "../i18n/areas/bandeja";
 import { tApuntar } from "../i18n/areas/apuntar";
 import { tCompartido as tco } from "../i18n/areas/compartido";
+import { tBandejaGrupos as tg } from "../i18n/areas/bandeja-grupos";
 import { tCuentas } from "../i18n/areas/cuentas";
+import { tRegistros } from "../i18n/areas/registros";
 import { texts } from "../i18n";
 import { dayLabel, moneyCompleto, shortDate, todayKey } from "./format";
 import { usePreferencias } from "./preferencias";
 import { importeALaVista } from "./soloGastos";
 import { MontoCompleto } from "./Monto";
 import { simboloPorNombre, type Simbolo } from "./categorias";
-import { aprobarBorrador, descartarBorrador, devolverBorrador, editarBorrador, eliminarBorrador, getJson, motivoDeEscritura, parecidoDe, separarBorrador, type CambiosBorrador, type Categoria, type Cuenta, type Movimiento } from "./api";
+import { aprobarBorrador, otraParteDe, transferirBorrador, type OpcionesRegistros, type OtraParte, descartarBorrador, devolverBorrador, editarBorrador, eliminarBorrador, getJson, motivoDeEscritura, parecidoDe, separarBorrador, type CambiosBorrador, type Categoria, type Cuenta, type Movimiento } from "./api";
 import type { FilaParaSugerir } from "./apuntar/sugerencias";
-import { aprobacionDe, busquedasPara, editableEnLaWeb, gruposDe, importeDe, proponer, subValida, valoresDe, type Edicion, type Valores } from "./bandejaMotor";
+import { aprobacionDe, busquedasPara, editableEnLaWeb, etiquetasCambiadas, gruposDe, importeDe, proponer, saleDeSuCuenta, sePuedeCompartir, subValida, transferenciaDe, valoresDe, type Edicion, type Valores } from "./bandejaMotor";
+import { CompletarDeGrupo } from "./BandejaGrupo";
+import { BotonCompartido, CompartirPendiente } from "./BandejaCompartir";
+import { esNecesidad, SelectorEtiquetas, SelectorNecesidad } from "./apuntar/edicion";
 import { importeDeLaCuenta } from "./importe";
 import { GotaDice } from "./mascota/GotaDice";
 import { SelectorCategoria } from "./apuntar/SelectorCategoria";
@@ -197,6 +203,7 @@ export function BandejaDetalle({
   b,
   cats,
   cuentas = null,
+  conGrupos = false,
   edicion,
   onEdicion,
   onHecho,
@@ -210,6 +217,8 @@ export function BandejaDetalle({
   cats: readonly Categoria[] | null;
   /** Las cuentas para elegir; `null`: aún no llegaron. */
   cuentas?: readonly Cuenta[] | null;
+  /** La nube ya sabe guardar transferencias y llevar un pendiente a un grupo (`web9_11`). */
+  conGrupos?: boolean;
   /** Lo corregido y sin guardar. Lo guarda la Bandeja: pasar a otro borrador no lo pierde. */
   edicion?: Edicion;
   onEdicion?: (cambio: Edicion) => void;
@@ -227,11 +236,13 @@ export function BandejaDetalle({
 }) {
   const { soloGastos } = usePreferencias();
   const editable = !!onHecho && !!onEdicion && editableEnLaWeb(b);
+  const catalogo = useEtiquetas(editable);
   const hoy = todayKey();
   const v = { ...valoresDe(b, hoy), ...(editable ? edicion : undefined) };
   // El importe de arriba es el que se guardará: sigue a lo escrito.
   const escrito = editable ? importeDeLaCuenta(v.importe) : null;
-  const n = escrito == null ? importeDe(b.amount) : v.tipo === "ingreso" ? escrito : -escrito;
+  const n = escrito == null ? importeDe(b.amount) : (v.tipo === "transferencia" ? !saleDeSuCuenta(b) : v.tipo === "ingreso") ? escrito : -escrito;
+  const completar = !!onHecho && !b.estado && !!b.completar;
   const unido = textoUnido(b);
   const ya = textoYaRegistrado(b);
   const antes = textoAntes(b);
@@ -256,7 +267,7 @@ export function BandejaDetalle({
     !editable && b.categoria ? <Dato key="categoria" etiqueta={tb.categoria}>{b.categoria}</Dato> : null,
     // Sin fecha, `dia` es el de llegada: sirve para ordenar la lista, pero no es la fecha del gasto.
     !editable && b.date && b.dia ? <Dato key="fecha" etiqueta={tb.fecha}>{dayLabel(b.dia)}</Dato> : null,
-    b.etiquetas.length ? <Dato key="etiquetas" etiqueta={tb.etiquetas}>{b.etiquetas.join(", ")}</Dato> : null,
+    !editable && b.etiquetas.length ? <Dato key="etiquetas" etiqueta={tb.etiquetas}>{b.etiquetas.join(", ")}</Dato> : null,
     lineaGrupo ? <Dato key="grupo" etiqueta={tb.grupo}>{lineaGrupo}</Dato> : null,
   ].filter(Boolean);
 
@@ -282,8 +293,9 @@ export function BandejaDetalle({
       </div>
 
       {editable ? (
-        <EditorBorrador key={b.sync_id} b={b} v={v} edicion={edicion} cats={cats} cuentas={cuentas} onEdicion={onEdicion} onHecho={onHecho} />
+        <EditorBorrador key={b.sync_id} b={b} v={v} edicion={edicion} cats={cats} cuentas={cuentas} catalogo={catalogo} conGrupos={conGrupos} onEdicion={onEdicion} onHecho={onHecho} />
       ) : null}
+      {completar ? <CompletarDeGrupo key={b.sync_id} b={b} cats={cats} cuentas={cuentas} textoDeFallo={textoDeFallo} onHecho={onHecho} /> : null}
 
       {datos.length ? <dl className="bd-datos">{datos}</dl> : null}
 
@@ -311,7 +323,7 @@ export function BandejaDetalle({
       {editable && b.unidoCon && b.enlazado && onSeparado ? <Separar key={b.sync_id} b={b} onSeparado={onSeparado} /> : null}
       {b.archivo && onArchivo ? <Archivado key={b.sync_id} b={b} archivo={b.archivo} onArchivo={onArchivo} onVerRegistro={onVerRegistro} /> : null}
 
-      {b.estado || editable ? null : <p className="bd-pista">{tb.soloLectura}</p>}
+      {b.estado || editable || completar ? null : <p className="bd-pista">{tb.soloLectura}</p>}
       {onQuitar ? (
         <div className="bd-quitar">
           <button className="btn-s" type="button" onClick={onQuitar} aria-describedby={`bd-quitar-${b.sync_id}`}>
@@ -482,6 +494,8 @@ function EditorBorrador({
   edicion,
   cats,
   cuentas,
+  catalogo,
+  conGrupos,
   onEdicion,
   onHecho,
 }: {
@@ -490,6 +504,9 @@ function EditorBorrador({
   edicion: Edicion | undefined;
   cats: readonly Categoria[] | null;
   cuentas: readonly Cuenta[] | null;
+  /** Tus etiquetas; `null`: aún no llegaron. */
+  catalogo: OpcionesRegistros["etiquetas"] | null;
+  conGrupos: boolean;
   onEdicion: (cambio: Edicion) => void;
   onHecho: (mensaje: string, resuelto: boolean) => void;
 }) {
@@ -500,25 +517,36 @@ function EditorBorrador({
   const [confirmando, setConfirmando] = useState(false);
   /** Ya hay uno parecido a lo que se iba a guardar: se pregunta antes. */
   const [parecido, setParecido] = useState<YaRegistrado | null>(null);
+  /** La otra parte de la transferencia también está en la Bandeja: se pregunta antes. */
+  const [otraParte, setOtraParte] = useState<OtraParte | null>(null);
+  /** Lo contestado a esa pregunta: el id de la otra parte o «distinta». */
+  const [pareja, setPareja] = useState<string | undefined>(undefined);
+  const [compartiendo, setCompartiendo] = useState(false);
   const { soloGastos } = usePreferencias();
 
+  const pasa = v.tipo === "transferencia";
   const valor = importeDeLaCuenta(v.importe);
   const grupos = gruposDe(cats, v.tipo);
   const conCategoria = subValida(v, cats);
   // Las visibles, más la del borrador si se archivó después (se conserva y se enseña como archivada).
   const opcionesCuenta = (cuentas ?? []).filter((c) => !c.archivada || c.id.toLowerCase() === ini.cuenta);
-  const sugeridas = usePropuestas(b, v, cats, cats !== null && !conCategoria);
+  const sugeridas = usePropuestas(b, v, cats, cats !== null && !conCategoria && !pasa);
+  const deCategoria = grupos.flatMap((c) => c.subcategorias).find((s) => s.id.toLowerCase() === v.sub)?.naturaleza;
 
   const cambios: CambiosBorrador = {};
-  if (v.tipo !== ini.tipo) cambios.tipo = v.tipo;
+  // «Transferencia» no se deja a medias, como en la app: solo se corrige lo demás.
+  if (v.tipo !== ini.tipo && v.tipo !== "transferencia") cambios.tipo = v.tipo;
   if (valor != null && v.importe !== ini.importe) cambios.importe = valor;
   if (v.cuenta !== ini.cuenta) cambios.cuenta = v.cuenta || null;
-  if (v.sub !== ini.sub) cambios.subcategoria = v.sub || null;
+  if (v.sub !== ini.sub && !pasa) cambios.subcategoria = v.sub || null;
   if (v.fecha !== ini.fecha) cambios.fecha = v.fecha;
   if (v.nota.trim() !== ini.nota) cambios.nota = v.nota.trim();
+  if (etiquetasCambiadas(v, ini)) cambios.etiquetas = [...v.etiquetas];
   const sucio = Object.keys(cambios).length > 0;
   // El día lo valida el Worker con la zona de la persona: el «hoy» del navegador puede ser otro.
   const datos = aprobacionDe(b, edicion, cats, hoy);
+  const transferencia = transferenciaDe(b, edicion, hoy);
+  const listo = pasa ? transferencia : datos;
 
   const correr = async (que: "aprobar" | "guardar" | "descartar", fn: () => Promise<unknown>, mensaje: string, resuelto = true) => {
     setOcupado(que);
@@ -528,7 +556,9 @@ function EditorBorrador({
       onHecho(mensaje, resuelto);
     } catch (err) {
       const gemelo = parecidoDe(err);
+      const otra = otraParteDe(err);
       if (gemelo) setParecido(gemelo);
+      else if (otra) setOtraParte(otra);
       else if (yaNoPendiente(err)) onHecho(textoDeFallo(err), true);
       else setError(textoDeFallo(err));
     } finally {
@@ -539,18 +569,46 @@ function EditorBorrador({
   // Lo que se corrige puede dejar de parecerse: la pregunta se retira y «Guardar» vuelve a mirar.
   const corregir = (cambio: Edicion) => {
     setParecido(null);
+    setOtraParte(null);
+    setPareja(undefined);
     onEdicion(cambio);
   };
-  const aprobar = (aunqueSeParezca: boolean) => {
-    if (!datos || ocupado) return;
+  const nombre = (c: string) => cuentas?.find((x) => x.id.toLowerCase() === c)?.nombre ?? "";
+  const aprobar = (aunqueSeParezca: boolean, contestada = pareja) => {
+    if (!listo || ocupado) return;
     setParecido(null);
+    setOtraParte(null);
+    if (transferencia) {
+      const conNotas = { ...transferencia, nota_salida: tApuntar.transferenciaA(nombre(transferencia.cuenta_destino)), nota_entrada: tApuntar.transferenciaDe(nombre(transferencia.cuenta)) };
+      setPareja(contestada);
+      void correr("aprobar", () => transferirBorrador(b.sync_id, conNotas, contestada, aunqueSeParezca), tb.aprobado);
+      return;
+    }
+    if (!datos) return;
     void correr("aprobar", () => aprobarBorrador(b.sync_id, datos, aunqueSeParezca), tb.aprobado);
   };
   const guardar = () => correr("guardar", () => editarBorrador(b.sync_id, cambios), tb.cambiosGuardados, false);
   const descartar = () => correr("descartar", () => descartarBorrador(b.sync_id), t.app.descartadoToast);
 
   const id = `bd-${b.sync_id}`;
+  const campoCuenta = (clave: "cuenta" | "enfrente", rotulo: string) => (
+    <label className="bd-campo" htmlFor={`${id}-${clave}`} key={clave}>
+      <span>{rotulo}</span>
+      <select id={`${id}-${clave}`} value={v[clave]} onChange={(e) => corregir({ [clave]: e.target.value })} disabled={cuentas === null}>
+        <option value="">{cuentas === null ? "…" : "—"}</option>
+        {opcionesCuenta
+          .filter((c) => !pasa || (c.id.toLowerCase() !== (clave === "cuenta" ? v.enfrente : v.cuenta) && (clave === "cuenta" || !c.archivada)))
+          .map((c) => (
+            <option key={c.id} value={c.id.toLowerCase()}>
+              {c.archivada ? `${c.nombre} · ${tCuentas.archivada}` : c.nombre}
+            </option>
+          ))}
+      </select>
+    </label>
+  );
+  const sale = saleDeSuCuenta(b);
   return (
+    <>
     <form
       className="bd-form"
       // Sin la validación del navegador: con el tope de la fecha bloqueaba el envío sin decir nada. La fecha la valida el
@@ -577,12 +635,12 @@ function EditorBorrador({
       <div className="bd-campos">
         {/* Con «Solo gastos» no se elige, y un ingreso que ya llegó sigue siéndolo: pasarlo a gasto contaría un sueldo como gasto. */}
         {soloGastos ? null : (
-          <div className="bd-campo">
+          <div className={conGrupos ? "bd-campo bd-campo-chips" : "bd-campo"}>
             <span>{t.app.tipo}</span>
             <span className="seg" role="group" aria-label={t.app.tipo}>
-              {(["gasto", "ingreso"] as const).map((x) => (
-                <button key={x} type="button" aria-pressed={v.tipo === x} onClick={() => (x === v.tipo ? undefined : corregir({ tipo: x, sub: "" }))}>
-                  {x === "gasto" ? t.app.gasto : t.app.ingreso}
+              {(conGrupos ? (["gasto", "ingreso", "transferencia"] as const) : (["gasto", "ingreso"] as const)).map((x) => (
+                <button key={x} type="button" aria-pressed={v.tipo === x} onClick={() => (x === v.tipo ? undefined : corregir({ tipo: x, sub: "", necesidad: null }))}>
+                  {x === "gasto" ? t.app.gasto : x === "ingreso" ? t.app.ingreso : tApuntar.transferencia}
                 </button>
               ))}
             </span>
@@ -605,36 +663,51 @@ function EditorBorrador({
           <span>{tb.fecha}</span>
           <input id={`${id}-fecha`} type="date" value={v.fecha} max={hoy} onChange={(e) => corregir({ fecha: e.target.value })} />
         </label>
-        <label className="bd-campo" htmlFor={`${id}-cuenta`}>
-          <span>{tb.cuenta}</span>
-          <select id={`${id}-cuenta`} value={v.cuenta} onChange={(e) => corregir({ cuenta: e.target.value })} disabled={cuentas === null}>
-            <option value="">{cuentas === null ? "…" : "—"}</option>
-            {opcionesCuenta.map((c) => (
-              <option key={c.id} value={c.id.toLowerCase()}>
-                {c.archivada ? `${c.nombre} · ${tCuentas.archivada}` : c.nombre}
-              </option>
-            ))}
-          </select>
-        </label>
-        <div className="bd-campo bd-campo-cat">
-          <span>{tb.categoria}</span>
-          <SelectorCategoria grupos={grupos} valor={conCategoria ? v.sub : ""} onCambio={(sub) => corregir({ sub })} deshabilitado={cats === null} ninguna={t.app.sinCategoria} />
-        </div>
+        {pasa ? [campoCuenta(sale ? "cuenta" : "enfrente", tApuntar.desde), campoCuenta(sale ? "enfrente" : "cuenta", tApuntar.hacia)] : campoCuenta("cuenta", tb.cuenta)}
+        {pasa ? null : (
+          <div className="bd-campo bd-campo-cat">
+            <span>{tb.categoria}</span>
+            <SelectorCategoria grupos={grupos} valor={conCategoria ? v.sub : ""} onCambio={(sub) => corregir({ sub, necesidad: null })} deshabilitado={cats === null} ninguna={t.app.sinCategoria} />
+          </div>
+        )}
+        {v.tipo === "gasto" && conCategoria ? (
+          <div className="bd-campo bd-campo-chips">
+            <span>{tRegistros.necesidad}</span>
+            <SelectorNecesidad valor={v.necesidad} deCategoria={esNecesidad(deCategoria) ? deCategoria : "sin_clasificacion"} nombre={tRegistros.necesidad} onCambio={(necesidad) => corregir({ necesidad })} />
+          </div>
+        ) : null}
         <label className="bd-campo" htmlFor={`${id}-nota`}>
           <span>{tb.descripcion}</span>
           <input id={`${id}-nota`} value={v.nota} maxLength={120} autoComplete="off" onChange={(e) => corregir({ nota: e.target.value })} />
         </label>
+        <div className="bd-campo bd-campo-chips">
+          <span>{tb.etiquetas}</span>
+          <SelectorEtiquetas catalogo={catalogo} elegidas={v.etiquetas} onCambio={(etiquetas) => corregir({ etiquetas })} />
+        </div>
       </div>
+      {conGrupos && sePuedeCompartir(b, v.tipo) ? <BotonCompartido onAbrir={() => setCompartiendo(true)} /> : null}
 
       {error ? (
         <p className="err" role="alert">
           {error}
         </p>
-      ) : !datos ? (
-        <p className="bd-pista">{tb.faltaAprobar}</p>
+      ) : !listo ? (
+        <p className="bd-pista">{pasa && valor != null ? tg.faltaLaOtra : tb.faltaAprobar}</p>
       ) : null}
 
-      {parecido ? (
+      {otraParte ? (
+        <div className="bd-acciones bd-largas" role="group" aria-label={tg.otraParte}>
+          <span className="confirm-q" role="alert">
+            <b>{tg.otraParte}</b> {tg.otraParteNota(moneyCompleto(Math.abs(otraParte.importe), otraParte.divisa), otraParte.cuenta)}
+          </span>
+          <button className="btn-s" type="button" onClick={() => aprobar(false, "distinta")}>
+            {tg.otraParteNo}
+          </button>
+          <button className="btn-p" type="button" autoFocus onClick={() => aprobar(false, otraParte.id)}>
+            {tg.otraParteSi}
+          </button>
+        </div>
+      ) : parecido ? (
         <div className="bd-acciones bd-largas" role="group" aria-label={tb.posibleDuplicado}>
           <span className="confirm-q" role="alert">
             <b>{tb.posibleDuplicado}</b> {tb.parecido(resumenDe(parecido))}
@@ -661,7 +734,7 @@ function EditorBorrador({
           <button className="btn-s" type="button" disabled={!!ocupado} onClick={() => setConfirmando(true)}>
             {t.app.descartar}
           </button>
-          <button className="btn-p" type="submit" disabled={!datos || !!ocupado} aria-busy={ocupado === "aprobar"}>
+          <button className="btn-p" type="submit" disabled={!listo || !!ocupado} aria-busy={ocupado === "aprobar"}>
             <Check aria-hidden={true} focusable={false} />
             {tb.aprobar}
           </button>
@@ -673,5 +746,36 @@ function EditorBorrador({
         </div>
       )}
     </form>
+    {compartiendo ? (
+      <CompartirPendiente
+        id={b.sync_id}
+        inicial={{ importe: v.importe, divisa: cuentas?.find((c) => c.id.toLowerCase() === v.cuenta)?.divisa ?? b.divisa, descripcion: v.nota.trim(), fecha: v.fecha }}
+        antes={async () => (sucio ? editarBorrador(b.sync_id, cambios) : undefined)}
+        onClose={() => setCompartiendo(false)}
+        onHecho={(mensaje, resuelto) => {
+          setCompartiendo(false);
+          onHecho(mensaje, resuelto);
+        }}
+      />
+    ) : null}
+    </>
   );
+}
+
+/** Tus etiquetas, para elegir. Se piden una vez, no con cada pendiente. */
+function useEtiquetas(hacenFalta: boolean): OpcionesRegistros["etiquetas"] | null {
+  const [catalogo, setCatalogo] = useState<OpcionesRegistros["etiquetas"] | null>(null);
+  const pedir = hacenFalta && catalogo === null;
+  useEffect(() => {
+    if (!pedir) return;
+    let vigente = true;
+    getJson<OpcionesRegistros>("/api/registros/filtros").then(
+      (r) => vigente && setCatalogo(r.etiquetas.map((e) => ({ ...e, id: e.id.toLowerCase() }))),
+      () => vigente && setCatalogo([]),
+    );
+    return () => {
+      vigente = false;
+    };
+  }, [pedir]);
+  return catalogo;
 }

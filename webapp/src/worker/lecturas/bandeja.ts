@@ -55,6 +55,9 @@ export const COLUMNAS_WEB5 =
 /** La vista de `web5_01` con las fuentes de cada pendiente unido, sin su texto crudo. */
 export const VISTA_UNIDOS = "inbox_draft_joins";
 
+/** La vista de `web9_11` con lo que pide cada pendiente de grupo. */
+export const VISTA_DE_GRUPO = "inbox_group_drafts";
+
 /** Los casos de `DraftSourceType`, en su orden. `test/bandeja.test.ts` los compara con el enum de Swift. */
 export const ORIGENES = [
   "voice",
@@ -172,8 +175,40 @@ export interface Borrador extends FilaBorrador {
   sePuede: boolean;
   /** El pago planificado del que sale; `null` si no sale de ninguno o no se sabe. */
   pago: PagoDelBorrador | null;
+  /** Qué pide un pendiente de grupo que la web sabe completar (`web9_11`); `null`: no es uno, o se completa en el iPhone. */
+  completar: ClaseDeGrupo | null;
   /** Solo en Archivados: qué se puede hacer con él. */
   archivo: { registro: string | null; devolver: boolean; eliminar: boolean } | null;
+}
+
+/** `web_draft_group_kind`: la cuenta (y la categoría), solo la categoría, la cuenta de un pago o el monto de uno que cambió. */
+export type ClaseDeGrupo = "account" | "classify" | "settlement" | "change";
+
+/** Lo que pinta la hoja de un pendiente de grupo. */
+export interface OpcionesDeGrupo {
+  clase: ClaseDeGrupo;
+  grupo: string;
+  divisa: string;
+  /** El importe con su signo: lo que pagaste, tu parte, o el pago. */
+  importe: number;
+  descripcion: string;
+  dia: string | null;
+  /** Solo en un gasto. */
+  tuParte: number | null;
+  /** Ya está en una de tus cuentas: el pendiente sobra. */
+  yaRegistrado: boolean;
+  /** Hace falta elegir categoría. */
+  pideCategoria: boolean;
+  /** La que ya trae el pendiente, por su id, y el nombre de la que puso el grupo. */
+  categoria: string | null;
+  categoriaDelGrupo: string | null;
+  /** Entre cuáles elegir: las tuyas en esa moneda. Vacía si no se pide cuenta. */
+  cuentas: { id: string; nombre: string }[];
+  candidatos: { id: string; dia: string; nota: string | null; importe: number; cuenta: string; categoria: string | null }[];
+  /** Con quién es el pago; «» si no se sabe. */
+  persona: string;
+  /** Solo en `change`: lo que tenía el pago, lo que hay en tu cuenta y en cuál. `null`: ya no hay registro que ajustar. */
+  cambio: { antes: number; registrado: number; cuenta: string | null } | null;
 }
 
 export interface PagoDelBorrador {
@@ -185,6 +220,8 @@ export interface PagoDelBorrador {
 
 export interface Bandeja {
   pendientes: Borrador[];
+  /** La nube ya tiene `web9_11`: se ofrecen Transferencia y «Compartido». */
+  conGrupos: boolean;
   /** «¿Es el mismo gasto?» y «¿Es tu pago…?». Vacías sin `web9_01`. */
   preguntas: Preguntas;
   /** `true` si la nube aún no deja leer lo de `web5_01`: la Bandeja sale con lo de antes. */
@@ -475,7 +512,7 @@ function soloPedidas(f: FilaBorrador): FilaBorrador {
 type Apariencia = { icon_name?: string | null; color_hex?: string | null };
 
 /** `principal`: tu divisa, para un pendiente que no tiene ninguna. `null` si no se pudo leer. */
-function enriquecer(fila: FilaBorrador, lookup: Lookup | null, tz: string, principal: string | null): Omit<Borrador, "gasto" | "unidoCon" | "yaRegistrado" | "enlazado" | "sePuede" | "pago" | "archivo"> {
+function enriquecer(fila: FilaBorrador, lookup: Lookup | null, tz: string, principal: string | null): Omit<Borrador, "gasto" | "unidoCon" | "yaRegistrado" | "enlazado" | "sePuede" | "pago" | "completar" | "archivo"> {
   const f = soloPedidas(fila);
   const importe = numero(f.amount);
   const ef = efectiva(f);
@@ -552,6 +589,16 @@ export async function pendientes(ctx: ToolContext): Promise<Bandeja> {
   const gastos = base.some((b) => b.source_type_raw === "groupExpense") ? await opcional(gastosDeBorradores(ctx, TOPE), [] as GastoDeBorrador[]) : [];
   const gastoPorId = new Map(gastos.map((g) => [g.sync_id.toLowerCase(), g.split_expense_id?.toLowerCase() ?? null]));
 
+  // Qué pide cada uno de grupo (`web9_11`). `null`: la nube aún no lo tiene.
+  const clases = parcial
+    ? null
+    : await opcional(
+        ctx.reader
+          .one<{ sync_id: string; kind: ClaseDeGrupo | null }>(VISTA_DE_GRUPO, [["select", "sync_id,kind"]], TOPE)
+          .then((f) => new Map(f.map((x) => [x.sync_id.toLowerCase(), x.kind]))),
+        null as Map<string, ClaseDeGrupo | null> | null,
+      );
+
   // De qué pago sale cada uno y con qué se unió (`web9_01`). `null`: la nube aún no lo tiene.
   const lazos: Lazos | null =
     parcial || ids.length === 0
@@ -591,6 +638,7 @@ export async function pendientes(ctx: ToolContext): Promise<Bandeja> {
 
   return {
     parcial,
+    conGrupos: clases !== null,
     preguntas,
     pendientes: base.map((b) => {
       const gemelo = b.esDeGrupo ? null : gemeloDe(paraComparar(b), registros, diaDe, inicioDe, misma.get(b.source_type_raw ?? "") ?? null);
@@ -603,6 +651,7 @@ export async function pendientes(ctx: ToolContext): Promise<Bandeja> {
         yaRegistrado: gemelo ? yaRegistradoDe(gemelo, tz) : null,
         ...enlaceDe(b, lazo, !!lazos, !!unidoCon),
         pago: pagoDelBorrador(b, lazo, pagoPorId),
+        completar: clases?.get(b.sync_id.toLowerCase()) ?? null,
         archivo: null,
       };
     }),
@@ -665,7 +714,7 @@ export async function archivados(ctx: ToolContext): Promise<Archivados> {
     archivados: ordenar(lista).map((f) => {
       const b = enriquecer(f, lookup, tz, principal);
       const lazo = lazos?.get(f.sync_id.toLowerCase());
-      return { ...b, gasto: null, unidoCon: null, yaRegistrado: null, enlazado: false, sePuede: true, pago: null, archivo: lazo && vivos ? archivoDe(f, lazo, vivos) : null };
+      return { ...b, gasto: null, unidoCon: null, yaRegistrado: null, enlazado: false, sePuede: true, pago: null, completar: null, archivo: lazo && vivos ? archivoDe(f, lazo, vivos) : null };
     }),
   };
 }

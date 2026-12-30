@@ -82,6 +82,8 @@ const ORBITA: readonly [LucideIcon, string][] = [
 export interface BandejaConTope {
   pendientes: Borrador[];
   preguntas?: Preguntas;
+  /** La nube ya tiene `web9_11`. */
+  conGrupos?: boolean;
   enviados: Enviado[];
   hayMas?: boolean;
 }
@@ -324,6 +326,7 @@ export function Bandeja({
       b={enDetalle}
       cats={cats}
       cuentas={cuentas}
+      conGrupos={data?.conGrupos === true}
       edicion={ediciones[enDetalle.sync_id]}
       onEdicion={(cambio) => {
         guardados.current.delete(enDetalle.sync_id);

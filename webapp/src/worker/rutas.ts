@@ -61,7 +61,7 @@ export const BANDEJA_TOPE = 200;
 
 /** Lo pendiente en la Bandeja del iPhone y lo enviado que aún no recogió. `hayMas`: hay más pendientes que el tope. */
 async function bandejaConTope({ lector, env, sub, nowMs }: Lectura) {
-  const [{ pendientes, preguntas }, enviados] = await Promise.all([leerPendientes(lector), queuedWebDrafts(env, sub, nowMs)]);
+  const [{ pendientes, preguntas, conGrupos }, enviados] = await Promise.all([leerPendientes(lector), queuedWebDrafts(env, sub, nowMs)]);
   let hayMas = false;
   if (pendientes.length >= BANDEJA_TOPE) {
     // Si esta segunda lectura falla, la Bandeja sale igual: con el tope lleno, lo prudente es decir que puede haber más.
@@ -72,7 +72,7 @@ async function bandejaConTope({ lector, env, sub, nowMs }: Lectura) {
         () => true,
       );
   }
-  return { pendientes, preguntas, enviados, hayMas };
+  return { pendientes, preguntas, conGrupos, enviados, hayMas };
 }
 
 const RUTAS = new Map<string, RutaDeLectura>([

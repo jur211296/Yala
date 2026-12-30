@@ -106,8 +106,23 @@ export const WEB_RPCS_IMPORTAR_CONCILIAR = ["web_import_special_ready", "web_imp
  */
 export const WEB_RPCS_PARTIR = ["web_share_lines", "web_set_share_lines"] as const;
 
+/**
+ * Las ocho de web9_11 (YAL-852): completar un pendiente de grupo, guardar uno como transferencia y llevar uno a un grupo. Sin
+ * ella aplicada, los de grupo salen solo para leer y lo demás no se ofrece.
+ */
+export const WEB_RPCS_BANDEJA_GRUPOS = [
+  "web_draft_group_options",
+  "web_draft_group_account",
+  "web_draft_group_link",
+  "web_draft_group_classify",
+  "web_draft_group_settle",
+  "web_draft_group_change",
+  "web_draft_to_transfer",
+  "web_draft_to_group",
+] as const;
+
 /** Todas las funciones a las que la web puede llamar para escribir en la nube personal. */
-export const WEB_RPCS_TODAS = [...WEB_RPCS, ...WEB_RPCS_FAVORITOS, ...WEB_RPCS_PREFERENCIAS, ...WEB_RPCS_ALERTAS, ...WEB_RPCS_ALTA, ...WEB_RPCS_SALDO, ...WEB_RPCS_CUOTAS, ...WEB_RPCS_BANDEJA, ...WEB_RPCS_REGISTROS, ...WEB_RPCS_IMPORTAR_CONCILIAR, ...WEB_RPCS_PARTIR] as const;
+export const WEB_RPCS_TODAS = [...WEB_RPCS, ...WEB_RPCS_FAVORITOS, ...WEB_RPCS_PREFERENCIAS, ...WEB_RPCS_ALERTAS, ...WEB_RPCS_ALTA, ...WEB_RPCS_SALDO, ...WEB_RPCS_CUOTAS, ...WEB_RPCS_BANDEJA, ...WEB_RPCS_REGISTROS, ...WEB_RPCS_IMPORTAR_CONCILIAR, ...WEB_RPCS_PARTIR, ...WEB_RPCS_BANDEJA_GRUPOS] as const;
 export type WebRpc = (typeof WEB_RPCS_TODAS)[number];
 
 /** Las tablas personales que la web escribe (las mismas que `web_personal_entities()` en la base). */

@@ -1,6 +1,6 @@
 ---
 id: 2026-12-29-paridad-bandeja-transferencias-y-grupos-1
-status: backlog
+status: done
 priority: high
 area: "web, inbox"
 created: 2026-12-29
@@ -36,3 +36,7 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (29-dic-2026)
+
+La web completa los pendientes de grupo con las mismas reglas que el iPhone: cuenta y categoría si pagaste tú, solo la categoría de tu parte si pagó otro, la cuenta de un pago, ajustar o dejar un cambio de monto, y enlazar con un registro que ya apuntaste. Lo fija `webapp/test/paridad2-bandeja/`. Necesita `web9_11_paridad_bandeja_grupos.sql` aplicado antes de desplegar; sin él siguen solo para leer. El aviso de «Partir» y el gasto de grupo programado quedan en `2026-12-29-bandeja-web-partir-y-gasto-de-grupo-programado`.

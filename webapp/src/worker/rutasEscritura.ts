@@ -15,9 +15,12 @@
  * responde 409 `escritura_apagada`: ése es el interruptor.
  */
 import type { ToolContext } from "../../../shared-core/src/toolCore";
+import type { WebGroupRows } from "./groups";
 import type { Env } from "./env";
 import type { EscrituraError, EscrituraResult, RelojHlc, WebRpc } from "./escrituraPersonal";
 import { APROBAR_BORRADOR, DESCARTAR_BORRADOR, EDITAR_BORRADOR } from "./escrituraBandeja";
+import { COMPLETAR_DE_GRUPO, ENLAZAR_DE_GRUPO, LLEVAR_A_GRUPO, MONTO_DE_GRUPO, OPCIONES_DE_GRUPO } from "./escrituraBandejaGrupos";
+import { TRANSFERIR_BORRADOR } from "./escrituraBandejaTransferencia";
 import { DEVOLVER_BORRADOR, ELIMINAR_BORRADOR, ES_ESE_PAGO, SEPARAR_BORRADOR, UNIR_BORRADORES } from "./escrituraBandejaUnion";
 import { ARCHIVAR_CUENTA, GUARDAR_CATEGORIA, GUARDAR_CUENTA, GUARDAR_ETIQUETA, GUARDAR_SUBCATEGORIA } from "./escrituraCatalogos";
 import { CAMBIAR_MONEDA, CONTENIDO_DE_CUENTA, CORREGIR_SALDO, ELIMINAR_CUENTA, VER_CAMBIO_DE_MONEDA, VER_ELIMINACION } from "./escrituraCuentas";
@@ -55,6 +58,8 @@ export interface PeticionDeEscritura {
    * `GATEWAY_WEB_MAIL`, `undefined`: las rutas del correo lo dicen y las reglas de captura siguen.
    */
   correo?: ClienteCorreo;
+  /** Un grupo tuyo, ya descifrado por el gateway, o `null` si no es tuyo. Sin el binding `GATEWAY_GROUPS`, `undefined`. */
+  grupo?: (id: string) => Promise<WebGroupRows | null>;
   /**
    * Solo en las rutas del alta (`RUTAS_DE_ALTA`, paridad 9/9): con qué entró la persona y el dispositivo con el que la
    * web activa la cuenta (`web:<id de la sesión>`).
@@ -116,6 +121,12 @@ export const RUTAS_DE_ESCRITURA: MapaDeEscritura = new Map<string, RutaDeEscritu
   ["/api/bandeja/unir", UNIR_BORRADORES],
   ["/api/bandeja/es-pago", ES_ESE_PAGO],
   ["/api/bandeja/separar", SEPARAR_BORRADOR],
+  ["/api/bandeja/grupo", OPCIONES_DE_GRUPO],
+  ["/api/bandeja/grupo/completar", COMPLETAR_DE_GRUPO],
+  ["/api/bandeja/grupo/enlazar", ENLAZAR_DE_GRUPO],
+  ["/api/bandeja/grupo/monto", MONTO_DE_GRUPO],
+  ["/api/bandeja/a-grupo", LLEVAR_A_GRUPO],
+  ["/api/bandeja/transferir", TRANSFERIR_BORRADOR],
   ["/api/cuentas/guardar", GUARDAR_CUENTA],
   ["/api/cuentas/archivar", ARCHIVAR_CUENTA],
   ["/api/cuentas/contenido", CONTENIDO_DE_CUENTA],

@@ -435,6 +435,8 @@ describe("app.ts · las rutas de escritura directa", () => {
       "/api/bandeja/unir",
       "/api/bandeja/es-pago",
       "/api/bandeja/separar",
+      // Completar los de grupo, llevar uno a un grupo y transferencias (YAL-852).
+      "/api/bandeja/grupo", "/api/bandeja/grupo/completar", "/api/bandeja/grupo/enlazar", "/api/bandeja/grupo/monto", "/api/bandeja/a-grupo", "/api/bandeja/transferir",
       "/api/cuentas/guardar",
       "/api/cuentas/archivar",
       "/api/cuentas/contenido",

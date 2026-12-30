@@ -175,6 +175,25 @@ export async function withMemberKeys(g: WebGroupRows): Promise<WebGroupRows> {
   };
 }
 
+/** Un grupo tuyo con sus filas, o `null` si no es tuyo o está oculto. Lo pide la Bandeja al completar un pendiente. */
+export async function unGrupo(binding: GroupsReaderBinding | undefined, token: string, id: string): Promise<WebGroupRows | null> {
+  return (await snapshot(binding, token, id)).groups.find((g) => g.group_id === id) ?? null;
+}
+
+/** Un gasto de ese grupo como lo enseña su detalle, o `null`. */
+export function gastoDelGrupo(g: WebGroupRows, id: string) {
+  const e = g.expenses.find((x) => str(x.sync_id).toLowerCase() === id.toLowerCase());
+  return e ? gastoDe(g, e, partesPorGasto(g)) : null;
+}
+
+/** Un pago de ese grupo, o `null`. */
+export function pagoDelGrupo(g: WebGroupRows, id: string) {
+  const s = g.settlements.find((x) => str(x.sync_id).toLowerCase() === id.toLowerCase());
+  return s ? pagoDe(g, s) : null;
+}
+
+export const nombreDelGrupo = (g: WebGroupRows): string => str(g.group?.name).trim();
+
 async function snapshot(binding: GroupsReaderBinding | undefined, token: string, only?: string): Promise<{ groups: WebGroupRows[]; truncated: boolean }> {
   if (!binding) throw new GroupsUnavailableError("sin_binding");
   const r = only ? await binding.snapshot(token, only) : await binding.snapshot(token);
@@ -280,6 +299,9 @@ async function tarjetaDePersona(p: Persona, contadas: readonly Contada[]) {
     grupos: p.grupos,
     filas: filasDe(p),
     prestamo: prestamos(pagosSinGrupo(p, contadas)).some((x) => x.pendiente > 0),
+    /** El grupo de ustedes dos fuera de cualquier otro, si lo hay y sigue activo: ahí va un gasto compartido solo con ella. */
+    propio:
+      contadas.find(({ g }) => bool(g.group?.is_person) && !bool(g.group?.is_archived) && p.membresias.some((m) => m.grupo === g.group_id))?.g.group_id ?? null,
   };
 }
 export type PersonaTarjeta = Awaited<ReturnType<typeof tarjetaDePersona>>;
