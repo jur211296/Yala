@@ -2,6 +2,8 @@
  * Lo que la hoja de una cuenta calcula sin pintar nada (YAL-847): leer un límite y un saldo como se escriben, y el plan para
  * corregir el saldo (`AccountBalanceCorrectionLogic` y `CorregirSaldo24Logica` de la app). Aparte del `.tsx` para probarlo.
  */
+import { addDays, addMonths } from "../../../../shared-core/src/logic/dates";
+import { cicloDe } from "../../worker/lecturas/tarjeta";
 import { localeNumeros } from "../i18n";
 import type { ContenidoDeCuenta } from "./api";
 import { importeValido, parseAmount } from "./importe";
@@ -84,3 +86,21 @@ export function planDeCorreccion(m: MiembroConSaldo, c: Correccion): PlanDeCorre
   const diferencia = centimos(objetivo - m.saldo);
   return { objetivo, diferencia, partida: centimos(m.partida + diferencia), corrige: Math.abs(diferencia) >= 0.005 };
 }
+
+// ─── La tarjeta en el formulario (CTA-44) ──────────────────────────────────────────────────────────────────────
+
+/**
+ * El próximo día en que Yala avisa del pago, o `null` si no se avisa o no hay día de corte (`nextCreditCardReminderDay`): el primero
+ * de hoy en adelante entre el pago abierto y el siguiente, contando también el anterior por si su aviso cae hoy.
+ */
+export function proximoAviso(corte: number | null, pago: number, diasAntes: number, hoy: string): string | null {
+  const ciclo = cicloDe(corte, pago, hoy);
+  if (!ciclo) return null;
+  return [addMonths(ciclo.pago, -1), ciclo.pago, addMonths(ciclo.pago, 1)].map((mes) => addDays(`${mes.slice(0, 7)}-${String(pago).padStart(2, "0")}`, -diasAntes)).find((d) => d >= hoy) ?? null;
+}
+
+/** Cuánto cambió frente al período anterior, en %; `null` si antes no había nada. */
+export const variacion = (actual: number, antes: number): number | null => (antes === 0 ? null : ((actual - antes) / Math.abs(antes)) * 100);
+
+/** Si lo de una tarjeta es deuda: un saldo a favor, o cero, no lo es (`PanelAccountCardLogic.amountKind`; CTA-13). */
+export const esDeuda = (saldo: number): boolean => saldo <= -0.005;

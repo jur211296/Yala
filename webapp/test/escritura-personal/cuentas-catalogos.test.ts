@@ -224,7 +224,7 @@ describe("editar una cuenta", () => {
   it("los días y el límite de la tarjeta, y quitar el límite", async () => {
     const { browser, llamadas } = await montar();
     await post(browser, "/api/cuentas/guardar", { id: VISA, tarjeta: { corte: null, pago: 10, limite: null } });
-    expect(plano(llamadas[0]!.args.p_fields)).toEqual({ credit_card_statement_day: null, credit_card_payment_day: 10, credit_limit: null });
+    expect(plano(llamadas[0]!.args.p_fields)).toEqual({ credit_card_statement_day: null, credit_card_payment_day: 10, credit_limit: null, credit_card_reminder_days_before: 0 });
   });
 
   it("la moneda no se cambia, una línea en otra moneda no lleva días ni límite y la cuenta del sistema no se toca", async () => {
@@ -258,6 +258,9 @@ describe("editar una cuenta", () => {
         es_linea: false,
         de_sistema: false,
         tarjeta: { corte: 20, pago: 5, aviso: true, dias_antes: 3, limite: 5000 },
+        numero: null,
+        reglas: [],
+        divisas: expect.objectContaining({ linea_de: null, rota: false, puede: true }),
       },
     });
     expect(await (await browser.request(`/api/cuentas/editable?id=${NO_EXISTE}`)).json()).toEqual({ cuenta: null });

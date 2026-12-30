@@ -21,7 +21,7 @@ import { texts } from "../i18n";
 import { tCuentas } from "../i18n/areas/cuentas";
 import type { Cuentas, GrupoDeCuentas } from "../../worker/lecturas/cuentas";
 import { getJson, type Movimiento, type OpcionesRegistros, type Panel as PanelData } from "./api";
-import { alNavegar, HojaFormCuenta, urlCuenta } from "./CuentaDetalle";
+import { alNavegar, urlCuenta } from "./CuentaDetalle";
 import { money, named, todayKey } from "./format";
 import type { DistribucionPanel } from "./estadisticas/tipos";
 import type { BandejaConTope } from "./Bandeja";
@@ -54,12 +54,15 @@ import { tAjustes } from "../i18n/areas/ajustes";
 import { useAncho } from "./Registros";
 import { ChipsFiltros, nombrePeriodo, SelectorPeriodo } from "./RegistrosFiltros";
 import { tPanel } from "../i18n/areas/panel";
-import { leerPeriodo, limites, type Calendario, type Periodo } from "../../worker/lecturas/periodos";
+import { escribirPeriodo, leerPeriodo, limites, type Calendario, type Periodo } from "../../worker/lecturas/periodos";
 import type { Tendencias } from "../../worker/lecturas/tendencias";
 import { Cambio } from "./estadisticas/Distribucion";
 import { tituloDelGasto } from "./panel/GraficaGasto";
 import { inicioDeMes, type InicioDeMes } from "./panel/inicioDeMes";
 import { cifraDeCuenta } from "./panel/cuentas";
+import { aspectoDe } from "../../worker/lecturas/disenoTarjeta";
+import { fondoDe } from "./tarjeta/Cara";
+import { NuevaCuenta } from "./tarjeta/NuevaCuenta";
 import { columnasDelPanel, COLUMNA } from "./panel/columnas";
 import {
   BotonFiltros,
@@ -128,16 +131,18 @@ function useOpcional<T>(path: string | null): { d: T | null; fallo: boolean; ret
  * Una cuenta: abre su detalle encima del Panel. Con líneas en otra divisa, el total en la principal y, debajo, lo de cada una.
  * Una que no suma en «Tu saldo hoy» lleva su marca. En «Solo gastos», lo gastado en el período en lugar del saldo.
  */
-function TarjetaCuenta({ c, divisa, fuera, soloGastos }: { c: Pick<GrupoDeCuentas, "id" | "nombre" | "icono" | "color" | "divisa" | "saldo" | "total" | "gastado" | "total_gastado"> & { lineas?: GrupoDeCuentas["lineas"] }; divisa: string; fuera: boolean; soloGastos: boolean }) {
+function TarjetaCuenta({ c, divisa, fuera, soloGastos, periodo }: { /** El del Panel: la cuenta abre en él. */ periodo: string; c: Pick<GrupoDeCuentas, "id" | "nombre" | "icono" | "color" | "divisa" | "saldo" | "total" | "gastado" | "total_gastado"> & Partial<Pick<GrupoDeCuentas, "lineas" | "tipo" | "sistema" | "diseno">>; divisa: string; fuera: boolean; soloGastos: boolean }) {
   const cifra = cifraDeCuenta(c, soloGastos);
   // El ícono de la cuenta en las listas de la app (`displayIconName`) y su color, oscurecido en la tarjeta para que el texto
   // blanco se lea con cualquier color guardado.
-  const Icono = iconoLucide(c.icono, "building.columns.fill");
-  const url = urlCuenta(c.id);
+  // Con un diseño elegido, la tarjeta entera lleva el suyo (CTA-35).
+  const a = c.diseno && !c.sistema ? aspectoDe({ ...c, tipo: c.tipo ?? null, sistema: false, diseno: c.diseno }) : null;
+  const Icono = iconoLucide(a?.icono ?? c.icono, "building.columns.fill");
+  const url = urlCuenta(c.id, { periodo });
   const { url: aqui, texto } = nav().paso();
   return (
     <div className="cta-li" role="listitem">
-      <a className="cuenta" href={url} style={{ ["--c" as string]: colorSeguro(c.color, COLOR_POR_DEFECTO) }} onClick={alNavegar(url, () => nav().ir(url, { debajo: aqui, texto }))}>
+      <a className={`cuenta${a ? " tj-capsula" : ""}`} href={url} style={a ? fondoDe(a) : { ["--c" as string]: colorSeguro(c.color, COLOR_POR_DEFECTO) }} onClick={alNavegar(url, () => nav().ir(url, { debajo: aqui, texto }))}>
         <span className="cuenta-n">
           <span className="cuenta-ic" aria-hidden="true">
             <Icono size={16} strokeWidth={2.2} aria-hidden={true} focusable={false} />
@@ -359,7 +364,7 @@ export function Panel({
           ) : visibles.length > 0 ? (
             <div className="cuentas" role="list">
               {visibles.map((c) => (
-                <TarjetaCuenta key={c.id} c={c} divisa={agrupadas?.divisa ?? total.divisa} fuera={c.fuera !== null} soloGastos={soloGastos} />
+                <TarjetaCuenta key={c.id} c={c} divisa={agrupadas?.divisa ?? total.divisa} fuera={c.fuera !== null} soloGastos={soloGastos} periodo={escribirPeriodo(estado.periodo)} />
               ))}
               <div className="cta-li" role="listitem">
                 <a className="cuenta cta-todas" href="/cuentas" onClick={alNavegar("/cuentas", () => onGo("cuentas"))}>
@@ -527,9 +532,9 @@ function PrimerosPasos({ conCuentas, divisa, onCuenta, onGo }: { conCuentas: boo
         ))}
       </div>
       {creando ? (
-        <HojaFormCuenta
-          id={null}
+        <NuevaCuenta
           divisa={divisa}
+          usados={[]}
           onCerrar={() => setCreando(false)}
           onGuardado={() => {
             setCreando(false);

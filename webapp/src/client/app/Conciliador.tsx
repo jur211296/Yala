@@ -49,6 +49,7 @@ import {
   type ResultadoLinea,
 } from "./conciliadorMotor";
 import { leerMovimientos, leerPdf, lineasDeTexto, PdfIlegible, PDF_MAX_BYTES, PDF_MAX_PAGINAS, TEXTO_MAX, type Linea } from "./estadoDeCuentaPdf";
+import { esDeuda } from "./cuentaLogica";
 import { money } from "./format";
 import { Hoja } from "./Hoja";
 import "./apuntar/apuntar.css";
@@ -828,10 +829,11 @@ function Seccion({ titulo, accion, children }: { titulo: string; accion?: ReactN
 }
 
 /** «Tu saldo terminaría en» (en una tarjeta, la deuda), lo que dice el banco y si cuadra. */
-function Saldo({ final, banco, divisa, tarjeta }: { final: number; banco: number; divisa: string; tarjeta: boolean }) {
+function Saldo({ final, banco, divisa, tarjeta: esTarjeta }: { final: number; banco: number; divisa: string; tarjeta: boolean }) {
   const ok = cuadra(final, banco);
-  // En una tarjeta la deuda va en positivo, como en la app.
-  const ver = (v: number) => money(tarjeta ? -v : v, divisa);
+  // La deuda va en positivo, como en la app. Con saldo a favor no hay deuda: es un saldo (CTA-13).
+  const tarjeta = esTarjeta && esDeuda(final);
+  const ver = (v: number) => money(tarjeta ? Math.abs(v) : v, divisa);
   return (
     <div className={`con-saldo${ok ? " ok" : ""}`} aria-live="polite">
       <span>{tarjeta ? tz.deuda : tz.saldo}</span>

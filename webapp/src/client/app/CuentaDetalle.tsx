@@ -20,34 +20,46 @@
  *
  * YAL-847: al editar, «Tu saldo» (`CuentaSaldo.tsx`), el cambio de moneda con su confirmación (`CuentaMoneda.tsx`) y «Eliminar
  * cuenta» (`CuentaEliminar.tsx`), como en la app. Salen solo si la nube los tiene (web9_07): si no, la hoja es la de antes.
+ *
+ * YAL-869: arriba, la tarjeta con su diseño (`tarjeta/Cara.tsx`), que se cambia en «Diseñar tarjeta»; «Entradas y salidas» y cuánto
+ * cambió frente al período anterior; «Filtrar por esta cuenta» deja el Panel solo con ella; y archivar dice qué pasa y pregunta por las
+ * líneas de una tarjeta. En la hoja, el número, las reglas de captura, las otras divisas (`tarjeta/OtrasDivisas.tsx`) y las explicaciones
+ * del ciclo y del aviso. Las cuentas que Yala crea para tus grupos son solo para ver.
  */
 import { useEffect, useId, useRef, useState, type PointerEvent, type ReactNode } from "react";
-import { Archive, ArchiveRestore, ChevronRight, FileSearch, Pencil, Trash2, X } from "lucide-react";
+import { Archive, ArchiveRestore, ChevronRight, FileSearch, Funnel, Palette, Pencil, Trash2, X } from "lucide-react";
 import { lang, locale, localeNumeros, texts } from "../i18n";
 import { tCuentas as tc } from "../i18n/areas/cuentas";
 import { tConciliador } from "../i18n/areas/conciliador";
 import { tCuotas } from "../i18n/areas/cuotas";
 import { tEstadisticas } from "../i18n/areas/estadisticas";
+import { conTexto } from "../i18n/areas/flujo-linea";
 import { tPanel } from "../i18n/areas/panel";
-import type { DetalleDeCuenta, GrupoDeCuentas, MiembroDeCuenta, PuntoDeSaldo } from "../../worker/lecturas/cuentas";
+import { tTarjetas as tj } from "../i18n/areas/tarjetas";
+import { tTendencias } from "../i18n/areas/tendencias";
+import type { DetalleDeCuenta, FlujoDeCuenta, GrupoDeCuentas, MiembroDeCuenta, PuntoDeSaldo } from "../../worker/lecturas/cuentas";
 import type { Tarjeta } from "../../worker/lecturas/tarjeta";
 import { escribirPeriodo, leerPeriodo, type Periodo } from "../../worker/lecturas/periodos";
-import { STATIC_RATES_PER_USD } from "../../../../shared-core/src/logic/fx-static";
+import { HojaReglas } from "./ajustes/CorreoYAlertas";
 import { HojaConciliar } from "./Conciliador";
-import { leerSaldo } from "./alta";
+import { DIVISAS, leerSaldo } from "./alta";
 import { HojaEliminarCuenta } from "./CuentaEliminar";
 import { ConfirmarMoneda, hayQueConvertir } from "./CuentaMoneda";
 import { TuSaldo } from "./CuentaSaldo";
-import { correccionVacia, leerDeuda, leerLimite, planDeCorreccion, porCorregir, type Correccion } from "./cuentaLogica";
-import { archivarCuenta, cambiarMoneda, contenidoDeCuenta, corregirSaldo, getJson, guardarCuenta, motivoDeEscritura, verCambioDeMoneda, type CambioDeMoneda, type ContenidoDeCuenta, type CuentaEditable, type DatosCuenta, type DatosTarjeta, type Movimiento } from "./api";
-import { Trozos } from "./estadisticas/Distribucion";
+import { AVISOS, datosDeCuenta, textoDelAviso, textoDelCiclo, type Borrador } from "./cuentaBorrador";
+import { correccionVacia, esDeuda, leerDeuda, leerLimite, planDeCorreccion, porCorregir, variacion, type Correccion } from "./cuentaLogica";
+import { archivarCuentas, cambiarMoneda, contenidoDeCuenta, corregirSaldo, getJson, guardarCuenta, motivoDeEscritura, verCambioDeMoneda, type CambioDeMoneda, type ContenidoDeCuenta, type CuentaEditable, type DatosCuenta, type Movimiento } from "./api";
+import { Cambio, Trozos } from "./estadisticas/Distribucion";
+import { Barras, type Serie } from "./estadisticas/Grafica";
+import { nombres } from "./estadisticas/Tendencias";
 import { FilaRegistro } from "./FilaRegistro";
-import { Campo, Campos, ICONOS_CUENTA, Interruptor, SelectorColor, SelectorIcono, textoDeFallo, Vista } from "./formulario";
-import { money, moneyCompleto, named } from "./format";
+import { Campo, Campos, COLORES_CUENTA, ICONOS_CUENTA, Interruptor, SelectorColor, SelectorIcono, textoDeFallo, Vista } from "./formulario";
+import { money, moneyCompleto, named, todayKey } from "./format";
 import { useDescartar } from "./Descartar";
 import { Hoja } from "./Hoja";
 import { Monto, MontoCompleto } from "./Monto";
 import { capaDe, escribirDireccion, nav, usePaso, type Direccion } from "./navegacion";
+import { guardarEstadoPanel } from "./panel/Tarjetas";
 import { limiteAlGuardar, LimiteDelPlan, useLimite } from "./PlanGratis/LimiteDelPlan";
 import { LIMITE_CUENTAS } from "./planGratis";
 import { prefs, usePreferencias } from "./preferencias";
@@ -55,6 +67,13 @@ import { recordar, urlRegistros } from "./Registros";
 import { nombrePeriodo, SelectorPeriodo } from "./RegistrosFiltros";
 import { Desactualizado, NoCargo, ultimoPedido } from "./Shell";
 import { COLOR_POR_DEFECTO, colorSeguro, iconoLucide } from "./simbolos";
+import { aspectoDe } from "../../worker/lecturas/disenoTarjeta";
+import { CaraDeTarjeta, fondoDe } from "./tarjeta/Cara";
+import { HojaDisenar } from "./tarjeta/Disenar";
+import { OtrasDivisas } from "./tarjeta/OtrasDivisas";
+import { OpcionesDeMoneda } from "./tarjeta/SelectorMoneda";
+import { sugerirSecundaria } from "./tarjeta/monedas";
+import { TrasGuardar, type Guardada } from "./tarjeta/TrasGuardar";
 import "./cuentas.css";
 
 const t = texts();
@@ -64,20 +83,22 @@ const esTarjeta = (c: { tipo: string | null }) => c.tipo === "Tarjeta de crédit
 
 // ─── Lo que comparten la lista y el detalle ────────────────────────────────────────────────────────────────────
 
-/** «Tarjeta de crédito · PEN · USD». Un tipo que no se conoce no se dice. */
-export const subtituloDe = (c: GrupoDeCuentas) => [TIPOS[c.tipo ?? ""], c.divisa, ...c.lineas.map((l) => l.divisa)].filter(Boolean).join(" · ");
+/** «Tarjeta de crédito · PEN · USD»; de las de tus grupos, «Sistema · PEN». Un tipo que no se conoce no se dice. */
+export const subtituloDe = (c: GrupoDeCuentas) => [c.sistema ? tj.lista.sistema : TIPOS[c.tipo ?? ""], c.divisa, ...c.lineas.map((l) => l.divisa)].filter(Boolean).join(" · ");
 
-export function IconoCuenta({ c, tam = 20 }: { c: { icono: string; color: string | null }; tam?: number }) {
-  const Icono = iconoLucide(c.icono, "building.columns.fill");
+/** Con el diseño que eligió la persona, el de su tarjeta; si no, su ícono sobre su color. */
+export function IconoCuenta({ c, tam = 20 }: { c: Pick<GrupoDeCuentas, "icono" | "color"> & Partial<Pick<GrupoDeCuentas, "tipo" | "sistema" | "diseno">>; tam?: number }) {
+  const a = c.diseno && !c.sistema ? aspectoDe({ ...c, tipo: c.tipo ?? null, sistema: false, diseno: c.diseno }) : null;
+  const Icono = iconoLucide(a?.icono ?? c.icono, "building.columns.fill");
   return (
-    <span className="cta-ic" style={{ background: colorSeguro(c.color, COLOR_POR_DEFECTO) }} aria-hidden="true">
+    <span className="cta-ic" style={a ? fondoDe(a) : { background: colorSeguro(c.color, COLOR_POR_DEFECTO) }} aria-hidden="true">
       <Icono size={tam} strokeWidth={2.2} aria-hidden={true} focusable={false} />
     </span>
   );
 }
 
 /** Lo que se debe en una tarjeta va en positivo con «Por pagar», como en la app; lo demás es su saldo. */
-export const debe = (c: { tipo: string | null }, saldo: number) => esTarjeta(c) && saldo <= -0.005;
+export const debe = (c: { tipo: string | null }, saldo: number) => esTarjeta(c) && esDeuda(saldo);
 
 /** Lo mismo con varias divisas: «Por pagar» solo si lo dicen todas las que tienen saldo. */
 export const debeTodo = (c: GrupoDeCuentas) => {
@@ -200,7 +221,7 @@ function Parte({ titulo, tono, lineas }: { titulo: string; tono: string; lineas:
   );
 }
 
-function EstadoDeCuenta({ t: tarjeta, hoy, onReintentar }: { t: Tarjeta; hoy: string; onReintentar: () => void }) {
+function EstadoDeCuenta({ t: tarjeta, hoy, onReintentar, onFechas }: { t: Tarjeta; hoy: string; onReintentar: () => void; /** «Añadir fechas»: abre la hoja de la cuenta. */ onFechas: () => void }) {
   if (tarjeta.tipo === "fallo") return <NoCargo onRetry={onReintentar} />;
   const { uso } = tarjeta;
   const linea = uso ? (
@@ -213,9 +234,10 @@ function EstadoDeCuenta({ t: tarjeta, hoy, onReintentar }: { t: Tarjeta; hoy: st
     return (
       <section className="cta-caja">
         <h3>{tc.sinFechasTitulo}</h3>
-        <p className="fade">
-          {tc.form.alEditar} {tc.sinFechas}
-        </p>
+        <p className="fade">{tc.sinFechas}</p>
+        <button className="btn-s cta-fechas" type="button" onClick={onFechas}>
+          {tj.detalle.anadirFechas}
+        </button>
         {linea}
       </section>
     );
@@ -315,8 +337,48 @@ function AsiSeForma({ m, d }: { m: MiembroDeCuenta; d: DetalleDeCuenta }) {
   );
 }
 
+/**
+ * «Entradas y salidas» de la cuenta, por día o por mes, con su neto y cuánto cambió frente al período anterior hasta hoy. En «Solo
+ * gastos», «Gasto por día» y solo lo que salió.
+ */
+function EntradasYSalidas({ f, m, d }: { f: FlujoDeCuenta; m: MiembroDeCuenta; d: DetalleDeCuenta }) {
+  const { variaciones } = usePreferencias();
+  const { hoy } = d.calendario;
+  const solo = d.solo_gastos;
+  const titulo = !solo ? tTendencias.entradasYSalidas : f.agrupacion === "dia" ? tj.detalle.gastoPorDia : tj.detalle.gastoPorMes;
+  const conAnio = f.tramos[0]!.desde.slice(0, 4) !== f.tramos[f.tramos.length - 1]!.hasta.slice(0, 4);
+  const n = f.tramos.map((x) => nombres(x, f.agrupacion, conAnio));
+  const series: Serie[] = [
+    ...(solo ? [] : [{ nombre: t.est.entradas, valores: f.tramos.map((x) => x.ingresos), clase: "in" }]),
+    { nombre: t.est.salidas, valores: f.tramos.map((x) => x.gastos), clase: "out" },
+  ];
+  const enCurso = f.tramos.findIndex((x) => x.desde <= hoy && hoy <= x.hasta);
+  return (
+    <section className="cta-sec">
+      <h3 className="cta-h">
+        {titulo}
+        <span>
+          <Monto importe={solo ? m.gastado : f.neto} divisa={m.divisa} signo={!solo} className="amt" />{" "}
+          {variaciones && m.antes ? <Cambio valor={solo ? variacion(m.gastado, m.antes.gastado) : variacion(f.neto, m.antes.neto)} subir={solo ? "peor" : "mejor"} /> : null}
+        </span>
+      </h3>
+      <Barras titulo={titulo} columna={tTendencias.periodo} etiquetas={n.map((x) => x.largo)} ejes={n.map((x) => x.corto)} series={series} formato={(v) => money(v, m.divisa)} alto={180} fuerte={enCurso >= 0 ? enCurso : null} limpia />
+      {solo ? null : (
+        <div className="est-ley">
+          {series.map((x) => (
+            <span key={x.clase}>
+              <i className={x.clase} aria-hidden={true} /> {x.nombre}
+            </span>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
 function EnElPeriodo({ m, d, onRegistro }: { m: MiembroDeCuenta; d: DetalleDeCuenta; onRegistro: (x: Movimiento) => void }) {
   const { hoy } = d.calendario;
+  const { variaciones } = usePreferencias();
   const filas = (lista: Movimiento[]) => (
     <div className="filas">
       {lista.map((x) => (
@@ -328,12 +390,14 @@ function EnElPeriodo({ m, d, onRegistro }: { m: MiembroDeCuenta; d: DetalleDeCue
     <>
       {m.serie.length > 0 ? <SaldoPorDia serie={m.serie} divisa={m.divisa} hoy={hoy} soloGastos={d.solo_gastos} /> : null}
       {d.solo_gastos ? null : <AsiSeForma m={m} d={d} />}
+      {m.flujo ? <EntradasYSalidas f={m.flujo} m={m} d={d} /> : null}
       {m.categorias.length > 0 ? (
         <section className="cta-sec">
           <h3 className="cta-h">
             {tc.enQueSeFue}
             <span>
-              {tEstadisticas.gastado} <Monto importe={m.gastado} divisa={m.divisa} className="amt" />
+              {tEstadisticas.gastado} <Monto importe={m.gastado} divisa={m.divisa} className="amt" />{" "}
+              {variaciones && m.antes ? <Cambio valor={variacion(m.gastado, m.antes.gastado)} subir="peor" /> : null}
             </span>
           </h3>
           <Trozos lista={m.categorias} divisa={m.divisa} subir="peor" />
@@ -407,10 +471,12 @@ export function CuentaDetalle({ dir, id, refresco, acciones, alCambiar, alElimin
   const [pedir] = useState(ultimoPedido);
   const reintentar = () => setIntento((n) => n + 1);
   const [editando, setEditando] = useState(false);
+  const [disenando, setDisenando] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
   const hojaConciliar = capaDe(usePaso(), "conciliar");
   const trasGuardar = (mensaje: string) => {
     setEditando(false);
+    setDisenando(false);
     setAviso(mensaje);
     reintentar();
     alCambiar?.();
@@ -475,20 +541,34 @@ export function CuentaDetalle({ dir, id, refresco, acciones, alCambiar, alElimin
     <>
       {cabecera(named(c.nombre))}
       {error ? <Desactualizado onRetry={reintentar} /> : null}
+      <CaraDeTarjeta c={c} nombre={named(c.nombre)} pie={subtituloDe(c)} />
       <div className="cta-top">
-        <IconoCuenta c={c} tam={28} />
-        <span className="fade">{subtituloDe(c)}</span>
         {d.solo_gastos ? <Gastado c={c} d={d} /> : <Saldo c={c} principal={d.divisa} />}
         <Marca c={c} />
       </div>
-      <AccionesDeCuenta key={c.id} c={c} onEditar={() => setEditando(true)} onCambio={trasGuardar} />
+      {c.sistema ? (
+        <p className="note-y">{f.deSistema}</p>
+      ) : (
+        <AccionesDeCuenta
+          key={c.id}
+          c={c}
+          onEditar={() => setEditando(true)}
+          onDisenar={() => setDisenando(true)}
+          onFiltrar={() => {
+            nav().ir("/", { texto: guardarEstadoPanel({ periodo, filtros: { cuenta: c.id } }) });
+            window.scrollTo(0, 0);
+          }}
+          onCambio={trasGuardar}
+        />
+      )}
+      {disenando ? <HojaDisenar c={c} pie={subtituloDe(c)} onCerrar={() => setDisenando(false)} onGuardado={() => trasGuardar(f.guardada)} /> : null}
       {aviso ? (
         <p className="cta-aviso" role="status">
           {aviso}
         </p>
       ) : null}
       {editando ? <HojaFormCuenta id={c.id} divisa={c.divisa} onCerrar={() => setEditando(false)} onGuardado={(_, m) => trasGuardar(m)} onEliminada={trasEliminar} /> : null}
-      {!c.archivada ? (
+      {!c.archivada && !c.sistema ? (
         <button className="cta-caja con-entrada" type="button" onClick={() => nav().abrir({ tipo: "conciliar" })}>
           <FileSearch aria-hidden={true} focusable={false} />
           <span>
@@ -510,7 +590,7 @@ export function CuentaDetalle({ dir, id, refresco, acciones, alCambiar, alElimin
           }}
         />
       ) : null}
-      {d.tarjeta ? <EstadoDeCuenta t={d.tarjeta} hoy={d.calendario.hoy} onReintentar={reintentar} /> : null}
+      {d.tarjeta ? <EstadoDeCuenta t={d.tarjeta} hoy={d.calendario.hoy} onReintentar={reintentar} onFechas={() => setEditando(true)} /> : null}
       {d.ahorro ? (
         <p className="cta-caja cta-ahorro">
           {d.ahorro.trea !== null ? <b>{tc.trea(porcentaje(d.ahorro.trea, 2))}</b> : null}
@@ -577,30 +657,11 @@ export function HojaCuenta({ dir, refresco, alCambiar }: { dir: Direccion & { id
 // ─── Crear y editar una cuenta (escritura directa, parte 4) ────────────────────────────────────────────────────
 
 const TIPOS_DE_CUENTA = ["General", "Efectivo", "Cuenta corriente", "Cuenta de ahorros", "Tarjeta de crédito"] as const;
-const MONEDAS: readonly string[] = Object.keys(STATIC_RATES_PER_USD);
 const DIAS = Array.from({ length: 28 }, (_, i) => i + 1);
-const AVISOS = [0, 1, 3, 5] as const;
 const f = tc.form;
 
-/** Lo que el formulario lleva: lo de la cuenta tal cual, en texto donde se escribe. */
-export interface Borrador {
-  nombre: string;
-  tipo: string;
-  divisa: string;
-  color: string;
-  icono: string;
-  excluida: boolean;
-  corte: number | null;
-  pago: number;
-  aviso: boolean;
-  diasAntes: (typeof AVISOS)[number];
-  limite: string;
-  /** Solo al crear: el saldo inicial, tal como se escribe. */
-  saldo: string;
-}
-
 function borradorDe(c: CuentaEditable | null, divisa: string): Borrador {
-  if (!c) return { nombre: "", tipo: "General", divisa, color: COLOR_POR_DEFECTO, icono: "building.columns.fill", excluida: false, corte: null, pago: 1, aviso: false, diasAntes: 0, limite: "", saldo: "" };
+  if (!c) return { nombre: "", tipo: "General", divisa, color: COLOR_POR_DEFECTO, icono: "building.columns.fill", excluida: false, corte: null, pago: 1, aviso: false, diasAntes: 0, limite: "", numero: "", saldo: "" };
   const dias = (AVISOS as readonly number[]).includes(c.tarjeta.dias_antes) ? (c.tarjeta.dias_antes as (typeof AVISOS)[number]) : 0;
   return {
     nombre: c.nombre,
@@ -614,47 +675,9 @@ function borradorDe(c: CuentaEditable | null, divisa: string): Borrador {
     aviso: c.tarjeta.aviso,
     diasAntes: dias,
     limite: c.tarjeta.limite === null ? "" : String(c.tarjeta.limite),
+    numero: c.numero ?? "",
     saldo: "",
   };
-}
-
-/** Del formulario a lo que se manda: al editar, solo lo que cambió respecto a lo que se leyó. */
-export function datosDeCuenta(b: Borrador, antes: Borrador | null, esLinea: boolean): DatosCuenta | "limite" | "saldo" | "monto" {
-  // Fuera de una tarjeta el límite no se ve ni se manda: lo que quedara escrito no frena el guardado.
-  const limite = b.tipo === "Tarjeta de crédito" && !esLinea ? leerLimite(b.limite) : null;
-  if (limite === "malo") return "monto";
-  if (limite === 0) return "limite";
-  const todo: DatosCuenta = { nombre: b.nombre.trim(), tipo: b.tipo, color: b.color, icono: b.icono, excluida: b.excluida };
-  if (!antes) {
-    todo.divisa = b.divisa;
-    // El saldo inicial, solo al crear (YAL-596).
-    // En una tarjeta se pregunta cuánto se debe y se guarda en negativo.
-    const saldo = b.tipo === "Tarjeta de crédito" ? leerDeuda(b.saldo) : leerSaldo(b.saldo);
-    if (saldo === null) return "saldo";
-    if (saldo !== 0) {
-      todo.saldo = saldo;
-      todo.idioma = lang();
-    }
-  }
-  if (b.tipo === "Tarjeta de crédito" && !esLinea) todo.tarjeta = { corte: b.corte, pago: b.pago, aviso: b.aviso, dias_antes: b.diasAntes, limite };
-  if (!antes) return todo;
-  const out: DatosCuenta = {};
-  if (todo.nombre !== antes.nombre) out.nombre = todo.nombre;
-  if (b.tipo !== antes.tipo) out.tipo = b.tipo;
-  if (b.color !== antes.color) out.color = b.color;
-  if (b.icono !== antes.icono) out.icono = b.icono;
-  if (b.excluida !== antes.excluida) out.excluida = b.excluida;
-  if (todo.tarjeta) {
-    const t: DatosTarjeta = {};
-    const limiteAntes = leerLimite(antes.limite);
-    if (b.corte !== antes.corte || b.tipo !== antes.tipo) t.corte = b.corte;
-    if (b.pago !== antes.pago || b.tipo !== antes.tipo) t.pago = b.pago;
-    if (b.aviso !== antes.aviso) t.aviso = b.aviso;
-    if (b.diasAntes !== antes.diasAntes) t.dias_antes = b.diasAntes;
-    if (limite !== limiteAntes) t.limite = limite;
-    if (Object.keys(t).length > 0) out.tarjeta = t;
-  }
-  return out;
 }
 
 /** Por qué no se puede cambiar la moneda, o `null` si se puede. */
@@ -676,7 +699,7 @@ export function HojaFormCuenta({ id, divisa, inicial, onCerrar, onGuardado, onEl
   const [antes, setAntes] = useState<Borrador | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
-  const { soloGastos } = usePreferencias();
+  const { soloGastos, divisa: principal, divisasSecundarias } = usePreferencias();
   const nombreRef = useRef<HTMLInputElement | null>(null);
   const uid = useId();
   /** Al crear: con el plan gratis lleno, el candado ocupa el sitio del formulario. */
@@ -693,6 +716,11 @@ export function HojaFormCuenta({ id, divisa, inicial, onCerrar, onGuardado, onEl
   /** Algo ya se guardó aunque lo demás fallara. */
   const [yaEntro, setYaEntro] = useState(false);
   const [eliminando, setEliminando] = useState<{ id: string; linea: string | null } | null>(null);
+  const [conReglas, setConReglas] = useState(false);
+  /** Lo de una línea que se guardó con la hoja abierta. */
+  const [avisoDivisas, setAvisoDivisas] = useState<string | null>(null);
+  /** Ya guardada: lo que la app ofrece después, una cosa detrás de otra. */
+  const [tras, setTras] = useState<{ g: Guardada; mensaje: string } | null>(null);
 
   useEffect(() => {
     if (!id) return;
@@ -734,6 +762,17 @@ export function HojaFormCuenta({ id, divisa, inicial, onCerrar, onGuardado, onEl
       vivo = false;
     };
   }, [id, vez]);
+
+  /** Se añadió, vinculó o separó una divisa: se vuelve a leer la cuenta sin tocar lo escrito. */
+  const releer = (mensaje?: string) => {
+    setYaEntro(true);
+    setAvisoDivisas(mensaje ?? f.guardada);
+    setVez((n) => n + 1);
+    getJson<{ cuenta: CuentaEditable | null }>(`/api/cuentas/editable?${new URLSearchParams({ id: id! })}`).then(
+      (r) => r.cuenta && setLeida(r.cuenta),
+      () => setSinLeer(true),
+    );
+  };
 
   const cuenta = leida && typeof leida === "object" ? leida : null;
   const esLinea = cuenta?.es_linea === true;
@@ -784,7 +823,11 @@ export function HojaFormCuenta({ id, divisa, inicial, onCerrar, onGuardado, onEl
         const motivo = motivoDeEscritura(err) === "conflicto" ? tc.eliminar.cambio : textoDeFallo(err, { saldo: f.saldoMalo });
         return setError(Object.keys(datos).length > 0 || confirmado ? `${tc.corregir.noSeCorrigio} ${motivo}` : motivo);
       }
-      onGuardado(guardada.id, guardada.creada ? (guardada.saldo === "no_guardado" ? f.creadaSinSaldo : f.creada) : confirmado && Object.keys(datos).length === 0 && suyas.length === 0 ? tc.moneda.hecha : f.guardada);
+      const secundaria = guardada.creada || confirmado ? sugerirSecundaria(b.divisa, principal, divisasSecundarias) : null;
+      const linea = guardada.creada === true && b.tipo === "Tarjeta de crédito";
+      const mensaje = guardada.creada ? (guardada.saldo === "no_guardado" ? f.creadaSinSaldo : f.creada) : confirmado && Object.keys(datos).length === 0 && suyas.length === 0 ? tc.moneda.hecha : f.guardada;
+      if (linea || secundaria) setTras({ g: { id: guardada.id, nombre: b.nombre.trim(), divisa: b.divisa, linea, secundaria }, mensaje });
+      else onGuardado(guardada.id, mensaje);
     } catch (err) {
       if (confirmado) {
         // Se vuelve al formulario; si algo cambió desde la vista previa, se pregunta otra vez con lo de ahora.
@@ -845,6 +888,7 @@ export function HojaFormCuenta({ id, divisa, inicial, onCerrar, onGuardado, onEl
   const [alAbrir] = useState(b);
   const hayCambios = !bloqueada && (JSON.stringify(b) !== JSON.stringify(antes ?? alAbrir) || Object.values(correcciones).some((c) => c.texto.trim() !== ""));
   const { intentar: cerrar, pregunta } = useDescartar(hayCambios, () => (yaEntro && id ? onGuardado(id, f.guardada) : onCerrar()));
+  if (tras) return <TrasGuardar g={tras.g} onListo={() => onGuardado(tras.g.id, tras.mensaje)} />;
   if (eliminando) {
     return (
       <HojaEliminarCuenta
@@ -917,16 +961,18 @@ export function HojaFormCuenta({ id, divisa, inicial, onCerrar, onGuardado, onEl
             </Campo>
             <Campo etiqueta={f.moneda} htmlFor={`${uid}-m`}>
               <select id={`${uid}-m`} value={b.divisa} disabled={!!id && (!dentro || bloqueada || fija !== null)} onChange={(e) => poner("divisa", e.target.value)}>
-                {MONEDAS.includes(b.divisa) ? null : <option value={b.divisa}>{b.divisa}</option>}
-                {MONEDAS.map((x) => (
-                  <option key={x} value={x} disabled={dentro?.moneda.ocupadas.includes(x)}>
-                    {x}
-                  </option>
-                ))}
+                {DIVISAS.includes(b.divisa) ? null : <option value={b.divisa}>{b.divisa}</option>}
+                <OpcionesDeMoneda elegida={DIVISAS.includes(b.divisa) ? b.divisa : undefined} principal={divisa} apagadas={dentro?.moneda.ocupadas} />
               </select>
             </Campo>
           </Campos>
           {id && !dentro ? null : <p className="fm-nota">{fija ?? f.monedaNota}</p>}
+          <Campos>
+            <Campo etiqueta={tj.form.numero} htmlFor={`${uid}-num`}>
+              <input id={`${uid}-num`} value={b.numero} maxLength={60} autoComplete="off" disabled={bloqueada} onChange={(e) => poner("numero", e.target.value)} />
+            </Campo>
+          </Campos>
+          <p className="fm-nota">{tj.form.numeroNota}</p>
           {sinLeer && !bloqueada ? <p className="note-y">{tc.eliminar.noSeLeyo}</p> : null}
           {conSaldo && mirado && correcciones[mirado.id] && !(conOtraMoneda && !mirado.vacia) ? (
             <TuSaldo
@@ -953,9 +999,6 @@ export function HojaFormCuenta({ id, divisa, inicial, onCerrar, onGuardado, onEl
           )}
           {tarjeta ? (
             <Campos titulo={f.tarjeta}>
-              <Campo etiqueta={f.limite} htmlFor={`${uid}-l`}>
-                <input id={`${uid}-l`} inputMode="decimal" value={b.limite} placeholder={f.sinLimite} autoComplete="off" aria-invalid={leerLimite(b.limite) === "malo"} onChange={(e) => poner("limite", e.target.value)} />
-              </Campo>
               <Campo etiqueta={f.corte} htmlFor={`${uid}-c`}>
                 <select id={`${uid}-c`} value={b.corte ?? ""} onChange={(e) => poner("corte", e.target.value === "" ? null : Number(e.target.value))}>
                   <option value="">{f.sinCorte}</option>
@@ -975,8 +1018,21 @@ export function HojaFormCuenta({ id, divisa, inicial, onCerrar, onGuardado, onEl
                   ))}
                 </select>
               </Campo>
+            </Campos>
+          ) : null}
+          {tarjeta ? <p className="fm-nota">{textoDelCiclo(b.corte, b.pago)}</p> : null}
+          {tarjeta ? (
+            <Campos>
+              <Campo etiqueta={f.limite} htmlFor={`${uid}-l`}>
+                <input id={`${uid}-l`} inputMode="decimal" value={b.limite} placeholder={f.sinLimite} autoComplete="off" aria-invalid={leerLimite(b.limite) === "malo"} onChange={(e) => poner("limite", e.target.value)} />
+              </Campo>
+            </Campos>
+          ) : null}
+          {tarjeta ? <p className="fm-nota">{tj.form.limiteNota}</p> : null}
+          {tarjeta ? (
+            <Campos titulo={tj.form.aviso}>
               <Interruptor etiqueta={f.aviso} valor={b.aviso} onChange={(v) => poner("aviso", v)} />
-              {b.aviso ? (
+              {b.aviso && b.corte !== null ? (
                 <Campo etiqueta={f.cuandoAvisar} htmlFor={`${uid}-a`}>
                   <select id={`${uid}-a`} value={b.diasAntes} onChange={(e) => poner("diasAntes", Number(e.target.value) as (typeof AVISOS)[number])}>
                     {AVISOS.map((d) => (
@@ -989,9 +1045,26 @@ export function HojaFormCuenta({ id, divisa, inicial, onCerrar, onGuardado, onEl
               ) : null}
             </Campos>
           ) : null}
-          {esLinea ? <p className="fm-nota">{f.lineaNota}</p> : null}
+          {tarjeta && b.aviso ? <p className="fm-nota">{textoDelAviso(b.corte, b.pago, b.diasAntes, dentro?.hoy ?? todayKey())}</p> : null}
+          {cuenta && !bloqueada ? <OtrasDivisas cuenta={cuenta} esTarjeta={deTarjeta} onCambio={releer} /> : null}
+          {avisoDivisas ? (
+            <p className="cta-aviso" role="status">
+              {avisoDivisas}
+            </p>
+          ) : null}
+          {cuenta && !bloqueada ? (
+            <Campos>
+              <button className="fm-campo cta-reglas" type="button" onClick={() => setConReglas(true)}>
+                <span>{tj.form.reglas}</span>
+                <span>
+                  {cuenta.reglas.length > 0 ? cuenta.reglas.length : null}
+                  <ChevronRight aria-hidden={true} focusable={false} />
+                </span>
+              </button>
+            </Campos>
+          ) : null}
           <Campos>
-            <SelectorColor etiqueta={f.color} valor={b.color} onChange={(c) => poner("color", c)} />
+            <SelectorColor etiqueta={f.color} valor={b.color} colores={COLORES_CUENTA} onChange={(c) => poner("color", c)} />
             <SelectorIcono etiqueta={f.icono} valor={b.icono} opciones={ICONOS_CUENTA} color={b.color} onChange={(i) => poner("icono", i)} />
           </Campos>
           <Campos>
@@ -1027,23 +1100,28 @@ export function HojaFormCuenta({ id, divisa, inicial, onCerrar, onGuardado, onEl
         </div>
       )}
     </Hoja>
+    {conReglas && cuenta ? <HojaReglas cuenta={cuenta} onCerrar={() => setConReglas(false)} onGuardadas={(reglas) => setLeida({ ...cuenta, reglas })} /> : null}
     {pregunta}
     </>
   );
 }
 
-/** «Editar» y «Archivar» (o «Sacar del archivo») del detalle. Archivar pide un segundo toque. */
-function AccionesDeCuenta({ c, onEditar, onCambio }: { c: GrupoDeCuentas; onEditar: () => void; onCambio: (mensaje: string) => void }) {
+/**
+ * Lo que se hace con la cuenta. Archivar dice antes qué pasa y pide un segundo toque; con líneas en otras divisas, pregunta si también
+ * ellas (`AccountFormViewModel.askArchiveLinesIfNeeded`).
+ */
+function AccionesDeCuenta({ c, onEditar, onDisenar, onFiltrar, onCambio }: { c: GrupoDeCuentas; onEditar: () => void; onDisenar: () => void; onFiltrar: () => void; onCambio: (mensaje: string) => void }) {
   const [seguro, setSeguro] = useState(false);
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [lleno, setLleno] = useState(false);
-  const archivar = async () => {
-    if (!c.archivada && !seguro) return setSeguro(true);
+  const uid = useId();
+  const conLineas = [c.id, ...c.lineas.map((l) => l.id)];
+  const archivar = async (ids: string[]) => {
     setOcupado(true);
     setError(null);
     try {
-      await archivarCuenta(c.id, !c.archivada);
+      await archivarCuentas(ids, !c.archivada);
       setSeguro(false);
       onCambio(c.archivada ? f.desarchivadaOk : f.archivadaOk);
     } catch (err) {
@@ -1060,11 +1138,41 @@ function AccionesDeCuenta({ c, onEditar, onCambio }: { c: GrupoDeCuentas; onEdit
           <Pencil aria-hidden={true} focusable={false} />
           {f.editar}
         </button>
-        <button className={`btn-s${seguro ? " danger" : ""}`} type="button" disabled={ocupado} aria-busy={ocupado} onClick={() => void archivar()} onBlur={() => setSeguro(false)}>
+        <button className="btn-s" type="button" onClick={onDisenar}>
+          <Palette aria-hidden={true} focusable={false} />
+          {tj.diseno.abrir}
+        </button>
+        {c.archivada ? null : (
+          <button className="btn-s" type="button" onClick={onFiltrar}>
+            <Funnel aria-hidden={true} focusable={false} />
+            {tj.detalle.filtrar}
+          </button>
+        )}
+        <button className="btn-s" type="button" disabled={ocupado} aria-busy={ocupado} aria-expanded={c.archivada ? undefined : seguro} onClick={() => (c.archivada ? void archivar(conLineas) : setSeguro((v) => !v))}>
           {c.archivada ? <ArchiveRestore aria-hidden={true} focusable={false} /> : <Archive aria-hidden={true} focusable={false} />}
-          {c.archivada ? f.desarchivar : seguro ? f.archivarSeguro : f.archivar}
+          {c.archivada ? f.desarchivar : f.archivar}
         </button>
       </div>
+      {seguro ? (
+        <div className="cta-caja cta-archivar" role="group" aria-labelledby={uid}>
+          <h3 id={uid}>{c.lineas.length > 0 ? tj.lineas.archivarTitulo : tj.form.archivarTitulo}</h3>
+          {c.lineas.length > 0 ? <p>{conTexto(tj.lineas.archivarNota, named(c.nombre))}</p> : null}
+          <p>{tj.form.archivarNota}</p>
+          <div className="cta-acciones">
+            <button className="btn-s danger" type="button" disabled={ocupado} aria-busy={ocupado} onClick={() => void archivar(conLineas)}>
+              {c.lineas.length > 0 ? tj.lineas.archivarTodas : f.archivar}
+            </button>
+            {c.lineas.length > 0 ? (
+              <button className="btn-s" type="button" disabled={ocupado} onClick={() => void archivar([c.id])}>
+                {tj.lineas.soloTarjeta}
+              </button>
+            ) : null}
+            <button className="btn-s" type="button" onClick={() => setSeguro(false)}>
+              {f.cancelar}
+            </button>
+          </div>
+        </div>
+      ) : null}
       {lleno ? <LimiteDelPlan que="cuentas" hay={LIMITE_CUENTAS} onCerrar={() => setLleno(false)} /> : null}
       {error ? (
         <p className="fm-error" role="alert">

@@ -262,7 +262,7 @@ export function rotuloDeLoGastado(data: CuentasData | null): string | null {
 }
 
 /** Las cuentas de la barra lateral, con la cifra que lleva su tarjeta en el Panel: el saldo o, en «Solo gastos», lo gastado. Las archivadas se ven en Cuentas. */
-function CuentasDeLaBarra({ data, abierta, reemplazar }: { data: CuentasData | null; abierta: string | null; reemplazar: boolean }) {
+function CuentasDeLaBarra({ data, abierta, reemplazar, periodo }: { data: CuentasData | null; abierta: string | null; reemplazar: boolean; /** Desde el Panel, el suyo: la cuenta abre en él, como en la app (CTA-39). */ periodo?: string }) {
   const lista = data?.cuentas.filter((c) => !c.archivada) ?? [];
   if (!data || lista.length === 0) return null;
   const { soloGastos } = prefs();
@@ -277,7 +277,7 @@ function CuentasDeLaBarra({ data, abierta, reemplazar }: { data: CuentasData | n
       {rotulo ? <p className="lctas-r">{rotulo}</p> : null}
       {lista.map((c) => {
         const cifra = cifraDeCuenta(c, soloGastos);
-        const url = urlCuenta(c.id);
+        const url = urlCuenta(c.id, { periodo });
         const ir = () => {
           nav().ir(url, { reemplazar });
           window.scrollTo(0, 0);
@@ -759,7 +759,7 @@ export function Shell({ me }: { me: Me }) {
         </button>
         <div className="side-m">
           <nav aria-label="Yala">{SIDE.map((s) => sideItem(s as Nav))}</nav>
-          {full ? <CuentasDeLaBarra data={cuentas} abierta={cuentaAbierta} reemplazar={cuentaAbierta !== null} /> : null}
+          {full ? <CuentasDeLaBarra data={cuentas} abierta={cuentaAbierta} reemplazar={cuentaAbierta !== null} periodo={vista === "panel" ? escribirPeriodo(estadoPanel.periodo) : undefined} /> : null}
         </div>
         <div className="side-p">
           {link(
@@ -926,7 +926,7 @@ export function Shell({ me }: { me: Me }) {
 
       {full ? <AlTerminarPro libre={paso.capas.length === 0 && cuentaEncima === null} onHecho={() => setRefresco((n) => n + 1)} /> : null}
       {cuentaEncima ? <HojaCuenta dir={cuentaEncima} refresco={refresco} /> : null}
-      {porQue ? <PorQueEsteMonto data={saldoDelPanel.d} error={saldoDelPanel.fallo} reintentar={saldoDelPanel.reintentar} aproximado={panel?.mes.aproximado === true} /> : null}
+      {porQue ? <PorQueEsteMonto data={saldoDelPanel.d} error={saldoDelPanel.fallo} reintentar={saldoDelPanel.reintentar} alCambiar={() => { loadCuentas(); if (saldoDelPanel.filtro) saldoDelPanel.reintentar(); }} aproximado={panel?.mes.aproximado === true} /> : null}
       {hojaDividir ? (
         <DividirBoleta
           destino={{ tipo: "personas", divisa: hoja.divisaPreferida }}

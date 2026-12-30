@@ -39,6 +39,7 @@ import { GUARDAR_DIVISAS } from "./escrituraDivisas";
 import { RUTAS_DEL_FLUJO } from "./escrituraFlujo";
 import { ADELANTAR_CUOTAS, CERRAR_CUOTAS, GUARDAR_CUOTAS } from "./escrituraCuotas";
 import { BORRAR_PRESTAMO, GUARDAR_PRESTAMO, TERMINAR_PRESTAMO } from "./escrituraPrestamos";
+import { RUTAS_DE_TARJETAS } from "./escrituraTarjetas";
 import { BORRAR_VENTA, COBRAR_VENTA, GUARDAR_VENTA } from "./escrituraVentas";
 import { BORRAR_FAVORITO, GUARDAR_FAVORITO, LISTAR_FAVORITOS } from "./escrituraFavoritos";
 import { GUARDAR_PERMISO_IA } from "./escrituraPermisoIA";
@@ -132,6 +133,7 @@ export type MapaDeEscritura = ReadonlyMap<string, RutaDeEscritura>;
  * (`escrituraCuentas.ts`). YAL-848: eliminar categorías, subcategorías y etiquetas, por las de web9_08
  * (`escrituraEliminarCatalogos.ts`). YAL-860: al terminar Pro, qué cuentas y presupuestos se quedan (`limitesDelPlan.ts`).
  * YAL-872: apuntar en su grupo un pago que compartes (`escrituraPagosDeGrupo.ts`) y la foto propia de un pago (`logoDePago.ts`).
+ * YAL-869: el orden de las cuentas, cuáles suman en «Tu dinero hoy», el diseño de una tarjeta y sus otras divisas (`escrituraTarjetas.ts`).
  * Las que terminan en `/ver` y `/api/cuentas/contenido` solo leen, por una función cerrada.
  */
 export const RUTAS_DE_ESCRITURA: MapaDeEscritura = new Map<string, RutaDeEscritura>([
@@ -169,6 +171,7 @@ export const RUTAS_DE_ESCRITURA: MapaDeEscritura = new Map<string, RutaDeEscritu
   ["/api/cuentas/eliminar", ELIMINAR_CUENTA],
   ["/api/cuentas/moneda/ver", VER_CAMBIO_DE_MONEDA],
   ["/api/cuentas/moneda", CAMBIAR_MONEDA],
+  ...RUTAS_DE_TARJETAS,
   ["/api/categorias/guardar", GUARDAR_CATEGORIA],
   ["/api/subcategorias/guardar", GUARDAR_SUBCATEGORIA],
   ["/api/etiquetas/guardar", GUARDAR_ETIQUETA],

@@ -100,9 +100,6 @@ a.fila {
   font-weight: 600;
   white-space: normal;
 }
-.cta-top .cta-marca {
-  align-self: center;
-}
 .cta-no {
   display: grid;
   flex: 0 0 auto;
@@ -161,24 +158,13 @@ a.cuenta:focus-visible,
 .cta-split .reg-det {
   gap: 18px;
 }
-/* El ícono a la izquierda y, al lado, de qué es y cuánto tiene. */
+/* Debajo de la tarjeta, cuánto tiene. */
 .cta-top {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 2px 14px;
-}
-.cta-top > :not(.cta-ic) {
-  grid-column: 2;
-  justify-self: start;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
   text-align: left;
-}
-.cta-top .cta-ic {
-  grid-row: 1 / span 2;
-  align-self: start;
-  width: 48px;
-  height: 48px;
-  border-radius: 14px;
 }
 .cta-saldo {
   display: flex;
@@ -482,6 +468,8 @@ a.cuenta:focus-visible,
 /* Escritura directa, parte 4: «Nueva cuenta» arriba de la lista y «Editar» / «Archivar» en el detalle. */
 .cta-nueva {
   display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   justify-content: flex-end;
 }
 .cta-acciones {
@@ -671,4 +659,115 @@ a.cuenta:focus-visible,
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+/* ─── Tarjetas, orden y archivadas (YAL-869) ─── */
+.cta-fechas {
+  margin-top: 10px;
+}
+.cta-archivar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cta-archivar h3 {
+  margin: 0;
+}
+.cta-archivar p {
+  color: var(--ink2);
+  line-height: 1.4;
+}
+.cta-reglas {
+  width: 100%;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.cta-reglas > span:first-child {
+  color: var(--ink);
+}
+.cta-reglas > span:last-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink2);
+}
+.cta-reglas svg {
+  width: 18px;
+  height: 18px;
+}
+.cta-reglas:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: -2px;
+}
+/* «5 activas · S/ 12,480.00 en total». */
+.cta-resumen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+.cta-resumen p {
+  margin: 0 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--ink2);
+  font-size: 15px;
+}
+.cta-resumen .monto {
+  color: var(--ink);
+}
+.cta-resumen p small {
+  font-size: 13px;
+}
+.cta-orden {
+  display: flex;
+  align-items: center;
+  padding-right: 8px;
+}
+.cta-orden + .cta-orden {
+  border-top: 1px solid var(--line);
+}
+.cta-orden > .fila {
+  flex: 1;
+  min-width: 0;
+}
+.cta-h2f {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.cta-h2f .cta-h2 {
+  margin-bottom: 0;
+}
+.cta-barra-e {
+  margin: 0 0 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.cta-barra-e > span {
+  margin-right: auto;
+  padding-left: 4px;
+  color: var(--ink2);
+  font-size: 15px;
+}
+.cta-lista button.fila {
+  width: 100%;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.cta-lista button.fila[aria-checked="true"] {
+  background: var(--tinte);
 }

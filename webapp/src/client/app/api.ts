@@ -8,6 +8,8 @@ import type { CuentaConReglas, ModoDeRegla, Regla, TipoDeRegla } from "../../wor
 import type { TipoDeReparto } from "../../worker/repartoDePago";
 import type { Parte } from "../../worker/miParte";
 import type { PorQueCuenta } from "../../worker/lecturas/cuentaSola";
+import type { Diseno } from "../../worker/lecturas/disenoTarjeta";
+import type { NoSeVincula } from "../../worker/lecturas/lineasDeTarjeta";
 import type { EnfoqueDeIA, PermisoDeIA, PermisosDeIA, TonoDeIA } from "../../worker/lecturas/permisosIA";
 
 /**
@@ -529,6 +531,8 @@ export interface DatosCuenta {
   color?: string;
   icono?: string;
   excluida?: boolean;
+  /** El número de la cuenta; «» lo quita. */
+  numero?: string;
   tarjeta?: DatosTarjeta;
   /** Solo al crear (YAL-596): el saldo inicial, con su signo. 0 o sin él, no se escribe. */
   saldo?: number;
@@ -551,6 +555,23 @@ export interface CuentaEditable {
   /** No se edita ni se archiva (la crea el puente de Grupos). */
   de_sistema: boolean;
   tarjeta: { corte: number | null; pago: number | null; aviso: boolean; dias_antes: number; limite: number | null };
+  /** Sus últimos 4 dígitos eligen la cuenta al leer capturas y avisos. */
+  numero: string | null;
+  /** Las reglas de captura: qué pagos leídos van a esta cuenta. */
+  reglas: Regla[];
+  /** «Otras divisas» de una tarjeta. */
+  divisas: {
+    /** La tarjeta de la que es línea. */
+    linea_de: { id: string; nombre: string } | null;
+    /** Dice ser línea de una tarjeta que no puede agruparla: se ve suelta, y lo primero es desvincularla. */
+    rota: boolean;
+    /** Se le puede añadir o vincular otra divisa. */
+    puede: boolean;
+    lineas: { id: string; nombre: string; divisa: string }[];
+    ocupadas: string[];
+    /** Las que se podrían vincular y, detrás, las que no, con su motivo. */
+    candidatas: { id: string; nombre: string; divisa: string; motivo: NoSeVincula | null }[];
+  };
 }
 
 export interface Guardado {
@@ -641,10 +662,21 @@ export const eliminarCuenta = (id: string, a: { id: string; divisa: string } | n
 export const verCambioDeMoneda = (id: string, divisa: string): Promise<CambioDeMoneda> => postJson("/api/cuentas/moneda/ver", { id, divisa });
 export const cambiarMoneda = (id: string, divisa: string, huella: string): Promise<{ id: string; divisa: string }> => postJson("/api/cuentas/moneda", { id, divisa, huella });
 
-/** Archiva (o saca del archivo) una cuenta. No se borra: sus registros siguen ahí. */
-export function archivarCuenta(id: string, archivada: boolean): Promise<{ id: string; archivada: boolean }> {
-  return postJson("/api/cuentas/archivar", { id, archivada });
+/** Archiva (o saca del archivo) una o varias cuentas. No se borran: sus registros siguen ahí. Sacarlas: caben todas o no sale ninguna. */
+export function archivarCuentas(ids: readonly string[], archivada: boolean): Promise<{ archivada: boolean }> {
+  return postJson("/api/cuentas/archivar", { ids, archivada });
 }
+
+// ─── El orden, «Tu dinero hoy», el diseño y las otras divisas (YAL-869, `worker/escrituraTarjetas.ts`) ─────────────
+
+export const ordenarCuentas = (orden: readonly string[]): Promise<{ ordenadas: number }> => postJson("/api/cuentas/orden", { orden });
+/** Si una cuenta es dinero para usar («Tu dinero hoy»). */
+export const sumarEnTuDinero = (id: string, suma: boolean): Promise<{ id: string; suma: boolean }> => postJson("/api/cuentas/dinero", { id, suma });
+/** `null`: su diseño original. */
+export const guardarDiseno = (id: string, diseno: Diseno | null): Promise<{ id: string }> => postJson("/api/cuentas/diseno", { id, diseno });
+export const anadirLinea = (tarjeta: string, divisa: string, saldo: number, idioma: string): Promise<Guardado> => postJson("/api/cuentas/linea", { tarjeta, divisa, saldo, idioma });
+export const vincularLinea = (tarjeta: string, cuenta: string): Promise<{ id: string }> => postJson("/api/cuentas/vincular", { tarjeta, cuenta });
+export const separarLinea = (cuenta: string): Promise<{ id: string }> => postJson("/api/cuentas/separar", { cuenta });
 
 export interface DatosCategoria {
   nombre?: string;

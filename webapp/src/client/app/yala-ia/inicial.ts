@@ -1,7 +1,7 @@
 /** De lo que la persona dijo en el chat (`Dicho`) a lo que cada formulario trae escrito (YAL-861, BAN-41). Todo puro. */
 import type { BorradorP } from "../PresupuestoDetalle";
 import { diasPara, type BorradorPago } from "../PagoDetalle";
-import type { Borrador } from "../CuentaDetalle";
+import type { Borrador } from "../cuentaBorrador";
 import type { InicialFavorito } from "../Favoritos";
 import type { GastoInicial } from "../Grupos";
 import type { Dicho } from "./intencion";

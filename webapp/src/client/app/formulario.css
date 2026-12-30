@@ -155,6 +155,46 @@
   width: 16px;
   height: 16px;
 }
+/* «Otro color»: el selector del navegador, invisible encima de su muestra. */
+.fm-colores .otro {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--suave);
+  box-shadow: inset 0 0 0 1px var(--card-borde);
+  color: var(--ink2);
+}
+.fm-colores .otro.on {
+  box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--ink2);
+  color: #fff;
+}
+.fm-colores .otro input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.fm-colores .otro:focus-within {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}
+.fm-colores .de-serie {
+  width: auto;
+  padding: 0 12px;
+  border-radius: 99px;
+  background: var(--suave);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+}
 .fm-iconos {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(38px, 1fr));
@@ -215,7 +255,7 @@
   font-weight: 500;
   cursor: pointer;
 }
-.fm-chips button[aria-pressed="true"] {
+.fm-chips button:is([aria-pressed="true"], [aria-checked="true"]) {
   background: var(--tinte);
   color: var(--acc);
   font-weight: 600;

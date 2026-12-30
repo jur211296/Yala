@@ -290,6 +290,22 @@ un permiso propio de la web, por el gateway, solo en staging hasta una revisión
 - **SQL:** `supabase/web9_15_mi_mes.sql`, después de web9_06. Prueba: `bash test/paridad2-mi-mes/sql/correr.sh`. Sin aplicarla la web usa
   el día que suba el iPhone, y al cambiarlo dice que todavía no se puede guardar.
 
+## Cuentas y tarjetas: orden, diseño y otras divisas (YAL-869)
+
+Lo que la app guarda en tres preferencias sincronizadas, la web lo lee y lo cambia por `web9_24`, que toca solo la cuenta pedida:
+
+- **El orden** (`accountsSortOrderNames`, nombres separados por «|»): `/api/cuentas/orden`. Lo siguen la lista, el Panel y la barra lateral.
+- **«Tu dinero hoy»** (`panelMoneyAccountOverrides`): `/api/cuentas/dinero`. Lo que coincide con su tipo no se escribe.
+- **El diseño de una tarjeta** (`accountCardDesigns`): `/api/cuentas/diseno`. Las plantillas y los colores son un port de `CardLookLogic` en
+  `lecturas/disenoTarjeta.ts`; `diseno.test.ts` y `YalaTests/Paridad3Cuentas/` corren los mismos casos. Solo se guardan 4 dígitos: el número
+  entero lo rechazan la página, el Worker y la base.
+
+**Otras divisas** (`escrituraTarjetas.ts`, reglas en `lecturas/lineasDeTarjeta.ts`): añadir, vincular y desvincular van por `web_upsert_account`; las
+dos últimas solo escriben el enlace. Una línea no cuenta para el plan gratis. Al archivar una tarjeta con sus líneas, ella va la última; al renombrarla,
+primero sus líneas: si algo falla a medias, repetirlo lo termina.
+
+**Sin `web9_24`** todo se lee igual y los tres cambios contestan `escritura_apagada`.
+
 ## Núcleo compartido
 
 Los cálculos y el lector de PostgREST viven en `shared-core/` (los usan el conector, el gateway y la web). La web lo
