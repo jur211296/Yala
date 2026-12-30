@@ -15,6 +15,18 @@ artifact `1d331b51-faee-4628-b0c8-0bf943170624`. Copia en `docs/propuestas/2026-
 **Qué gana la persona.** Un mismo toque hace lo mismo en el Panel y en Estadísticas, y se puede bajar desde la torta hasta
 la compra y volver sin perder el sitio.
 
+## Lo último de Jürgen: una propuesta D que combina A y B (29-dic-2026, 19:50)
+
+Todavía no es el voto: **la D se añade a la misma maqueta interactiva** para probarla junto a A y B antes de construir.
+
+- **La gráfica que se toca no se filtra ni baja a subcategorías.** Sigue enseñando el total, con lo elegido resaltado y el
+  resto atenuado.
+- **Todo lo demás se filtra como en la A:** las otras gráficas y lo que hay debajo.
+- **Vale para todas las gráficas** (circular, Sankey y las que vengan) y para el detalle de barras, que ya no salta a
+  subcategorías.
+- **Falta resolver** dónde se ven las subcategorías y cómo se baja a comercio y compra. Un ejemplo suyo: una tarjeta de
+  subcategorías, ya filtrada, debajo.
+
 ## Lo que hay hoy (medido el 2026-12-29 en `d51a0ae14`)
 
 - **Panel:** el toque pasa por `askPanelSegment` (`PanelWidgetSection.swift`) y `PanelViewModel.segmentChoice`; escribe en
