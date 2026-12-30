@@ -10,8 +10,9 @@ const TC = 3.5; // el dólar de la muestra
 const cent = n => Math.round(n * 100) / 100;
 let E; // el estado de la maqueta
 function inicia(prop, tema) {
-  E = {prop, tema: tema || E?.tema || 'claro', vista: 'form', hoja: null, gasto: null, espera: prop !== 'A', cerrado: false,
-    yapes: BASE.yapes.map(y => ({...y, est: 'no', mes: 'dic', usd: 0})), aviso: '', caso: null, listo: new Set()};
+  E = {prop, tema: tema || E?.tema || 'claro', vista: 'form', hoja: null, gasto: null, espera: 'BC'.includes(prop), cerrado: false,
+    yapes: BASE.yapes.map(y => ({...y, est: 'no', mes: 'dic', usd: 0})), aviso: '', caso: null, listo: new Set(),
+    pila: [], sc: {}, b: prop === 'E' ? nuevoB() : null, nuevo: null, foco: 'delivery', mes: '2026-12', vio: false, filtro: false};
 }
 // est de un yape: no (aún no llega) · bandeja · dentro (devolución de este gasto) · suelto (guardado como ingreso)
 const dentro = () => E.yapes.filter(y => y.est === 'dentro');
@@ -28,7 +29,7 @@ const deMas = () => E.gasto && E.espera ? Math.max(0, cent(devuelto() - porVolve
 function cuenta() {
   if (!E.gasto) return 0;
   const resto = cent(BASE.gasto.total - devuelto());
-  if (E.prop === 'A') return resto;                      // lo que no ha vuelto
+  if ('AE'.includes(E.prop)) return resto;                    // lo que no ha vuelto
   return E.cerrado ? resto : cent(resto - falta());      // tu parte; si das algo por perdido, también lo perdido
 }
 function cifras() {

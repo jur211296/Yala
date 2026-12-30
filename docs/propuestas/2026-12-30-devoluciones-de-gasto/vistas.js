@@ -18,10 +18,11 @@ function vForm() {
     A: `<button type="button" class="opc ${E.espera ? 'si' : ''}" data-a="espera" aria-pressed="${E.espera}">${ic('arrow.uturn.backward')}<span>${E.espera ? `Me van a devolver <b>${plano(porVolver())}</b>` : 'Me van a devolver una parte'}</span>${ic(E.espera ? 'xmark' : 'plus', 'mini')}</button><p class="pista">${E.espera ? 'Te recordaremos lo que falte.' : 'Opcional. También puedes añadir devoluciones después.'}</p>`,
     B: `<button type="button" class="opc si" data-a="miparte">${ic('chart.pie')}<span>Lo mío: <b>${plano(G.mio)}</b> de ${plano(G.total)}</span>${ic('chevron.right', 'mini')}</button><p class="pista">Por recibir: ${plano(porVolver())}</p>`,
     C: `<button type="button" class="opc si" data-a="personas"><span class="caras">${BASE.yapes.map(y => cara(y, 'mi')).join('')}</span><span>Con Ana, Luis y Marta</span>${ic('chevron.right', 'mini')}</button><p class="pista">Tu parte: ${plano(G.mio)}. Te deben ${plano(porVolver())}</p>`,
+    E: '',
   }[E.prop];
   return `<div class="hoja llena"><div class="hcab"><button type="button" class="redondo" data-a="nada:Primero guarda el gasto para probar la maqueta" aria-label="Cerrar">${ic('xmark')}</button><span class="tith gtit">Nuevo gasto ${ic('chevron.down', 'mini')}</span><span class="redondo">${ic('ellipsis')}</span></div>
-  <div class="formu"><b class="nom">${G.nombre}</b><small>¿Cuánto gastaste?</small><div class="montaza"><span class="pildora">S/</span><strong>100.00</strong></div>
-  <span class="catch">${ic('basket.fill')} ${G.sub}</span><small class="pieg"><i class="pto" style="background:${VERDE}"></i> ${G.cat}</small><div class="nuevo">${extra}</div></div>
+  <div class="formu">${E.prop === 'E' ? `<span class="yo">${ic('person.fill')} Yo</span>` : ''}<b class="nom">${G.nombre}</b><small>¿Cuánto gastaste?</small><div class="montaza"><span class="pildora">S/</span><strong>100.00</strong></div>
+  <span class="catch">${ic('basket.fill')} ${G.sub}</span><small class="pieg"><i class="pto" style="background:${VERDE}"></i> ${G.cat}</small>${extra ? `<div class="nuevo">${extra}</div>` : ''}</div>
   <div class="fpie"><div class="fch"><span class="pildora">${ic('calendar')} ${G.dia}</span><span class="pildora">${ic('creditcard.fill')} Visa</span><span class="pildora">${ic('number')}</span></div><button type="button" class="bpri ancho100" data-a="guardar">Guardar S/ 100.00</button></div></div>`;
 }
 
@@ -131,16 +132,21 @@ const HOJAS = {
 const PEST = [['panel', 'Panel', 'square.grid.2x2.fill'], ['stats', 'Estadísticas', 'chart.bar.fill'], ['plan', 'Planificación', 'calendar'], ['registros', 'Registros', 'list.bullet.rectangle']];
 const VISTAS = {registros: vRegistros, stats: vStats, plan: vPlan, panel: vPanel};
 function pinta() {
+  const esE = E.prop === 'E', V = esE ? VISTAS_E : VISTAS;
+  document.querySelectorAll('#tel .capa').forEach(c => { E.sc[c.dataset.k] = c.querySelector('.hcu')?.scrollTop || 0; });
+  if (esE) E.hoja = E.pila.at(-1) || null;
   const t = document.getElementById('tel'), arriba = t.querySelector(E.hoja ? '.hcu' : '.cuerpo')?.scrollTop || 0, misma = t.dataset.v === E.vista + E.hoja;
   t.dataset.tema = E.tema; t.dataset.prop = E.prop; t.dataset.v = E.vista + E.hoja;
   const fondo = E.vista === 'form' ? 'registros' : E.vista, n = enBandeja().length;
   t.innerHTML = `<div class="hora"><span>9:41</span><span class="sis" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></span></div>
   <div class="barraA" ${E.hoja || E.vista === 'form' ? 'inert' : ''}><span class="esp"></span><button type="button" class="redondo gl" style="pointer-events:auto" data-a="bandeja" aria-label="Bandeja de Entrada${n ? `, ${n} por revisar` : ''}">${ic('tray.fill')}${n ? `<em>${n}</em>` : ''}</button></div>
-  <div class="cuerpo" tabindex="0" aria-label="Pantalla de la app" ${E.hoja || E.vista === 'form' ? 'inert' : ''}>${VISTAS[fondo]()}<div class="colchon"></div></div>
+  <div class="cuerpo" tabindex="0" aria-label="Pantalla de la app" ${E.hoja || E.vista === 'form' ? 'inert' : ''}>${V[fondo]()}<div class="colchon"></div></div>
   <div class="pest" ${E.hoja || E.vista === 'form' ? 'inert' : ''}>${PEST.map(([k, l, i]) => `<button type="button" class="${fondo === k ? 'si' : ''}" ${fondo === k ? 'aria-current="page"' : ''} data-a="ve:${k}">${ic(i)}${l}</button>`).join('')}</div>
-  ${E.vista === 'form' ? '<div class="velo"></div>' + vForm() : ''}${E.hoja ? HOJAS[E.hoja]() : ''}
+  ${E.vista === 'form' ? '<div class="velo"></div>' + vForm() : ''}${esE && !E.hoja && E.vista === 'registros' ? `<div class="mas"><button type="button" class="fab" data-a="mas" aria-label="Nuevo registro">${ic('plus')}</button></div>` : ''}
+  ${E.hoja ? esE ? capas() : HOJAS[E.hoja]() : ''}
   ${E.banner ? `<button type="button" class="banner" data-a="bandeja"><span class="ico" style="background:#742284">Y</span><span><b>Aviso de Yape</b><small>${E.banner} te envió un pago. Toca para revisarlo.</small></span></button>` : ''}
-   <div class="aviso ${E.aviso && !E.hoja ? 'si' : ''}" role="status">${E.aviso}</div>`;
-  if (misma) { const c = t.querySelector(E.hoja ? '.hcu' : '.cuerpo'); if (c) c.scrollTop = arriba; }
+   <div class="aviso ${E.aviso && (esE || !E.hoja) ? 'si' : ''}" role="status">${E.aviso}</div>`;
+  if (esE) { const vis = new Set(E.pila); t.querySelectorAll('.capa').forEach(c => { const h = c.querySelector('.hcu'); if (h) h.scrollTop = E.sc[c.dataset.k] || 0; }); for (const k in E.sc) if (!vis.has(k)) delete E.sc[k]; }
+  if (misma && !(esE && E.hoja)) { const c = t.querySelector(E.hoja ? '.hcu' : '.cuerpo'); if (c) c.scrollTop = arriba; }
   document.dispatchEvent(new Event('maqueta'));
 }

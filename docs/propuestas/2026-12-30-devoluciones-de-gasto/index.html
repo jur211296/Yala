@@ -4,16 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Devoluciones de un gasto que pagaste por otros</title>
-<meta name="claude:search" content="Maqueta interactiva de la app de finanzas Yala con tres propuestas para registrar devoluciones (yapes) dentro de un gasto pagado por varios: la categoría cuenta solo lo que no vuelve. Incluye capturas de la app de hoy, comparación, reglas, referencias de otras apps y un voto. También: reembolsos, gasto neto, dividir cuenta, me deben.">
+<meta name="claude:search" content="Maqueta interactiva de la app de finanzas Yala con cuatro propuestas para registrar devoluciones (yapes) dentro de un gasto pagado por varios. La E, recomendada: el ingreso se marca como devolución de un gasto registrado, con buscador completo por período, cuenta, categoría y monto, y «Mi parte» en el gasto. Incluye versión web, comparación, reglas, referencias y voto. También: reembolsos, gasto neto, dividir cuenta, me deben.">
 <link rel="stylesheet" href="maqueta.css">
 <link rel="stylesheet" href="pagina.css">
+<link rel="stylesheet" href="propuesta-e.css">
 </head>
 <body>
 <section class="escena" id="probar">
   <div class="ancho rejilla">
     <div class="texto">
       <h1>Pagaste S/ 100, pero solo S/ 15 eran tuyos</h1>
-      <p class="intro">Tres formas de que los yapes que te devuelven entren en ese gasto y no en tus ingresos. El teléfono funciona: guarda el gasto y haz que lleguen los yapes.</p>
+      <p class="intro">La E es la que describiste: el gasto se registra como siempre y es el ingreso el que dice de qué gasto es. El teléfono funciona, con búsqueda y filtros de verdad. A, B y C siguen aquí para comparar.</p>
       <div class="props" role="tablist" aria-label="Propuestas" id="props"></div>
       <div class="ficha" id="ficha" aria-live="polite"></div>
     </div>
@@ -34,6 +35,39 @@
   </div>
 </section>
 
+<section class="hoy" id="nombres">
+  <div class="ancho">
+    <h2>Se llamaría «Devolución de gasto»</h2>
+    <p class="lead">Es el nombre que verías en el ingreso y en Registros. No está en la lista de categorías de ingreso: solo se pone al elegir un gasto con el botón grande.</p>
+    <div class="trio">
+      <div><h3>Devolución de gasto</h3><p><b>Recomendado.</b> Es corto, cabe en la lista y dice de dónde viene el dinero.</p></div>
+      <div><h3>Devolución dentro de gasto</h3><p>El que propusiste. Es el más exacto, pero en la lista de Registros no deja ver el nombre del gasto, que va a su lado.</p></div>
+      <div><h3>Me devolvieron</h3><p>El más cercano. No suena a categoría y no dice que está unido a un gasto.</p></div>
+    </div>
+    <h3>En qué se diferencia de lo que ya existe</h3>
+    <dl class="dif">
+      <div><dt>«Reembolsos»</dt><dd>Sigue dentro de Ingresos, para dinero que vuelve sin un gasto registrado en Yala. Cuenta como ingreso. «Devolución de gasto» no cuenta como ingreso: baja el gasto que elegiste.</dd></div>
+      <div><dt>«Mi parte» del menú ···</dt><dd>Hoy calcula tu parte antes de guardar y registra solo S/ 15.00, así que a la Visa le faltan S/ 85.00. La nueva sale en el detalle, después, y la Visa conserva los S/ 100.00. Para no tener dos cosas con el mismo nombre, la del menú pasaría a llamarse «Calcular mi parte», como ya dice la web.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="compara" id="enlaweb">
+  <div class="ancho">
+    <h2>En la web, lo mismo con más espacio</h2>
+    <p class="lead">Al crear un ingreso o revisar uno de la Bandeja sale el mismo botón. En la computadora, los filtros quedan a la izquierda y los gastos a la derecha. También funciona: pruébalo.</p>
+    <div id="web"></div>
+  </div>
+</section>
+
+<section class="hoy" id="reusa">
+  <div class="ancho">
+    <h2>El buscador sale de lo que la app ya tiene</h2>
+    <p class="lead">Capturas de la versión 2.4 en el simulador, con datos de muestra. Se reusan las piezas de Buscar y de Registros, no una versión reducida.</p>
+    <div class="tira scroll" id="tiraE" tabindex="0" aria-label="Capturas de las pantallas que se reusan"></div>
+  </div>
+</section>
+
 <section class="hoy" id="hoy">
   <div class="ancho">
     <h2>Hoy ningún camino te deja las tres cosas bien</h2>
@@ -44,46 +78,48 @@
 
 <section class="compara" id="comparar">
   <div class="ancho">
-    <h2>Recomiendo A: es lo que describiste y no exige calcular nada</h2>
-    <p class="lead">Registras el gasto completo y metes cada yape cuando llega. La categoría nunca muestra menos de lo que de verdad llevas puesto. Si nadie te paga, ya está bien contado.</p>
+    <h2>Ahora recomiendo E: tú decides y el gasto no se toca</h2>
+    <p class="lead">Cuenta igual que la A, pero sin preguntas de la Bandeja ni opciones nuevas en el gasto. A cambio, buscas tú el gasto cada vez y la app no te recuerda lo que falta.</p>
     <h3>Cuánto cuenta el delivery en tu categoría</h3>
     <table class="evo">
-      <thead><tr><th>Momento</th><th>A</th><th>B</th><th>C</th></tr></thead>
+      <thead><tr><th>Momento</th><th>E</th><th>A</th><th>B</th><th>C</th></tr></thead>
       <tbody id="evo"></tbody>
     </table>
-    <p class="chico">A cuenta lo que no ha vuelto. B y C cuentan tu parte desde el primer día y confían en que el resto llegará.</p>
+    <p class="chico">E y A cuentan lo que no ha vuelto. B y C cuentan tu parte desde el primer día y confían en que el resto llegará.</p>
     <h3>Punto por punto</h3>
     <table class="stack">
-      <thead><tr><th></th><th>A · La bolsa del gasto</th><th>B · Lo mío desde el principio</th><th>C · Por persona</th></tr></thead>
+      <thead><tr><th></th><th>E · Desde el ingreso</th><th>A · La bolsa del gasto</th><th>B · Lo mío desde el principio</th><th>C · Por persona</th></tr></thead>
       <tbody>
-        <tr><td>Al registrar el gasto</td><td>Igual que hoy. Si quieres, activas «Me van a devolver»</td><td>Indicas cuánto es tuyo</td><td>Eliges quiénes participaron y cuánto debe cada uno</td></tr>
-        <tr><td>Cuando llega el yape</td><td>La Bandeja pregunta si es de ese gasto. También puedes añadirlo desde el gasto</td><td>Igual que A</td><td>La Bandeja propone a la persona y marcas que ya pagó</td></tr>
-        <tr><td>Saber cuánto falta</td><td>Solo si activaste «Me van a devolver»</td><td>Siempre</td><td>Siempre, y quién falta</td></tr>
-        <tr><td>Si nadie te paga</td><td>No haces nada: el gasto ya cuenta completo</td><td>Tocas «Ya no espero lo que falta»</td><td>Igual que B</td></tr>
-        <tr><td>Presupuesto y Estadísticas</td><td>Suben a S/ 100.00 y bajan con cada yape</td><td>S/ 15.00 desde el primer día</td><td>S/ 15.00 desde el primer día</td></tr>
-        <tr><td>Relación con Grupos y Préstamos</td><td>Separado. No pide nombres</td><td>Separado. Amplía «Mi parte»</td><td>Usa las personas de Compartido, sin crear grupo</td></tr>
-        <tr><td>Lo que pierdes</td><td>Hasta que te paguen, la categoría se ve alta</td><td>Si olvidas cerrar lo que no llegó, ves menos gasto del real</td><td>Más pasos al registrar. Un delivery se vuelve una cuenta con tres personas</td></tr>
-        <tr><td>Construirlo</td><td>La base, unas 10 piezas</td><td>La base más 1 pieza</td><td>La base más 3 piezas</td></tr>
+        <tr><td>Al registrar el gasto</td><td>Igual que hoy, sin nada nuevo</td><td>Igual que hoy. Si quieres, activas «Me van a devolver»</td><td>Indicas cuánto es tuyo</td><td>Eliges quiénes participaron y cuánto debe cada uno</td></tr>
+        <tr><td>Cuando llega el yape</td><td>En Categoría tocas el botón grande, buscas el gasto y lo eliges. La app no pregunta ni une nada sola</td><td>La Bandeja pregunta si es de ese gasto. También puedes añadirlo desde el gasto</td><td>Igual que A</td><td>La Bandeja propone a la persona y marcas que ya pagó</td></tr>
+        <tr><td>Saber cuánto falta</td><td>No lo lleva. Ves lo devuelto y tu parte</td><td>Solo si activaste «Me van a devolver»</td><td>Siempre</td><td>Siempre, y quién falta</td></tr>
+        <tr><td>Si nadie te paga</td><td>No haces nada: el gasto ya cuenta completo</td><td>No haces nada: el gasto ya cuenta completo</td><td>Tocas «Ya no espero lo que falta»</td><td>Igual que B</td></tr>
+        <tr><td>Presupuesto y Estadísticas</td><td>Suben a S/ 100.00 y bajan con cada devolución</td><td>Suben a S/ 100.00 y bajan con cada yape</td><td>S/ 15.00 desde el primer día</td><td>S/ 15.00 desde el primer día</td></tr>
+        <tr><td>Relación con Grupos y Préstamos</td><td>Separado. No pide nombres</td><td>Separado. No pide nombres</td><td>Separado. Amplía «Mi parte»</td><td>Usa las personas de Compartido, sin crear grupo</td></tr>
+        <tr><td>Lo que pierdes</td><td>Nadie te recuerda lo que falta, y tres yapes son tres búsquedas</td><td>Hasta que te paguen, la categoría se ve alta</td><td>Si olvidas cerrar lo que no llegó, ves menos gasto del real</td><td>Más pasos al registrar. Un delivery se vuelve una cuenta con tres personas</td></tr>
+        <tr><td>Construirlo</td><td>La base con el buscador, sin preguntas en la Bandeja: 12 piezas de unas 2 horas</td><td>La base, unas 10 piezas</td><td>La base más 1 pieza</td><td>La base más 3 piezas</td></tr>
       </tbody>
     </table>
-    <p class="chico">A no cierra puertas: B y C usan la misma base y se pueden sumar después.</p>
+    <p class="chico">E no cierra puertas: la pregunta de la Bandeja (A) o las personas (C) se pueden sumar después sobre la misma base.</p>
   </div>
 </section>
 
 <section class="reglas" id="reglas">
   <div class="ancho">
-    <h2>Lo que vale en las tres</h2>
+    <h2>Lo que pasa en cada caso</h2>
     <dl>
       <div><dt>Saldos</dt><dd>La Visa siempre registra los S/ 100.00. Cada yape sube la cuenta donde llegó, el día que llegó.</dd></div>
-      <div><dt>No son ingresos</dt><dd>Una devolución aparece como registro aparte, pero no suma en Ingresos ni en tu ahorro del mes.</dd></div>
+      <div><dt>No son ingresos</dt><dd>Una devolución aparece como registro aparte, pero no suma en Ingresos. En la E se lee «Devolución de gasto» y el nombre del gasto.</dd></div>
       <div><dt>Todo cuenta lo mismo</dt><dd>Categorías, Panel, Estadísticas, presupuestos, widgets, web y Yala IA usan la misma cifra.</dd></div>
       <div><dt>Si llega en otro mes</dt><dd>Baja el gasto en el mes en que lo hiciste. La cuenta sube en el mes en que llegó el dinero.</dd></div>
-      <div><dt>Si llega en otra moneda</dt><dd>Se convierte con el cambio del día en que llegó. Si faltan céntimos, lo das por cerrado.</dd></div>
-      <div><dt>Si te devuelven de más</dt><dd>La app te avisa cuánto. Si supera el gasto, la categoría queda a favor, como ya pasa hoy con una devolución.</dd></div>
-      <div><dt>Si te devuelven de menos</dt><dd>«Ya no espero lo que falta» deja esa diferencia como gasto tuyo. Si llega después, la añades igual.</dd></div>
-      <div><dt>Si eliminas el gasto</dt><dd>Te pregunta por las devoluciones: dejarlas como ingreso o eliminarlas también.</dd></div>
-      <div><dt>Si eliminas una devolución</dt><dd>Sale de la cuenta y el gasto vuelve a contar ese monto. «Quitar de este gasto» la deja como ingreso.</dd></div>
-      <div><dt>Editar</dt><dd>Puedes cambiar monto, fecha o cuenta de una devolución. El gasto se recalcula solo.</dd></div>
+      <div><dt>Si llega en otra moneda</dt><dd>Se convierte con el cambio del día en que llegó. El detalle muestra también el monto original.</dd></div>
+      <div><dt>Si te devuelven de más</dt><dd>La app te avisa cuánto al elegir el gasto y en el detalle, y te deja guardar. Si supera el gasto, la categoría queda a favor, como ya pasa hoy con una devolución.</dd></div>
+      <div><dt>Si te devuelven de menos</dt><dd>En la E no haces nada: lo que no volvió ya cuenta como tuyo. En A, B y C lo cierras con «Ya no espero lo que falta».</dd></div>
+      <div><dt>Si eliminas el gasto</dt><dd>Te pregunta por las devoluciones: dejarlas como ingreso en «Reembolsos» o eliminarlas también.</dd></div>
+      <div><dt>Si eliminas una devolución</dt><dd>Sale de la cuenta y el gasto vuelve a contar ese monto. «Quitar de este gasto» no toca la cuenta: la deja como ingreso en «Reembolsos».</dd></div>
+      <div><dt>Editar</dt><dd>Puedes cambiar monto, fecha o cuenta de una devolución, o pasarla a otro gasto. Tu parte se recalcula sola. Si cambias la categoría del gasto, sus devoluciones la siguen.</dd></div>
+      <div><dt>Qué gastos salen en el buscador</dt><dd>Todos tus gastos, de cualquier fecha. No salen transferencias, préstamos, gastos de grupo ni ajustes de saldo.</dd></div>
+      <div><dt>Varios dispositivos</dt><dd>La unión viaja con tu cuenta. Si la devolución llega antes que su gasto, espera y se une cuando aparece.</dd></div>
     </dl>
   </div>
 </section>
@@ -93,15 +129,17 @@
     <h2>Qué ya existe y qué falta</h2>
     <dl>
       <div><dt>Contar solo tu parte</dt><dd><b>Se reusa.</b> Los gastos de grupo ya cuentan solo lo tuyo sin tocar los saldos. Las devoluciones seguirían ese mismo camino.</dd></div>
-      <div><dt>Yapes en la Bandeja</dt><dd><b>Se reusa.</b> La app ya lee el aviso de Yape y deja un borrador. Falta la pregunta «¿Es devolución de…?».</dd></div>
-      <div><dt>Detalle del gasto y «Mi parte»</dt><dd><b>Se reusan</b> las pantallas. Falta el bloque de devoluciones y que «Mi parte» registre el pago completo (B).</dd></div>
-      <div><dt>Compartido y Préstamos</dt><dd><b>Se reusan en C</b> las personas y su cuenta de quién debe. En A y B siguen aparte, sin cambios.</dd></div>
+      <div><dt>Buscador y filtros</dt><dd><b>Se reusan</b> la búsqueda de Buscar y los filtros de Registros. <b>Falta</b> juntarlos en una pantalla para elegir un gasto, con «Hoy», meses sueltos y «Cerca de».</dd></div>
+      <div><dt>Categorías de ingreso</dt><dd><b>Se reusa</b> la hoja, que es la misma en Nuevo ingreso y en la Bandeja. <b>Falta</b> el botón grande.</dd></div>
+      <div><dt>Yapes en la Bandeja</dt><dd><b>Se reusa.</b> La app ya lee el aviso de Yape y deja un borrador. En la E no se añade ninguna pregunta: revisas el ingreso y cambias su categoría.</dd></div>
+      <div><dt>Detalle del gasto y «Mi parte»</dt><dd><b>Se reusan</b> las pantallas. Falta la tarjeta «Mi parte» con lo devuelto y, solo en B, que la del menú registre el pago completo.</dd></div>
+      <div><dt>Compartido y Préstamos</dt><dd><b>Se reusan en C</b> las personas y su cuenta de quién debe. En E, A y B siguen aparte, sin cambios.</dd></div>
       <div><dt>Dividir una boleta</dt><dd>Hoy calcula quién te debe, pero solo guarda tu parte. <b>Falta</b> que pueda guardar el pago completo y esperar las devoluciones.</dd></div>
       <div><dt>Unir gasto y devoluciones</dt><dd><b>Falta.</b> Hoy dos registros solo se unen si son una transferencia. Es el dato nuevo que hay que guardar.</dd></div>
       <div><dt>Presupuestos</dt><dd><b>Hay que corregirlos antes.</b> Hoy suman la devolución en lugar de restarla, en la app y en la web.</dd></div>
       <div><dt>iCloud y cuenta Yala</dt><dd><b>Falta</b> guardar la unión en los dos sitios. Los registros que ya tienes no cambian.</dd></div>
       <div><dt>Versiones anteriores de la app</dt><dd>Ven cada devolución como un registro que resta en la categoría, en el mes en que llegó. No ven la unión, y su presupuesto la suma por el fallo de arriba.</dd></div>
-      <div><dt>Web</dt><dd>Primero cuenta igual y muestra las devoluciones. Después permite añadirlas, con las mismas opciones.</dd></div>
+      <div><dt>Web</dt><dd>Cuenta igual desde el primer día. Después llega el mismo botón, el mismo buscador y la misma «Mi parte».</dd></div>
       <div><dt>Yala IA</dt><dd>Entiende «Ana me yapeó 30 del delivery», propone el gasto y tú confirmas. En sus respuestas, el delivery cuenta solo lo que no volvió.</dd></div>
     </dl>
   </div>
@@ -120,16 +158,19 @@
     <h2>¿Con cuál te quedas?</h2>
     <div class="urnas" id="urnas" role="radiogroup" aria-label="Tu voto"></div>
     <label for="coment">Qué cambiarías (opcional)</label>
-    <textarea id="coment" rows="3" placeholder="Por ejemplo: A, pero con «Me van a devolver» siempre a la vista"></textarea>
+    <textarea id="coment" rows="3" placeholder="Por ejemplo: E, pero con otro nombre para la subcategoría"></textarea>
     <div class="acc"><button type="button" id="guardar" class="lleno">Guardar mi voto</button><button type="button" id="copiar">Copiar mi voto</button></div>
     <p id="estado" role="status"></p>
     <p class="chico">Con tu voto, la opción elegida se construye por piezas en la 2.4. Hasta entonces no cambia nada en la app.</p>
   </div>
 </section>
 <script src="simbolos.js"></script>
+<script src="simbolos-e.js"></script>
+<script src="datos-e.js"></script>
 <script src="motor.js"></script>
 <script src="vistas.js"></script>
 <script src="toques.js"></script>
+<script src="propuesta-e.js"></script>
 <script src="pagina.js"></script>
 </body>
 </html>
