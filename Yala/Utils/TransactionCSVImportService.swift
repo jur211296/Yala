@@ -41,9 +41,6 @@ nonisolated enum ImportError: LocalizedError, Equatable {
     case invalidAmount(row: Int, value: String)
     case invalidCurrency(row: Int, value: String)
     case currencyMismatchWithAccount(row: Int, fileCurrency: String, accountCurrency: String)
-    case emptyCategory(row: Int)
-    case emptySubcategory(row: Int)
-    case unknownCategory(row: Int, name: String)
     case unknownSubcategory(row: Int, categoryName: String, name: String)
     case missingAccountForCurrency(row: Int, currency: String)
     /// Un movimiento de Grupos: no se importa (decisión de Jürgen, 2026-10-29).
@@ -78,8 +75,8 @@ nonisolated enum ImportError: LocalizedError, Equatable {
         case .invalidFileExtension, .unreadableFile, .emptyFile, .invalidHeader, .missingColumns, .duplicateColumn:
             return nil
         case .invalidColumnCount(let row, _, _), .invalidDate(let row, _), .invalidAmount(let row, _),
-            .invalidCurrency(let row, _), .currencyMismatchWithAccount(let row, _, _), .emptyCategory(let row),
-            .emptySubcategory(let row), .unknownCategory(let row, _), .unknownSubcategory(let row, _, _),
+            .invalidCurrency(let row, _), .currencyMismatchWithAccount(let row, _, _),
+            .unknownSubcategory(let row, _, _),
             .missingAccountForCurrency(let row, _), .groupRow(let row), .emptyAccount(let row),
             .accountUnavailable(let row, _), .ambiguousAccount(let row, _),
             .namedAccountCurrencyMismatch(let row, _, _, _), .newAccountNotChosen(let row, _),
@@ -116,12 +113,6 @@ nonisolated enum ImportError: LocalizedError, Equatable {
             return T.invalidCurrency(row, value)
         case .currencyMismatchWithAccount(let row, let fileCurrency, let accountCurrency):
             return T.currencyMismatch(row, fileCurrency, accountCurrency)
-        case .emptyCategory(let row):
-            return T.emptyCategory(row)
-        case .emptySubcategory(let row):
-            return T.emptySubcategory(row)
-        case .unknownCategory(let row, let name):
-            return T.unknownCategory(row, name)
         case .unknownSubcategory(let row, let categoryName, let name):
             return T.unknownSubcategory(row, categoryName, name)
         case .missingAccountForCurrency(let row, let currency):
@@ -160,10 +151,13 @@ nonisolated struct ParsedTransactionDraft {
     let date: Date
     let amount: Decimal
     let normalizedCurrencyCode: String
-    let category: Category
-    let subcategory: Subcategory
+    /// `nil`: entra sin categoría (YAL-822).
+    let category: Category?
+    let subcategory: Subcategory?
     let note: String?
     let tags: [Tag]
+    /// El archivo traía una categoría o una subcategoría que no existe: la fila entra sin ella y se avisa.
+    var categoryNotFound: Bool = false
     /// La fila del archivo.
     var rowNumber: Int = 0
     /// Con columna `account`: la cuenta nueva a la que va (su clave), o `nil` si va a una que ya existe.
@@ -769,10 +763,10 @@ nonisolated enum TransactionCSVImportService {
             owners.map { (registro: $0.transaction, a: $0.account as Account?) },
             uno: \.account, muchos: \.transactions, en: context)
         AltaDeMovimiento.enlazarEnLote(
-            owners.map { (registro: $0.transaction, a: $0.draft.category as Category?) },
+            owners.map { (registro: $0.transaction, a: $0.draft.category) },
             uno: \.category, muchos: \.transactions, en: context)
         AltaDeMovimiento.enlazarEnLote(
-            owners.map { (registro: $0.transaction, a: $0.draft.subcategory as Subcategory?) },
+            owners.map { (registro: $0.transaction, a: $0.draft.subcategory) },
             uno: \.subcategory, muchos: \.transactions, en: context)
         AltaDeMovimiento.etiquetarEnLote(
             owners.filter { !$0.draft.tags.isEmpty }.map { (registro: $0.transaction, etiquetas: $0.draft.tags) },
@@ -781,10 +775,11 @@ nonisolated enum TransactionCSVImportService {
         // H8: el saldo inicial que trae el archivo, en su fecha y sin crear un movimiento más. Solo llega aquí si la
         // cuenta no tenía ninguno (arriba): `setInitialBalance` no tiene nada que borrar.
         for (draft, target) in plan.initialPlans {
-            guard let account = account(for: target) else { continue }
+            // Un saldo inicial siempre trae la subcategoría de ajustes: la pone `validate` por su `kind`.
+            guard let account = account(for: target), let subcategory = draft.subcategory else { continue }
             remember(account)
             let initial = InitialBalanceService.setInitialBalance(
-                amount: (draft.amount as NSDecimalNumber).doubleValue, for: account, subcategory: draft.subcategory,
+                amount: (draft.amount as NSDecimalNumber).doubleValue, for: account, subcategory: subcategory,
                 allTransactions: [], context: context, sinTocarLaCuenta: true, recalcular: creation.recalculate)
             initial.date = draft.date
             creation.recalculate(initial)
@@ -935,7 +930,7 @@ nonisolated enum TransactionCSVImportService {
         of drafts: [ParsedTransactionDraft], calendar: Calendar
     ) -> [(index: Int, leg: ImportTransferPairingLogic.Leg)] {
         var legs: [(index: Int, leg: ImportTransferPairingLogic.Leg)] = []
-        for (index, draft) in drafts.enumerated() where draft.subcategory.systemRole == .transfer {
+        for (index, draft) in drafts.enumerated() where draft.subcategory?.systemRole == .transfer {
             let key = ImportDuplicateLogic.fingerprint(
                 date: draft.date, amount: (draft.amount as NSDecimalNumber).doubleValue,
                 currencyCode: draft.normalizedCurrencyCode, accountKey: draft.accountKey, note: draft.note,
@@ -1132,18 +1127,17 @@ nonisolated enum TransactionCSVImportService {
         // fila; un reembolso o una transferencia se quedan en la categoría que ya tiene su subcategoría.
         // Con `kind` de transferencia, ajuste o saldo inicial, la subcategoría de sistema con ese papel aunque el archivo
         // traiga la categoría vacía (H8).
+        // Una categoría que no existe, o sin escribir, no deja la fila fuera: entra sin categoría y se avisa, igual que en
+        // Yala web (REG-56, decisión del 29-dic-2026). Con «Crear categorías nuevas» encendido se crean, como siempre.
         let kindRole: SubcategorySystemRole?
         switch kind {
         case .transfer: kindRole = .transfer
         case .adjustment, .initialBalance: kindRole = .balanceAdjustment
         default: kindRole = nil
         }
-        if kindRole == nil {
-            guard !trimmedCategory.isEmpty else { throw ImportError.emptyCategory(row: rowNumber) }
-            guard !trimmedSubcategory.isEmpty else { throw ImportError.emptySubcategory(row: rowNumber) }
-        }
-        let category: Category
-        let subcategory: Subcategory
+        var category: Category?
+        var subcategory: Subcategory?
+        var categoryNotFound = false
         if let role = kindRole ?? systemRole(forImportedSubcategoryName: trimmedSubcategory) {
             // Una transferencia o un ajuste va a la subcategoría de sistema con ese PAPEL, no a una con ese nombre:
             // si no, en un teléfono sin la sembrada el import creaba una del usuario y sus filas dejaban de ser
@@ -1164,6 +1158,8 @@ nonisolated enum TransactionCSVImportService {
             }
             category = systemCategory
             subcategory = systemSubcategory
+        } else if trimmedCategory.isEmpty || trimmedSubcategory.isEmpty {
+            categoryNotFound = !(trimmedCategory.isEmpty && trimmedSubcategory.isEmpty)
         } else {
             let key = ResolutionCache.CategoryKey(
                 category: trimmedCategory, subcategory: trimmedSubcategory, isIncome: reading.value >= 0)
@@ -1184,14 +1180,12 @@ nonisolated enum TransactionCSVImportService {
             case .resolved(let resolvedCategory, let resolvedSubcategory):
                 category = resolvedCategory
                 subcategory = resolvedSubcategory
-            case .unknownCategory:
-                throw ImportError.unknownCategory(row: rowNumber, name: trimmedCategory)
-            case .unknownSubcategory:
-                throw ImportError.unknownSubcategory(row: rowNumber, categoryName: trimmedCategory, name: trimmedSubcategory)
+            case .unknownCategory, .unknownSubcategory:
+                categoryNotFound = true
             }
         }
         // Lo resuelto también: una entidad de sistema del puente con un nombre que la lista no conoce.
-        if category.isSystem || subcategory.isSystem {
+        if category?.isSystem == true || subcategory?.isSystem == true {
             throw ImportError.groupRow(row: rowNumber)
         }
 
@@ -1206,8 +1200,9 @@ nonisolated enum TransactionCSVImportService {
             date: date, amount: reading.value, normalizedCurrencyCode: currency, category: category,
             subcategory: subcategory, note: note, tags: tags, rowNumber: rowNumber, newAccountKey: newAccountKey,
             fixedRate: fixedRate, needOverride: needOverride)
+        draft.categoryNotFound = categoryNotFound
         draft.isInitialBalance = kind == .initialBalance
-        if subcategory.systemRole == .transfer {
+        if subcategory?.systemRole == .transfer {
             draft.transferID = (row.transferID ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         }
         return (draft, target, reading)
@@ -1504,8 +1499,8 @@ nonisolated extension TransactionCSVImportService {
     ///
     /// Decide el PAPEL de la subcategoría (`Subcategory.systemRole`), no su nombre: una subcategoría del usuario que se
     /// llame como la de transferencias es un movimiento normal (decisión de Jürgen, 2026-11-13).
-    static func systemAdjustmentType(for subcategory: Subcategory) -> String? {
-        switch subcategory.systemRole {
+    static func systemAdjustmentType(for subcategory: Subcategory?) -> String? {
+        switch subcategory?.systemRole {
         case .balanceAdjustment: return InitialBalanceService.typeAdjustment
         case .transfer: return TransactionItem.adjustmentTypeTransfer
         case nil: return nil

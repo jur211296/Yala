@@ -2,11 +2,12 @@
 
 <!-- INDICE:inicio — generado por scripts/indexar_doc.py, no editar a mano -->
 
-## Índice (175 entradas)
+## Índice (176 entradas)
 
-> **No hace falta leer este fichero entero** — son 400 KB. Localiza la entrada
+> **No hace falta leer este fichero entero** — son 401 KB. Localiza la entrada
 > aquí y salta a ella.
 
+- `2026-12-29` [Paridad entre la app y la web: doce decisiones, y una sola regla para una categoría que no existe](#2026-12-29-paridad-entre-la-app-y-la-web-doce-decisiones-y-una-sola-regla-para-una-categora-que-no-existe)
 - `2026-12-29` [La web y el conector de IA pueden leer el plan de flujo de caja; con las Live Activities apagadas, a](#2026-12-29-la-web-y-el-conector-de-ia-pueden-leer-el-plan-de-flujo-de-caja-con-las-live-activities-apagadas-aviso-clsico-al-momento)
 - `2026-12-28` [Rediseño de la app web aprobado: identidad de 2.4, la Gota y catorce piezas](#2026-12-28-rediseo-de-la-app-web-aprobado-identidad-de-24-la-gota-y-catorce-piezas)
 - `2026-12-28` [Lote del 28-dic (11:06): la tarjeta de tipo de cambio descuenta lo que pasas a tu moneda y se puede ](#2026-12-28-lote-del-28-dic-1106-la-tarjeta-de-tipo-de-cambio-descuenta-lo-que-pasas-a-tu-moneda-y-se-puede-ocultar)
@@ -201,6 +202,29 @@ Cada decisión sigue esta estructura:
 ---
 
 ## Decisiones Activas
+
+### [2026-12-29] Paridad entre la app y la web: doce decisiones, y una sola regla para una categoría que no existe
+
+**Contexto:** la auditoría de paridad del 29-dic (`docs/web-app/auditoria-paridad-2026-12-29/`, pestaña Decisiones) dejó doce preguntas. Jürgen
+aprobó las doce recomendaciones a las 10:37 y pidió encolar la primera ola de arreglos (01MB176MTV0GZP76GPJDFSCMM6). Las registra YAL-822, que
+construye la 7 y la regla de importar; las demás las construye cada lote.
+**Decisión:**
+1. La web pide el permiso de Yala IA antes de usarla, y se guarda en la cuenta.
+2. Los límites del plan gratis valen también en la web.
+3. La prueba gratis tiene una sola regla, contada en la cuenta: la de la web.
+4. La comparación con el mes pasado corta en hoy en todas partes.
+5. Una devolución resta en los gráficos por categoría, en los dos lados.
+6. Eliminar un pago planificado no borra registros.
+7. La conciliación propone el monto del banco, en los dos lados.
+8. «Tu gasto del mes» cuenta hasta hoy.
+9. El ojo tapa todos los montos.
+10. Con «Solo gastos», la tarjeta de saldo del Panel se oculta en los dos.
+11. ⌘K abre la búsqueda en los dos.
+12. Al iPhone llegan primero importar eligiendo columnas y el gasto por comercio.
+
+**Y al importar un archivo** (respuesta a YAL-822, el mismo día): una fila con una categoría que no existe entra sin categoría y se avisa cuántas
+son, en la app y en la web. «Crear categorías nuevas» sigue igual en el iPhone.
+**Estado:** Activa
 
 ### [2026-12-29] La web y el conector de IA pueden leer el plan de flujo de caja; con las Live Activities apagadas, aviso clásico al momento
 

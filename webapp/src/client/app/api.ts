@@ -1636,10 +1636,15 @@ export interface Previsualizacion {
   sugerencia: import("./importarArchivo").Mapeo;
   huellas?: string[];
   truncado?: boolean;
+  /** Con rango: el saldo inicial que ya tiene cada cuenta. */
+  saldos?: Record<string, number>;
+  /** Con `capacidades`: las tarjetas con sus líneas en otras divisas, y si la nube ya admite ajustes y transferencias sueltas. */
+  tarjetas?: string[][];
+  especiales?: boolean;
 }
 
 /** Sugiere columnas con las cabeceras y la muestra; con `desde` y `hasta`, trae también las huellas de ese rango. */
-export function previsualizarImportacion(datos: { cabeceras: string[]; muestra: string[][]; desde?: string; hasta?: string }): Promise<Previsualizacion> {
+export function previsualizarImportacion(datos: { cabeceras: string[]; muestra: string[][]; desde?: string; hasta?: string; capacidades?: true }): Promise<Previsualizacion> {
   return postJson("/api/importar/previsualizar", datos);
 }
 
@@ -1687,10 +1692,12 @@ export function analizarConciliacion(cuenta: string, periodo?: string): Promise<
 }
 
 export interface ResultadoDeConciliacion {
-  resultados: { id: string; estado: "creado" | "ya_estaba" | "corregido" | "error"; campo?: string }[];
+  resultados: { id: string; estado: "creado" | "ya_estaba" | "corregido" | "deshecho" | "error"; campo?: string }[];
   creados: number;
   ya_estaban: number;
   corregidos: number;
+  /** Los nombres del banco que Yala recordará. */
+  aprendidos?: number;
   errores: number;
   /** El lote se cortó a la mitad por algo de la cuenta o de la nube (`cuenta_en_reversa`, `limite`…). */
   detenido?: string;

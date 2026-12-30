@@ -30,3 +30,5 @@
 "importarLote1.result.skippedDuplicates.other" = "%d registros no se importaron porque ya estaban.";
 "importarLote1.undo.inProgress" = "Deshaciendo la importación… %1$d de %2$d";
 "importarLote1.duplicates.allAlready" = "Todo lo de este archivo ya está en tus cuentas: no hay nada nuevo que importar.";
+"importarLote1.uncategorized.one" = "1 registro entra sin categoría: no encontramos la suya entre las tuyas.";
+"importarLote1.uncategorized.other" = "%d registros entran sin categoría: no encontramos la suya entre las tuyas.";

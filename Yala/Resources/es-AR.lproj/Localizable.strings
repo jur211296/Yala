@@ -6459,7 +6459,7 @@
 "import.columns.exampleCategory" = "Comida";
 "import.columns.exampleSubcategory" = "Restaurante";
 "import.createCategories.on" = "Si el archivo trae categorías que no tenés, las creamos al importar.";
-"import.createCategories.off" = "Solo entran las filas con categorías que ya tenés. Las demás te las mostramos antes de importar.";
+"import.createCategories.off" = "Si el archivo trae categorías que no tenés, esas filas entran sin categoría. Te decimos cuántas son antes de importar.";
 "import.preview.title" = "Revisá antes de importar";
 "import.preview.summary" = "Vamos a importar %1$@ en %2$@.";
 "import.preview.range" = "Del %1$@ al %2$@";
@@ -6477,9 +6477,6 @@
 "import.error.amount" = "Fila %1$d: «%2$@» no es un importe. Escribí un número, con signo menos si es un gasto: -50.00.";
 "import.error.currency" = "Fila %1$d: no conocemos la moneda «%2$@». Usá su código de tres letras, como PEN o USD.";
 "import.error.currencyMismatch" = "Fila %1$d: está en %2$@, pero la cuenta elegida es en %3$@.";
-"import.error.emptyCategory" = "Fila %1$d: falta la categoría.";
-"import.error.emptySubcategory" = "Fila %1$d: falta la subcategoría.";
-"import.error.unknownCategory" = "Fila %1$d: usa la categoría «%2$@», que no existe. Activá «%3$@» o cambiala en el archivo.";
 "import.error.unknownSubcategory" = "Fila %1$d: la subcategoría «%3$@» no existe en «%2$@». Activá «%4$@» o cambiala en el archivo.";
 "import.error.missingAccount" = "Fila %1$d: no elegiste ninguna cuenta para %2$@.";
 "import.error.xlsxOpen" = "No pudimos abrir el archivo de Excel. Guardalo otra vez como .xlsx y volvé a probar.";

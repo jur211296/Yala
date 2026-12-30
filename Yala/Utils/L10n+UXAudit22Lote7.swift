@@ -201,16 +201,7 @@ nonisolated extension L10n {
             static func currencyMismatch(_ row: Int, _ file: String, _ account: String) -> String {
                 String(format: l7("import.error.currencyMismatch"), row, file, account)
             }
-            static func emptyCategory(_ row: Int) -> String {
-                String(format: l7("import.error.emptyCategory"), row)
-            }
-            static func emptySubcategory(_ row: Int) -> String {
-                String(format: l7("import.error.emptySubcategory"), row)
-            }
             /// El nombre del interruptor va dentro del texto para que siempre case con la pantalla.
-            static func unknownCategory(_ row: Int, _ name: String) -> String {
-                String(format: l7("import.error.unknownCategory"), row, name, L10n.Import.createCategories)
-            }
             static func unknownSubcategory(_ row: Int, _ category: String, _ name: String) -> String {
                 String(
                     format: l7("import.error.unknownSubcategory"), row, category, name, L10n.Import.createCategories)

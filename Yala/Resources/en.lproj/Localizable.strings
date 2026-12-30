@@ -7212,7 +7212,7 @@
 "import.columns.exampleCategory" = "Food";
 "import.columns.exampleSubcategory" = "Restaurant";
 "import.createCategories.on" = "If the file has categories you don't have, we create them when importing.";
-"import.createCategories.off" = "Only rows with categories you already have get in. We show you the rest before importing.";
+"import.createCategories.off" = "If the file has categories you don't have, those rows go in without a category. We tell you how many before importing.";
 "import.preview.title" = "Review before importing";
 "import.preview.summary" = "We'll import %1$@ into %2$@.";
 "import.preview.range" = "From %1$@ to %2$@";
@@ -7230,9 +7230,6 @@
 "import.error.amount" = "Row %1$d: “%2$@” isn't an amount. Write a number, with a minus sign for an expense: -50.00.";
 "import.error.currency" = "Row %1$d: we don't know the currency “%2$@”. Use its three-letter code, like PEN or USD.";
 "import.error.currencyMismatch" = "Row %1$d: it's in %2$@, but the chosen account is in %3$@.";
-"import.error.emptyCategory" = "Row %1$d: the category is missing.";
-"import.error.emptySubcategory" = "Row %1$d: the subcategory is missing.";
-"import.error.unknownCategory" = "Row %1$d: it uses the category “%2$@”, which doesn't exist. Turn on “%3$@” or change it in the file.";
 "import.error.unknownSubcategory" = "Row %1$d: the subcategory “%3$@” doesn't exist in “%2$@”. Turn on “%4$@” or change it in the file.";
 "import.error.missingAccount" = "Row %1$d: you didn't choose an account for %2$@.";
 "import.error.xlsxOpen" = "We couldn't open the Excel file. Save it again as .xlsx and try again.";

@@ -119,6 +119,141 @@
   font-style: normal;
   font-weight: 600;
 }
+/* Lo que falta, por día con su total; dentro, cada fila con su categoría. */
+.con-bloque .con-dia {
+  display: block;
+  padding: 10px 0 2px;
+}
+.con-dia-h {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--ink2);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.con-dia-h h4 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.con-cat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  padding-left: 28px;
+  box-sizing: border-box;
+}
+.con-cat .nr-cats {
+  width: 100%;
+  margin-top: 6px;
+}
+.con-sin-cat .con-cat .cap-sel {
+  border-color: var(--risk, var(--bad));
+  color: var(--risk, var(--bad));
+}
+.con-nota {
+  color: var(--ink2);
+  font-size: 13px;
+}
+.con-elegir button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+/* «¿Son el mismo gasto?»: el banco y Yala, lado a lado, con el signo de igual en medio. */
+.con-lados {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 12px;
+  align-items: stretch;
+}
+.con-lado {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  color: var(--ink);
+}
+.con-lado b {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.con-lado small,
+.con-mismo-cuenta small {
+  color: var(--ink2);
+  font-size: 13px;
+}
+.con-lado .imp-f-m {
+  margin-top: auto;
+  padding-top: 4px;
+}
+.con-varia {
+  color: var(--risk, var(--bad));
+}
+.con-nudo {
+  align-self: center;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--acc) 14%, transparent);
+  color: var(--acc);
+}
+.con-nudo svg {
+  width: 16px;
+  height: 16px;
+}
+.con-mismo-cuenta {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.con-mismo-b {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+.con-mismo-b button {
+  flex: 1 1 150px;
+  min-height: 44px;
+  border-radius: 22px;
+}
+.con-mismo-fin {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+.con-mismo-fin span {
+  flex: 1;
+}
+.con-mismo-fin svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: var(--in);
+}
+.con-signos {
+  display: flex;
+  gap: 10px;
+  padding: 12px;
+  border-radius: var(--radio-fila);
+  background: color-mix(in srgb, var(--risk, var(--bad)) 12%, transparent);
+  font-size: 14px;
+}
+.con-signos svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  margin-top: 1px;
+  color: var(--risk, var(--bad));
+}
+.con-signos p {
+  margin: 2px 0 0;
+  color: var(--ink2);
+}
 /* El saldo con el que terminaría el período: verde si cuadra con el banco. */
 .con-saldo {
   display: flex;

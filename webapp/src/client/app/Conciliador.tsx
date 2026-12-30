@@ -7,22 +7,51 @@
  * (`/api/conciliador/analizar`), el motor (`conciliadorMotor.ts`, el de la app) los compara, y lo marcado se guarda en
  * lotes (`/api/conciliador/aplicar`). Cada faltante lleva su id desde aquí, así que reintentar no duplica.
  *
+ * Lo que se parece sin ser obvio se pregunta («¿Son el mismo gasto?») y no cuenta como falta hasta que la persona contesta. Cada
+ * faltante lleva una categoría, sugerida por los comercios ya registrados; sin ella no se registra, como en la app. El monto
+ * distinto llega con «Usar el del banco» elegido: se concilia para cuadrar con él (decisión de Jürgen, 29-dic-2026).
+ *
  * Una tarjeta en dos monedas se sube una vez: cada moneda se revisa en su pestaña, con su saldo.
  *
  * Sin Yala Pro, una conciliación gratis al mes (YAL-602): la hoja dice si queda, la gasta al ir a enseñar la comparación
  * (`/api/conciliador/usar`; un PDF que no se lee no cuenta) y, si ya se usó en otra, enseña el candado de Pro en lugar de la
  * subida. Pro se activa en el iPhone: la web no vende.
  */
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ClipboardPaste, FileUp, Gift, Lock, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { CircleCheck, ClipboardPaste, Equal, EqualNot, FileUp, Gift, Lock, TriangleAlert, X } from "lucide-react";
 import { lang, locale, texts } from "../i18n";
 import { tConciliador as tz } from "../i18n/areas/conciliador";
 import { CandadoProIPhone } from "./CandadoProIPhone/CandadoProIPhone";
-import { analizarConciliacion, ApiError, aplicarConciliacion, candadoDelConciliador, motivoDeEscritura, usarConciliacion, type AnalisisDeConciliacion } from "./api";
-import { comparados, conciliarLineas, cuadra, cuadraSinCambios, esCiclo, lotesDeAplicar, saldoFinal, type FilaBanco, type Periodo, type ResultadoLinea } from "./conciliadorMotor";
+import { analizarConciliacion, ApiError, aplicarConciliacion, candadoDelConciliador, motivoDeEscritura, usarConciliacion, type AnalisisDeConciliacion, type Categoria } from "./api";
+import { SelectorCategoria } from "./apuntar/SelectorCategoria";
+import { cargarCategorias } from "./categorias";
+import {
+  avisaSignos,
+  claveDePar,
+  comparados,
+  canonico,
+  conciliarLineas,
+  contarPreguntas,
+  cuadra,
+  cuadraSinCambios,
+  deshacerUltima,
+  esCiclo,
+  faltasPorDia,
+  lotesDeAplicar,
+  responder,
+  saldoFinal,
+  sugerirSubcategoria,
+  type FilaBanco,
+  type ParPosible,
+  type Periodo,
+  type Respuesta,
+  type Respuestas,
+  type ResultadoLinea,
+} from "./conciliadorMotor";
 import { leerMovimientos, leerPdf, lineasDeTexto, PdfIlegible, PDF_MAX_BYTES, PDF_MAX_PAGINAS, TEXTO_MAX, type Linea } from "./estadoDeCuentaPdf";
 import { money } from "./format";
 import { Hoja } from "./Hoja";
+import "./apuntar/apuntar.css";
 import "./calendario.css";
 import "./importar.css";
 import "./conciliador.css";
@@ -67,7 +96,14 @@ export function HojaConciliar({ cuenta, onClose, onHecho }: { cuenta: string; on
   const [texto, setTexto] = useState("");
   const [leidas, setLeidas] = useState<FilaBanco[]>([]);
   const [otra, setOtra] = useState<string | null>(null);
-  const [resultados, setResultados] = useState<ResultadoLinea[]>([]);
+  /** La comparación tal como salió; `resultados` le aplica lo contestado, así que deshacer es quitar la respuesta. */
+  const [comparado, setComparado] = useState<ResultadoLinea[]>([]);
+  const [respuestas, setRespuestas] = useState<Respuestas>(new Map());
+  const resultados = useMemo(() => comparado.map((x) => ({ linea: x.linea, resultado: responder(respuestas, x.resultado) })), [comparado, respuestas]);
+  const [signos, setSignos] = useState(false);
+  const [cats, setCats] = useState<Categoria[] | null>(null);
+  /** La subcategoría que la persona eligió para una fila; sin ella, la sugerida. */
+  const [elegidas, setElegidas] = useState<ReadonlyMap<number, string>>(new Map());
   const [vista, setVista] = useState(0);
   const [marcadas, setMarcadas] = useState<ReadonlySet<number>>(new Set());
   const [corregidos, setCorregidos] = useState<ReadonlySet<number>>(new Set());
@@ -100,6 +136,9 @@ export function HojaConciliar({ cuenta, onClose, onHecho }: { cuenta: string; on
       vivo = false;
     };
   }, [cuenta, pedido]);
+  useEffect(() => {
+    cargarCategorias().then(setCats, () => setCats([]));
+  }, []);
   // El foco va al título de cada paso: un lector de pantalla oye dónde está.
   useEffect(() => titulo.current?.focus(), [paso]);
 
@@ -130,17 +169,20 @@ export function HojaConciliar({ cuenta, onClose, onHecho }: { cuenta: string; on
     if (!analisis) return;
     if (!(await gastarLaGratis())) return;
     const r = conciliarLineas(
-      filas,
-      analisis.lineas.map((l) => ({ linea: { id: l.id, moneda: l.divisa }, yala: l.registros, saldoInicial: l.saldo_inicial, cuotasAnteriores: l.anteriores })),
+      filas.map((f) => ({ ...f, aprendida: (analisis.memoria ?? []).find(([n]) => n === canonico(f.crudo))?.[1] ?? null })),
+      analisis.lineas.map((l) => ({ linea: { id: l.id, moneda: l.divisa }, yala: l.registros, saldoInicial: l.saldo_inicial, cuotasAnteriores: l.anteriores, previos: l.previos ?? [] })),
       analisis.periodo,
       analisis.pago,
     );
     ids.current = new Map();
-    setResultados(r);
+    setComparado(r);
+    setRespuestas(new Map());
+    setElegidas(new Map());
     setVista(Math.max(0, r.findIndex((x) => !cuadraSinCambios(x.resultado))));
-    // Como la app: lo que falta sale marcado; las cuotas ya registradas, no; los montos, «Dejar el mío».
+    // Como la app: lo que falta sale marcado; las cuotas ya registradas, no; los montos distintos, «Usar el del banco». El de una
+    // transferencia o un gasto de grupo no se cambia desde aquí.
     setMarcadas(new Set(r.flatMap((x) => x.resultado.faltan.map((f) => f.id))));
-    setCorregidos(new Set());
+    setCorregidos(new Set(r.flatMap((x) => x.resultado.montoDistinto.filter((m) => !m.yala.fijo).map((m) => m.banco.id))));
     setCuotas(new Set());
     setVerCoinciden(false);
     setPaso("resultado");
@@ -148,7 +190,10 @@ export function HojaConciliar({ cuenta, onClose, onHecho }: { cuenta: string; on
 
   const procesar = (paginas: Linea[][]) => {
     if (!analisis) return;
-    const { filas } = leerMovimientos(paginas, { periodo: analisis.periodo, tarjeta, mdy: lang() === "en" });
+    const opciones = { periodo: analisis.periodo, tarjeta, mdy: lang() === "en" };
+    const { filas } = leerMovimientos(paginas, opciones);
+    // El error de signos es de página: en un estado de tres, una al revés no llega al umbral del total.
+    setSignos(avisaSignos(tarjeta, paginas.length > 1 ? paginas.map((p) => leerMovimientos([p], opciones).filas.map((f) => f.monto)) : [filas.map((f) => f.monto)]));
     if (filas.length === 0) {
       setPaso("ajustes");
       setPegando(true);
@@ -196,6 +241,30 @@ export function HojaConciliar({ cuenta, onClose, onHecho }: { cuenta: string; on
     return id;
   };
 
+  /** Lo que se guarda como nuevo: lo que falta y está marcado, y las cuotas ya registradas que la persona marca igual. */
+  const porRegistrar = (r: ResultadoLinea["resultado"]) => [...r.faltan.filter((f) => marcadas.has(f.id)), ...r.cuotasRegistradas.filter((c) => cuotas.has(c.banco.id)).map((c) => c.banco)];
+  const sugeridas = useMemo(() => {
+    const lado = new Map((cats ?? []).flatMap((c) => c.subcategorias.filter((s) => !s.oculta && !c.oculta).map((s) => [s.id.toLowerCase(), c.es_ingreso] as const)));
+    const out = new Map<number, string>();
+    for (const f of leidas) {
+      const s = analisis ? sugerirSubcategoria(f, analisis, (id) => lado.get(id) === f.monto > 0) : null;
+      if (s) out.set(f.id, s);
+    }
+    return out;
+  }, [cats, leidas, analisis]);
+  const subDe = (f: FilaBanco) => elegidas.get(f.id) ?? sugeridas.get(f.id) ?? "";
+  const gastos = useMemo(() => (cats ?? []).filter((c) => !c.oculta && !c.es_ingreso), [cats]);
+  const ingresos = useMemo(() => (cats ?? []).filter((c) => !c.oculta && c.es_ingreso), [cats]);
+
+  const contestar = (p: ParPosible, v: Respuesta) => aplicarRespuestas(new Map(respuestas).set(claveDePar(p.banco.id, p.yala.id), v));
+  /** Lo que entra en «falta» llega marcado y lo que sale deja de estarlo: contestar un cobro puede mover otro. */
+  const aplicarRespuestas = (n: Respuestas) => {
+    const faltaban = new Set(resultados.flatMap((x) => x.resultado.faltan.map((f) => f.id)));
+    const faltan = comparado.flatMap((x) => responder(n, x.resultado).faltan.map((f) => f.id));
+    setRespuestas(n);
+    setMarcadas((s) => new Set(faltan.filter((id) => s.has(id) || !faltaban.has(id))));
+  };
+
   const marcadasDe = (r: ResultadoLinea["resultado"]) => r.faltan.filter((f) => marcadas.has(f.id)).length + r.cuotasRegistradas.filter((c) => cuotas.has(c.banco.id)).length;
   const finalDe = (r: ResultadoLinea["resultado"]) => saldoFinal(r, { faltan: marcadas, corregidos, cuotas });
 
@@ -203,12 +272,17 @@ export function HojaConciliar({ cuenta, onClose, onHecho }: { cuenta: string; on
     const lotes = resultados.flatMap(({ linea, resultado: r }) =>
       lotesDeAplicar(
         linea.id,
-        [...r.faltan.filter((f) => marcadas.has(f.id)), ...r.cuotasRegistradas.filter((c) => cuotas.has(c.banco.id)).map((c) => c.banco)],
-        r.montoDistinto.filter((m) => corregidos.has(m.banco.id)),
+        porRegistrar(r),
+        [...r.montoDistinto.filter((m) => corregidos.has(m.banco.id)), ...r.coinciden.filter((p) => p.tomaMontoDelBanco)],
         idDe,
+        (b) => subDe(b) || null,
+        // Cómo escribe el banco cada comercio que ya tenías con otro nombre: la próxima vez coincide solo.
+        analisis?.aprende ? r.coinciden.filter((p) => p.otroNombre && p.yala.subcategoria && p.banco.crudo.trim()).map((p) => [idDe(p.banco), p.banco.crudo.trim().slice(0, 120), p.yala.subcategoria!]) : [],
+        r.coinciden.flatMap((p): [string, string][] => (p.deshaceAjuste ? [[p.deshaceAjuste, p.yala.id]] : [])),
       ),
     );
-    const total = lotes.reduce((a, l) => a + (l.crear?.length ?? 0) + (l.corregir?.length ?? 0), 0);
+    const cambiosDe = (l: (typeof lotes)[number]) => (l.crear?.length ?? 0) + (l.corregir?.length ?? 0) + (l.deshacer?.length ?? 0);
+    const total = lotes.reduce((a, l) => a + cambiosDe(l), 0);
     setAvance({ hechas: 0, total });
     setPaso("guardando");
     let registrados = 0;
@@ -239,7 +313,7 @@ export function HojaConciliar({ cuenta, onClose, onHecho }: { cuenta: string; on
         }
       }
       if (corte) break;
-      hechas += (lote.crear?.length ?? 0) + (lote.corregir?.length ?? 0);
+      hechas += cambiosDe(lote);
       setAvance({ hechas, total });
     }
     setFin({
@@ -264,6 +338,11 @@ export function HojaConciliar({ cuenta, onClose, onHecho }: { cuenta: string; on
   const totalFaltan = resultados.reduce((a, x) => a + x.resultado.faltan.length, 0);
   const totalMarcadas = resultados.reduce((a, x) => a + marcadasDe(x.resultado), 0);
   const totalCorregidos = resultados.reduce((a, x) => a + x.resultado.montoDistinto.filter((m) => corregidos.has(m.banco.id)).length, 0);
+  /** «Sí, es el mismo» por guardar: cambia el monto, deshace un ajuste o enseña el nombre, aunque no quede nada que registrar. */
+  const hayIguales = resultados.some((x) => x.resultado.coinciden.some((p) => p.tomaMontoDelBanco || p.deshaceAjuste || (p.otroNombre && p.yala.subcategoria && analisis?.aprende)));
+  const sinCategoria = cats === null ? 0 : resultados.reduce((a, x) => a + porRegistrar(x.resultado).filter((f) => !subDe(f)).length, 0);
+  const preguntas = r && comparado[vista] ? contarPreguntas(comparado[vista]!.resultado, r, respuestas) : null;
+  const todasLasFaltas = resultados.flatMap((x) => x.resultado.faltan.map((f) => f.id));
   const todoCuadra = resultados.length > 0 && resultados.every((x) => cuadraSinCambios(x.resultado));
   const sinRegistros = !!analisis && analisis.lineas.every((l) => l.registros.length === 0);
   const tituloResultado = (() => {
@@ -414,48 +493,64 @@ export function HojaConciliar({ cuenta, onClose, onHecho }: { cuenta: string; on
             <div className="seg con-seg" role="group" aria-label={tz.moneda} style={{ gridTemplateColumns: `repeat(${resultados.length}, 1fr)` }}>
               {resultados.map((x, i) => (
                 <button key={x.linea.id} type="button" aria-pressed={i === vista} onClick={() => setVista(i)}>
-                  {cuadraSinCambios(x.resultado) ? tz.monedaOk(x.linea.moneda) : tz.monedaPendiente(x.linea.moneda, x.resultado.faltan.length + x.resultado.montoDistinto.length)}
+                  {cuadraSinCambios(x.resultado) ? tz.monedaOk(x.linea.moneda) : tz.monedaPendiente(x.linea.moneda, x.resultado.faltan.length + x.resultado.montoDistinto.length + x.resultado.posibles.length)}
                 </button>
               ))}
             </div>
+          ) : null}
+
+          {signos ? (
+            <div className="con-signos" role="note">
+              <TriangleAlert aria-hidden={true} focusable={false} />
+              <div>
+                <b>{tz.signosTitulo}</b>
+                <p>{tz.signosTexto}</p>
+              </div>
+            </div>
+          ) : null}
+
+          {preguntas && preguntas.total > 0 ? (
+            <MismoGasto
+              par={r.posibles[0]}
+              preguntas={preguntas}
+              divisa={divisa}
+              categoria={(id) => nombreDeSub(cats, id)}
+              onResponder={contestar}
+              onDeshacer={() => comparado[vista] && aplicarRespuestas(deshacerUltima(comparado[vista]!.resultado, respuestas))}
+            />
           ) : null}
 
           {r.faltan.length > 0 ? (
             <Seccion
               titulo={tz.secFaltan}
               accion={
-                <button
-                  className="con-link"
-                  type="button"
-                  onClick={() => {
-                    const todas = r.faltan.every((f) => marcadas.has(f.id));
-                    setMarcadas((s) => {
-                      const n = new Set(s);
-                      for (const f of r.faltan) {
-                        if (todas) n.delete(f.id);
-                        else n.add(f.id);
-                      }
-                      return n;
-                    });
-                  }}
-                >
-                  {r.faltan.every((f) => marcadas.has(f.id)) ? tz.quitarTodos : tz.marcarTodos}
+                // Vale para todas las monedas, como en la app.
+                <button className="con-link" type="button" onClick={() => setMarcadas(new Set(todasLasFaltas.every((id) => marcadas.has(id)) ? [] : todasLasFaltas))}>
+                  {todasLasFaltas.every((id) => marcadas.has(id)) ? tz.quitarTodos : tz.marcarTodos}
                 </button>
               }
             >
-              {r.faltan.map((f) => (
-                <li key={f.id}>
-                  <label className="con-fila">
-                    <input type="checkbox" checked={marcadas.has(f.id)} onChange={(e) => setMarcadas((s) => cambiar(s, f.id, e.target.checked))} aria-label={tz.marcar(f.nombre)} />
-                    <span className="imp-f-t">
-                      <span>{f.nombre}</span>
-                      <small>
-                        {corta(f.dia)}
-                        {f.crudo && f.crudo !== f.nombre ? ` · ${f.crudo}` : ""}
-                      </small>
-                    </span>
-                    <span className={f.monto < 0 ? "imp-f-m" : "imp-f-m ing"}>{money(f.monto, divisa, { sign: f.monto > 0 })}</span>
-                  </label>
+              {faltasPorDia(r.faltan).map((d) => (
+                <li key={d.dia} className="con-dia">
+                  <div className="con-dia-h">
+                    <h4>{corta(d.dia)}</h4>
+                    <span>{money(d.total, divisa, { sign: d.total > 0 })}</span>
+                  </div>
+                  <ul className="imp-filas">
+                    {d.filas.map((f) => (
+                      <li key={f.id} className={marcadas.has(f.id) && cats && !subDe(f) ? "con-sin-cat" : undefined}>
+                        <label className="con-fila">
+                          <input type="checkbox" checked={marcadas.has(f.id)} onChange={(e) => setMarcadas((s) => cambiar(s, f.id, e.target.checked))} aria-label={tz.marcar(f.nombre)} />
+                          <span className="imp-f-t">
+                            <span>{f.nombre}</span>
+                            {f.crudo && f.crudo !== f.nombre ? <small>{f.crudo}</small> : null}
+                          </span>
+                          <span className={f.monto < 0 ? "imp-f-m" : "imp-f-m ing"}>{money(f.monto, divisa, { sign: f.monto > 0 })}</span>
+                        </label>
+                        {marcadas.has(f.id) ? <Categorizar fila={f} valor={subDe(f)} grupos={f.monto < 0 ? gastos : ingresos} cargando={cats === null} onCambio={(id) => setElegidas((m) => new Map(m).set(f.id, id))} /> : null}
+                      </li>
+                    ))}
+                  </ul>
                 </li>
               ))}
             </Seccion>
@@ -473,6 +568,9 @@ export function HojaConciliar({ cuenta, onClose, onHecho }: { cuenta: string; on
                     </span>
                     <span className="imp-f-m">{dinero(c.banco.monto)}</span>
                   </label>
+                  {cuotas.has(c.banco.id) ? (
+                    <Categorizar fila={c.banco} valor={subDe(c.banco)} grupos={gastos} cargando={cats === null} onCambio={(id) => setElegidas((m) => new Map(m).set(c.banco.id, id))} />
+                  ) : null}
                 </li>
               ))}
             </Seccion>
@@ -489,13 +587,14 @@ export function HojaConciliar({ cuenta, onClose, onHecho }: { cuenta: string; on
                     </small>
                   </span>
                   <div className="seg con-elegir" role="group" aria-label={m.yala.nombre || m.banco.nombre}>
-                    <button type="button" aria-pressed={corregidos.has(m.banco.id)} onClick={() => setCorregidos((s) => cambiar(s, m.banco.id, true))}>
+                    <button type="button" disabled={m.yala.fijo === true} aria-pressed={corregidos.has(m.banco.id)} onClick={() => setCorregidos((s) => cambiar(s, m.banco.id, true))}>
                       {tz.usarBanco}
                     </button>
                     <button type="button" aria-pressed={!corregidos.has(m.banco.id)} onClick={() => setCorregidos((s) => cambiar(s, m.banco.id, false))}>
                       {tz.dejarMio}
                     </button>
                   </div>
+                  {m.yala.fijo ? <small className="con-nota">{tz.montoFijo}</small> : null}
                 </li>
               ))}
             </Seccion>
@@ -536,25 +635,29 @@ export function HojaConciliar({ cuenta, onClose, onHecho }: { cuenta: string; on
                           {corta(p.banco.dia)} · {tz.banco(p.banco.crudo || p.banco.nombre)}
                         </small>
                       </span>
-                      <span className="imp-f-m">{dinero(p.enCuotas ? p.yala.monto : p.banco.monto)}</span>
+                      <span className="imp-f-m">{dinero(p.enCuotas || (p.yala.fijo && !p.tomaMontoDelBanco) ? p.yala.monto : p.banco.monto)}</span>
                     </li>
                   ))
                 : null}
             </Seccion>
           ) : null}
-          {verCoinciden && r.coinciden.some((p) => p.otroNombre) ? <p className="exp-sub">{tz.notaCoinciden}</p> : null}
+          {verCoinciden && r.coinciden.some((p) => p.otroNombre) ? <p className="exp-sub">{analisis?.aprende ? tz.notaRecordara : tz.notaCoinciden}</p> : null}
 
           {saltados > 0 ? <p className="exp-sub">{esCiclo(periodo) ? tz.saltadosCiclo(saltados) : tz.saltadosMes(saltados)}</p> : null}
           {analisis?.truncado ? <p className="note-y">{t.est.incompleto}</p> : null}
 
           <Saldo final={finalDe(r)} banco={r.saldoBanco} divisa={divisa} tarjeta={tarjeta} />
-          {totalMarcadas > 0 ? <p className="exp-sub">{tz.sinCategoria}</p> : null}
+          {sinCategoria > 0 ? (
+            <p className="exp-sub imp-aviso" role="status">
+              {tz.faltaCategoria}
+            </p>
+          ) : null}
 
           <div className="imp-pie">
             <button className="btn-s" type="button" onClick={() => setPaso("ajustes")}>
               {tz.atras}
             </button>
-            <button className="btn-p" type="button" onClick={() => void guardar()} disabled={totalMarcadas + totalCorregidos === 0}>
+            <button className="btn-p" type="button" onClick={() => void guardar()} disabled={sinCategoria > 0 || cats === null || (totalMarcadas + totalCorregidos === 0 && !hayIguales)}>
               {totalMarcadas > 0 ? tz.registrar(totalMarcadas, totalFaltan) : tz.aplicar}
             </button>
           </div>
@@ -596,6 +699,100 @@ export function HojaConciliar({ cuenta, onClose, onHecho }: { cuenta: string; on
         </>
       ) : null}
     </Hoja>
+  );
+}
+
+const nombreDeSub = (cats: readonly Categoria[] | null, id: string | null | undefined): string | null =>
+  (id && (cats ?? []).flatMap((c) => c.subcategorias).find((s) => s.id.toLowerCase() === id)?.nombre) || null;
+
+/** La categoría de una fila que se va a registrar, con el selector de «Nuevo registro». En ámbar mientras falte. */
+function Categorizar({ fila, valor, grupos, cargando, onCambio }: { fila: FilaBanco; valor: string; grupos: readonly Categoria[]; cargando: boolean; onCambio: (id: string) => void }) {
+  return (
+    <div className="con-cat" role="group" aria-label={`${tz.eligeCategoria} · ${fila.nombre}`}>
+      <SelectorCategoria grupos={grupos} valor={valor} onCambio={onCambio} deshabilitado={cargando} ninguna={tz.eligeCategoria} />
+    </div>
+  );
+}
+
+/** Por qué se pregunta, dicho con las dos filas (`ConciliadorMismoGastoView.motivo`). */
+function porQue(p: ParPosible, divisa: string): string {
+  const m = p.motivo;
+  const ajuste = p.previo && p.yala.ajuste_cierre ? ` ${tz.corrigeAjuste}` : "";
+  if (m.deMas === 0) return (m.intermediario ? tz.porIntermediario : m.dias > 0 ? tz.porDias(m.dias) : tz.mismoDia) + ajuste;
+  const x = money(Math.abs(m.deMas), divisa);
+  const porque = p.banco.monto > 0 ? tz.montoVaria(x) : m.deMas > 0 ? (m.otroNombre ? tz.cobroMasOtro(x) : tz.cobroMas(x)) : m.otroNombre ? tz.cobroMenosOtro(x) : tz.cobroMenos(x);
+  // El monto de una transferencia o de un gasto de grupo no se toca: no se promete.
+  return `${porque} ${p.yala.fijo ? tz.montoFijo : tz.quedaEn(money(Math.abs(p.banco.monto), divisa))}`;
+}
+
+/** «¿Son el mismo gasto?»: un par cada vez, lado a lado, con deshacer. Todo contestado, queda el resumen. */
+function MismoGasto({
+  par,
+  preguntas,
+  divisa,
+  categoria,
+  onResponder,
+  onDeshacer,
+}: {
+  par: ParPosible | undefined;
+  preguntas: ReturnType<typeof contarPreguntas>;
+  divisa: string;
+  categoria: (id: string | null | undefined) => string | null;
+  onResponder: (p: ParPosible, v: Respuesta) => void;
+  onDeshacer: () => void;
+}) {
+  const deshacer = (
+    <button className="con-link" type="button" onClick={onDeshacer}>
+      {tz.deshacer}
+    </button>
+  );
+  if (!par) {
+    const partes = [preguntas.iguales > 0 ? tz.eranElMismo(preguntas.iguales) : "", preguntas.aparte > 0 ? tz.vanAparte(preguntas.aparte) : ""].filter(Boolean);
+    return (
+      <section className="imp-bloque con-mismo-fin" role="status">
+        <CircleCheck aria-hidden={true} focusable={false} />
+        <span>{partes.join(" · ")}</span>
+        {deshacer}
+      </section>
+    );
+  }
+  const varia = par.motivo.deMas !== 0;
+  const cat = categoria(par.yala.subcategoria);
+  const lado = (rotulo: string, nombre: string, detalle: string, monto: number) => (
+    <div className="con-lado">
+      <small>{rotulo}</small>
+      <b>{nombre}</b>
+      <small>{detalle}</small>
+      <span className={varia ? "imp-f-m con-varia" : "imp-f-m"}>{money(monto, divisa, { sign: monto > 0 })}</span>
+    </div>
+  );
+  const Nudo = varia ? EqualNot : Equal;
+  return (
+    <section className="imp-bloque con-bloque con-mismo" aria-live="polite">
+      <div className="con-cab">
+        <h3>{par.banco.monto > 0 ? tz.mismoIngreso : tz.mismoGasto}</h3>
+        <span className="con-mismo-cuenta">
+          {preguntas.contestadas > 0 ? deshacer : null}
+          {preguntas.total > 1 ? <small>{tz.mismoCuenta(preguntas.contestadas + 1, preguntas.total)}</small> : null}
+        </span>
+      </div>
+      <div className="con-lados">
+        {lado(tz.enElBanco, par.banco.crudo || par.banco.nombre, corta(par.banco.dia), par.banco.monto)}
+        <span className="con-nudo" aria-hidden="true">
+          <Nudo focusable={false} />
+        </span>
+        {lado(tz.enYala, par.yala.nombre || "—", cat && cat !== par.yala.nombre ? `${corta(par.yala.dia)} · ${cat}` : corta(par.yala.dia), par.yala.monto)}
+      </div>
+      <p>{porQue(par, divisa)}</p>
+      <div className="con-mismo-b">
+        <button className="btn-p" type="button" onClick={() => onResponder(par, "mismo")}>
+          {tz.mismoSi}
+        </button>
+        <button className="btn-s" type="button" onClick={() => onResponder(par, "aparte")}>
+          {tz.mismoNo}
+        </button>
+      </div>
+    </section>
   );
 }
 

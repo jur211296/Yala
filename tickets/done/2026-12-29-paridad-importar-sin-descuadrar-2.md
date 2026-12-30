@@ -1,6 +1,6 @@
 ---
 id: 2026-12-29-paridad-importar-sin-descuadrar-2
-status: backlog
+status: done
 priority: medium
 area: "web, app, records"
 created: 2026-12-29
@@ -60,3 +60,12 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-29, YAL-822)
+
+- **REG-54.** Vuelven las etiquetas (las que faltan se crean y las archivadas se reactivan), la hora, la tasa fija y la necesidad. Un valor que no se entiende deja la fila fuera con su motivo.
+- **REG-56.** Decidido el 29-dic: una fila con una categoría que no existe entra sin categoría y se avisa cuántas son, en el iPhone y en la web. «Crear categorías nuevas» sigue igual en el iPhone.
+- **REG-60.** Una fila va a una cuenta de su moneda, a la línea de la tarjeta en esa moneda o no entra. Sin columna de cuenta y con varias monedas, se elige una cuenta por moneda.
+- **REG-63.** «05/01/99» es 1999. La web deja además importar registros de hace más de 10 años.
+- **Pruebas.** `webapp/test/paridad-importar-conciliar/importar.test.ts` y `YalaTests/ParidadImportarConciliar/ParidadImportarTests.swift`, con los ejemplos de este ticket.
+- **Despliegue.** Dan aplica `webapp/supabase/web9_03_paridad_importar_conciliar.sql`. La web sale con la 2.4.

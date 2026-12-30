@@ -36,6 +36,8 @@ nonisolated struct ImportPreview: Equatable {
         var newCategoryName: String? = nil
         var newSubcategoryName: String? = nil
         var newTagNames: [String] = []
+        /// El archivo traía una categoría que no existe: entra sin categoría y se avisa (REG-56).
+        var categoryNotFound: Bool = false
     }
 
     /// Lo que el import crea además de los registros (H17): sin repetir, en el orden en que aparecen.
@@ -88,6 +90,8 @@ nonisolated struct ImportPreview: Equatable {
     var importsDuplicates: Bool = false
     /// Las patas de transferencia que quedan sin pareja (H9).
     var looseTransferCount: Int = 0
+    /// Las filas que entran sin categoría porque no existe la que traían (REG-56).
+    var uncategorizedCount: Int = 0
     /// El archivo no decidía el orden día/mes y se usó el del teléfono (H10): una fecha de ejemplo y cómo se leyó.
     var dateOrderNotice: DateOrderNotice? = nil
     /// Los saldos iniciales que el archivo fija (H8), con todas las cuentas nuevas; y los que entran con las elegidas.
@@ -142,6 +146,7 @@ nonisolated enum ImportPreviewLogic {
             ignoredFutureCount: ignoredFutureCount
         )
         preview.creations = creations(in: rows)
+        preview.uncategorizedCount = rows.filter(\.categoryNotFound).count
         return preview
     }
 
@@ -175,18 +180,19 @@ nonisolated enum ImportPreviewLogic {
                 date: $0.date,
                 amount: ($0.amount as NSDecimalNumber).doubleValue,
                 currencyCode: $0.normalizedCurrencyCode,
-                categoryName: $0.category.name,
-                subcategoryName: $0.subcategory.name,
+                categoryName: $0.category?.name ?? "",
+                subcategoryName: $0.subcategory?.name ?? "",
                 rowNumber: $0.rowNumber,
                 newAccountKey: $0.newAccountKey,
                 accountKey: $0.accountKey,
                 isDuplicate: $0.isDuplicate,
-                isTransfer: $0.subcategory.systemRole == .transfer,
+                isTransfer: $0.subcategory?.systemRole == .transfer,
                 note: $0.note,
                 transferID: $0.transferID,
-                newCategoryName: createdModels.contains(ObjectIdentifier($0.category)) ? $0.category.name : nil,
-                newSubcategoryName: createdModels.contains(ObjectIdentifier($0.subcategory)) ? $0.subcategory.name : nil,
-                newTagNames: $0.tags.filter { createdModels.contains(ObjectIdentifier($0)) }.map(\.name)
+                newCategoryName: $0.category.flatMap { createdModels.contains(ObjectIdentifier($0)) ? $0.name : nil },
+                newSubcategoryName: $0.subcategory.flatMap { createdModels.contains(ObjectIdentifier($0)) ? $0.name : nil },
+                newTagNames: $0.tags.filter { createdModels.contains(ObjectIdentifier($0)) }.map(\.name),
+                categoryNotFound: $0.categoryNotFound
             )
         }
         let failures = result.failures.compactMap(\.errorDescription)

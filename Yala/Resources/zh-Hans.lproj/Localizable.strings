@@ -7218,7 +7218,7 @@
 "import.columns.exampleCategory" = "餐饮";
 "import.columns.exampleSubcategory" = "餐厅";
 "import.createCategories.on" = "如果文件中有你没有的类别，导入时会自动创建。";
-"import.createCategories.off" = "只导入你已有类别的行，其他行会在导入前列出给你看。";
+"import.createCategories.off" = "如果文件包含你没有的类别，这些行将不带类别导入。导入前我们会告诉你有多少行。";
 "import.preview.title" = "导入前请检查";
 "import.preview.summary" = "将把 %1$@ 导入到 %2$@。";
 "import.preview.range" = "%1$@ 至 %2$@";
@@ -7236,9 +7236,6 @@
 "import.error.amount" = "第 %1$d 行：“%2$@”不是金额。请填数字，支出加负号，例如 -50.00。";
 "import.error.currency" = "第 %1$d 行：无法识别货币“%2$@”。请用三位字母代码，例如 PEN 或 USD。";
 "import.error.currencyMismatch" = "第 %1$d 行：币种为 %2$@，但所选账户是 %3$@。";
-"import.error.emptyCategory" = "第 %1$d 行：缺少类别。";
-"import.error.emptySubcategory" = "第 %1$d 行：缺少子类别。";
-"import.error.unknownCategory" = "第 %1$d 行：使用了不存在的类别“%2$@”。请打开“%3$@”，或在文件中修改。";
 "import.error.unknownSubcategory" = "第 %1$d 行：子类别“%3$@”在“%2$@”中不存在。请打开“%4$@”，或在文件中修改。";
 "import.error.missingAccount" = "第 %1$d 行：没有为 %2$@ 选择账户。";
 "import.error.xlsxOpen" = "无法打开该 Excel 文件。请重新另存为 .xlsx 后再试。";

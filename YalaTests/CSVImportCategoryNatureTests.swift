@@ -118,11 +118,11 @@ struct CSVImportCategoryNatureTests {
             ["2026-05-10,1500.00,PEN,Otros,Bonificación,,"], into: store, allowCreating: true)
 
         let draft = try #require(drafts.first)
-        #expect(draft.category.isIncome)
-        #expect(draft.category.name == "Otros")
+        #expect(draft.category?.isIncome == true)
+        #expect(draft.category?.name == "Otros")
         #expect(draft.category !== store.otherExpense)
-        #expect(draft.subcategory.name == "Bonificación")
-        #expect(draft.subcategory.category === draft.category)
+        #expect(draft.subcategory?.name == "Bonificación")
+        #expect(draft.subcategory?.category === draft.category)
     }
 
     /// Las transferencias de «Otros» llevan los dos signos y se quedan donde están; un reembolso, también.
@@ -159,13 +159,15 @@ struct CSVImportCategoryNatureTests {
         #expect(drafts.first?.category === otherIncome)
     }
 
-    /// Control del modo estricto: sin la categoría de la naturaleza correcta no se crea nada y la fila falla como antes.
-    @Test func strictMode_withoutTheRightNature_stillRejectsTheRow() async throws {
+    /// Control del modo estricto: sin la categoría de la naturaleza correcta no se crea nada ni se usa la contraria: la fila
+    /// entra sin categoría (REG-56, 29-dic-2026; hasta ese día no entraba).
+    @Test func strictMode_withoutTheRightNature_entersUncategorized() async throws {
         let store = try store()
-        await #expect(throws: ImportError.self) {
-            _ = try await importRows(
-                ["2026-05-10,1500.00,PEN,Otros,Bonificación,,"], into: store, allowCreating: false)
-        }
+        let drafts = try await importRows(
+            ["2026-05-10,1500.00,PEN,Otros,Bonificación,,"], into: store, allowCreating: false)
+        #expect(drafts.count == 1)
+        #expect(drafts.first?.category == nil && drafts.first?.subcategory == nil)
+        #expect(drafts.first?.categoryNotFound == true)
         let categories = try store.context.fetch(FetchDescriptor<YalaCategory>())
         #expect(categories.count == 2)
     }

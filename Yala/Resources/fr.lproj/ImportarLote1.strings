@@ -30,3 +30,5 @@
 "importarLote1.result.skippedDuplicates.other" = "%d opérations n'ont pas été importées car elles existaient déjà.";
 "importarLote1.undo.inProgress" = "Annulation de l’import… %1$d sur %2$d";
 "importarLote1.duplicates.allAlready" = "Tout ce fichier est déjà dans tes comptes : rien de nouveau à importer.";
+"importarLote1.uncategorized.one" = "1 enregistrement entre sans catégorie : nous n'avons pas trouvé la sienne parmi les tiennes.";
+"importarLote1.uncategorized.other" = "%d enregistrements entrent sans catégorie : nous n'avons pas trouvé la leur parmi les tiennes.";

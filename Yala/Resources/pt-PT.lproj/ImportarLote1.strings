@@ -30,3 +30,5 @@
 "importarLote1.result.skippedDuplicates.other" = "%d registos não foram importados porque já existiam.";
 "importarLote1.undo.inProgress" = "A anular a importação… %1$d de %2$d";
 "importarLote1.duplicates.allAlready" = "Tudo deste ficheiro já está nas tuas contas: não há nada novo para importar.";
+"importarLote1.uncategorized.one" = "1 registo entra sem categoria: não encontrámos a dele entre as tuas.";
+"importarLote1.uncategorized.other" = "%d registos entram sem categoria: não encontrámos a deles entre as tuas.";

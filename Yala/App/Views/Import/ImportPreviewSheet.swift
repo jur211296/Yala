@@ -155,6 +155,13 @@ struct ImportPreviewSheet: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("import_preview_loose_transfers")
                 }
+                if preview.uncategorizedCount > 0 {
+                    Label(L10n.ImportarLote1.uncategorized(preview.uncategorizedCount), systemImage: "questionmark.circle")
+                        .font(DS.Typography.subheadline)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("import_preview_uncategorized")
+                }
                 if !preview.initialBalances.isEmpty {
                     Label(L10n.ExportarImportarIdaVuelta.previewInitialBalances(preview.initialBalances.count),
                           systemImage: "flag")
@@ -385,7 +392,7 @@ struct ImportPreviewSheet: View {
                     if index > 0 { SubsectionDivider() }
                     HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.md) {
                         VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                            Text("\(row.categoryName) › \(row.subcategoryName)")
+                            Text(row.categoryName.isEmpty ? L10n.Report.uncategorized : "\(row.categoryName) › \(row.subcategoryName)")
                                 .font(DS.Typography.body)
                                 .foregroundStyle(.primary)
                                 .lineLimit(2)

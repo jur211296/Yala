@@ -234,14 +234,14 @@ struct UXAudit22Lote7LogicTests {
         #expect(!header.contains("fecha,monto"), "El aviso enseñaba el encabezado crudo.")
         #expect(header.contains("subcategory"))
 
-        let unknown = ImportError.unknownCategory(row: 71, name: "Estudios").errorDescription ?? ""
+        let unknown = ImportError.unknownSubcategory(row: 71, categoryName: "Otros", name: "Estudios").errorDescription ?? ""
         #expect(unknown.contains("71") && unknown.contains("Estudios"))
         #expect(unknown.contains(L10n.Import.createCategories), "El aviso no nombra el interruptor que lo arregla.")
         for error in [
             ImportError.invalidFileExtension, .unreadableFile, .emptyFile, .invalidHeader(found: ""),
             .invalidColumnCount(row: 1, expected: 7, found: 4), .invalidAmount(row: 1, value: "x"),
             .invalidCurrency(row: 1, value: "x"), .currencyMismatchWithAccount(row: 1, fileCurrency: "USD", accountCurrency: "PEN"),
-            .emptyCategory(row: 1), .emptySubcategory(row: 1), .unknownSubcategory(row: 1, categoryName: "a", name: "b"),
+            .unknownSubcategory(row: 1, categoryName: "a", name: "b"),
             .missingAccountForCurrency(row: 1, currency: "USD"),
         ] {
             let text = error.errorDescription ?? ""
@@ -292,9 +292,10 @@ struct UXAudit22Lote7LogicTests {
         let result = try await TransactionCSVImportService.importCSV(
             from: url, into: account, in: context, allowCreatingNewCategories: false, skippingInvalidRows: true)
 
-        #expect(result.createdCount == 2)
-        #expect(try context.fetchCount(FetchDescriptor<TransactionItem>()) == 2)
-        #expect(result.failures.map(\.rowNumber) == [3, 4])
+        // «Estudios › Libros» no existe: entra sin categoría (REG-56). Solo el importe que no es un número queda fuera.
+        #expect(result.createdCount == 3)
+        #expect(try context.fetchCount(FetchDescriptor<TransactionItem>()) == 3)
+        #expect(result.failures.map(\.rowNumber) == [3])
     }
 
     @Test func importWithoutSkipping_stillStopsAtTheFirstBadRow() async throws {
@@ -419,11 +420,13 @@ struct UXAudit22Lote7LogicTests {
             L10n.UXL7.ImportReview.failuresHeader(1), L10n.UXL7.ImportReview.notImported(2),
             L10n.UXL7.ImportReview.futureIgnored(1), L10n.UXL7.ImportReview.more(2),
         ]
+        // Una clave lleva una letra pegada al punto; el final de una frase («…without a category. We tell…»), no.
+        let rawKey = #"(account|import|category|currencyPicker|favorites|tag|records|need)\.[A-Za-z]"#
+        // Control: el detector sigue viendo una clave de verdad.
+        #expect("import.createCategories.off".range(of: rawKey, options: .regularExpression) != nil)
         for text in texts {
             #expect(!text.isEmpty)
-            #expect(!text.contains("account.") && !text.contains("import.") && !text.contains("category.")
-                && !text.contains("currencyPicker.") && !text.contains("favorites.") && !text.contains("tag.")
-                && !text.contains("records.count") && !text.contains("need."), "Clave cruda: \(text)")
+            #expect(text.range(of: rawKey, options: .regularExpression) == nil, "Clave cruda: \(text)")
         }
         #expect(L10n.UXL7.recordsCount(1) != L10n.UXL7.recordsCount(2), "El recuento no tiene plural.")
     }

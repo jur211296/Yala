@@ -16,6 +16,12 @@
  * 3. Entre lo que queda: mismo signo, fecha cercana, nombre parecido y monto distinto ⇒ «monto distinto».
  * 4. Lo que queda del banco falta en Yala; lo que queda de Yala está solo en Yala.
  *
+ * Entre la 2 y la 3, la liquidación (YAL-712 en la app, YAL-822 aquí): el banco asienta el lunes lo del viernes. Mismo monto,
+ * nombre parecido, 3 a 5 días después y un fin de semana en medio (como mucho 2 días hábiles) coincide solo si no hay otra
+ * pareja posible para ninguno de los dos. Lo que se parece sin ser obvio sale en `posibles`, la pregunta «¿Son el mismo gasto?»,
+ * y no cuenta como falta ni como «solo en Yala» hasta que la persona contesta (`responder`). La segunda pasada con IA de la app
+ * no está aquí: lleva su propio permiso.
+ *
  * Los ajustes de saldo de Yala (saldo inicial, ajustes, «te deben») no se emparejan pero cuentan en el saldo; una
  * transferencia SÍ se empareja: el pago a la tarjeta es su pata en la tarjeta.
  *
@@ -38,6 +44,12 @@ export const TOLERANCIA_SALDO = 0.005;
 export const DIAS_YALA_ANTES = 2;
 /** Días que Yala puede ir por detrás del banco. */
 export const DIAS_YALA_DESPUES = 1;
+/** Lo más que tarda el banco en asentar una compra con un fin de semana o un feriado en medio. */
+export const DIAS_LIQUIDACION = 5;
+/** Con más días hábiles que estos entre la compra y el banco, el fin de semana ya no lo explica: se pregunta. */
+export const DIAS_HABILES_LIQUIDACION = 2;
+/** Cuánto puede variar el monto (propina, ajuste de delivery, tipo de cambio) para preguntar si es el mismo gasto. */
+export const VARIACION_MAXIMA = 0.25;
 
 // ─── Entradas ──────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -53,6 +65,8 @@ export interface FilaBanco {
   crudo: string;
   /** La moneda que se leyó; `null` si el documento no la dice. */
   moneda: string | null;
+  /** La subcategoría que la persona ya enlazó con este texto del banco («Sí, es el mismo» de otro mes). */
+  aprendida?: string | null;
 }
 
 /** Un registro de Yala en esa cuenta. */
@@ -65,6 +79,14 @@ export interface RegistroYala {
   ajuste?: boolean;
   /** Una compra en cuotas de una tarjeta: el banco la cobra por partes. */
   cuotas?: Terminos | null;
+  subcategoria?: string | null;
+  /** Una transferencia o un gasto de grupo: su monto no se corrige desde aquí. */
+  fijo?: boolean;
+  /**
+   * Un registro de antes del período que el banco aún no había asentado cuando se cerró con «Ajustar» en el iPhone: el id del
+   * ajuste que lo compensó. Con un «Sí», esa parte del ajuste se deshace (`AjusteDelCierre`).
+   */
+  ajuste_cierre?: string;
 }
 
 export interface Periodo {
@@ -83,6 +105,8 @@ export interface LineaAnalizada {
   registros: RegistroYala[];
   /** Las compras en cuotas de antes del período: sus cuotas llegan en este estado de cuenta. */
   anteriores: RegistroYala[];
+  /** Los registros de los últimos días de antes del período: el banco pudo asentarlos ya dentro. */
+  previos?: RegistroYala[];
 }
 
 export interface Analisis {
@@ -97,6 +121,12 @@ export interface Analisis {
   lineas: LineaAnalizada[];
   /** Hay más registros de los que la nube devuelve de una vez: la comparación puede quedar corta. */
   truncado: boolean;
+  /** Los comercios que la persona ya registró, del más reciente al más viejo, con su subcategoría: de ahí sale la sugerencia. */
+  comercios?: [string, string][];
+  /** Lo que ya aprendió de cómo escribe el banco (`MerchantMemory`): nombre canónico y subcategoría. */
+  memoria?: [string, string][];
+  /** La nube puede aprender nombres (web9_03 aplicada). */
+  aprende?: boolean;
 }
 
 
@@ -109,7 +139,37 @@ export interface Pareja {
   otroNombre: boolean;
   /** Una compra en cuotas de Yala con su cuota del banco: el monto no es el mismo y no hay nada que corregir. */
   enCuotas: boolean;
+  /** La persona dijo «Sí, es el mismo» con otro monto: al guardar, el registro toma el del banco. */
+  tomaMontoDelBanco?: boolean;
+  /** El registro que se confirma lo había compensado el ajuste del período anterior: al guardar, esa parte se deshace. */
+  deshaceAjuste?: string;
 }
+
+/** Por qué se pregunta. */
+export interface Motivo {
+  /** Días de calendario que el banco va por detrás de Yala (negativo si va por delante). */
+  dias: number;
+  otroNombre: boolean;
+  /** El banco escribe a quien procesa el cobro (`RAPPI*`, `NIUBIZ*`), no al comercio. */
+  intermediario: boolean;
+  /** Lo que el banco cobró de más respecto a Yala (negativo si cobró menos); 0 si es el mismo monto. */
+  deMas: number;
+}
+
+/** Un cobro del banco y un registro de Yala que pueden ser el mismo gasto: se pregunta antes de darlo por nuevo. */
+export interface ParPosible {
+  banco: FilaBanco;
+  yala: RegistroYala;
+  motivo: Motivo;
+  /** El registro es de los últimos días del período anterior: ya cuenta en el saldo inicial. */
+  previo: boolean;
+}
+
+export type Respuesta = "mismo" | "aparte";
+/** Qué se preguntó: un «No» vale para ese registro, no para todos los que encajan con el cobro. */
+export const claveDePar = (banco: number, yala: string) => `${banco}|${yala}`;
+/** Las respuestas por `claveDePar`, en el orden en que se dieron: deshacer quita la última. */
+export type Respuestas = ReadonlyMap<string, Respuesta>;
 
 /** Una cuota del banco de una compra en cuotas que Yala ya tiene entera: registrarla la contaría dos veces. */
 export interface CuotaRegistrada {
@@ -137,6 +197,10 @@ export interface Resultado {
   cuotasRegistradas: CuotaRegistrada[];
   /** Compras en cuotas del período sin ninguna fila del banco (su primera cuota llega después). */
   comprasEnCuotasSinFila: RegistroYala[];
+  /** «¿Son el mismo gasto?»: ni faltan ni están solo en Yala hasta que la persona contesta. */
+  posibles: ParPosible[];
+  /** Los registros de antes del período que ningún par usa: también pueden ser un cobro de este. */
+  previosLibres: RegistroYala[];
   /** El saldo de Yala al empezar el período. */
   saldoInicial: number;
   /** El inicial más todo lo del banco en el período, en el modelo de Yala. */
@@ -149,9 +213,9 @@ export interface Resultado {
 const redondear = (v: number) => Math.round(v * 10_000) / 10_000;
 
 export const diferencia = (m: MontoDistinto) => redondear(m.banco.monto - m.yala.monto);
-export const comparados = (r: Resultado) => r.coinciden.length + r.montoDistinto.length + r.faltan.length + r.cuotasRegistradas.length;
+export const comparados = (r: Resultado) => r.coinciden.length + r.montoDistinto.length + r.faltan.length + r.cuotasRegistradas.length + r.posibles.length;
 export const cuadra = (a: number, b: number) => Math.abs(a - b) < TOLERANCIA_SALDO;
-export const cuadraSinCambios = (r: Resultado) => r.faltan.length === 0 && r.montoDistinto.length === 0 && r.soloEnYala.length === 0 && cuadra(r.saldoYala, r.saldoBanco);
+export const cuadraSinCambios = (r: Resultado) => r.faltan.length === 0 && r.montoDistinto.length === 0 && r.soloEnYala.length === 0 && r.posibles.length === 0 && cuadra(r.saldoYala, r.saldoBanco);
 
 // ─── Piezas ────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -163,6 +227,21 @@ const enDias = (d: Day) => Date.UTC(Number(d.slice(0, 4)), Number(d.slice(5, 7))
 export function distanciaEnDias(banco: Day, yala: Day): number | null {
   const dias = Math.round(enDias(yala) - enDias(banco));
   return dias >= -DIAS_YALA_ANTES && dias <= DIAS_YALA_DESPUES ? dias : null;
+}
+
+/** Días de calendario que el banco va por detrás de Yala. */
+export const diasDespues = (b: FilaBanco, y: RegistroYala) => Math.round(enDias(b.dia) - enDias(y.dia));
+
+/** Días de semana entre dos fechas, sin contar el primero: de viernes a lunes hay 1. Los feriados no se saben por país. */
+export function diasHabiles(a: Day, b: Day): number {
+  let [dia, ultimo] = enDias(a) <= enDias(b) ? [enDias(a), enDias(b)] : [enDias(b), enDias(a)];
+  let cuenta = 0;
+  while (dia < ultimo) {
+    dia += 1;
+    const semana = new Date(dia * 86_400_000).getUTCDay();
+    if (semana !== 0 && semana !== 6) cuenta += 1;
+  }
+  return cuenta;
 }
 
 export function palabras(texto: string): string[] {
@@ -192,6 +271,40 @@ export function nombresCasan(a: string, b: string): boolean {
 
 /** Si el nombre de Yala se parece al de la fila (el sugerido o el crudo). */
 export const casaConFila = (yala: string, b: FilaBanco) => nombresCasan(yala, b.nombre) || nombresCasan(yala, b.crudo);
+
+/** Quien procesa el cobro y firma con su nombre en el estado de cuenta, en vez del comercio. La lista de la app. */
+export const INTERMEDIARIOS = [
+  "rappi", "niubiz", "izipay", "mercadopago", "mercpago", "culqi", "pedidosya", "ubereats", "didifood", "paypal", "payu", "sumup", "ifood", "glovo", "openpay", "kushki", "dlocal",
+];
+export const esIntermediario = (b: FilaBanco) =>
+  [b.crudo, b.nombre].some((t) => {
+    const junto = palabras(t).join("");
+    return INTERMEDIARIOS.some((i) => junto.startsWith(i));
+  });
+
+/** Si la persona ya dijo que este texto del banco es de esa subcategoría. Vale como nombre parecido solo con el mismo monto. */
+const yaEnlazados = (b: FilaBanco, y: RegistroYala) => !!b.aprendida && b.aprendida === y.subcategoria;
+
+/**
+ * Lo mínimo para preguntar por un par: mismo signo, el banco entre 1 día antes y 5 después y un monto que no varíe más de
+ * `VARIACION_MAXIMA`.
+ */
+export function sePuedePreguntar(b: FilaBanco, y: RegistroYala): boolean {
+  if (y.ajuste || y.cuotas || b.monto < 0 !== y.monto < 0 || y.monto === 0) return false;
+  const dias = diasDespues(b, y);
+  if (dias < -DIAS_YALA_DESPUES || dias > DIAS_LIQUIDACION) return false;
+  return Math.abs(b.monto - y.monto) <= Math.abs(y.monto) * VARIACION_MAXIMA + TOLERANCIA_MONTO;
+}
+
+export function motivoDe(b: FilaBanco, y: RegistroYala): Motivo {
+  const otroNombre = !casaConFila(y.nombre, b);
+  return {
+    dias: diasDespues(b, y),
+    otroNombre,
+    intermediario: otroNombre && esIntermediario(b),
+    deMas: mismoMonto(b.monto, y.monto) ? 0 : redondear(Math.abs(b.monto) - Math.abs(y.monto)),
+  };
+}
 
 /**
  * Si un registro es un ajuste que el banco no tiene (saldo inicial, ajuste de saldo, lo que te deben en un grupo). Una
@@ -278,6 +391,8 @@ export function conciliar(e: {
   saldoInicial: number;
   cuotasAnteriores?: readonly RegistroYala[];
   pago?: Day | null;
+  /** Los registros de los últimos días de antes del período: solo se preguntan, nunca se emparejan solos. */
+  previos?: readonly RegistroYala[];
 }): Resultado {
   const r: Resultado = {
     coinciden: [],
@@ -288,6 +403,8 @@ export function conciliar(e: {
     fueraDelPeriodo: [],
     cuotasRegistradas: [],
     comprasEnCuotasSinFila: [],
+    posibles: [],
+    previosLibres: [],
     saldoInicial: e.saldoInicial,
     saldoBanco: 0,
     saldoYala: 0,
@@ -388,6 +505,23 @@ export function conciliar(e: {
     mismoMontoYFecha(delBanco.filter((b) => marcas.has(b.id)));
   }
 
+  // La liquidación: mismo monto y nombre parecido, con un fin de semana en medio y sin otra pareja posible.
+  const asentadas = delBanco
+    .filter((b) => !bancoUsado.has(b.id))
+    .flatMap((b) =>
+      emparejables
+        .filter((y) => !yalaUsado.has(y.id) && !y.cuotas && mismoMonto(b.monto, y.monto) && diasDespues(b, y) > DIAS_YALA_ANTES && diasDespues(b, y) <= DIAS_LIQUIDACION)
+        .map((y) => ({ b, y })),
+    );
+  for (const { b, y } of asentadas) {
+    if (!casaConFila(y.nombre, b) && !yaEnlazados(b, y)) continue;
+    if (diasHabiles(y.dia, b.dia) > DIAS_HABILES_LIQUIDACION) continue;
+    if (asentadas.filter((o) => o.b.id === b.id || o.y.id === y.id).length !== 1) continue;
+    bancoUsado.add(b.id);
+    yalaUsado.add(y.id);
+    r.coinciden.push({ banco: b, yala: y, otroNombre: !casaConFila(y.nombre, b), enCuotas: false });
+  }
+
   // Pasada 2: mismo signo, fecha cercana, nombre parecido, otro monto.
   const distintas: { b: FilaBanco; y: RegistroYala; dias: number; delta: number }[] = [];
   for (const b of delBanco) {
@@ -407,6 +541,19 @@ export function conciliar(e: {
     r.montoDistinto.push({ banco: c.b, yala: c.y });
   }
 
+  // Lo que se parece sin ser obvio: se pregunta.
+  const antes = (e.previos ?? []).filter((y) => !y.ajuste && !y.cuotas && y.dia < e.periodo.desde);
+  for (const par of posiblesDe(
+    delBanco.filter((b) => !bancoUsado.has(b.id)),
+    emparejables.filter((y) => !yalaUsado.has(y.id) && !y.cuotas),
+    antes,
+  )) {
+    bancoUsado.add(par.banco.id);
+    yalaUsado.add(par.yala.id);
+    r.posibles.push(par);
+  }
+  r.previosLibres = antes.filter((y) => !yalaUsado.has(y.id));
+
   r.faltan = delBanco.filter((b) => !bancoUsado.has(b.id)).sort(porFecha);
   const sobran = emparejables.filter((y) => !yalaUsado.has(y.id)).sort((x, y) => cmp(x.dia, y.dia));
   r.soloEnYala = sobran.filter((y) => !y.cuotas);
@@ -419,10 +566,214 @@ export function conciliar(e: {
   // que Yala tiene; la compra en cuotas sin fila cuenta en los dos lados.
   const fuera = new Set(r.cuotasRegistradas.map((c) => c.banco.id));
   r.saldoBanco = redondear(
-    e.saldoInicial + suma(delBanco.filter((b) => !fuera.has(b.id)).map((b) => enCuotas.get(b.id) ?? b.monto)) + suma(r.comprasEnCuotasSinFila.map((y) => y.monto)),
+    e.saldoInicial + suma(delBanco.filter((b) => !fuera.has(b.id)).map((b) => enCuotas.get(b.id) ?? b.monto)) + suma(r.comprasEnCuotasSinFila.map((y) => y.monto)) -
+      // Lo del período anterior ya está en el saldo inicial: mientras no se diga que va aparte, el banco no lo suma otra vez.
+      suma(r.posibles.filter((p) => p.previo).map((p) => p.banco.monto)),
   );
   r.saldoYala = redondear(e.saldoInicial + suma(deYala.map((y) => y.monto)));
   return r;
+}
+
+// ─── ¿Son el mismo gasto? ──────────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Los pares que se preguntan, cada fila y cada registro una vez, el más parecido primero (`ConciliadorMotor.posibles`):
+ * mismo monto asentado de 3 a 5 días después, se llame como se llame; nombre parecido y monto casi igual en esa ventana; un
+ * cobro de intermediario con monto casi igual, si es el único registro que encaja; y lo de los últimos días de antes del
+ * período con el mismo monto.
+ */
+function posiblesDe(banco: readonly FilaBanco[], yala: readonly RegistroYala[], previos: readonly RegistroYala[]): ParPosible[] {
+  const candidatos: ParPosible[] = [];
+  for (const b of banco) {
+    const encajan = yala.filter((y) => sePuedePreguntar(b, y));
+    for (const y of encajan) {
+      const motivo = motivoDe(b, y);
+      const tarde = motivo.dias > DIAS_YALA_ANTES;
+      if ((tarde && (mismoMonto(b.monto, y.monto) || !motivo.otroNombre)) || (motivo.intermediario && encajan.length === 1)) candidatos.push({ banco: b, yala: y, motivo, previo: false });
+    }
+    for (const y of previos) {
+      if (mismoMonto(b.monto, y.monto) && sePuedePreguntar(b, y)) candidatos.push({ banco: b, yala: y, motivo: motivoDe(b, y), previo: true });
+    }
+  }
+  candidatos.sort(
+    (x, z) =>
+      Math.abs(x.motivo.deMas) - Math.abs(z.motivo.deMas) ||
+      Number(x.motivo.otroNombre) - Number(z.motivo.otroNombre) ||
+      Math.abs(x.motivo.dias) - Math.abs(z.motivo.dias) ||
+      x.banco.id - z.banco.id ||
+      cmp(x.yala.id, z.yala.id),
+  );
+  const bancoVisto = new Set<number>();
+  const yalaVisto = new Set<string>();
+  return candidatos
+    .filter((p) => {
+      if (bancoVisto.has(p.banco.id) || yalaVisto.has(p.yala.id)) return false;
+      bancoVisto.add(p.banco.id);
+      yalaVisto.add(p.yala.id);
+      return true;
+    })
+    .sort((x, z) => porFecha(x.banco, z.banco));
+}
+
+const sin = <T extends { id: number | string }>(xs: readonly T[], id: number | string) => xs.filter((x) => x.id !== id);
+
+/**
+ * El resultado con lo que la persona contestó (`ConciliadorMotor.responder`). Parte siempre del original, así que deshacer es
+ * quitar la respuesta. «Mismo» pasa a «coinciden» y toma el monto del banco. «Aparte» suelta el registro y deja el cobro en lo
+ * que falta, y entonces se mira si queda otro que encaje. Los «Sí» van antes que los «No»: con varios cobros idénticos, un
+ * «No» no le quita el registro a uno ya confirmado.
+ */
+export function responder(respuestas: Respuestas, original: Resultado): Resultado {
+  const r: Resultado = {
+    ...original,
+    coinciden: [...original.coinciden],
+    faltan: [...original.faltan],
+    soloEnYala: [...original.soloEnYala],
+    posibles: [...original.posibles],
+    previosLibres: [...original.previosLibres],
+  };
+  let cambia = false;
+  const clave = (p: ParPosible) => claveDePar(p.banco.id, p.yala.id);
+  const soltar = (p: ParPosible) => {
+    r.posibles = r.posibles.filter((x) => clave(x) !== clave(p));
+    r.faltan.push(p.banco);
+    if (p.previo) {
+      r.previosLibres.push(p.yala);
+      r.saldoBanco = redondear(r.saldoBanco + p.banco.monto);
+    } else r.soloEnYala.push(p.yala);
+    cambia = true;
+  };
+  const confirmadas = [...respuestas]
+    .filter(([, v]) => v === "mismo")
+    .map(([k]) => ({ banco: Number(k.slice(0, k.indexOf("|"))), yala: k.slice(k.indexOf("|") + 1) }))
+    .sort((a, b) => a.banco - b.banco || cmp(a.yala, b.yala));
+  for (const c of confirmadas) {
+    for (const p of r.posibles.filter((x) => x.banco.id === c.banco || x.yala.id === c.yala)) soltar(p);
+    const banco = r.faltan.find((f) => f.id === c.banco);
+    const previo = r.previosLibres.find((y) => y.id === c.yala);
+    const yala = previo ?? r.soloEnYala.find((y) => y.id === c.yala);
+    if (!banco || !yala) continue;
+    r.faltan = sin(r.faltan, banco.id);
+    r.previosLibres = sin(r.previosLibres, yala.id);
+    r.soloEnYala = sin(r.soloEnYala, yala.id);
+    const motivo = motivoDe(banco, yala);
+    // El monto de una transferencia o de un gasto de grupo no se toca: coincide, y la diferencia se ve en el saldo.
+    const toma = motivo.deMas !== 0 && !yala.fijo;
+    const ajuste = previo?.ajuste_cierre;
+    r.coinciden.push({ banco, yala, otroNombre: motivo.otroNombre, enCuotas: false, ...(toma ? { tomaMontoDelBanco: true } : {}), ...(ajuste ? { deshaceAjuste: ajuste } : {}) });
+    if (toma) r.saldoYala = redondear(r.saldoYala + banco.monto - yala.monto);
+    if (ajuste) {
+      // El período anterior se cerró con el saldo del banco, que aún no tenía este cobro: el ajuste lo sacó de Yala. Ahora que el
+      // banco lo asentó, los dos empiezan sin contarlo dos veces ni perderlo.
+      r.saldoInicial = redondear(r.saldoInicial + yala.monto);
+      r.saldoYala = redondear(r.saldoYala + yala.monto);
+    } else if (previo) r.saldoBanco = redondear(r.saldoBanco - banco.monto);
+    cambia = true;
+  }
+  for (const p of [...r.posibles]) if (respuestas.get(clave(p)) === "aparte") soltar(p);
+  if (cambia) preguntarIguales(r, respuestas);
+  r.faltan.sort(porFecha);
+  r.soloEnYala.sort((x, y) => cmp(x.dia, y.dia));
+  r.coinciden.sort((x, y) => porFecha(x.banco, y.banco));
+  return r;
+}
+
+/**
+ * Ningún cobro se da por nuevo mientras quede libre un registro del mismo monto que la persona no haya descartado para él:
+ * se pregunta. Primero los que ya tienen un «Sí» y luego el más cercano.
+ */
+function preguntarIguales(r: Resultado, respuestas: Respuestas): void {
+  for (;;) {
+    const libres = [...r.soloEnYala.map((y) => ({ y, previo: false })), ...r.previosLibres.map((y) => ({ y, previo: true }))];
+    const orden = (p: ParPosible) => (respuestas.get(claveDePar(p.banco.id, p.yala.id)) === "mismo" ? 0 : 1);
+    const [par] = r.faltan
+      .flatMap((b) =>
+        libres
+          .filter(({ y }) => mismoMonto(b.monto, y.monto) && sePuedePreguntar(b, y) && respuestas.get(claveDePar(b.id, y.id)) !== "aparte")
+          .map(({ y, previo }): ParPosible => ({ banco: b, yala: y, motivo: motivoDe(b, y), previo })),
+      )
+      .sort((x, z) => orden(x) - orden(z) || Math.abs(x.motivo.dias) - Math.abs(z.motivo.dias) || x.banco.id - z.banco.id || cmp(x.yala.id, z.yala.id));
+    if (!par) break;
+    r.faltan = sin(r.faltan, par.banco.id);
+    r.soloEnYala = sin(r.soloEnYala, par.yala.id);
+    r.previosLibres = sin(r.previosLibres, par.yala.id);
+    if (par.previo) r.saldoBanco = redondear(r.saldoBanco - par.banco.monto);
+    r.posibles.push(par);
+  }
+  r.posibles.sort((x, y) => porFecha(x.banco, y.banco));
+}
+
+/** Lo contestado en una línea: cuántas preguntas son, cuántas van y cómo quedaron (`ConciliadorModelo.preguntas`). */
+export function contarPreguntas(original: Resultado, ahora: Resultado, respuestas: Respuestas): { total: number; contestadas: number; iguales: number; aparte: number } {
+  // También los que faltaban: un registro que se suelta puede traerles una pregunta.
+  const cobros = new Set([...original.posibles.map((p) => p.banco.id), ...original.faltan.map((f) => f.id)]);
+  const dichas = [...respuestas].map(([k, v]) => ({ banco: Number(k.slice(0, k.indexOf("|"))), v })).filter((x) => cobros.has(x.banco));
+  const pendientes = new Set(ahora.posibles.map((p) => p.banco.id));
+  const iguales = new Set(dichas.filter((x) => x.v === "mismo").map((x) => x.banco));
+  const aparte = new Set(dichas.map((x) => x.banco).filter((b) => !iguales.has(b) && !pendientes.has(b)));
+  return { total: dichas.length + pendientes.size, contestadas: dichas.length, iguales: iguales.size, aparte: aparte.size };
+}
+
+/** Sin la última respuesta que toca a esta línea. */
+export function deshacerUltima(original: Resultado, respuestas: Respuestas): Respuestas {
+  const cobros = new Set([...original.posibles.map((p) => p.banco.id), ...original.faltan.map((f) => f.id)]);
+  const ultima = [...respuestas.keys()].reverse().find((k) => cobros.has(Number(k.slice(0, k.indexOf("|")))));
+  const n = new Map(respuestas);
+  if (ultima !== undefined) n.delete(ultima);
+  return n;
+}
+
+// ─── Lo que falta, por día ─────────────────────────────────────────────────────────────────────────────────────
+
+/** Lo que falta agrupado por día, en orden, con el total de cada uno (`ConciliadorLogica.faltasPorDia`). */
+export function faltasPorDia(faltan: readonly FilaBanco[]): { dia: Day; filas: FilaBanco[]; total: number }[] {
+  const dias = new Map<Day, FilaBanco[]>();
+  for (const f of faltan) dias.set(f.dia, [...(dias.get(f.dia) ?? []), f]);
+  return [...dias].sort(([a], [b]) => cmp(a, b)).map(([dia, filas]) => ({ dia, filas, total: redondear(suma(filas.map((f) => f.monto))) }));
+}
+
+// ─── El aviso de signos de una tarjeta ─────────────────────────────────────────────────────────────────────────
+
+/** Con menos movimientos, unos pagos o devoluciones seguidos ya darían el aviso (`ConciliadorSignosTarjeta`). */
+export const SIGNOS_MINIMO = 5;
+/** Se avisa por ENCIMA de esta parte de ingresos. */
+export const SIGNOS_PARTE = 0.8;
+
+/** «Revisa los signos»: en una tarjeta, casi todo lo leído entró como ingreso, en el documento entero o en una página. */
+export function avisaSignos(tarjeta: boolean, paginas: readonly (readonly number[])[]): boolean {
+  if (!tarjeta) return false;
+  return [paginas.flat(), ...paginas].some((montos) => {
+    const conMonto = montos.filter((m) => m !== 0);
+    return conMonto.length >= SIGNOS_MINIMO && conMonto.filter((m) => m > 0).length / conMonto.length > SIGNOS_PARTE;
+  });
+}
+
+// ─── La categoría que se sugiere y el nombre del banco ─────────────────────────────────────────────────────────
+
+const PREFIJOS_DE_PAGO = ["DP*", "IZI*", "SQ *", "PAYPAL *", "MPOS*", "TSP*", "PAY*", "POS ", "PAGO*"];
+
+/** «DP*Starbucks Coffee #123» → «STARBUCKS COFFEE 123» (`MerchantCanonicalizer.canonicalize`): la clave de la memoria. */
+export function canonico(crudo: string): string {
+  let t = crudo.toUpperCase().trim();
+  for (const p of PREFIJOS_DE_PAGO) if (t.startsWith(p)) t = t.slice(p.length);
+  return t
+    .replace(/[^\p{L}\p{M}\p{N}_\s]/gu, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/**
+ * La subcategoría que se propone para una fila que falta: la que la persona ya enlazó con ese texto del banco; si no, la del
+ * comercio registrado con el mismo nombre; si no, la del más reciente que se le parezca. Solo del lado del monto
+ * (`esDelLado`). Se calcula en el navegador: el estado de cuenta no sale de él.
+ */
+export function sugerirSubcategoria(b: FilaBanco, a: Pick<Analisis, "comercios" | "memoria">, esDelLado: (subcategoria: string) => boolean): string | null {
+  const claves = [canonico(b.crudo), canonico(b.nombre)].filter(Boolean);
+  const memoria = (a.memoria ?? []).find(([n, s]) => claves.includes(n) && esDelLado(s));
+  if (memoria) return memoria[1];
+  const comercios = (a.comercios ?? []).filter(([, s]) => esDelLado(s));
+  const igual = comercios.find(([n]) => claves.includes(canonico(n)));
+  return (igual ?? comercios.find(([n]) => casaConFila(n, b)))?.[1] ?? null;
 }
 
 /**
@@ -473,6 +824,7 @@ export interface EntradaLinea {
   yala: readonly RegistroYala[];
   saldoInicial: number;
   cuotasAnteriores?: readonly RegistroYala[];
+  previos?: readonly RegistroYala[];
 }
 
 export interface ResultadoLinea {
@@ -498,6 +850,7 @@ export function conciliarLineas(banco: readonly FilaBanco[], entradas: readonly 
       saldoInicial: entrada.saldoInicial,
       cuotasAnteriores: entrada.cuotasAnteriores ?? [],
       pago,
+      previos: entrada.previos ?? [],
     });
     if (i === 0) resultado.otraMoneda.push(...reparto.otraMoneda);
     return { linea: entrada.linea, resultado };
@@ -542,11 +895,17 @@ export function pagoDelPeriodo(p: Periodo, corte: number | null, pago: number | 
 
 // ─── Lo que se guarda ──────────────────────────────────────────────────────────────────────────────────────────
 
-/** Un lote de `/api/conciliador/aplicar`: faltantes que se crean (`[id, día, monto, nota]`) o montos que se corrigen. */
+/** Un lote de `/api/conciliador/aplicar`: faltantes que se crean (`[id, día, monto, nota, índice en subs]`), montos que se corrigen o nombres que se aprenden. */
 export interface LoteDeAplicar {
   linea: string;
-  crear?: [string, Day, number, string][];
+  crear?: [string, Day, number, string, number][];
+  /** Las subcategorías de lo que se crea: cada fila la nombra por su posición (-1, ninguna). */
+  subs?: string[];
   corregir?: [string, number][];
+  /** `[id, lo que escribe el banco, subcategoría]`: para la próxima vez. */
+  aprender?: [string, string, string][];
+  /** `[ajuste del cierre anterior, registro que compensaba]`: esa parte del ajuste se deshace. */
+  deshacer?: [string, string][];
 }
 
 /** Las filas que caben en un lote: el Worker no acepta cuerpos de más de 4 KB. */
@@ -560,30 +919,37 @@ const bytes = (v: unknown) => new TextEncoder().encode(JSON.stringify(v)).length
 export const notaDe = (b: FilaBanco) => [...(b.crudo || b.nombre).replace(/[\p{Cc}]/gu, " ").replace(/\s+/g, " ").trim()].slice(0, NOTA_MAX).join("");
 
 /**
- * Los lotes de una línea: primero lo que se crea y después lo que se corrige, cada uno en lotes de hasta 25 filas y bajo
- * el tope de bytes. `ids` da el id de cada faltante (lo pone la página una vez, para que reintentar no duplique).
+ * Los lotes de una línea: primero lo que se crea, después lo que se corrige, los ajustes que se deshacen y al final los nombres
+ * que se aprenden, cada uno en lotes de hasta 25 filas y bajo el tope de bytes. `ids` da el id de cada faltante (lo pone la página una vez, para que
+ * reintentar no duplique) y `subcategoria`, la elegida para cada uno.
  */
-export function lotesDeAplicar(linea: string, crear: readonly FilaBanco[], corregir: readonly MontoDistinto[], ids: (b: FilaBanco) => string): LoteDeAplicar[] {
+export function lotesDeAplicar(
+  linea: string,
+  crear: readonly FilaBanco[],
+  corregir: readonly Pick<MontoDistinto, "banco" | "yala">[],
+  ids: (b: FilaBanco) => string,
+  subcategoria: (b: FilaBanco) => string | null = () => null,
+  aprender: readonly [string, string, string][] = [],
+  deshacer: readonly [string, string][] = [],
+): LoteDeAplicar[] {
   const out: LoteDeAplicar[] = [];
-  const partir = <T>(filas: readonly T[], clave: "crear" | "corregir") => {
+  const partir = <T>(filas: readonly T[], armar: (filas: T[]) => LoteDeAplicar) => {
     let actual: T[] = [];
     for (const f of filas) {
-      const prueba = { linea, [clave]: [...actual, f] };
-      if (actual.length > 0 && (actual.length >= APLICAR_MAX_FILAS || bytes(prueba) > APLICAR_MAX_BYTES)) {
-        out.push({ linea, [clave]: actual });
+      if (actual.length > 0 && (actual.length >= APLICAR_MAX_FILAS || bytes(armar([...actual, f])) > APLICAR_MAX_BYTES)) {
+        out.push(armar(actual));
         actual = [];
       }
       actual.push(f);
     }
-    if (actual.length > 0) out.push({ linea, [clave]: actual });
+    if (actual.length > 0) out.push(armar(actual));
   };
-  partir(
-    crear.map((b): [string, Day, number, string] => [ids(b), b.dia, b.monto, notaDe(b)]),
-    "crear",
-  );
-  partir(
-    corregir.map((m): [string, number] => [m.yala.id, m.banco.monto]),
-    "corregir",
-  );
+  partir(crear, (filas) => {
+    const subs = [...new Set(filas.map(subcategoria).filter((x): x is string => !!x))];
+    return { linea, crear: filas.map((b) => [ids(b), b.dia, b.monto, notaDe(b), subs.indexOf(subcategoria(b) ?? "")]), ...(subs.length > 0 ? { subs } : {}) };
+  });
+  partir(corregir, (filas) => ({ linea, corregir: filas.map((m) => [m.yala.id, m.banco.monto]) }));
+  partir(deshacer, (filas) => ({ linea, deshacer: [...filas] }));
+  partir(aprender, (filas) => ({ linea, aprender: [...filas] }));
   return out;
 }
