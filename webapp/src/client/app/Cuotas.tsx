@@ -103,10 +103,10 @@ function FilaCompra({ c, abierta, onOpen }: { c: Compra; abierta: boolean; onOpe
     <FilaCuota
       {...comun}
       nota={nota(interes, tq.termina(mes(c.termina)))}
-      rotulo={tl.alMes}
-      cifra={<MontoCompleto importe={e.cuota} divisa={c.divisa} className="amt" />}
-      va={tq.cuotaDe(e.numero, c.cuotas)}
-      queda={tl.quedanDe(moneyCompleto(e.quedan, c.divisa), moneyCompleto(c.total, c.divisa))}
+      // Manda lo que falta, como en la app (PAGO-66); la cuota va con su número.
+      rotulo={tl.queda}
+      cifra={<MontoCompleto importe={e.quedan} divisa={c.divisa} className="amt" />}
+      va={<span className="amt-s">{tq.cuotaDeMonto(e.numero, c.cuotas, moneyCompleto(e.cuota, c.divisa))}</span>}
     />
   );
 }

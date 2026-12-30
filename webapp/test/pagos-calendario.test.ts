@@ -170,7 +170,7 @@ describe("«Pagado» es la regla de paid.ts, en meses pasados y futuros", () => 
     const r = calcularMes([unico], [], SIN_REFS, "2027-01-01", ctx("2027-01-15"));
     expect(r.fechas.map((f) => [f.dia, f.estado])).toEqual([["2027-01-05", "pagado"]]);
     expect(r.totales.todos.pagado).toBe(40);
-    expect(r.terminados.map((p) => p.id)).toEqual([P3]);
+    expect(r.pausados).toEqual([]);
   });
 });
 
@@ -198,7 +198,7 @@ describe("las cápsulas del mes (CalendarioOpcionALogicaTests)", () => {
     expect(r.totales.todos).toMatchObject({ pagado: 10, por_pagar: 0, vencido: 0, por_cobrar: 2000 });
     // Los pausados van aparte: solo su fecha pagada sale en el mes.
     expect(r.fechas.map((f) => f.id).sort()).toEqual([P1, P2, P5].sort());
-    expect(r.pausados.map((p) => p.id).sort()).toEqual([P3, P4, P5].sort());
+    expect(r.pausados.map((p) => [p.id, p.dia])).toEqual([[P4, "2027-01-10"], [P3, "2027-01-22"]]);
   });
 
   it("cuadran con la cabecera: pagado + por pagar = 150", () => {

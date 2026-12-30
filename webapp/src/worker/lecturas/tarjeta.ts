@@ -175,6 +175,8 @@ export type Tarjeta =
       uso: UsoDeLinea | null;
       /** Las que siguen en curso, la más reciente primero. */
       cuotas: Compra[];
+      /** «Este corte bajan»: lo que esas cuotas suman al pago abierto, por divisa. */
+      cuotas_corte: { divisa: string; importe: number }[];
     }
   /** Le faltan los días de corte y de pago, que se ponen en el iPhone. El uso de la línea no los necesita. */
   | { tipo: "sin_fechas"; uso: UsoDeLinea | null }

@@ -3,7 +3,7 @@
  *
  * Rediseño del 28-dic-2026 (pieza 7). Arriba, el mes y los filtros Todos, Recurrentes, Suscripciones e Ingresos. A la
  * izquierda, lo que queda por pagar este mes y la lista: los vencidos sin pagar (en ámbar), lo que viene, las suscripciones,
- * los pausados y los terminados. A la derecha, el calendario compacto y lo ya pagado; al elegir un pago, su detalle ocupa ese
+ * los del mes que están en pausa (PAGO-41). A la derecha, el calendario compacto y lo ya pagado; al elegir un pago, su detalle ocupa ese
  * sitio desde 1.121 px y, más angosto, se abre en su hoja (`/pagos/<id>`, `PagoDetalle.tsx`). Elegir un día del
  * calendario deja en la lista solo lo de ese día.
  *
@@ -15,6 +15,9 @@
  * Encima de la lista, las ventas en cuotas por cobrar (`VentasPorCobrar`, YAL-855), que abren su detalle en Cuotas.
  *
  * Con «Solo gastos» el servidor no manda los ingresos: no salen en las listas, ni «Por cobrar», ni su filtro.
+ *
+ * También encima de la lista, los pagos que se repiten y los que cambiaron (`pagos/PagosRepetidos.tsx`, PAGO-33 y PAGO-34). El rótulo
+ * del mes abre los doce del año (PAGO-38) y el día elegido dice su total (PAGO-39).
  *
  * Escritura directa, parte 5: «Nuevo pago», arriba, abre la hoja del pago (`HojaFormPago`); al crearlo se vuelve a pedir
  * el mes y se abre su detalle. Editar, marcar como pagado, saltar, pausar y borrar viven en el detalle.
@@ -45,6 +48,9 @@ import { escribirDireccion, leerDireccion, nav, usePaso } from "./navegacion";
 import { HojaFormPago, PagoDetalle } from "./PagoDetalle";
 import { LogoDePago } from "./logos/LogoDePago";
 import { fechaDicha } from "./pagos/resumen";
+import { usePagosRepetidos } from "./pagos/PagosRepetidos";
+import { SelectorDeMes } from "./pagos/SelectorDeMes";
+import { totalDelDia } from "./pagos/totalDelDia";
 import type { Hecho } from "./PagoFechas";
 import { VentasPorCobrar } from "./Ventas";
 import "./formulario.css";
@@ -192,7 +198,7 @@ function FilaFecha({ f, abrir }: { f: FechaDePago; abrir: Abrir }) {
 function FilaFuera({ p, abrir }: { p: PagoFuera; abrir: Abrir }) {
   const ingreso = p.movimiento === "ingreso";
   return (
-    <Fila id={p.id} adorno={p} prestamo={p.prestamo} divisa={p.divisa} abrir={abrir} categoria={p.categoria} nombre={p.nombre} linea={[freq(p.frecuencia, p.cada), p.categoria].filter(Boolean).join(" · ")} clase="hecha">
+    <Fila id={p.id} adorno={p} prestamo={p.prestamo} divisa={p.divisa} abrir={abrir} dia={p.dia} categoria={p.categoria} nombre={p.nombre} linea={[freq(p.frecuencia, p.cada), p.categoria].filter(Boolean).join(" · ")} clase="hecha">
       <MontoCompleto importe={conSigno(p)} divisa={p.divisa} signo={ingreso} className="amt" />
     </Fila>
   );
@@ -305,8 +311,10 @@ export function Pagos({ onCambio }: { onCambio: () => void }) {
     setHecho(null);
     borrado.pedir(x);
   };
+  const repetidos = usePagosRepetidos({ version: intento, divisa: data?.divisa ?? "PEN", hoy: data?.hoy ?? "", urlPago, alHacer, alFallar: setFalloAlBorrar });
   const hojas = (
     <>
+      {data ? repetidos.hojas : null}
       {abierto && !(ancho && data?.hay_pagos) ? <PagoDetalle key={abierto} id={abierto} mes={mes ?? undefined} version={intento} onClose={cerrar} alCambiar={trasCambio} alHacer={alHacer} alBorrar={alBorrar} /> : null}
       {creando ? (
         <HojaFormPago
@@ -372,10 +380,11 @@ export function Pagos({ onCambio }: { onCambio: () => void }) {
       <>
         {avisoBorrado}
         {ventas}
+        {repetidos.arriba}
         <div className="cd">
           <Vacio de="pagos" accion={crear("btn-p")} />
         </div>
-        <p className="fade small">{tp.form.nota}</p>
+        {repetidos.pie}
         {hojas}
       </>
     );
@@ -400,8 +409,7 @@ export function Pagos({ onCambio }: { onCambio: () => void }) {
   const filas = (lista: FechaDePago[]) => lista.map((f) => <FilaFecha key={`${f.id}-${f.dia}`} f={f} abrir={abrir} />);
   const tot = data.totales[filtro];
   const soloIngresos = filtro === "ingresos";
-  const pausados = data.pausados.filter(deFiltro);
-  const terminados = data.terminados.filter(deFiltro);
+  const pausados = data.pausados.filter((p) => deFiltro(p) && (!dia || p.dia === dia));
   const verSuscripciones = filtro === "todos" || filtro === "suscripciones";
   const r = rotuloMes(mesVisto);
   const aprox = soloIngresos ? tot.aprox.por_cobrar : tot.aprox.por_pagar;
@@ -411,7 +419,7 @@ export function Pagos({ onCambio }: { onCambio: () => void }) {
   const cifra = (
     <CifraPrincipal
       className="cd pgo-total"
-      rotulo={`${soloIngresos ? tp.porCobrar : tp.porPagar} · ${r}`}
+      rotulo={`${soloIngresos ? tp.porCobrar : tp.teFalta} · ${r}`}
       explica={[data.solo_gastos ? tp.totalesExplicaSoloGastos : tp.totalesExplica, ...(notaDeTasa ? [t.pag.aproximado] : [])]}
       debajo={
         soloIngresos ? null : (
@@ -450,6 +458,7 @@ export function Pagos({ onCambio }: { onCambio: () => void }) {
       {dia ? (
         <Lista
           titulo={fechaLarga(dia)}
+          nota={totalDelDia(fechas.filter((f) => f.dia === dia))}
           clase="pgo-dia"
           extra={
             <button type="button" className="btn-s btn-xs" onClick={() => setDia(null)}>
@@ -466,7 +475,7 @@ export function Pagos({ onCambio }: { onCambio: () => void }) {
         </Lista>
       ) : null}
       {!dia && vienen.length > 0 ? <Lista titulo={esDeHoy ? tp.proximos : r}>{filas(vienen)}</Lista> : null}
-      {fechas.length === 0 ? (
+      {fechas.length === 0 && pausados.length === 0 ? (
         <div className="cd">
           <p className="empty">{tp.mesVacio}</p>
         </div>
@@ -479,16 +488,9 @@ export function Pagos({ onCambio }: { onCambio: () => void }) {
         </Lista>
       ) : null}
       {pausados.length > 0 ? (
-        <Lista titulo={tp.pausados}>
+        <Lista titulo={`${tp.pausados} · ${pausados.length}`}>
           {pausados.map((p) => (
-            <FilaFuera key={p.id} p={p} abrir={abrir} />
-          ))}
-        </Lista>
-      ) : null}
-      {terminados.length > 0 ? (
-        <Lista titulo={tp.terminados}>
-          {terminados.map((p) => (
-            <FilaFuera key={p.id} p={p} abrir={abrir} />
+            <FilaFuera key={`${p.id}-${p.dia}`} p={p} abrir={abrir} />
           ))}
         </Lista>
       ) : null}
@@ -521,9 +523,15 @@ export function Pagos({ onCambio }: { onCambio: () => void }) {
           <button type="button" className="ib" onClick={() => cambiarMes(-1)} aria-label={tp.mesAnterior} title={tp.mesAnterior}>
             <ChevronLeft aria-hidden={true} focusable={false} />
           </button>
-          <h2 className="pmes-t" aria-live="polite">
-            {r}
-          </h2>
+          <SelectorDeMes
+            mes={mesVisto}
+            hoy={data.hoy}
+            rotulo={r}
+            onElegir={(m) => {
+              setDia(null);
+              setMes(m);
+            }}
+          />
           <button type="button" className="ib" onClick={() => cambiarMes(1)} aria-label={tp.mesSiguiente} title={tp.mesSiguiente}>
             <ChevronRight aria-hidden={true} focusable={false} />
           </button>
@@ -563,6 +571,7 @@ export function Pagos({ onCambio }: { onCambio: () => void }) {
             <div className="plan-col">
               {cifra}
               {ventas}
+              {repetidos.arriba}
               {lista}
             </div>
             {ancho && abierto ? (
@@ -578,6 +587,7 @@ export function Pagos({ onCambio }: { onCambio: () => void }) {
           <>
             {cifra}
             {ventas}
+            {repetidos.arriba}
             {calendario}
             {lista}
             {resueltas}
@@ -586,7 +596,7 @@ export function Pagos({ onCambio }: { onCambio: () => void }) {
       </div>
       {notaDeTasa ? <p className="note-y">{t.pag.aproximado}</p> : null}
       {data.incompleto ? <p className="note-y">{t.est.incompleto}</p> : null}
-      <p className="fade small">{tp.form.nota}</p>
+      {repetidos.pie}
       {hojas}
     </>
   );
