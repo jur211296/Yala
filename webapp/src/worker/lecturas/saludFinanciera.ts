@@ -30,7 +30,8 @@ import { loadGroupAdjustment, loadLookup, loadRates, loadTxInRange, resolvePrefe
 import { compartidoDe, paraEstadisticas } from "./compartido";
 import { esDinero, leerElegidas } from "./cuentas";
 import { filasDe } from "./estadisticas";
-import { limites, leerPeriodo, type Periodo, type TipoPeriodo } from "./periodos";
+import { limites, leerPeriodo, sigueElCobro, type Periodo, type TipoPeriodo } from "./periodos";
+import { payCycle } from "../../../../shared-core/src/logic/payCycle";
 import { leerLimites, type ReglaDelLimite } from "./limitePorRegla";
 import { extrasDe, leerExtras } from "./presupuestos";
 import { calendarioDe } from "./registros";
@@ -128,6 +129,12 @@ export interface SaludFinanciera {
     ritmo: { racha: number; hoy: boolean; tira: { dia: Day; registro: boolean }[] };
     te_queda: { ingresos: number; gastos: number } | null;
   };
+  /**
+   * «Para decidir hoy» de Estadísticas con «Mi mes»: los presupuestos mensuales por el ciclo de ahora y lo que falta pagar
+   * hasta el próximo cobro, como `InsightsCalculator` en la app. `null` con otro período: valen los de `hoja`. La nota y su
+   * hoja siguen por mes de calendario.
+   */
+  para_decidir: { presupuestos: PresupuestoDeLaHoja[]; pendiente: number; fechas_pendientes: number; hasta: Day } | null;
   aproximado: boolean;
   incompleto: boolean;
 }
@@ -139,6 +146,8 @@ export interface Leido {
   hoyUtc: string;
   tz: string;
   primerDia: 1 | 2;
+  /** El día en que te pagan, para «Mi mes». */
+  diaDeCobro?: number | null;
   divisa: string;
   soloGastos: boolean;
   periodo: Periodo;
@@ -169,9 +178,9 @@ const TARJETA = "Tarjeta de crédito";
 
 /** La nota y la hoja con los datos ya leídos. Pura: se prueba sin nube. */
 export function calcularSalud(l: Leido): Omit<SaludFinanciera, "incompleto"> {
-  const { hoy, tz, primerDia, divisa } = l;
+  const { hoy, tz, primerDia, diaDeCobro, divisa } = l;
   const tipo = l.periodo.tipo;
-  const periodo = limites(l.periodo, { hoy, primerDia });
+  const periodo = limites(l.periodo, { hoy, primerDia, diaDeCobro });
   const enCurso = periodo.desde <= hoy && hoy <= periodo.hasta;
   let aproximado = false;
   const aPrincipal = (importe: number, de: string): number => {
@@ -186,9 +195,10 @@ export function calcularSalud(l: Leido): Omit<SaludFinanciera, "incompleto"> {
 
   // Presupuestos: los activos, ciclo a ciclo.
   const activos = l.presupuestos.filter(isBudgetActive);
-  const estado = (b: BudgetRow, dia: Day) => {
-    const e = budgetStatuses([b], l.txs, l.lookup, { today: dia, todayUtc: l.hoyUtc, tz, rates: l.sctx.rates, firstWeekday: primerDia, soloActivos: false, groups: l.sctx.groups }).presupuestos[0]!;
-    const limite = l.limiteDe?.(b, dia) ?? null;
+  const estado = (b: BudgetRow, dia: Day, payday?: number | null) => {
+    const e = budgetStatuses([b], l.txs, l.lookup, { today: dia, todayUtc: l.hoyUtc, tz, rates: l.sctx.rates, firstWeekday: primerDia, soloActivos: false, groups: l.sctx.groups, payday }).presupuestos[0]!;
+    // Con «Mi mes», la regla usa el mes en que empieza el ciclo: el mes en que te pagan.
+    const limite = l.limiteDe?.(b, payday ? e.periodo.desde : dia) ?? null;
     return limite === null ? e : { ...e, ...limitFigures(limite, e.gastado, e.activo) };
   };
   const deLaNota: PresupuestoDeLaNota[] = activos.map((b) => ({
@@ -243,7 +253,7 @@ export function calcularSalud(l: Leido): Omit<SaludFinanciera, "incompleto"> {
     return r.total.importe;
   };
   const saldo = saldoEn("9999-12-31");
-  const intervaloCmt = intervaloDeCompromisos(tipo, periodo, hoy);
+  const intervaloCmt = intervaloDeCompromisos(tipo, periodo, hoy, diaDeCobro);
   let bills: number | null = null;
   if (!esPeriodoCorto(tipo) && deGasto.length > 0) {
     const ingresos = l.txs.reduce((s, t) => {
@@ -302,6 +312,14 @@ export function calcularSalud(l: Leido): Omit<SaludFinanciera, "incompleto"> {
     vencidos,
   };
 
+  const enLaHoja = (lista: { b: BudgetRow; e: ReturnType<typeof estado> }[]): PresupuestoDeLaHoja[] =>
+    lista
+      .map(({ b, e }) => ({ id: b.sync_id, nombre: b.name?.trim() || "—", gastado: e.gastado, limite: e.limite, divisa: e.divisa }))
+      .sort((a, z) => z.gastado / (z.limite || 1) - a.gastado / (a.limite || 1) || a.nombre.localeCompare(z.nombre, "es"));
+  // «Mi mes» en Estadísticas: lo de ahora, de cobro a cobro. Un ciclo cerrado no cambia hasta cuándo se paga.
+  const ciclo = diaDeCobro && sigueElCobro(l.periodo, { hoy, primerDia, diaDeCobro }) ? (tipo === "cobro" ? payCycle(hoy, diaDeCobro) : mes) : null;
+  const delCiclo = ciclo && pendientesEn(ciclo, ciclo);
+
   return {
     hoy,
     periodo: { tipo, ...periodo },
@@ -316,12 +334,16 @@ export function calcularSalud(l: Leido): Omit<SaludFinanciera, "incompleto"> {
     mensaje: mensajeDeLaTarjeta(partes, total, conAlertas),
     no_ve: noVe(alertas, l.soloGastos),
     alertas,
+    para_decidir: ciclo && delCiclo && {
+      presupuestos: enLaHoja(activos.map((b) => ({ b, e: estado(b, hoy, diaDeCobro) }))),
+      pendiente: round2(sumar(delCiclo)),
+      fechas_pendientes: delCiclo.length,
+      hasta: ciclo.hasta,
+    },
     hoja: {
       secciones: seccionesDe(l.soloGastos).map((s) => ({ seccion: s, estado: estadoDe(s, datos), motivo: motivoSinNota(s, datos) })),
       consejo: consejoDe(datos),
-      presupuestos: ahora
-        .map(({ b, e }) => ({ id: b.sync_id, nombre: b.name?.trim() || "—", gastado: e.gastado, limite: e.limite, divisa: e.divisa }))
-        .sort((a, z) => z.gastado / (z.limite || 1) - a.gastado / (a.limite || 1) || a.nombre.localeCompare(z.nombre, "es")),
+      presupuestos: enLaHoja(ahora),
       compromisos: {
         hay_pagos: deGasto.length > 0,
         pendiente: pendienteMes,
@@ -424,9 +446,16 @@ export async function saludFinanciera(ctx: ToolContext, q: URLSearchParams): Pro
   // Los días que hay que leer: el período, el mes o el año de compromisos, los ciclos de los presupuestos y la racha.
   let desde = masTemprano(lim.desde, addDays(hoy, -DIAS_DE_RACHA));
   let hasta = masTarde(lim.hasta, hoy);
-  const cmt = intervaloDeCompromisos(periodo.tipo, lim, hoy);
+  const cmt = intervaloDeCompromisos(periodo.tipo, lim, hoy, cal.diaDeCobro);
   desde = masTemprano(desde, masTemprano(cmt.desde, monthStart(hoy)));
   hasta = masTarde(hasta, masTarde(cmt.hasta, monthEnd(hoy)));
+  if (cal.diaDeCobro && sigueElCobro(periodo, cal)) {
+    // «Para decidir hoy» mira el ciclo de ahora aunque el período sea uno de antes.
+    const ahora = payCycle(hoy, cal.diaDeCobro);
+    desde = masTemprano(desde, ahora.desde);
+    hasta = masTarde(hasta, ahora.hasta);
+    reglasDesde = masTemprano(reglasDesde, ahora.desde);
+  }
   for (const b of presupuestos.filter(isBudgetActive)) {
     const p = { tipo: b.period_type ?? "monthly", creado: b.creado, desde: b.start_date ? dayInZone(b.start_date, tz) : null, hasta: b.end_date ? dayInZone(b.end_date, tz) : null };
     for (const c of [...ciclosDelPresupuesto(p, lim, primerDia), ...ciclosDelPresupuesto(p, { desde: hoy, hasta: hoy }, primerDia)]) {
@@ -466,6 +495,7 @@ export async function saludFinanciera(ctx: ToolContext, q: URLSearchParams): Pro
     hoyUtc,
     tz,
     primerDia,
+    diaDeCobro: cal.diaDeCobro,
     divisa,
     soloGastos,
     periodo,

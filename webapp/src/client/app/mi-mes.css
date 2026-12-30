@@ -1,0 +1,74 @@
+/* «Mi mes»: la hoja «¿Qué día te pagan?» y «Mensual | Mi mes» en Presupuestos. Los colores, los de `styles.css`. */
+.mm-dias {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  justify-items: center;
+}
+.mm-dias button {
+  width: 100%;
+  max-width: 44px;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.mm-dias button:hover {
+  background: var(--suave);
+}
+.mm-dias button[aria-pressed="true"] {
+  background: var(--fill);
+  color: #fff;
+  font-weight: 600;
+}
+.mm-que {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0 18px;
+  color: var(--ink2);
+  font-size: 14px;
+}
+.mm-que p {
+  margin: 0;
+}
+.mm-que .mm-fechas {
+  min-height: 20px;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.mm-mes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.mm-mes .seg {
+  flex: 0 1 260px;
+}
+.mm-mes .seg button {
+  min-height: 34px;
+  font-size: 14px;
+}
+.mm-mes > span {
+  color: var(--ink2);
+  font-size: 15px;
+}
+.mm-dia {
+  min-height: 34px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--acc);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}

@@ -18,6 +18,10 @@
  * mes, también los del historial: `limite`, `restante`, `porcentaje` y `estado` salen de ahí y `limite_escrito` guarda el
  * monto que la persona escribió.
  *
+ * «Mi mes» (`mensual=cobro`): los mensuales, del día en que te pagan al anterior del siguiente cobro. Lo pide la pantalla de
+ * Presupuestos; sin el parámetro van por mes de calendario, como la tarjeta del Panel, los avisos y Yala IA en la app. Si no
+ * hay día elegido, también. El límite por regla usa el mes en que empieza el ciclo, que es el mes en que te pagan.
+ *
  * Favoritos y regla se leen aparte: si el rol no ve esas columnas, la pantalla sale sin ellas.
  */
 import { COLUMNS, NOT_DELETED } from "../../../../shared-core/src/data";
@@ -27,6 +31,7 @@ import { convertOn, type RateBook } from "../../../../shared-core/src/logic/fx";
 import { NO_GROUP_ADJUSTMENT, type GroupAdjustment } from "../../../../shared-core/src/logic/groups";
 import { marksApproximate } from "../../../../shared-core/src/logic/approx";
 import type { LimiteCalculado, NotaDelLimite } from "../../../../shared-core/src/logic/limitePresupuesto";
+import { PAY_CYCLE_KEYS, payCycle, payDay } from "../../../../shared-core/src/logic/payCycle";
 import type { Lookup } from "../../../../shared-core/src/logic/lookup";
 import { num, round2, type BudgetRow, type TxRow } from "../../../../shared-core/src/logic/types";
 import {
@@ -139,6 +144,13 @@ export interface ListaDePresupuestos {
   zona_horaria: string;
   /** Hoy en la zona guardada de la persona. */
   hoy: Day;
+  /** El día de cobro con el que se contaron los mensuales; `null`: por mes de calendario. */
+  dia_de_cobro: number | null;
+}
+
+/** El día de cobro si la consulta pide «Mi mes» y la persona lo eligió. */
+function cobroDe(q: URLSearchParams | undefined, prefs: Map<string, string>): number | null {
+  return q?.get("mensual") === "cobro" ? payDay(prefs.get(PAY_CYCLE_KEYS.day)) : null;
 }
 
 /** El orden de la app dentro de cada sección: por nombre (`budgets.sorted { $0.budget.name < $1.budget.name }`). */
@@ -148,12 +160,13 @@ export function ordenDeLaApp<T extends { nombre: string }>(lista: readonly T[]):
 
 const PERIODOS_DE_LA_FILA: Record<string, string> = { semanal: "weekly", mensual: "monthly", anual: "yearly", unico: "unique" };
 
-/** `GET /api/presupuestos`. */
-export async function listaDePresupuestos(ctx: ToolContext): Promise<ListaDePresupuestos> {
+/** `GET /api/presupuestos`, y `?mensual=cobro` para los mensuales por «Mi mes». */
+export async function listaDePresupuestos(ctx: ToolContext, q?: URLSearchParams): Promise<ListaDePresupuestos> {
   const core = TOOL_CORES.find((c) => c.name === "estado_presupuestos");
   if (!core) throw new Error("shared-core: falta estado_presupuestos");
+  const cobro = q?.get("mensual") === "cobro" ? cobroDe(q, await loadPrefs(ctx, [PAY_CYCLE_KEYS.day])) : null;
   const [r, extras, filas, lookup] = await Promise.all([
-    core.run(ctx, { solo_activos: false }) as Promise<{ presupuestos: BudgetStatus[]; avisos: string[]; zona_horaria: string }>,
+    core.run({ ...ctx, diaDeCobro: cobro }, { solo_activos: false }) as Promise<{ presupuestos: BudgetStatus[]; avisos: string[]; zona_horaria: string }>,
     leerExtras(ctx),
     ctx.reader.all<BudgetRow>("budgets", [["select", COLUMNS.budgets], NOT_DELETED, ["order", "sync_id.asc"]]),
     loadLookup({ ...ctx, apariencia: true }),
@@ -163,12 +176,12 @@ export async function listaDePresupuestos(ctx: ToolContext): Promise<ListaDePres
   const conExtras = r.presupuestos.map((p) => ({ p, b: porId.get(p.id), e: extrasDe(p.id, PERIODOS_DE_LA_FILA[p.periodo.tipo] ?? null, extras) }));
   // La regla lee sus propios movimientos, y solo si alguno la sigue.
   const conRegla = conExtras.filter((x) => x.b && x.e.regla);
-  const limiteDe = conRegla.length > 0 ? await leerLimites(ctx, { hoy, tz: r.zona_horaria, desde: hoy, hasta: hoy, lookup, divisas: conRegla.map((x) => x.b!.currency_code) }) : null;
+  const limiteDe = conRegla.length > 0 ? await leerLimites(ctx, { hoy, tz: r.zona_horaria, desde: cobro ? payCycle(hoy, cobro).desde : hoy, hasta: hoy, lookup, divisas: conRegla.map((x) => x.b!.currency_code) }) : null;
   const presupuestos = conExtras.map(({ p, b, e }): PresupuestoDeLaLista => {
-    const l = b && e.regla && limiteDe ? limiteDe(b, e.regla, hoy) : null;
+    const l = b && e.regla && limiteDe ? limiteDe(b, e.regla, cobro ? p.periodo.desde : hoy) : null;
     return { ...p, ...e, ...(l ? limitFigures(l.limite, p.gastado, p.activo) : {}), limite_escrito: p.limite, limite_regla: l ? deLaRegla(l) : null, simbolo: simboloDelPresupuesto(b?.subcategory_ids, lookup) };
   });
-  return { ...r, presupuestos: ordenDeLaApp(presupuestos), hoy };
+  return { ...r, presupuestos: ordenDeLaApp(presupuestos), hoy, dia_de_cobro: cobro };
 }
 
 // ─── El detalle ───────────────────────────────────────────────────────────────────────────────────────────────
@@ -185,7 +198,7 @@ export const TOPE_DE_REGISTROS = 200;
  * Un día del período `n` períodos antes (negativo) o después de hoy. `budgetPeriod` del núcleo, aplicado a ese día, da
  * el período: así el período anterior es exactamente el del núcleo en esa fecha. Un «único» no se mueve.
  */
-export function diaDelPeriodo(periodType: string | null, hoy: Day, n: number): Day {
+export function diaDelPeriodo(periodType: string | null, hoy: Day, n: number, cobro?: number | null): Day {
   if (n === 0) return hoy;
   switch (periodType ?? "monthly") {
     case "weekly":
@@ -195,6 +208,8 @@ export function diaDelPeriodo(periodType: string | null, hoy: Day, n: number): D
     case "unique":
       return hoy;
     default:
+      // Con «Mi mes», ciclos y no meses: el inicio del que toca.
+      if (cobro) return payCycle(hoy, cobro, n).desde;
       return addMonths(monthStart(hoy), n);
   }
 }
@@ -289,6 +304,8 @@ export interface DetalleDePresupuesto {
   divisa: string;
   hoy: Day;
   desplazamiento: number;
+  /** Los mensuales van por «Mi mes»: se nombran por sus fechas. */
+  por_cobro: boolean;
   /** Si el selector se puede mover: un «único» no tiene períodos. */
   movible: boolean;
   tipo_periodo: "semanal" | "mensual" | "anual" | "unico";
@@ -332,6 +349,8 @@ export interface Contexto {
   hoyUtc: string;
   tz: string;
   fw: 1 | 2;
+  /** Los mensuales por «Mi mes», desde ese día. */
+  cobro?: number | null;
   tasas: RateBook;
   grupos?: GroupAdjustment;
   /** El límite de la regla en el mes que empieza ese día; sin regla, no está. */
@@ -351,7 +370,7 @@ function valorEnElPresupuesto(tx: TxRow, divisa: string, c: Contexto): number | 
 
 /** El estado del núcleo de un presupuesto en el período que contiene `dia`, con el monto escrito como límite. */
 function nucleoEn(b: BudgetRow, txs: TxRow[], lookup: Lookup, c: Contexto, dia: Day): BudgetStatus {
-  const r = budgetStatuses([b], txs, lookup, { today: dia, todayUtc: c.hoyUtc, tz: c.tz, rates: c.tasas, firstWeekday: c.fw, soloActivos: false, groups: c.grupos });
+  const r = budgetStatuses([b], txs, lookup, { today: dia, todayUtc: c.hoyUtc, tz: c.tz, rates: c.tasas, firstWeekday: c.fw, soloActivos: false, groups: c.grupos, payday: c.cobro });
   return r.presupuestos[0]!;
 }
 
@@ -366,8 +385,8 @@ export function calcularDetalle(b: BudgetRow, txs: TxRow[], lookup: Lookup, extr
   const tipo = b.period_type ?? "monthly";
   const movible = tipo !== "unique";
   const desplazamiento = movible ? n : 0;
-  const dia = diaDelPeriodo(tipo, c.hoy, desplazamiento);
-  const periodo = budgetPeriod(b, dia, c.tz, c.fw);
+  const dia = diaDelPeriodo(tipo, c.hoy, desplazamiento, c.cobro);
+  const periodo = budgetPeriod(b, dia, c.tz, c.fw, c.cobro);
   const card = estadoEn(b, txs, lookup, c, dia);
 
   // Qué registros cuentan: los decide el núcleo, uno a uno.
@@ -437,7 +456,7 @@ export function calcularDetalle(b: BudgetRow, txs: TxRow[], lookup: Lookup, extr
   const historial: PeriodoDelHistorial[] = [];
   if (movible) {
     for (let k = desplazamiento - PERIODOS_DEL_HISTORIAL + 1; k <= desplazamiento; k++) {
-      const e = estadoEn(b, txs, lookup, c, diaDelPeriodo(tipo, c.hoy, k));
+      const e = estadoEn(b, txs, lookup, c, diaDelPeriodo(tipo, c.hoy, k, c.cobro));
       historial.push({ desplazamiento: k, desde: e.periodo.desde, hasta: e.periodo.hasta, gastado: e.gastado, limite: e.limite, estado: e.estado });
     }
   }
@@ -456,6 +475,7 @@ export function calcularDetalle(b: BudgetRow, txs: TxRow[], lookup: Lookup, extr
     divisa: card.divisa,
     hoy: c.hoy,
     desplazamiento,
+    por_cobro: !!c.cobro && (TIPOS[tipo] ?? "mensual") === "mensual",
     movible,
     tipo_periodo: TIPOS[tipo] ?? "mensual",
     periodo: { desde: periodo.desde, hasta: periodo.hasta },
@@ -515,12 +535,12 @@ export function leerDesplazamiento(v: string | null): number {
   return n;
 }
 
-/** `GET /api/presupuestos/detalle?id=<id>&desplazamiento=<n>`. */
+/** `GET /api/presupuestos/detalle?id=<id>&desplazamiento=<n>[&mensual=cobro]`. */
 export async function detalleDePresupuesto(ctx: ToolContext, q: URLSearchParams): Promise<{ presupuesto: DetalleDePresupuesto | null; incompleto: boolean; avisos: string[] }> {
   const id = q.get("id") ?? "";
   if (!ID.test(id)) throw new InvalidInputError("id no es válido");
   const n = leerDesplazamiento(q.get("desplazamiento"));
-  const prefsP = loadPrefs(ctx);
+  const prefsP = loadPrefs(ctx, [PAY_CYCLE_KEYS.day]);
   prefsP.catch(() => undefined);
   const zone = await zoneOf(ctx, {}, prefsP);
   const tz = zone.tz;
@@ -537,13 +557,14 @@ export async function detalleDePresupuesto(ctx: ToolContext, q: URLSearchParams)
   const b = budgets.rows[0];
   if (!b) return { presupuesto: null, incompleto: false, avisos: [] };
   const fw = firstWeekday(prefs, {});
+  const cobro = cobroDe(q, prefs);
   // Los días que cubren el período elegido y su historial: un día de cada uno, con `budgetPeriod` del núcleo.
   const tipo = b.period_type ?? "monthly";
   const k = tipo === "unique" ? 0 : n;
   let desde: Day | null = null;
   let hasta: Day | null = null;
   for (let i = tipo === "unique" ? k : k - PERIODOS_DEL_HISTORIAL + 1; i <= k; i++) {
-    const p = budgetPeriod(b, diaDelPeriodo(tipo, hoy, i), tz, fw);
+    const p = budgetPeriod(b, diaDelPeriodo(tipo, hoy, i, cobro), tz, fw, cobro);
     if (!desde || p.desde < desde) desde = p.desde;
     if (!hasta || p.hasta > hasta) hasta = p.hasta;
   }
@@ -553,7 +574,7 @@ export async function detalleDePresupuesto(ctx: ToolContext, q: URLSearchParams)
   const grupos = await loadGroupAdjustment(ctx, txs.rows, lookup, tasas);
   const suyos = extrasDe(b.sync_id, b.period_type, extras);
   const limites = suyos.regla ? await leerLimites(ctx, { hoy, tz, desde: desde!, hasta: hasta!, lookup, divisas: [b.currency_code] }) : null;
-  const c: Contexto = { hoy, hoyUtc, tz, fw, tasas, grupos, ...(limites ? { limiteDe: (mes: Day) => limites(b, suyos.regla!, mes) } : {}) };
+  const c: Contexto = { hoy, hoyUtc, tz, fw, cobro, tasas, grupos, ...(limites ? { limiteDe: (mes: Day) => limites(b, suyos.regla!, mes) } : {}) };
   const presupuesto = calcularDetalle(b, txs.rows, lookup, suyos, c, n);
   return { presupuesto, incompleto: txs.truncated || budgets.truncated, avisos: zoneNotice(zone) };
 }

@@ -26,7 +26,7 @@ import { paymentDatesInMonth, skipKey, skippedKeys, type ScheduleRow } from "../
 import { storedConversionMissing } from "../../../../shared-core/src/logic/summary";
 import { num, round2, type CategoryRow, type SubcategoryRow } from "../../../../shared-core/src/logic/types";
 import type { ToolContext } from "../../../../shared-core/src/toolCore";
-import { leerPeriodo, limites, type Calendario, type Limites, type Periodo } from "./periodos";
+import { cicloEntero, leerPeriodo, limites, type Calendario, type Limites, type Periodo } from "./periodos";
 
 // ─── Lo que viaja ────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -526,6 +526,9 @@ export function diasPlanificados(p: Periodo, cal: Calendario): Limites | null {
       return hastaFinDeMes(addDays(desde, 6));
     case "mes":
       return { desde: monthStart(cal.hoy), hasta: finMes };
+    // Hasta el próximo cobro, aunque caiga en el mes siguiente: es el final del período.
+    case "cobro":
+      return cicloEntero(p, cal);
     case "anio":
       return hastaFinDeMes(finMes);
     case "rango":

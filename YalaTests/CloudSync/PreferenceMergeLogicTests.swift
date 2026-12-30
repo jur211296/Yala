@@ -201,7 +201,9 @@ struct PreferenceMergeLogicTests {
         // +1 el 2026-11-16 = accountCardDesigns (el diseño de la tarjeta de cada cuenta, .panelPresenceEmptyValid).
         // +1 el 2026-11-18 = userProfileStyle (la personalización del perfil, .panelPresenceEmptyValid).
         // +1 el 2026-11-19 = cashFlowFutureExcludedFixed («Considerar a futuro» del flujo de caja, .panelPresenceEmptyValid).
-        #expect(PrefSyncKey.allCases.count == 41)
+        // +3 el 2026-12-30 = las de «Mi mes» (YAL-858): el día (.intPresence), el predeterminado (.panelPresenceEmptyValid) y
+        // Presupuestos (.boolPresence).
+        #expect(PrefSyncKey.allCases.count == 44)
         // Y no pueden volver por la puerta de atrás: el canal de prefs no debe transportar este consent.
         #expect(!PrefSyncKey.allCases.contains { $0.rawValue.hasPrefix("groupsConsent") })
     }

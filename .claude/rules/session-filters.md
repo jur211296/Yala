@@ -225,5 +225,6 @@ carrusel horizontal. Pin: `RecordsQuickFilters23Tests`, `RecordsQuickFiltersMult
 La clave `defaultPeriod` viaja entre dispositivos, y una versión que no conoce el valor abre en «Todo el tiempo»
 (`SessionState.init`). Un caso nuevo de `DetailPeriod` que se pueda elegir ahí no se escribe tal cual: se guarda el período
 parecido que las versiones viejas entienden y el nuevo va en una clave propia, que vale mientras las dos coincidan. Así van
-«Mi mes» y «Mi mes pasado» (YAL-788). No leas `DetailPeriod(rawValue:)` de esa clave a mano: perderías el ciclo. Pin:
+«Mi mes» y «Mi mes pasado» (YAL-788); desde YAL-858 las dos claves viajan y la web escribe las mismas, con "" para «ya no»
+(una clave quitada no le llega a nadie). No leas `DetailPeriod(rawValue:)` de esa clave a mano: perderías el ciclo. Pin:
 `YalaTests/CicloDeCobro/`.

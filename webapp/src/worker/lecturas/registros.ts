@@ -38,6 +38,7 @@ import {
   type ToolContext,
 } from "../../../../shared-core/src/toolCore";
 import { ocultoEnRegistros, paraEstadisticas } from "./compartido";
+import { PAY_CYCLE_KEYS, payDay } from "../../../../shared-core/src/logic/payCycle";
 import { parteGuardada, type Parte } from "../miParte";
 import { estadoDeCompra, terminos, type EstadoCompra } from "./cuotasCalculo";
 import { cuentasDe } from "./metas";
@@ -46,14 +47,17 @@ import { leerPeriodo, limites, type Calendario, type Limites } from "./periodos"
 
 // ─── El calendario de la persona ───────────────────────────────────────────────────────────────────────────────
 
-/** Hoy y el primer día de la semana, con la zona y la preferencia que guardó la app. */
+/** Hoy, el primer día de la semana y el día de cobro, con la zona y las preferencias que guardó la app. */
 export async function calendarioDe(ctx: ToolContext): Promise<Calendario & { tz: string; prefs: Map<string, string> }> {
-  const prefsP = loadPrefs(ctx);
+  const prefsP = loadPrefs(ctx, [PAY_CYCLE_KEYS.day]);
   prefsP.catch(() => undefined);
   const { tz } = await zoneOf(ctx, {}, prefsP);
   const prefs = await prefsP;
-  return { hoy: dayInZone(ctx.now, tz), primerDia: firstWeekday(prefs, {}), tz, prefs };
+  return { hoy: dayInZone(ctx.now, tz), primerDia: firstWeekday(prefs, {}), diaDeCobro: payDay(prefs.get(PAY_CYCLE_KEYS.day)), tz, prefs };
 }
+
+/** Lo que la página necesita del calendario para nombrar los períodos y mover las flechas. */
+export const calendarioParaLaPagina = ({ hoy, primerDia, diaDeCobro }: Calendario): Calendario => ({ hoy, primerDia, diaDeCobro: diaDeCobro ?? null });
 
 // ─── Leer la consulta ──────────────────────────────────────────────────────────────────────────────────────────
 
@@ -383,7 +387,7 @@ export async function registros(ctx: ToolContext, q: URLSearchParams) {
   const args: Record<string, unknown> = { limite: q.get("limite") === "200" ? 200 : 50 };
   for (const k of ["desde", "hasta", "cursor"]) if (q.get(k)) args[k] = q.get(k);
   const r = (await buscarMovimientos.run(lector, args)) as Record<string, unknown> & { movimientos: { id: string }[] };
-  const out: Record<string, unknown> = { ...r, calendario: { hoy: cal.hoy, primerDia: cal.primerDia } };
+  const out: Record<string, unknown> = { ...r, calendario: calendarioParaLaPagina(cal) };
   if (captura) {
     const columnas: Record<string, ColumnasDelArchivo> = {};
     for (const m of r.movimientos) {

@@ -104,7 +104,7 @@ export type Agrupacion = "dia" | "semana" | "mes";
  */
 export function agrupacionDe(tipo: TipoPeriodo, dias: number): Agrupacion {
   if (tipo === "semana" || tipo === "7dias") return "dia";
-  if (tipo === "mes" || tipo === "pasado" || tipo === "30dias") return "semana";
+  if (tipo === "mes" || tipo === "pasado" || tipo === "cobro" || tipo === "cobro_pasado" || tipo === "30dias") return "semana";
   if (tipo === "rango") return dias <= 14 ? "dia" : dias <= 62 ? "semana" : "mes";
   return "mes";
 }

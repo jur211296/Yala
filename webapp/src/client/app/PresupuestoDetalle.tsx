@@ -25,6 +25,8 @@ import { tCuentas } from "../i18n/areas/cuentas";
 import { locale, localeNumeros, texts } from "../i18n";
 import { tPresupuestos as tb } from "../i18n/areas/presupuestos";
 import { tCompartido as tco } from "../i18n/areas/compartido";
+import { tMiMes } from "../i18n/areas/mi-mes";
+import { fechasDelCiclo } from "./MiMes";
 import { tLimite as tl } from "../i18n/areas/presupuestos-limite";
 import type { DetalleDePresupuesto, PeriodoDelHistorial, PresupuestoDeLaLista } from "../../worker/lecturas/presupuestos";
 import { borrarPlanificacion, getJson, guardarPresupuesto, leerEditable, olvidarCacheIA, type DatosPresupuesto, type Necesidad, type PresupuestoEditable, type ReglaPresupuesto } from "./api";
@@ -63,6 +65,11 @@ export function etiquetaDias(periodo: { desde: string; hasta: string }, hoy: str
   if (periodo.hasta < hoy) return t.pre.cerrado;
   if (periodo.desde > hoy) return tb.aunNoEmpieza;
   return t.pre.dias(dias);
+}
+
+/** El nombre de un ciclo de «Mi mes»: sus fechas, con el año si no es de ahora ni vecino (`BudgetPeriodTitleLogic.payCycleTitle`). */
+export function nombreDelCiclo(periodo: { desde: string; hasta: string }, n: number, hoy: string): string {
+  return n >= -1 && n <= 1 ? fechasDelCiclo(periodo) : rango(periodo, hoy);
 }
 
 /** El nombre del período: «Este mes», «Mes pasado»… cerca de hoy; si no, «octubre de 2026», «13 – 19 oct» o «2026». */
@@ -261,9 +268,9 @@ function Historial({ d, onElegir }: { d: DetalleDePresupuesto; onElegir: (n: num
   const max = Math.max(d.limite, ...d.historial.flatMap((h) => [h.gastado, h.limite]), 1) * 1.1;
   // Con una regla cada mes tiene su límite: su raya va en su barra. Con un monto fijo, una sola raya de lado a lado.
   const unSoloLimite = d.historial.every((h) => h.limite === d.limite);
-  const nombre = (h: PeriodoDelHistorial) => nombreDelPeriodo(d.tipo_periodo, h, h.desplazamiento, d.hoy);
+  const nombre = (h: PeriodoDelHistorial) => (d.por_cobro ? nombreDelCiclo(h, h.desplazamiento, d.hoy) : nombreDelPeriodo(d.tipo_periodo, h, h.desplazamiento, d.hoy));
   const corto = (h: PeriodoDelHistorial) =>
-    d.tipo_periodo === "mensual" ? fmt(h.desde, { month: "short" }) : d.tipo_periodo === "anual" ? h.desde.slice(0, 4) : fmt(h.desde, { day: "numeric", month: "short" });
+    d.tipo_periodo === "mensual" && !d.por_cobro ? fmt(h.desde, { month: "short" }) : d.tipo_periodo === "anual" ? h.desde.slice(0, 4) : fmt(h.desde, { day: "numeric", month: "short" });
   return (
     <figure className="bdet-fig">
       <div className="bdet-barras" aria-hidden="true">
@@ -328,8 +335,10 @@ function Fila({ k, v }: { k: string; v: React.ReactNode }) {
   );
 }
 
-export function PresupuestoDetalle({ id, lado, refresco, onClose, alCambiar }: {
+export function PresupuestoDetalle({ id, porCobro, lado, refresco, onClose, alCambiar }: {
   id: string;
+  /** Los mensuales, por «Mi mes»: el mismo mes que la lista. */
+  porCobro?: boolean;
   /** Al costado de la lista, sin hoja ni ✕. */
   lado?: boolean;
   /** Cambia cuando la lista se vuelve a pedir por algo que se guardó fuera de aquí. */
@@ -351,14 +360,14 @@ export function PresupuestoDetalle({ id, lado, refresco, onClose, alCambiar }: {
   useEffect(() => {
     setError(false);
     return pedir(
-      getJson<Respuesta>(`/api/presupuestos/detalle?id=${encodeURIComponent(id)}&desplazamiento=${n}`),
+      getJson<Respuesta>(`/api/presupuestos/detalle?id=${encodeURIComponent(id)}&desplazamiento=${n}${porCobro ? "&mensual=cobro" : ""}`),
       (r) => {
         setData(r);
         setSub(undefined);
       },
       () => setError(true),
     );
-  }, [id, n, intento, refresco, pedir]);
+  }, [id, porCobro, n, intento, refresco, pedir]);
 
   const d = data?.presupuesto ?? null;
   // Mientras llega el período nuevo se queda el anterior, atenuado: así el selector no salta.
@@ -640,7 +649,7 @@ function Cuerpo({
 }) {
   const [todos, setTodos] = useState(false);
   const over = d.restante < 0;
-  const periodo = nombreDelPeriodo(d.tipo_periodo, d.periodo, d.desplazamiento, d.hoy);
+  const periodo = d.por_cobro ? nombreDelCiclo(d.periodo, d.desplazamiento, d.hoy) : nombreDelPeriodo(d.tipo_periodo, d.periodo, d.desplazamiento, d.hoy);
   const registros = sub === undefined ? d.registros : d.registros.filter((r) => r.subcategoria_id === sub);
   const aLaVista = sub === undefined && !todos ? registros.slice(0, REGISTROS_A_LA_VISTA) : registros;
   const maxSub = Math.max(1, ...d.desglose.map((g) => g.importe));
@@ -659,7 +668,7 @@ function Cuerpo({
           </button>
           <p className="bdet-sel-t" aria-live="polite">
             {periodo}
-            <small>{rango(d.periodo, d.hoy)}</small>
+            <small>{d.por_cobro ? (d.desplazamiento === 0 ? tMiMes.nombre : d.desplazamiento === -1 ? tMiMes.pasado : null) : rango(d.periodo, d.hoy)}</small>
           </p>
           <button className="ib" type="button" onClick={() => setN(n + 1)} disabled={n >= DESPLAZAMIENTO_MAX} aria-label={tb.periodoSiguiente}>
             <ChevronRight aria-hidden={true} focusable={false} />

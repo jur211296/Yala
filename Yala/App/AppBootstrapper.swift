@@ -416,6 +416,15 @@ final class AppBootstrapper {
             // «Considerar a futuro» se guardaba solo en este teléfono: una vez, sube lo apagado al canal de preferencias
             // (tras el primer import, como la siembra del Panel, para unir lo que ya llegó de otro teléfono).
             FlujoFijosAFuturo.migrarLoLocalSiHaceFalta()
+            // «Mi mes» se guardaba solo en este teléfono: una vez, sube el día y lo elegido con él (YAL-858).
+            let preferenceSync = PreferenceSyncService.shared
+            CicloDeCobroStore.uploadLocalValuesOnce(canPublish: preferenceSync.canPublish) { key, value in
+                switch value {
+                case .string(let string): preferenceSync.set(string: string, forKey: key.rawValue)
+                case .bool(let bool): preferenceSync.set(bool: bool, forKey: key.rawValue)
+                case .int(let int): preferenceSync.set(int: int, forKey: key.rawValue)
+                }
+            }
         }
 
         // 9. Update widget cache

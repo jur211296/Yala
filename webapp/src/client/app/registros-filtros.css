@@ -165,7 +165,7 @@
   margin-right: 4px;
 }
 /* El desplegable mide lo que dice lo elegido, no su opción más larga (donde el navegador lo sabe hacer). */
-.reg-cab-d .cap-sel select {
+.per .cap-sel select {
   field-sizing: content;
 }
 .reg-ico {

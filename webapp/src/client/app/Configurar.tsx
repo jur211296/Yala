@@ -25,11 +25,12 @@ import { chosenLang, LANGS, setChosenLang, texts, type Lang } from "../i18n";
 import { deArea, TEXTOS } from "../i18n/areas/comun";
 import { aplicarTema, guardarTema, temaElegido, TEMAS, type Tema } from "../tema";
 import { getJson, postJson, type Sesion } from "./api";
-import { ago } from "./format";
+import { ago, todayKey } from "./format";
 import { Avatar, readHidePref, writeHidePref, type Me } from "./Shell";
 import { Ayuda, Organizacion } from "./ajustes/Listas";
 import {
   aspectoTarjeta,
+  calendarioDePrefs,
   COLOR_DE_FABRICA,
   contenidoAvatar,
   edicionDelPerfil,
@@ -39,15 +40,19 @@ import {
   PERFIL_EMOJIS,
   PERFIL_SIMBOLOS,
   perfilDeEdicion,
-  PERIODOS_POR_DEFECTO,
+  periodosPorDefecto,
   PLANTILLAS,
   textoDePreferencia,
   textosDelPerfil,
   textoSobre,
   usePreferencias,
   type EdicionPerfil,
+  type Preferencias,
 } from "./preferencias";
 import { Hoja } from "./Hoja";
+import { HojaDiaDeCobro } from "./MiMes";
+import { nombrePeriodo } from "./RegistrosFiltros";
+import { tMiMes } from "../i18n/areas/mi-mes";
 import { Campo, Campos, SelectorIcono, Segmentos, textoDeFallo } from "./formulario";
 import { iconoLucide } from "./simbolos";
 import { tAjustes } from "../i18n/areas/ajustes";
@@ -82,10 +87,11 @@ function Cuadro({ color, children }: { color: string; children: ReactNode }) {
 }
 const I = { "aria-hidden": true, focusable: false } as const;
 
-/** El nombre de cada período, como en el selector de Registros. */
-const PERIODO_NOMBRE: Partial<Record<TipoPeriodo, string>> = {
-  semana: tr.semana, "7dias": tr.d7, "30dias": tr.d30, mes: tr.mes, pasado: tr.pasado, anio: tr.anio, anio_pasado: tr.anioPasado, todo: tr.todo,
-};
+/** El nombre de un período predeterminado, como en el selector de Registros: «Mi mes» con sus fechas o, sin día elegido, qué es. */
+function nombreDelPredeterminado(tipo: TipoPeriodo, p: Preferencias): string {
+  const nombre = nombrePeriodo({ tipo }, calendarioDePrefs(todayKey(), p));
+  return tipo === "cobro" && p.diaDeCobro === null ? `${nombre} · ${tMiMes.queEs}` : nombre;
+}
 
 const ed = tAjustes.edicion;
 
@@ -181,6 +187,8 @@ export function Configurar({ me, onToast, refresco, onCambio }: { me: Me; onToas
   const hojaPerfil = capaDe(paso, "editar-perfil");
   const hojaCorreo = capaDe(paso, "correo-banco");
   const hojaAlertas = capaDe(paso, "alertas");
+  /** «¿Qué día te pagan?», al elegir «Mi mes» como predeterminado sin haberlo dicho antes. */
+  const [eligiendoDia, setEligiendoDia] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const [aviso, setAviso] = useState<{ texto: string; error: boolean; en: "app" | "grupos" } | null>(null);
   const categorias = useCategorias();
@@ -452,8 +460,8 @@ export function Configurar({ me, onToast, refresco, onCambio }: { me: Me; onToas
               icono={<CalendarDays {...I} />}
               titulo={tp.periodo}
               valor={p.periodo ?? "mes"}
-              opciones={PERIODOS_POR_DEFECTO.map((v) => ({ v, texto: PERIODO_NOMBRE[v] ?? v }))}
-              onChange={(v) => void guardar(textoDePreferencia("periodo", v))}
+              opciones={periodosPorDefecto(p).map((v) => ({ v, texto: nombreDelPredeterminado(v, p) }))}
+              onChange={(v) => (v === "cobro" && p.diaDeCobro === null ? setEligiendoDia(true) : void guardar(textoDePreferencia("periodo", v)))}
               disabled={guardando}
             />
             <FilaSelect
@@ -469,6 +477,16 @@ export function Configurar({ me, onToast, refresco, onCambio }: { me: Me; onToas
               disabled={guardando}
             />
             <FilaSwitch color="#AF52DE" icono={<ArrowDownRight {...I} />} titulo={tp.soloGastos} nota={tp.soloGastosNota} valor={p.soloGastos} onChange={setPreguntaSoloGastos} disabled={guardando} />
+            {eligiendoDia ? (
+              <HojaDiaDeCobro
+                hoy={todayKey()}
+                onClose={() => setEligiendoDia(false)}
+                onGuardado={() => {
+                  setEligiendoDia(false);
+                  void guardar(textoDePreferencia("periodo", "cobro"));
+                }}
+              />
+            ) : null}
             {preguntaSoloGastos === null ? null : (
               <PreguntaSoloGastos
                 encender={preguntaSoloGastos}

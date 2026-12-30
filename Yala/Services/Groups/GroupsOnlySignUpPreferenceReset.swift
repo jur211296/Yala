@@ -122,6 +122,7 @@ enum GroupsOnlySignUpPreferenceReset {
         // a escribir `true`: para el widget es lo mismo que la key ausente.
         AppBootstrapper.shared.appPreferences.resetSyncedMirrorToFactoryDefaults()
         session.formattingVersion += 1
+        CicloDeCobroStore.shared.reloadFromDisk()
         if removed.contains(.appLanguageOverride) {
             NotificationCenter.default.post(name: .languageDidChange, object: nil)
         }

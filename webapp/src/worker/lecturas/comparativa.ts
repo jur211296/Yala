@@ -37,7 +37,7 @@ import { effectiveNeed, hexColor, loadGroupAdjustment, loadLookup, loadRates, lo
 import { paraEstadisticas } from "./compartido";
 import { anteriorA, filasDe, filtroDe } from "./estadisticas";
 import { escribirPeriodo, leerPeriodo, limites, type Calendario, type Limites, type Periodo } from "./periodos";
-import { calendarioDe } from "./registros";
+import { calendarioDe, calendarioParaLaPagina } from "./registros";
 
 // ─── Los niveles ───────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -463,7 +463,7 @@ export async function comparativa(todo: ToolContext, q: URLSearchParams): Promis
 
   return {
     periodo: escribirPeriodo(periodo),
-    calendario: { hoy: cal.hoy, primerDia: cal.primerDia },
+    calendario: calendarioParaLaPagina(cal),
     contra,
     niveles,
     divisa: sctx.preferredCurrency,

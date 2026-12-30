@@ -10,9 +10,10 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Calendar, ChevronDown, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { locale, texts } from "../i18n";
 import { tEstadisticas as te } from "../i18n/areas/estadisticas";
+import { tMiMes as tm } from "../i18n/areas/mi-mes";
 import { tPagos } from "../i18n/areas/pagos";
 import { tRegistros as tr } from "../i18n/areas/registros";
-import { formaDelRango, limites, mover, PERIODOS, type Calendario, type Periodo, type TipoPeriodo } from "../../worker/lecturas/periodos";
+import { cicloEntero, formaDelRango, limites, mover, PERIODOS, type Calendario, type Periodo, type TipoPeriodo } from "../../worker/lecturas/periodos";
 import {
   CON_LADOS,
   marcar,
@@ -31,6 +32,8 @@ import {
 } from "./api";
 import { money, moneyParts } from "./format";
 import { Hoja } from "./Hoja";
+import { fechasDelCiclo, HojaDiaDeCobro } from "./MiMes";
+import { usePreferencias } from "./preferencias";
 import { tipoALaVista } from "./registro";
 import { NoCargo } from "./Shell";
 import { COLOR_POR_DEFECTO, colorSeguro } from "./simbolos";
@@ -41,7 +44,7 @@ const t = texts();
 // ─── El período ────────────────────────────────────────────────────────────────────────────────────────────────
 
 const NOMBRES: Record<TipoPeriodo, string> = {
-  semana: tr.semana, "7dias": tr.d7, "30dias": tr.d30, mes: tr.mes, pasado: tr.pasado, anio: tr.anio, anio_pasado: tr.anioPasado, todo: tr.todo, rango: tr.rango,
+  semana: tr.semana, "7dias": tr.d7, "30dias": tr.d30, mes: tr.mes, pasado: tr.pasado, cobro: tm.nombre, cobro_pasado: tm.pasado, anio: tr.anio, anio_pasado: tr.anioPasado, todo: tr.todo, rango: tr.rango,
 };
 
 const fecha = (day: string) => {
@@ -55,8 +58,10 @@ function textoDias(desde: string, hasta: string, hoy: string): string {
   return new Intl.DateTimeFormat(locale(), { day: "numeric", month: "short", ...(conAnio ? { year: "numeric" } : {}) }).formatRange(fecha(desde), fecha(hasta));
 }
 
-/** El nombre de un período: el suyo o, en un rango, «agosto de 2026», «2024» o sus días. */
+/** El nombre de un período: el suyo, «Mi mes · 25 dic – 24 ene» o, en un rango, «agosto de 2026», «2024» o sus días. */
 export function nombrePeriodo(p: Periodo, cal: Calendario): string {
+  const ciclo = cal.diaDeCobro ? cicloEntero(p, cal) : null;
+  if (ciclo) return `${NOMBRES[p.tipo]} · ${fechasDelCiclo(ciclo)}`;
   if (p.tipo !== "rango") return NOMBRES[p.tipo];
   const { desde, hasta } = limites(p, cal);
   const forma = formaDelRango(p, cal);
@@ -66,12 +71,21 @@ export function nombrePeriodo(p: Periodo, cal: Calendario): string {
 
 const DIA = /^(19[7-9]|2\d\d)\d-\d\d-\d\d$/;
 
-export function SelectorPeriodo({ periodo, cal, onChange }: { periodo: Periodo; cal: Calendario; onChange: (p: Periodo) => void }) {
+/**
+ * «Mi mes» nunca va a secas: sin día elegido dice qué es, y elegirlo pregunta «¿Qué día te pagan?»; con día, sus fechas van al
+ * lado. El día se cambia en el mismo menú.
+ */
+export function SelectorPeriodo({ periodo, cal: calDeLaPagina, onChange }: { periodo: Periodo; cal: Calendario; onChange: (p: Periodo) => void }) {
+  // El día recién guardado, sin esperar a que la página vuelva a leer.
+  const { diaDeCobro } = usePreferencias();
+  const cal = { ...calDeLaPagina, diaDeCobro };
+  const [eligiendoDia, setEligiendoDia] = useState(false);
   const lim = limites(periodo, cal);
   const [aMano, setAMano] = useState(false);
   // Lo que se está escribiendo: una fecha a medias («0002-…») no se pide.
   const [fechas, setFechas] = useState(lim);
   useEffect(() => setFechas(lim), [lim.desde, lim.hasta]);
+  const ciclo = cicloEntero(periodo, cal);
   const [antes, despues] = [mover(periodo, -1, cal), mover(periodo, 1, cal)];
 
   const elegir = (p: Periodo) => {
@@ -86,6 +100,9 @@ export function SelectorPeriodo({ periodo, cal, onChange }: { periodo: Periodo; 
     onChange({ tipo: "rango", ...(f.desde <= f.hasta ? f : { desde: v, hasta: v }) });
   };
 
+  /** La elegida, con su nombre: sus fechas ya están al lado del menú. */
+  const textoDe = (x: TipoPeriodo) => (x === periodo.tipo || (x !== "cobro" && x !== "cobro_pasado") ? NOMBRES[x] : diaDeCobro === null ? `${NOMBRES[x]} · ${tm.queEs}` : nombrePeriodo({ tipo: x }, cal));
+
   return (
     <div className="per" role="group" aria-label={t.app.fecha}>
       <button className="per-f" type="button" aria-label={tr.anterior} disabled={!antes} onClick={() => antes && elegir(antes)}>
@@ -97,6 +114,7 @@ export function SelectorPeriodo({ periodo, cal, onChange }: { periodo: Periodo; 
           aria-label={t.app.fecha}
           value={periodo.tipo}
           onChange={(e) => {
+            if (e.target.value === "dia_de_cobro" || (e.target.value === "cobro" && diaDeCobro === null)) return setEligiendoDia(true);
             if (e.target.value !== "a_mano") return elegir({ tipo: e.target.value as TipoPeriodo });
             setAMano(true);
             // De «Todo el tiempo» salen diez años: se empieza por este mes.
@@ -104,11 +122,12 @@ export function SelectorPeriodo({ periodo, cal, onChange }: { periodo: Periodo; 
           }}
         >
           {periodo.tipo === "rango" ? <option value="rango">{nombrePeriodo(periodo, cal)}</option> : null}
-          {PERIODOS.filter((x) => x !== "rango").map((x) => (
+          {PERIODOS.filter((x) => x !== "rango" && (x !== "cobro_pasado" || diaDeCobro !== null || periodo.tipo === x)).map((x) => (
             <option key={x} value={x}>
-              {NOMBRES[x]}
+              {textoDe(x)}
             </option>
           ))}
+          {diaDeCobro === null ? null : <option value="dia_de_cobro">{tm.fila(diaDeCobro)}</option>}
           <option value="a_mano">{tr.rango}</option>
         </select>
         <ChevronDown aria-hidden={true} focusable={false} />
@@ -123,7 +142,17 @@ export function SelectorPeriodo({ periodo, cal, onChange }: { periodo: Periodo; 
           <input type="date" aria-label={tr.hasta} value={fechas.hasta} onChange={(e) => escribir("hasta", e.target.value)} />
         </span>
       ) : periodo.tipo !== "todo" && !(periodo.tipo === "rango" && formaDelRango(periodo, cal) === "dias") ? (
-        <span className="per-dias">{textoDias(lim.desde, lim.hasta, cal.hoy)}</span>
+        <span className="per-dias">{ciclo ? fechasDelCiclo(ciclo) : textoDias(lim.desde, lim.hasta, cal.hoy)}</span>
+      ) : null}
+      {eligiendoDia ? (
+        <HojaDiaDeCobro
+          hoy={cal.hoy}
+          onClose={() => setEligiendoDia(false)}
+          onGuardado={() => {
+            setEligiendoDia(false);
+            elegir({ tipo: "cobro" });
+          }}
+        />
       ) : null}
     </div>
   );

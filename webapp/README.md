@@ -262,6 +262,18 @@ un permiso propio de la web, por el gateway, solo en staging hasta una revisión
 - **SQL:** `supabase/web9_14_paridad_ventas.sql`, después de web6_01 y web9_01, con las tablas de Grupos. Prueba:
   `bash test/paridad2-cuotas/sql/correr.sh`. Sin aplicarla, guardar, cobrar y borrar dicen que no están disponibles; lo demás funciona.
 
+## «Mi mes»: del día que te pagan al siguiente (YAL-858)
+
+- **El cálculo** es uno, `shared-core/src/logic/payCycle.ts`, port de `CicloDeCobroLogic` de la app: si cambias uno, cambia el otro.
+  Los períodos `cobro` y `cobro_pasado` están en `src/worker/lecturas/periodos.ts`; en curso cuentan hasta hoy y se enseñan enteros.
+- **Lo que se guarda en la cuenta** son tres preferencias que también lee el iPhone: `cicloDeCobro.dia`,
+  `cicloDeCobro.periodoPredeterminado` y `cicloDeCobro.presupuestos`. `defaultPeriod` lleva siempre un período de calendario, el
+  parecido, porque una versión que no conoce «Mi mes» abre con él.
+- **Presupuestos** pide `?mensual=cobro` para contar los mensuales por «Mi mes». Sin el parámetro van por calendario: así los piden la
+  tarjeta del Panel y Yala IA. Un enlace desde una cifra abre Presupuestos en el mes de esa cifra (`urlDePresupuestos`).
+- **SQL:** `supabase/web9_15_mi_mes.sql`, después de web9_06. Prueba: `bash test/paridad2-mi-mes/sql/correr.sh`. Sin aplicarla la web usa
+  el día que suba el iPhone, y al cambiarlo dice que todavía no se puede guardar.
+
 ## Núcleo compartido
 
 Los cálculos y el lector de PostgREST viven en `shared-core/` (los usan el conector, el gateway y la web). La web lo

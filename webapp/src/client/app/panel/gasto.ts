@@ -18,7 +18,7 @@ export function esUnMes(p: Periodo, { desde, hasta }: Dias): boolean {
 
 /** Los períodos que aún corren y cuyo anterior sigue más allá de hoy. */
 export function enCurso(p: Periodo): boolean {
-  return p.tipo === "mes" || p.tipo === "semana" || p.tipo === "anio";
+  return p.tipo === "mes" || p.tipo === "cobro" || p.tipo === "semana" || p.tipo === "anio";
 }
 
 /**
@@ -26,7 +26,7 @@ export function enCurso(p: Periodo): boolean {
  * se queda con lo que trae: la anterior es un rango, y Estadísticas agrupa los rangos por meses.
  */
 export function anteriorEntero(p: Periodo, cal: Calendario): Periodo | null {
-  return p.tipo === "mes" || p.tipo === "anio" ? mover(p, -1, cal) : null;
+  return p.tipo === "mes" || p.tipo === "cobro" || p.tipo === "anio" ? mover(p, -1, cal) : null;
 }
 
 /** Lo que salió o lo que entró. */

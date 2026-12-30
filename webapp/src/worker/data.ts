@@ -185,8 +185,8 @@ export async function pagos(ctx: ToolContext) {
  * auditoría del 16-dic-2026: además `hoy` en la zona guardada, favoritos y regla del límite, en el orden de la app
  * (`lecturas/presupuestos.ts`).
  */
-export async function presupuestos(ctx: ToolContext) {
-  return listaDePresupuestos(ctx);
+export async function presupuestos(ctx: ToolContext, q?: URLSearchParams) {
+  return listaDePresupuestos(ctx, q);
 }
 
 export async function categorias(ctx: ToolContext) {

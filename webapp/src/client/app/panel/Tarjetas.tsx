@@ -41,7 +41,7 @@ import { Monto, MontoCompleto } from "../Monto";
 import { escribirDireccion, nav } from "../navegacion";
 import { Avance, conSigno, cuando, freq, rotuloMes } from "../Pagos";
 import { textoEstado } from "../PagosCalendario";
-import { prefs, type WidgetPlanificacion, type WidgetTendencias } from "../preferencias";
+import { calendarioDePrefs, prefs, urlDePresupuestos, type WidgetPlanificacion, type WidgetTendencias } from "../preferencias";
 import { urlRegistros } from "../Registros";
 import { NoCargo } from "../Shell";
 import { COLOR_POR_DEFECTO, colorSeguro } from "../simbolos";
@@ -636,7 +636,7 @@ export function presupuestosDelPanel(lista: readonly ConFavorito[]): ConFavorito
  */
 export function mesDeLosPagos(p: Periodo, hoy: string): string | null {
   const [y, m] = hoy.split("-").map(Number) as [number, number];
-  if (p.tipo === "pasado") return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
+  if (p.tipo === "pasado" || p.tipo === "cobro_pasado") return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
   if (p.tipo === "anio_pasado") return `${y - 1}-${hoy.slice(5, 7)}`;
   if (p.tipo === "rango" && p.desde && p.desde.slice(0, 7) !== hoy.slice(0, 7)) return p.desde.slice(0, 7);
   return null;
@@ -760,7 +760,7 @@ export function SeccionPlanificacion({ widgets, periodo, cal, onGo }: { widgets:
     pagos_planificados: <TarjetaPagos l={pagos} ir={() => onGo("pagos")} />,
     presupuestos:
       presupuestos.d && presupuestosDelPanel(presupuestos.d.presupuestos).length === 0 ? null : (
-        <Tarjeta titulo={tp.presupuestos} a={t.app.verTodos} href="/presupuestos" ir={() => onGo("presupuestos")}>
+        <Tarjeta titulo={tp.presupuestos} a={t.app.verTodos} href={urlDePresupuestos()} ir={() => nav().ir(urlDePresupuestos())}>
           <Segun l={presupuestos}>
             {(d) => (
               <div className="pt-pres">
@@ -938,7 +938,7 @@ export function HojaFiltrosPanel({ filtros, opciones, fallo, onRetry, onAplicar,
   );
 }
 
-/** El calendario con que se escriben los períodos en el cliente: hoy y el primer día de la semana de la app. */
+/** El calendario con que se escriben los períodos en el cliente. */
 export function calendarioDelPanel(hoy: string): Calendario {
-  return { hoy, primerDia: prefs().primerDia };
+  return calendarioDePrefs(hoy);
 }

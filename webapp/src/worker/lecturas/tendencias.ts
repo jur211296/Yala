@@ -32,7 +32,7 @@ import { loadGroupAdjustment, loadLookup, loadRates, loadTxInRange, resolvePrefe
 import { compartidoDe, paraEstadisticas, sumaEnElSaldo } from "./compartido";
 import { anteriorA, filasDe, filtroDe } from "./estadisticas";
 import { escribirPeriodo, leerPeriodo, limites, type Calendario, type Limites, type TipoPeriodo } from "./periodos";
-import { calendarioDe } from "./registros";
+import { calendarioDe, calendarioParaLaPagina } from "./registros";
 
 // ─── Los tipos de la respuesta ─────────────────────────────────────────────────────────────────────────────────
 
@@ -144,6 +144,8 @@ export function agrupacionDe(tipo: TipoPeriodo, dias: number | null): Agrupacion
     case "7dias":
     case "mes":
     case "pasado":
+    case "cobro":
+    case "cobro_pasado":
     case "30dias":
       return "dia";
     case "anio":
@@ -529,7 +531,7 @@ export async function tendencias(ctx: ToolContext, q: URLSearchParams): Promise<
 
   return {
     periodo: escribirPeriodo(periodo),
-    calendario: { hoy: cal.hoy, primerDia: cal.primerDia },
+    calendario: calendarioParaLaPagina(cal),
     divisa: sctx.preferredCurrency,
     agrupacion,
     limites: efectivo,

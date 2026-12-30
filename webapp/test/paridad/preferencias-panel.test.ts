@@ -69,10 +69,10 @@ describe("web7_03 · el SQL (lectura estática)", () => {
     expect(CODIGO).not.toMatch(/(insert into|update|delete from)\s+public\.user_preferences/i);
   });
 
-  it("la lista blanca de la base es la del Worker sin las dos de Tendencias (las añade web9_02) ni las tres de Compartido (web9_06), y deja fuera el idioma, la zona y los consentimientos", () => {
+  it("la lista blanca de la base es la del Worker sin las dos de Tendencias (las añade web9_02) ni las tres de Compartido (web9_06) ni las de «Mi mes» (web9_15), y deja fuera el idioma, la zona y los consentimientos", () => {
     const lista = /select array\[([\s\S]*?)\]::text\[\]/.exec(cuerpo("web_pref_keys"))?.[1] ?? "";
     const claves = [...lista.matchAll(/'(\w+)'/g)].map((m) => m[1]);
-    expect(claves).toEqual(CLAVES_ESCRIBIBLES.filter((k) => !k.startsWith("panelTendencias") && !k.startsWith("includeGroup")));
+    expect(claves).toEqual(CLAVES_ESCRIBIBLES.filter((k) => !k.startsWith("panelTendencias") && !k.startsWith("includeGroup") && !k.startsWith("cicloDeCobro")));
     expect(claves).toHaveLength(15);
     for (const fuera of ["appLanguageOverride", "timeZoneIdentifier", "cloudConsentAcceptedAt", "cloudConsentTextVersion", "voiceLanguage", "accountCardDesigns"]) {
       expect(claves, fuera).not.toContain(fuera);

@@ -84,6 +84,8 @@ const EN_LA_DIRECCION: Partial<Record<Sec, readonly string[]>> = {
   // `grupo`: qué parte de lo compartido con la persona se mira. Su id en la dirección es un resumen, no su cuenta.
   personas: ["pestana", "grupo"],
   cuotas: ["pestana"],
+  // `mensual`: el mes de la cifra que trajo hasta aquí (`calendario` o `cobro`), si no es el elegido en Presupuestos.
+  presupuestos: ["mensual"],
   // `linea`: la divisa que se mira de una tarjeta con varias, por el identificador de su cuenta.
   cuentas: ["periodo", "linea"],
   // La Comparativa: el período, con qué se compara (`anio`) y los niveles en su orden.

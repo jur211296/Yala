@@ -29,7 +29,7 @@ import { GotaDice } from "./mascota/GotaDice";
 import { Vacio } from "./mascota/Vacio";
 import { Monto } from "./Monto";
 import { escribirDireccion, nav, type Direccion, type Sec } from "./navegacion";
-import { periodoInicial, prefs } from "./preferencias";
+import { calendarioDePrefs, periodoInicial, prefs } from "./preferencias";
 import { SelectorPeriodo } from "./RegistrosFiltros";
 import { Desactualizado, NoCargo, ultimoPedido } from "./Shell";
 import { colorSeguro, iconoLucide } from "./simbolos";
@@ -669,7 +669,7 @@ function VistaComparativa({ dir, home, refresco }: { dir: Direccion; home: Sec; 
   const estado = useMemo(() => estadoDe(dir.q), [dir.q]);
   const { periodo, contra, niveles } = estado;
   const [leido, setLeido] = useState<{ query: string; base: string; d: Comparativa } | null>(null);
-  const [cal, setCal] = useState<Calendario>({ hoy: todayKey(), primerDia: 2 });
+  const [cal, setCal] = useState<Calendario>(() => calendarioDePrefs(todayKey()));
   const [error, setError] = useState(false);
   const [pedir] = useState(ultimoPedido);
   /** «Desglosar», abierto a mano. */
