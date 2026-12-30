@@ -40,7 +40,7 @@ const UNSAFE_CHARS = /[\p{Cc}\u200E\u200F\u202A-\u202E\u2066-\u2069]/gu;
 /** Una TEA de más de 1000 % no es de una tarjeta: es un error al escribirla. */
 export const TEA_MAX = 10;
 /** El tipo de una tarjeta de crédito, como lo guarda la app (`AccountType.creditCard`). */
-const TARJETA = "Tarjeta de crédito";
+export const TARJETA = "Tarjeta de crédito";
 
 type Fallo = { ok: false; error: "invalid" | "not_found" | "not_allowed"; campo?: string };
 const entrada = (campo: string): Fallo => ({ ok: false, error: "invalid", campo });
@@ -67,7 +67,7 @@ export function leerElegidas(b: Record<string, unknown>, graciaMax = GRACIA_MAX)
 }
 
 /** Las tres columnas de las cuotas. Sin intereses, la TEA va vacía, como la app. */
-function columnasDeCuotas(e: Elegidas, primerPago: Day, tz: string): Record<string, unknown> {
+export function columnasDeCuotas(e: Elegidas, primerPago: Day, tz: string): Record<string, unknown> {
   return {
     installment_count: e.cuotas,
     installment_annual_rate: e.tea > 0 ? e.tea : null,
@@ -75,7 +75,7 @@ function columnasDeCuotas(e: Elegidas, primerPago: Day, tz: string): Record<stri
   };
 }
 
-interface TarjetaFila {
+export interface TarjetaFila {
   sync_id: string;
   currency_code: string | null;
   type: string | null;
@@ -85,7 +85,7 @@ interface TarjetaFila {
   credit_card_payment_day: number | null;
 }
 
-async function leerTarjeta(ctx: ToolContext, id: string): Promise<TarjetaFila | null> {
+export async function leerTarjeta(ctx: ToolContext, id: string): Promise<TarjetaFila | null> {
   const [fila] = await ctx.reader.one<TarjetaFila>(
     "accounts",
     [["select", "sync_id,currency_code,type,is_archived,is_system_account,credit_card_statement_day,credit_card_payment_day"], NOT_DELETED, ["sync_id", `eq.${id}`]],
@@ -94,7 +94,7 @@ async function leerTarjeta(ctx: ToolContext, id: string): Promise<TarjetaFila | 
   return fila ?? null;
 }
 
-const diasDe = (t: TarjetaFila): DiasTarjeta => ({ corte: t.credit_card_statement_day ?? null, pago: t.credit_card_payment_day ?? null });
+export const diasDe = (t: TarjetaFila): DiasTarjeta => ({ corte: t.credit_card_statement_day ?? null, pago: t.credit_card_payment_day ?? null });
 
 // ─── Crear ─────────────────────────────────────────────────────────────────────────────────────────────────────
 

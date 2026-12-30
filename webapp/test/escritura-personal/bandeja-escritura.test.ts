@@ -150,7 +150,7 @@ describe("aprobar un borrador", () => {
     expect(res.status).toBe(200);
     const body = (await res.json()) as { id: string; registro: string };
     expect(body.id).toBe(LISTO);
-    expect(llamadas.map((l) => l.fn)).toEqual(["web_update_inbox_draft", "web_approve_inbox_draft"]);
+    expect(llamadas.map((l) => l.fn)).toEqual(["web_update_inbox_draft", "web_approve_inbox_draft", "web_learn_choice"]);
     // Primero las copias para pintar, como `cacheDisplayValues` del iPhone: Archivados las necesita.
     expect(llamadas[0]!.args.p_sync_id).toBe(LISTO);
     expect(plano(llamadas[0]!.args.p_fields)).toEqual({

@@ -21,7 +21,6 @@ import { tPagos } from "../i18n/areas/pagos";
 import {
   baseGuardada,
   GRACIA_MAX,
-  plan,
   primeraCuota,
   ventana,
   type Compra,
@@ -33,6 +32,7 @@ import {
 import type { TarjetaDeCuotas } from "../../worker/lecturas/cuotas";
 import type { Venta, Ventas } from "../../worker/lecturas/ventasCuotas";
 import { adelantarCuotas, datosDeCuotas, getJson, guardarCuotas, quitarCuotas, type BorradorCuotas } from "./api";
+import { CamposCuotas, teaComoTexto } from "./CamposCuotas";
 import { alNavegar } from "./CuentaDetalle";
 import { Calendario, conFormato, Datos, dia, diaCorto, enFrase, FilaCalendario, FilaCuota, mes, nombreDelMes, nota, Tramos } from "./cuotasPiezas";
 import { moneyCompleto, named } from "./format";
@@ -450,14 +450,6 @@ export const montoDe = (texto: string) => {
   const limpio = texto.trim().replace(/\s/g, "").replace(",", ".");
   return /^\d+(\.\d{0,2})?$/.test(limpio) ? Number(limpio) : 0;
 };
-/** La TEA guardada (fracción) como se escribe en el campo (%), sin ceros de más. */
-const teaComoTexto = (tea: number) => (tea > 0 ? String(Math.round(tea * 1e6) / 1e4) : "");
-const teaDe = (b: BorradorCuotas) => {
-  if (!b.conIntereses) return 0;
-  const pct = Number(b.tea.trim().replace(/\s|%/g, "").replace(",", "."));
-  return Number.isFinite(pct) && pct > 0 ? pct / 100 : 0;
-};
-
 /**
  * La hoja de una compra en cuotas, como el formulario de la app (`CompraEnCuotasEditorView`): al crear, la compra
  * (descripción, monto, tarjeta, fecha y categoría) y sus cuotas; al editar, solo las cuotas, la TEA y la primera cuota.
@@ -508,7 +500,6 @@ function HojaFormCuotas({ c, tarjetas: leidas, hoy, selector, desde, onCerrar, o
   const fechaDeGracia = (g: number) =>
     c && guardada ? (g === guardada.gracia ? c.primer_pago : primeraCuota(c.fecha, dias, g, { hoy, base: guardada.base })) : primeraCuota(b.fecha || hoy, dias, g);
   const monto = c ? c.monto : montoDe(b.monto);
-  const p = monto > 0 ? plan(monto, teaDe(b), b.cuotas) : null;
   const grupos = (opciones && opciones !== "error" ? opciones.categorias : []).filter((x) => !x.es_ingreso && !x.oculta);
   // Sin tarjeta no hay compra que anotar, pero sí una venta: la hoja se abre igual y lo dice.
   const sinTarjeta = !c && visibles.length === 0 ? (leidas ? te.sinTarjetas : deArea(TEXTOS_COMUN).sinCuentas) : null;
@@ -589,48 +580,7 @@ function HojaFormCuotas({ c, tarjetas: leidas, hoy, selector, desde, onCerrar, o
         )}
         {sinTarjeta ? null : (
           <>
-            <Campos>
-              <Campo etiqueta={te.numCuotas} htmlFor={`${uid}-n`}>
-                <input
-                  id={`${uid}-n`}
-                  ref={c ? inicial : undefined}
-                  type="number"
-                  min={2}
-                  max={60}
-                  value={b.cuotas}
-                  onChange={(e) => poner("cuotas", Math.max(2, Math.min(60, Math.round(Number(e.target.value) || 2))))}
-                />
-              </Campo>
-              <Interruptor etiqueta={te.conIntereses} valor={b.conIntereses} onChange={(v) => poner("conIntereses", v)} />
-              {b.conIntereses ? (
-                <Campo etiqueta={te.tea} htmlFor={`${uid}-tea`}>
-                  <input id={`${uid}-tea`} inputMode="decimal" value={b.tea} placeholder="0" autoComplete="off" aria-describedby={`${uid}-tean`} onChange={(e) => poner("tea", e.target.value)} />
-                </Campo>
-              ) : null}
-              <Campo etiqueta={te.primeraCuota} htmlFor={`${uid}-g`}>
-                <select id={`${uid}-g`} value={b.gracia} onChange={(e) => poner("gracia", Number(e.target.value))}>
-                  {Array.from({ length: maxGracia + 1 }, (_, g) => (
-                    <option key={g} value={g}>
-                      {g > 0 ? `${dia(fechaDeGracia(g))} · ${te.gracia(g)}` : dia(fechaDeGracia(g))}
-                    </option>
-                  ))}
-                </select>
-              </Campo>
-            </Campos>
-            {b.conIntereses ? (
-              <p className="fm-nota" id={`${uid}-tean`}>
-                {te.teaNota}
-              </p>
-            ) : null}
-            {p ? (
-              <Datos
-                filas={[
-                  [tq.cuota, moneyCompleto(p.cuota, divisa), true],
-                  p.interes > 0 ? [tq.interesTotal, moneyCompleto(p.interes, divisa), true] : null,
-                  [tq.pagasEnTotal, moneyCompleto(p.total, divisa), true],
-                ]}
-              />
-            ) : null}
+            <CamposCuotas valor={b} onCambio={(x) => setB((y) => ({ ...y, ...x }))} fechaDeGracia={fechaDeGracia} maxGracia={maxGracia} monto={monto} divisa={divisa} inicial={c ? inicial : undefined} />
             <p className="fm-nota">{te.cuentaEntera}</p>
           </>
         )}

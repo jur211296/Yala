@@ -27,7 +27,7 @@ describe("lo que se manda", () => {
     expect(aprobacionDe(b(), ed, cats, HOY)).toBeNull();
   });
 
-  it("a una transferencia no le falta categoría, sino la otra cuenta; y no entra en «Guardar los completos»", () => {
+  it("a una transferencia no le falta categoría, sino la otra cuenta; y no entra en «Guardar los listos»", () => {
     expect(faltaAhora(b({ falta: ["categoria"] }), { tipo: "transferencia", sub: "" }, cats, HOY)).toEqual(["cuenta"]);
     const ed = { tipo: "transferencia", sub: "", enfrente: "aho" } as const;
     expect(faltaAhora(b({ falta: ["categoria"] }), ed, cats, HOY)).toEqual([]);

@@ -121,6 +121,9 @@ export const WEB_RPCS_BANDEJA_GRUPOS = [
   "web_draft_to_group",
 ] as const;
 
+/** La de web9_26 (YAL-877): la categoría de un comercio, aprendida o corregida al guardar en la Bandeja. Sin ella, se guarda igual y no aprende. */
+export const WEB_RPCS_BANDEJA_APRENDE = ["web_learn_choice"] as const;
+
 /** La de web9_12 (YAL-851): el pendiente de un pago planificado que ya venció. Sin ella aplicada, lo crea el iPhone al abrirse. */
 export const WEB_RPCS_PAGOS = ["web_new_payment_draft"] as const;
 
@@ -155,7 +158,7 @@ export const WEB_RPCS_TARJETAS = ["web_set_accounts_order", "web_set_account_mon
 export const WEB_RPCS_ORDEN_DE_ETIQUETAS = ["web_set_tags_order"] as const;
 
 /** Todas las funciones a las que la web puede llamar para escribir en la nube personal. */
-export const WEB_RPCS_TODAS = [...WEB_RPCS, ...WEB_RPCS_FAVORITOS, ...WEB_RPCS_PREFERENCIAS, ...WEB_RPCS_ALERTAS, ...WEB_RPCS_ALTA, ...WEB_RPCS_SALDO, ...WEB_RPCS_CUOTAS, ...WEB_RPCS_BANDEJA, ...WEB_RPCS_REGISTROS, ...WEB_RPCS_IMPORTAR_CONCILIAR, ...WEB_RPCS_PARTIR, ...WEB_RPCS_BANDEJA_GRUPOS, ...WEB_RPCS_PAGOS, ...WEB_RPCS_VENTAS, ...WEB_RPCS_PRESTAMOS, ...WEB_RPCS_DIVISAS, ...WEB_RPCS_FLUJO, ...WEB_RPCS_PERMISO_IA, ...WEB_RPCS_ALERTAS_DE_PRESUPUESTO, ...WEB_RPCS_PAGOS_DE_GRUPO, ...WEB_RPCS_TARJETAS, ...WEB_RPCS_ORDEN_DE_ETIQUETAS] as const;
+export const WEB_RPCS_TODAS = [...WEB_RPCS, ...WEB_RPCS_FAVORITOS, ...WEB_RPCS_PREFERENCIAS, ...WEB_RPCS_ALERTAS, ...WEB_RPCS_ALTA, ...WEB_RPCS_SALDO, ...WEB_RPCS_CUOTAS, ...WEB_RPCS_BANDEJA, ...WEB_RPCS_BANDEJA_APRENDE, ...WEB_RPCS_REGISTROS, ...WEB_RPCS_IMPORTAR_CONCILIAR, ...WEB_RPCS_PARTIR, ...WEB_RPCS_BANDEJA_GRUPOS, ...WEB_RPCS_PAGOS, ...WEB_RPCS_VENTAS, ...WEB_RPCS_PRESTAMOS, ...WEB_RPCS_DIVISAS, ...WEB_RPCS_FLUJO, ...WEB_RPCS_PERMISO_IA, ...WEB_RPCS_ALERTAS_DE_PRESUPUESTO, ...WEB_RPCS_PAGOS_DE_GRUPO, ...WEB_RPCS_TARJETAS, ...WEB_RPCS_ORDEN_DE_ETIQUETAS] as const;
 export type WebRpc = (typeof WEB_RPCS_TODAS)[number];
 
 /** Las tablas personales que la web escribe (las mismas que `web_personal_entities()` en la base). */

@@ -11,7 +11,7 @@ describe("BAN-01 · pendientes de un pago planificado o unidos", () => {
     const { post, llamadas } = await montar();
     const r = await post("/api/bandeja/aprobar", GUARDAR_ALQUILER);
     expect(r.status).toBe(200);
-    expect(llamadas.map((l) => l.fn)).toEqual(["web_approve_linked_draft"]);
+    expect(llamadas.map((l) => l.fn)).toEqual(["web_approve_linked_draft", "web_learn_choice"]);
     const a = llamadas[0]!.args;
     expect(plano(a.p_tx_fields)).toMatchObject({ amount: "-1500.0000", scheduled_payment_ref: ALQUILER, local_day: "2027-01-15" });
     expect(a.p_cols).toMatchObject({ account_ref: BCP, cached_account_name: "BCP", cached_subcategory_name: "Hogar" });
@@ -77,7 +77,7 @@ describe("BAN-02 · un posible duplicado se pregunta", () => {
     expect(r).toMatchObject({ status: 409, body: { error: "duplicado", registro: { nota: "Wong", importe: -89.9, divisa: "PEN", dia: "2027-01-14" } } });
     expect(llamadas).toEqual([]);
     expect((await post("/api/bandeja/aprobar", { ...GUARDAR_WONG, aunqueSeParezca: true })).status).toBe(200);
-    expect(llamadas.map((l) => l.fn)).toEqual(["web_update_inbox_draft", "web_approve_inbox_draft"]);
+    expect(llamadas.map((l) => l.fn)).toEqual(["web_update_inbox_draft", "web_approve_inbox_draft", "web_learn_choice"]);
   });
 
   it("compara con los datos corregidos: un taxi de S/ 7 que se corrige a S/ 89.90 avisa, y Wong corregido a S/ 95 no", async () => {

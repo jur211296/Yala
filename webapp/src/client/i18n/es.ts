@@ -49,7 +49,7 @@ export const ES = {
     pronto: "Pronto",
     beta: "Beta",
     nuevoRegistro: "Nuevo registro",
-    bandejaTitulo: "Bandeja de Entrada",
+    bandejaTitulo: "Bandeja",
     saldoHoy: "Tu saldo hoy",
     porQueMonto: "¿Por qué este monto?",
     saldoExplica: "Suma todas tus cuentas, también las tarjetas. Lo que gastaste con tarjeta y aún no pagas se resta.",

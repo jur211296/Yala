@@ -8,7 +8,8 @@
  * - la fecha no puede ser futura, por día (`DraftFutureDateLogic`); si el día es el del borrador se conserva su instante
  *   (`effectiveDate` = `date ?? created_at`); otro día, a mediodía de tu zona, como al crear un registro (parte 2);
  * - la nota y las etiquetas del borrador si la página no manda otras;
- * - las cuotas de una compra con tarjeta que trajo la conciliación (`cuotasAlGuardar`);
+ * - las cuotas que elige la persona en un gasto con tarjeta de crédito (`cuotas`: `null`, de una vez) o, si no las toca, las
+ *   que trajo la conciliación (`cuotasAlGuardar`);
  * - el grupo `money` con la tasa del día, el mismo de la parte 2 (`grupoMoney`);
  * - antes de aprobar, las copias para pintar del borrador (`cacheDisplayValues`): Archivados las necesita.
  *
@@ -21,8 +22,12 @@
  * `aunqueSeParezca`.
  *
  * Aparte: completar los de un grupo (`escrituraBandejaGrupos.ts`) y guardar uno como transferencia
- * (`escrituraBandejaTransferencia.ts`). Aquí los dos responden 403 `no_permitido` o 400. Tampoco aprende el comercio (`MerchantMemoryService`):
- * eso lo hace el iPhone con lo que aprueba él.
+ * (`escrituraBandejaTransferencia.ts`). Aquí los dos responden 403 `no_permitido` o 400.
+ *
+ * Tras guardar, la memoria de comercios aprende la categoría elegida para ese nombre (`MerchantMemoryService.updateMemory`): si
+ * decía otra, se corrige, y el iPhone la propone la próxima vez. Es un extra (`web9_26`): si falla, lo guardado sigue bien.
+ *
+ * `POST /api/bandeja/digitos` guarda en una cuenta sin número los 4 últimos dígitos del aviso del banco, enmascarados.
  *
  * Editar manda solo lo que cambia, con las copias que la Bandeja pinta (`cached_*`) y sin lo ya completado en
  * `needs_user_input`. Descartar deja el borrador `rejected` (pasa a Archivados), como `DraftService.reject`.
@@ -37,7 +42,11 @@ import { empaquetar } from "./escrituraPersonal";
 import { grupoMoney, instanteGuardable, leerDatos, NOMBRES_TRANSFERENCIA } from "./escrituraMovimientos";
 import { IMPORTE_MAX, NOTA_MAX, PRIMER_DIA } from "./topes";
 import { alDescartar, alGuardar, type CambioDePago, type Calendario, type PagoDeBandeja } from "./bandejaPagos";
-import { borradorPorId, cuotasAlGuardar, duplicadoAlGuardar, esBorradorDeGrupo, sinPermiso, type FilaBorrador } from "./lecturas/bandeja";
+import { canonico } from "../client/app/conciliadorMotor";
+import { columnasDeCuotas, diasDe, leerElegidas, leerTarjeta, TARJETA, type Elegidas } from "./escrituraCuotas";
+import { borradorPorId, cuotasAlGuardar, digitosDe, duplicadoAlGuardar, esBorradorDeGrupo, sinPermiso, type FilaBorrador } from "./lecturas/bandeja";
+import { ultimos4DeCuenta } from "./lecturas/cuentaSola";
+import { primeraCuota } from "./lecturas/cuotasCalculo";
 import { fechaDeOcurrencia, leerLazos, leerPagos, type Lazo } from "./lecturas/bandejaLazos";
 import type { PeticionDeEscritura, RespuestaDeEscritura, RutaDeEscritura } from "./rutasEscritura";
 
@@ -206,6 +215,27 @@ export function columnas(plano: Record<string, unknown>): { ok: true; cols: Reco
 
 // ─── Aprobar ──────────────────────────────────────────────────────────────────────────────────────────────────
 
+/** Las cuotas elegidas en la página: sin `cuotas`, las que traiga el borrador; `null`, ninguna. */
+function leerCuotas(cuerpo: unknown): { ok: true; value: Elegidas | null | undefined } | Fallo {
+  const c = (cuerpo as { cuotas?: unknown }).cuotas;
+  if (c === undefined || c === null) return { ok: true, value: c };
+  if (typeof c !== "object" || Array.isArray(c)) return entrada("cuotas");
+  return leerElegidas(c as Record<string, unknown>);
+}
+
+/** Lo que Yala recuerda de este comercio. Nunca rompe lo guardado: si la nube no puede, se queda como estaba. */
+async function aprenderComercio(p: PeticionDeEscritura, nota: string, subcategoria: string): Promise<void> {
+  const nombre = canonico(nota).slice(0, 200);
+  const crudo = nota.slice(0, 200).trim();
+  if (!nombre || !crudo) return;
+  try {
+    const r = await p.rpc("web_learn_choice", { p_id: crypto.randomUUID(), p_nombre: nombre, p_crudo: crudo, p_subcategoria: subcategoria, p_row_hlc: p.reloj.siguiente() });
+    if (!r.ok) console.log(JSON.stringify({ evento: "web_bandeja_sin_aprender", motivo: r.error }));
+  } catch {
+    console.log(JSON.stringify({ evento: "web_bandeja_sin_aprender", motivo: "excepcion" }));
+  }
+}
+
 async function aprobar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
   const id = uuid((p.cuerpo as { id?: unknown } | null)?.id);
   if (!id) return entrada("id");
@@ -214,6 +244,8 @@ async function aprobar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
   if (!leido.ok) return leido;
   const d = leido.value;
   if (d.tipo === "transferencia") return entrada("tipo");
+  const pedidas = leerCuotas(p.cuerpo);
+  if (!pedidas.ok) return pedidas;
   const ctx = p.lector;
   const r0 = await pendiente(ctx, id);
   if (!r0.ok) return r0;
@@ -228,6 +260,9 @@ async function aprobar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
   if (!sub || sub.esTransferencia || sub.esIngreso !== (d.tipo === "ingreso")) return entrada("subcategoria");
   const divisa = (cuenta.currency_code ?? "").toUpperCase();
   if (!KNOWN_CURRENCIES.has(divisa) || (d.divisa && d.divisa !== divisa)) return entrada("divisa");
+
+  // Solo un gasto con tarjeta de crédito va en cuotas (`CuotasChipLogic.muestraChip`).
+  if (pedidas.value && (d.tipo !== "gasto" || cuenta.type !== TARJETA)) return entrada("cuotas");
 
   const c = await contexto(ctx, p.nowMs, [cuenta.currency_code]);
   if (!fechaPermitida(d.fecha, c)) return entrada("fecha");
@@ -247,9 +282,17 @@ async function aprobar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
   const nota = d.nota !== undefined ? d.nota : (b.note ?? "").trim();
   const etiquetas = d.etiquetas ?? (b.tag_refs ?? []).map((t) => uuid(t)).filter((t): t is string => !!t);
 
-  // Las cuotas que trajo la conciliación, con el primer pago exacto del banco (`CuotasDelBorrador.de` en el iPhone).
-  const cuotas = cuotasAlGuardar(b, d.tipo === "gasto", cuenta.type);
-  const tea = cuotas ? Math.round(cuotas.tea * 1e8) / 1e8 : 0;
+  // Las elegidas aquí, con la primera cuota según el corte de la tarjeta; si no se tocaron, las que trajo la conciliación,
+  // con el primer pago exacto del banco (`CuotasDelBorrador.de` en el iPhone).
+  let enCuotas: Record<string, unknown> = {};
+  if (pedidas.value) {
+    const tarjeta = await leerTarjeta(ctx, d.cuenta);
+    if (!tarjeta) return entrada("cuenta");
+    enCuotas = columnasDeCuotas(pedidas.value, primeraCuota(d.fecha, diasDe(tarjeta), pedidas.value.gracia), c.tz);
+  } else if (pedidas.value === undefined) {
+    const suyas = cuotasAlGuardar(b, d.tipo === "gasto", cuenta.type);
+    if (suyas) enCuotas = columnasDeCuotas({ cuotas: suyas.cuotas, tea: Math.round(suyas.tea * 1e8) / 1e8, gracia: 0 }, suyas.primerPago, c.tz);
+  }
 
   const paquete = empaquetar("tx_items", {
     date: instante,
@@ -263,13 +306,7 @@ async function aprobar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
     ...(d.necesidad ? { need_override: d.necesidad } : {}),
     ...(etiquetas.length ? { tag_refs: etiquetas } : {}),
     ...(pago ? { scheduled_payment_ref: pago.sync_id.toLowerCase() } : {}),
-    ...(cuotas
-      ? {
-          installment_count: cuotas.cuotas,
-          installment_annual_rate: tea > 0 ? tea : null,
-          installment_first_due_date: zonedDayStartUtc(cuotas.primerPago, c.tz).toISOString(),
-        }
-      : {}),
+    ...enCuotas,
     created_at: new Date(p.nowMs).toISOString(),
   });
   if (!paquete.ok) return entrada(paquete.campo);
@@ -302,7 +339,9 @@ async function aprobar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
       p_payment: movimientoDePago(pago, cambio),
       p_row_hlc: p.reloj.siguiente(),
     });
-    return r.ok ? { ok: true, status: 200, body: { id, registro } } : r;
+    if (!r.ok) return r;
+    await aprenderComercio(p, nota, sub.id);
+    return { ok: true, status: 200, body: { id, registro } };
   }
   const copias = empaquetar("inbox_drafts", { account_ref: d.cuenta, subcategory_ref: sub.id, ...paraPintar });
   if (!copias.ok) return entrada(copias.campo);
@@ -311,6 +350,7 @@ async function aprobar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
   const registro = crypto.randomUUID();
   const r = await p.rpc("web_approve_inbox_draft", { p_draft_id: id, p_tx_id: registro, p_tx_fields: paquete.campos, p_row_hlc: p.reloj.siguiente() });
   if (!r.ok) return r;
+  await aprenderComercio(p, nota, sub.id);
   return { ok: true, status: 200, body: { id, registro } };
 }
 
@@ -502,6 +542,35 @@ async function otrosPendientes(ctx: ToolContext, pago: string, excepto: string):
   return filas.map((b, i) => (b ? fechaDeOcurrencia(b, otros[i]?.[1]) : null)).filter((f): f is string => !!f);
 }
 
+// ─── Los 4 últimos dígitos ────────────────────────────────────────────────────────────────────────────────────
+
+/** Los del aviso, en la cuenta elegida. Los lee aquí el Worker: la página no manda ningún número. */
+async function guardarDigitos(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
+  const cuerpo = p.cuerpo as { id?: unknown; cuenta?: unknown } | null;
+  const id = uuid(cuerpo?.id);
+  if (!id) return entrada("id");
+  const cuentaId = uuid(cuerpo?.cuenta);
+  if (!cuentaId) return entrada("cuenta");
+  const ctx = p.lector;
+  const r0 = await pendiente(ctx, id);
+  if (!r0.ok) return r0;
+  const digitos = digitosDe(r0.b);
+  if (!digitos) return { ok: false, error: "not_allowed" };
+  const [cuenta] = await ctx.reader.one<{ account_number: string | null; is_system_account: boolean | null; is_archived: boolean | null }>(
+    "accounts",
+    [["select", "sync_id,account_number,is_system_account,is_archived"], NOT_DELETED, ["sync_id", `eq.${cuentaId}`]],
+    1,
+  );
+  if (!cuenta || cuenta.is_system_account === true || cuenta.is_archived === true) return entrada("cuenta");
+  // Una cuenta que ya tiene su número no se pisa.
+  if (ultimos4DeCuenta(cuenta.account_number)) return { ok: false, error: "not_allowed" };
+  const paquete = empaquetar("accounts", { account_number: `••••${digitos}` });
+  if (!paquete.ok) return entrada(paquete.campo);
+  const r = await p.rpc("web_upsert_account", { p_sync_id: cuentaId, p_fields: paquete.campos, p_row_hlc: p.reloj.siguiente() });
+  return r.ok ? { ok: true, status: 200, body: { cuenta: cuentaId } } : r;
+}
+
+export const GUARDAR_DIGITOS: RutaDeEscritura = { escribir: guardarDigitos };
 export const APROBAR_BORRADOR: RutaDeEscritura = { escribir: aprobar };
 export const EDITAR_BORRADOR: RutaDeEscritura = { escribir: editar };
 export const DESCARTAR_BORRADOR: RutaDeEscritura = { escribir: descartar };
