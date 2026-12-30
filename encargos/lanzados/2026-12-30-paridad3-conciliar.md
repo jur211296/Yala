@@ -71,3 +71,31 @@ Esta sesión trabaja sobre las mismas pantallas o archivos que «Aplicar en la w
 ## Cierre
 
 Deja el PR abierto y cierra la sesión tú mismo. En el resumen de cierre incluye las secciones «Saltado o asumido sin preguntar», «Decidido sin consultar» y «Lección», cada una con su motivo o «Nada». Si compilaste iOS, borra el DerivedData de esta sesión y las cachés de XcodeBuildMCP de worktrees que ya no existen o cuyo PR se integró, y apaga y limpia los simuladores que usaste. Termina con `/cerrar-total`.
+
+## Paso 0 — decisiones
+
+> Resueltas en autónomo (modo semi): las recomendaciones se dan por buenas. Se discuten en el PR.
+
+**D1 · ¿Un PR o varios?** → Uno, con los tres tickets.
+Por qué: lo pide el encargo y las siete diferencias viven en la misma hoja y el mismo motor. Alternativa descartada: partir por ticket, que haría chocar tres ramas en `Conciliador.tsx`.
+
+**D2 · ¿Desde dónde se parte?** → Desde `2.4` con la rama de Yala IA (#1802) mezclada.
+Por qué: las fotos usan el permiso de IA que trae ese PR. Alternativa descartada: escribir otro permiso aquí, que quedaría duplicado.
+
+**D3 · ¿Qué necesita SQL?** → Solo «A la Bandeja»: `web9_21_paridad_conciliar.sql`, con rollback y prueba. Convertir a cuotas y mover van por `web_upsert_tx_item` (web6_01), y «Ajustar» por `web_correct_balance` (web9_07), que admite la fecha del cierre.
+Por qué: ninguna función de la web crea un pendiente con origen «Estado de cuenta». Sin el SQL aplicado, el botón lo dice y lo demás funciona. Alternativa descartada: una función única para todo el cierre, que obligaría a esperar el SQL para registrar.
+
+**D4 · ¿Quién apunta los intereses de una compra pasada a cuotas?** → El iPhone, al bajar el cambio, como ya hace con las cuotas creadas en la web.
+Por qué: `InteresCuotasService` es el único dueño de esos registros y es idempotente. Alternativa descartada: escribirlos también en la web, con riesgo de duplicarlos. La web lo avisa al terminar.
+
+**D5 · ¿Por dónde se leen las fotos y el PDF escaneado?** → Por `statement.read`, la tarea que ya usa el iPhone, añadida a las que la web puede pedir al gateway; con el permiso de captura y su cupo de lecturas.
+Por qué: es la que lee la tabla de cuotas y admite documentos largos. Alternativa descartada: `photo.extract`, que corta en 4.000 tokens y no trae cuotas.
+
+**D6 · ¿Y si el PDF escaneado trae un formato que el navegador no dibuja (fax CCITT, JBIG2, JPEG 2000)?** → Se dice y se ofrece subir fotos.
+Por qué: descifrarlos pide una librería grande. Alternativa descartada: añadir pdf.js solo para eso.
+
+**D7 · ¿Cómo se abre el PDF con contraseña?** → En el navegador, sin dependencias: RC4 y AES, revisiones 2 a 6. La contraseña no se guarda ni se envía.
+Por qué: lo pide el ticket y cubre lo que emiten los bancos. Alternativa descartada: mandar el archivo a un servidor.
+
+**D8 · CTA-17, el máximo de páginas** → Se queda distinto: 60 en la web con lectura local; 10 cuando lee la IA, como en el iPhone.
+Por qué: el tope del iPhone existe por el costo de la IA y la lectura local no cuesta. Cada camino explica su privacidad. Alternativa descartada: bajar la web a 10.
