@@ -576,7 +576,15 @@ function diasDelPago(frec: string, inicio: Day, pedido: Partial<RepeatDays>, fil
   };
 }
 
-async function guardarPago(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
+/**
+ * Lo que cambia al crear un pago desde un registro (`recurrente.ts`): su primera fecha puede ser la del registro, y `completar`
+ * pone lo que el formulario no manda y la próxima fecha tras darlo por pagado.
+ */
+export interface DesdeRegistro {
+  completar: (pago: Record<string, unknown>, cal: { tz: string; primerDia: 1 | 2; hoy: Day }) => Record<string, unknown>;
+}
+
+export async function guardarPago(p: PeticionDeEscritura, desde?: DesdeRegistro): Promise<RespuestaDeEscritura> {
   const o = objeto(p.cuerpo);
   if (!o) return entrada("cuerpo");
   const idLeido = leerId(o);
@@ -631,7 +639,7 @@ async function guardarPago(p: PeticionDeEscritura): Promise<RespuestaDeEscritura
   const fw = firstWeekday(await prefsP, {});
   const hoy = dayInZone(new Date(p.nowMs), tz);
   // Como el selector de la app al crear (`ScheduledPaymentEditorView.startDateRow`).
-  if (nuevo && fecha.v! < hoy) return entrada("fecha");
+  if (nuevo && !desde && fecha.v! < hoy) return entrada("fecha");
 
   if (cuenta.v) {
     const c = await unaFila<{ sync_id: string; is_system_account: boolean | null }>(p.lector, "accounts", "sync_id,is_system_account", cuenta.v);
@@ -701,6 +709,7 @@ async function guardarPago(p: PeticionDeEscritura): Promise<RespuestaDeEscritura
       split_participant_ids_raw: null,
       split_values_raw: null,
     });
+    if (desde) Object.assign(deseado, desde.completar(deseado, { tz, primerDia: fw, hoy }));
   }
   return guardar(p, "web_upsert_scheduled_payment", "scheduled_payments", id, fila as unknown as Record<string, unknown> | null, deseado, GRUPO_SPLIT);
 }

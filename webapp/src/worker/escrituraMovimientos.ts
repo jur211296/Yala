@@ -40,6 +40,7 @@ import { STATIC_RATES_PER_USD } from "../../../shared-core/src/logic/fx-static";
 import { num } from "../../../shared-core/src/logic/types";
 import { loadPrefs, loadRates, resolvePreferredCurrency, zoneOf, type ToolContext } from "../../../shared-core/src/toolCore";
 import { empaquetar } from "./escrituraPersonal";
+import type { RegistroParaGrupo } from "./groupsWrite";
 import { guardarFilas, leerFilas, parejaDe, type FilaEditable, type Plano } from "./filasEditables";
 import { montoDesdeSuCuenta } from "./lecturas/registros";
 import { calcularParte, divisorDe, TIPOS_DE_PARTE, type Parte, type TipoDeParte } from "./miParte";
@@ -320,6 +321,22 @@ export async function subcategoriasDeTransferencia(ctx: ToolContext): Promise<{ 
 async function leerRegistro(ctx: ToolContext, id: string): Promise<TxExistente | null> {
   const [fila] = await ctx.reader.one<TxExistente>("tx_items", [["select", COLS_TX], NOT_DELETED, ["sync_id", `eq.${id}`]], 1);
   return fila ?? null;
+}
+
+/**
+ * Un registro que se quiere pasar a un grupo: lo que el gasto toma de él. `"no"`: no es un gasto tuyo que se pueda pasar
+ * (`PersonalToGroupConversionLogic`; la base lo repite entero). `null`: no está.
+ */
+export async function registroParaGrupo(ctx: ToolContext, valor: unknown): Promise<RegistroParaGrupo | "entrada" | "no" | null> {
+  const id = uuid(valor);
+  if (!id) return "entrada";
+  const tx = await leerRegistro(ctx, id);
+  if (!tx) return null;
+  const importe = num(tx.amount) ?? 0;
+  if (importe >= 0 || !tx.date || !tx.currency_code || tx.balance_adjustment_type || tx.transfer_pair_id) return "no";
+  // Ya enlazado a un gasto, puede ser este mismo envío otra vez: lo dice la base.
+  const [sub] = tx.subcategory_ref ? await ctx.reader.one<SubFila>("subcategories", [["select", COLS_SUB], NOT_DELETED, ["sync_id", `eq.${tx.subcategory_ref}`]], 1) : [];
+  return { id, importe: Math.round(-importe * 10_000) / 10_000, divisa: tx.currency_code.toUpperCase(), fecha: new Date(tx.date).toISOString(), categoria: sub?.name ?? null };
 }
 
 // ─── El dinero y la fecha ───────────────────────────────────────────────────────────────────────────────────

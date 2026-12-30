@@ -100,8 +100,14 @@ export const WEB_RPCS_REGISTROS = ["web_records_contents", "web_edit_records", "
 /** Las cuatro de web9_03 (YAL-822): los ajustes de un archivo importado y la memoria de comercios del conciliador. */
 export const WEB_RPCS_IMPORTAR_CONCILIAR = ["web_import_special_ready", "web_import_special", "web_merchant_memory", "web_learn_merchants"] as const;
 
+/**
+ * Las dos de web9_10 (YAL-850): leer y guardar tu parte de un gasto de grupo partida en líneas. La tercera, la que pasa un
+ * registro a un grupo, la llama el gateway. Sin ella aplicada, «Partir tu parte» no sale.
+ */
+export const WEB_RPCS_PARTIR = ["web_share_lines", "web_set_share_lines"] as const;
+
 /** Todas las funciones a las que la web puede llamar para escribir en la nube personal. */
-export const WEB_RPCS_TODAS = [...WEB_RPCS, ...WEB_RPCS_FAVORITOS, ...WEB_RPCS_PREFERENCIAS, ...WEB_RPCS_ALERTAS, ...WEB_RPCS_ALTA, ...WEB_RPCS_SALDO, ...WEB_RPCS_CUOTAS, ...WEB_RPCS_BANDEJA, ...WEB_RPCS_REGISTROS, ...WEB_RPCS_IMPORTAR_CONCILIAR] as const;
+export const WEB_RPCS_TODAS = [...WEB_RPCS, ...WEB_RPCS_FAVORITOS, ...WEB_RPCS_PREFERENCIAS, ...WEB_RPCS_ALERTAS, ...WEB_RPCS_ALTA, ...WEB_RPCS_SALDO, ...WEB_RPCS_CUOTAS, ...WEB_RPCS_BANDEJA, ...WEB_RPCS_REGISTROS, ...WEB_RPCS_IMPORTAR_CONCILIAR, ...WEB_RPCS_PARTIR] as const;
 export type WebRpc = (typeof WEB_RPCS_TODAS)[number];
 
 /** Las tablas personales que la web escribe (las mismas que `web_personal_entities()` en la base). */

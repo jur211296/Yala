@@ -5,6 +5,7 @@
 import { readFileSync } from "node:fs";
 import { createApp } from "../../src/worker/app";
 import { makeAppVerifier } from "../../src/worker/device";
+import type { Env } from "../../src/worker/env";
 import { makeReaderVerifier } from "../../src/worker/verify";
 import { BASE, Browser, FakeSupabase, makeEnv, MemoryD1, TURNSTILE_OK, type TestUser } from "../fakes";
 
@@ -37,9 +38,11 @@ export async function montar(o: {
   responder?: (l: Llamada) => Response | undefined;
   usuario?: TestUser;
   supabase?: FakeSupabase;
+  /** Otros bindings del Worker (el gateway de Grupos). */
+  env?: Partial<Env>;
 }): Promise<Montaje> {
   const supabase = o.supabase ?? (await FakeSupabase.create());
-  const env = makeEnv(o.db ? { DRAFTS_DB: o.db as unknown as D1Database } : {});
+  const env = makeEnv({ ...(o.db ? { DRAFTS_DB: o.db as unknown as D1Database } : {}), ...o.env });
   const clock = { now: o.ahoraMs / 1000 };
   supabase.now = () => clock.now;
   const llamadas: Llamada[] = [];

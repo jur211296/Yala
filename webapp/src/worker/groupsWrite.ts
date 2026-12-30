@@ -44,6 +44,12 @@ export interface WebExpenseInput {
  */
 export type WebExactExpenseCall = Omit<WebExpenseInput, "participants"> & { parts: { member: string; amount: number }[] };
 
+/** Un registro tuyo que pasa al grupo (YAL-850), espejo de `moveRecord` en el gateway. Lo pagaste tú: no lleva `paidBy`. */
+export interface WebMoveRecordInput extends Omit<WebExpenseInput, "paidBy"> {
+  record: string;
+  category?: string;
+}
+
 export interface WebSettlementInput {
   groupId: string;
   id: string;
@@ -116,6 +122,7 @@ export interface GroupsWriterBinding {
   addExpense(token: string, input: WebExpenseInput | WebExactExpenseCall): Promise<WebWriteResult>;
   addSettlement(token: string, input: WebSettlementInput): Promise<WebWriteResult>;
   createInvite(token: string, groupId: string): Promise<WebInviteResult>;
+  moveRecord?(token: string, input: WebMoveRecordInput): Promise<WebWriteResult>;
   createGroup?(token: string, input: WebCreateGroupInput): Promise<WebCreateGroupResult>;
   updateGroup?(token: string, input: WebUpdateGroupInput): Promise<WebWriteResult>;
   editExpense?(token: string, input: WebEditExpenseInput): Promise<WebWriteResult>;
@@ -158,6 +165,26 @@ export function parseExpense(body: unknown): Parsed<WebExpenseInput> {
   const participants = Array.isArray(b.participantes) ? b.participantes.map(s) : [];
   if (participants.length === 0 || participants.length > 50 || participants.some((p) => !KEY_RE.test(p))) return { ok: false, campo: "participantes" };
   return { ok: true, value: { groupId, id, description, amount, currency, paidBy, date, participants } };
+}
+
+/** Lo que el Worker lee del registro para pasarlo a un grupo. */
+export interface RegistroParaGrupo {
+  id: string;
+  importe: number;
+  divisa: string;
+  fecha: string;
+  categoria: string | null;
+}
+
+/**
+ * El formulario de «Compartido» al editar un gasto. El monto, la moneda y el instante no los manda la página: son los del
+ * registro (`registro`), y la base comprueba que sigan siéndolo.
+ */
+export function parseMoveRecord(body: unknown, registro: RegistroParaGrupo): Parsed<WebMoveRecordInput> {
+  const r = parseExpense({ ...((body ?? {}) as Record<string, unknown>), importe: registro.importe, divisa: registro.divisa, fecha: registro.fecha, pagadoPor: "yo" });
+  if (!r.ok) return r;
+  const { paidBy: _, ...value } = r.value;
+  return { ok: true, value: { ...value, record: registro.id, ...(registro.categoria ? { category: registro.categoria } : {}) } };
 }
 
 /** El formulario de «Saldar». */
@@ -325,6 +352,7 @@ const MOTIVOS: Record<string, string> = {
   owner: "dueno",
   self: "tu_mismo",
   status: "estado",
+  record: "registro",
 };
 
 /** Del error del gateway a la respuesta de la web: estado HTTP y cuerpo. `campo` traduce el detalle del gateway. */
@@ -350,6 +378,7 @@ export function writeErrorResponse(r: { error: WebWriteError; detail?: string })
     member: "clave",
     token: "enlace",
     fields: "cambios",
+    record: "registro",
   };
   switch (r.error) {
     case "invalid":
