@@ -4,7 +4,7 @@ status: backlog
 priority: medium
 area: "web, app, groups"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - Yala/App/Views/Groups/GroupMembersView.swift
@@ -52,3 +52,10 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Avance (2026-12-30, YAL-878, primera parte)
+
+El servidor queda listo (SQL `web9_27`, gateway y Worker, con pruebas); **falta la pantalla** en la web, que va en la continuación.
+
+- **GRU-18, GRU-63** — servidor listo, falta la pantalla.
+- **GRU-22** — esperando la decisión de Jürgen: quién puede invitar.
