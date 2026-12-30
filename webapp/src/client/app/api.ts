@@ -6,6 +6,7 @@ import type { ColumnasDelArchivo, DetalleRegistro } from "../../worker/lecturas/
 import type { Alerta, DatoDeReporte, DiaDeReporte } from "../../worker/lecturas/alertas";
 import type { CuentaConReglas, ModoDeRegla, Regla, TipoDeRegla } from "../../worker/lecturas/reglasCaptura";
 import type { Parte } from "../../worker/miParte";
+import type { PorQueCuenta } from "../../worker/lecturas/cuentaSola";
 
 /**
  * Lo que la página le pide al Worker. Todo va con la cookie (que la página no puede leer) y sin caché. Un 401 en
@@ -1537,14 +1538,21 @@ export interface Propuesta {
   divisa: string | null;
   fecha: string;
   descripcion: string;
+  /** `null`: no se sabe cuál es y la persona la elige. */
   cuenta: string | null;
+  cuentaPor: { motivo: PorQueCuenta; detalle: string | null } | null;
+  /** Las palabras del medio de pago, sin dígitos. */
+  pago: string | null;
   subcategoria: string | null;
   etiquetas: string[];
+  /** Dichas y que la persona no tiene: se crean al guardar. */
+  etiquetasNuevas: string[];
 }
 
 export interface RespuestaDeCaptura {
   origen: "texto" | "foto" | "voz";
   propuestas: Propuesta[];
+  repetidos: { lectura: number; bandeja: number };
   transcripcion?: string;
   etiquetas: Record<string, string>;
 }

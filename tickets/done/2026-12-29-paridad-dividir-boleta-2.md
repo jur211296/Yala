@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-dividir-boleta-2
-status: backlog
+status: done
 priority: medium
 area: "web, records"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - webapp/src/client/app/Apuntar.tsx
@@ -57,3 +57,11 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-30, YAL-854)
+
+Los cuatro arreglos están en la web. «Registrar mi parte» abre Nuevo registro con el monto y el comercio puestos, y la
+Bandeja queda como segunda opción. Se reconocen apodos, diminutivos y erratas con las reglas de la app, se entra a Dividir
+una boleta desde la captura con foto, y caben 20 personas con nombres de 24 letras.
+
+Pruebas: `webapp/test/paridad2-captura-boleta/boleta.test.ts`.

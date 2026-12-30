@@ -7,24 +7,25 @@
  * 2. **Revisar**: cada línea con quién la consumió (sin nadie, «entre todos») y los extras (propina, servicio, impuestos,
  *    descuentos) con cómo entran. Las cifras las calcula `repartoDeBoleta` (`worker/groupsWrite.ts`) en céntimos.
  * 3. **Reparto**: cuánto le toca a cada quien y quién pagó. En un grupo se guarda como UN gasto con cuotas exactas,
- *    igual que en el iPhone (`/api/grupos/gasto-exacto`, YAL-597); desde Personas, tu parte va a la Bandeja (`/api/borradores`), como en la app, y lo
- *    de los demás no entra en tus registros.
+ *    igual que en el iPhone (`/api/grupos/gasto-exacto`, YAL-597); desde Personas, tu parte abre «Nuevo registro» ya
+ *    rellenado, o va a la Bandeja (`/api/borradores`), y lo de los demás no entra en tus registros. El detalle de cada quien
+ *    y la imagen para compartir viven en `boleta/`.
  *
  * La IA solo lee líneas y NOMBRES; quién es quién lo decide la página (`personasDeLinea`), como `ReceiptPeopleMatcher`: la
  * lista de personas no sale del navegador.
  */
 import "./grupos-detalle.css";
 import "./dividir-boleta.css";
-import { Camera, Mic, PencilLine, Plus, Square, Trash2, X } from "lucide-react";
+import { Camera, Check, ChevronDown, Mic, PencilLine, Plus, Share2, Square, Trash2, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { STATIC_RATES_PER_USD } from "../../../../shared-core/src/logic/fx-static";
 import {
   centimos,
   consumoDeBoleta,
   esExtra,
+  faltaEnDivision,
   lineasDeBoleta,
   plegarNombre as plegar,
-  recargo,
   repartoDeBoleta,
   sumaLeida,
   totalDeBoleta,
@@ -34,11 +35,17 @@ import {
   type RepartoDeExtra,
   type TipoDeLinea,
 } from "../../worker/groupsWrite";
-import { lang, texts } from "../i18n";
+import { lang, locale, texts } from "../i18n";
 import { tBoleta as tb } from "../i18n/areas/grupos";
 import { enviarDesdeHoja, useHojaViva } from "./envioDesdeHoja";
 import { ApiError, boletaDeFoto, boletaDeVoz, estadoDeCaptura, postJson, type GrupoDetalle, type RespuestaDeBoleta } from "./api";
 import { fotoReducida, nombreDeAudio, textoDeEstadoCaptura, VOZ_MAX_SEGUNDOS, zonaDelNavegador } from "./apuntar/CapturaIA";
+import type { InicialDeRegistro } from "./Apuntar";
+import { Avatar } from "./Avatar";
+import { CompartirBoleta } from "./boleta/CompartirBoleta";
+import { contenidoDeBoleta, renglonesDeBoleta, type ContenidoDeBoleta } from "./boleta/contenido";
+import { EditorDeLinea } from "./boleta/EditorDeLinea";
+import { alDia, GENTE_MAX, NOMBRE_MAX, porcentajeEscrito } from "./boleta/lineas";
 import { instantFor, moneyCompleto, todayKey } from "./format";
 import { Hoja } from "./Hoja";
 import { importeValido } from "./importe";
@@ -49,7 +56,8 @@ const t = texts();
 
 export type Destino = { tipo: "grupo"; grupo: GrupoDetalle } | { tipo: "personas"; divisa: string };
 
-type Linea = LineaDeBoleta & { id: number; texto: string };
+/** `texto`: el monto como se escribe; `pct`, el % de una propina o un servicio. */
+type Linea = LineaDeBoleta & { id: number; texto: string; pct?: string };
 type Fuente = "foto" | "voz" | "mano";
 type Paso = "origen" | "revisar" | "resultado";
 
@@ -75,7 +83,21 @@ const lineaVacia = (): LineaDeBoleta => ({
 });
 const reloj = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
-export function DividirBoleta({ destino, onClose, onDone }: { destino: Destino; onClose: () => void; onDone: (msg: string) => void }) {
+export function DividirBoleta({
+  destino,
+  miNombre = "",
+  onRegistrar,
+  onClose,
+  onDone,
+}: {
+  destino: Destino;
+  /** Cómo sales en la imagen para compartir. Vacío: se escribe allí. */
+  miNombre?: string;
+  /** Abre «Nuevo registro» con tu parte puesta; `alGuardar`, cuando se guardó. Sin él (cuenta solo de Grupos), no se registra. */
+  onRegistrar?: (inicial: InicialDeRegistro, alGuardar: () => void) => void;
+  onClose: () => void;
+  onDone: (msg: string) => void;
+}) {
   const grupo = destino.tipo === "grupo" ? destino.grupo : null;
   const enGrupo = grupo !== null;
   /** Un id por hoja abierta: si el envío se repite, el gateway no duplica ningún gasto. */
@@ -89,9 +111,13 @@ export function DividirBoleta({ destino, onClose, onDone }: { destino: Destino; 
   const [grabando, setGrabando] = useState(false);
   const [segundos, setSegundos] = useState(0);
   const [nombre, setNombre] = useState("");
-  const [invitados, setInvitados] = useState<string[]>([]);
+  const [invitados, setInvitados] = useState<{ clave: string; nombre: string }[]>([]);
   const [fuera, setFuera] = useState<string[]>([]);
-  const [lineas, setLineas] = useState<Linea[]>([]);
+  const [lineas, ponerLineas] = useState<Linea[]>([]);
+  const setLineas = (f: Linea[] | ((ls: Linea[]) => Linea[])) => ponerLineas((ls) => alDia(typeof f === "function" ? f(ls) : f));
+  const [compartiendo, setCompartiendo] = useState(false);
+  /** Tu parte ya se guardó desde «Nuevo registro»: no se ofrece otra vez. */
+  const [registrada, setRegistrada] = useState(false);
   const [comercio, setComercio] = useState<string | null>(null);
   const [impreso, setImpreso] = useState<number | null>(null);
   const [sinCasar, setSinCasar] = useState<string[]>([]);
@@ -123,8 +149,8 @@ export function DividirBoleta({ destino, onClose, onDone }: { destino: Destino; 
           nombre: m.esTu ? t.grp.tu : m.nombre || t.grp.sinNombre,
           esTu: m.esTu,
         }));
-    return [{ clave: YO, nombre: tb.yo, esTu: true }, ...invitados.map((n, i) => ({ clave: `p${i}`, nombre: n, esTu: false }))];
-  }, [grupo, fuera.join("|"), invitados.join("|")]);
+    return [{ clave: YO, nombre: tb.yo, esTu: true }, ...invitados.map((x) => ({ ...x, esTu: false }))];
+  }, [grupo, fuera.join("|"), invitados]);
   const claves = personas.map((p) => p.clave);
   const yo = personas.find((p) => p.esTu);
   const nombreDe = (clave: string) => personas.find((p) => p.clave === clave)?.nombre ?? "";
@@ -140,8 +166,10 @@ export function DividirBoleta({ destino, onClose, onDone }: { destino: Destino; 
   const anadirPersona = () => {
     const n = nombre.replace(/\s+/g, " ").trim();
     if (!n) return;
-    if ([tb.yo, ...invitados].some((x) => plegar(x) === plegar(n))) return setAviso(tb.nombreRepetido);
-    setInvitados((xs) => [...xs, n.slice(0, 40)]);
+    const corto = [...n].slice(0, NOMBRE_MAX).join("").trim();
+    if ([tb.yo, ...invitados.map((x) => x.nombre)].some((x) => plegar(x) === plegar(corto))) return setAviso(tb.nombreRepetido);
+    // Con clave propia y no por posición: al quitar a alguien, los demás conservan su color y sus líneas.
+    setInvitados((xs) => [...xs, { clave: `p${siguiente.current++}`, nombre: corto }]);
     setNombre("");
     setAviso(null);
   };
@@ -218,12 +246,14 @@ export function DividirBoleta({ destino, onClose, onDone }: { destino: Destino; 
       setImpreso(null);
     }
     setPagadoPor(yo?.clave ?? claves[0] ?? "");
+    setRegistrada(false);
     setPaso("revisar");
   };
 
   const repartir = async () => {
     if (ocupado || grabando) return;
     if (personas.length < 2) return setAviso(tb.faltaGente);
+    if (!enGrupo && personas.length > GENTE_MAX) return setAviso(tb.maxGente(GENTE_MAX));
     setAviso(null);
     if (fuente === "mano") return empezar(null);
     const idioma = lang();
@@ -254,11 +284,12 @@ export function DividirBoleta({ destino, onClose, onDone }: { destino: Destino; 
   const quitar = (lid: number) => setLineas((ls) => ls.filter((l) => l.id !== lid));
   const alternar = (l: Linea, clave: string) => {
     const tiene = l.personas.includes(clave);
-    cambiar(l.id, (x) => ({
-      ...x,
-      todos: false,
-      personas: tiene ? x.personas.filter((p) => p !== clave) : claves.filter((c) => c === clave || x.personas.includes(c)),
-    }));
+    cambiar(l.id, (x) => {
+      const quedan = tiene ? x.personas.filter((p) => p !== clave) : claves.filter((c) => c === clave || x.personas.includes(c));
+      // Quien sale de la línea se lleva su porción, su % o su monto; con una sola persona no hay nada que partir.
+      const { [clave]: _, ...valores } = x.division?.valores ?? {};
+      return { ...x, todos: false, personas: quedan, division: x.division && quedan.length > 1 ? { ...x.division, valores } : undefined };
+    });
   };
   const escribirImporte = (lid: number, texto: string) => cambiar(lid, (x) => ({ ...x, texto, importe: importeValido(texto) ?? 0 }));
   const anadirLinea = () => setLineas((ls) => [...ls, ...conId([lineaVacia()])]);
@@ -267,20 +298,32 @@ export function DividirBoleta({ destino, onClose, onDone }: { destino: Destino; 
       ...ls,
       ...conId([
         {
-          descripcion: tipo === "tip" ? tb.propinaPct(pct) : tb.servicioPct(pct),
-          importe: recargo(ls, pct),
+          descripcion: nombreDeTipo(tipo),
+          importe: 0,
           tipo,
+          porcentaje: pct,
           personas: [],
-          reparto: "fuera",
+          // En un grupo se elige cómo entra cada extra; desde Personas, la que añades tú entra según lo consumido.
+          reparto: enGrupo ? "fuera" : "proporcional",
         },
       ]),
     ]);
+  const escribirPct = (lid: number, texto: string) => cambiar(lid, (x) => ({ ...x, pct: texto, porcentaje: porcentajeEscrito(texto) ?? 0 }));
+  /** Un extra pasa de % a monto con la cifra que tenía, y de monto a % con el que le corresponde. */
+  const enPorcentaje = (l: Linea, si: boolean) =>
+    cambiar(l.id, (x) => {
+      if (!si) return { ...x, porcentaje: undefined, pct: undefined };
+      const base = consumoDeBoleta(lineas);
+      const pct = base > 0 ? Math.min(100, Math.round((centimos(x.importe) / base) * 10_000) / 100) : 0;
+      return { ...x, porcentaje: pct, pct: pct ? String(pct) : "" };
+    });
 
   const consumo = lineas.filter((l) => !esExtra(l.tipo));
   const extras = lineas.filter((l) => esExtra(l.tipo));
-  const importesBien = lineas.every((l) => importeValido(l.texto) !== null);
+  const importesBien = lineas.every((l) => (l.porcentaje === undefined ? importeValido(l.texto) !== null : l.porcentaje > 0));
+  const partidasBien = lineas.every((l) => faltaEnDivision(l) === 0);
   const verReparto = () => {
-    if (!importesBien || !reparto) return;
+    if (!importesBien || !partidasBien || !reparto) return;
     setDescripcion((d) => d || comercio || tb.boleta);
     setAviso(null);
     setPaso("resultado");
@@ -291,6 +334,26 @@ export function DividirBoleta({ destino, onClose, onDone }: { destino: Destino; 
   const parteDe = (clave: string) => (reparto ?? []).find((x) => x.persona === clave)?.centimos ?? 0;
   const miParte = yo ? parteDe(yo.clave) : 0;
   const deudores = personas.filter((p) => !p.esTu && parteDe(p.clave) > 0);
+
+  const dinero = (c: number) => moneyCompleto(c / 100, divisa);
+  const tonoDe = (clave: string) => personas.findIndex((p) => p.clave === clave);
+  const partida = { lineas, claves: enTurno, entre, dinero, nombreDeTipo, idioma: locale(), tb };
+  const renglones = paso === "resultado" ? renglonesDeBoleta(partida) : null;
+  const nombreDeLaBoleta = (enGrupo ? descripcion.trim() : comercio) || tb.boleta;
+  /** Para la imagen, quien la envía sale con su nombre. */
+  const contenido = useMemo(
+    () =>
+      (mio: string): ContenidoDeBoleta | null =>
+        contenidoDeBoleta(partida, {
+          personas: personas.map((p, i) => ({ clave: p.clave, nombre: p.esTu ? mio : p.nombre, tono: i })),
+          parteDe,
+          pagadoPor,
+          titulo: nombreDeLaBoleta,
+          fecha: new Intl.DateTimeFormat(locale(), { dateStyle: "long" }).format(new Date()),
+        }),
+    [lineas, reparto, personas, pagadoPor, nombreDeLaBoleta, divisa],
+  );
+  const suNombre = grupo?.miembros.find((m) => m.esTu)?.nombre || miNombre;
 
   const errorDeGrupo = (err: unknown) => {
     const b = err instanceof ApiError ? err.body : {};
@@ -330,8 +393,14 @@ export function DividirBoleta({ destino, onClose, onDone }: { destino: Destino; 
     setOcupado(false);
   };
 
+  /** «Registrar mi parte» abre «Nuevo registro» ya rellenado, encima de esta hoja (NUEVO-52). */
+  const registrarMiParte = () => {
+    if (!onRegistrar || !miParte || registrada || ocupado) return;
+    onRegistrar({ importe: miParte / 100, divisa, descripcion: nombreDeLaBoleta.slice(0, 120) }, () => setRegistrada(true));
+  };
+
   const mandarMiParte = async () => {
-    if (!miParte || ocupado) return;
+    if (!miParte || registrada || ocupado) return;
     setOcupado(true);
     setAviso(null);
     const cuerpo = { tipo: "gasto", importe: miParte / 100, divisa, descripcion: (comercio || tb.boleta).slice(0, 120), fecha: todayKey(), cuenta: null, subcategoria: null };
@@ -355,7 +424,7 @@ export function DividirBoleta({ destino, onClose, onDone }: { destino: Destino; 
 
   const titulo = paso === "origen" ? tb.titulo : paso === "revisar" ? tb.revisa : tb.reparto;
   const alEnviar =
-    paso === "origen" ? () => void repartir() : paso === "revisar" ? verReparto : enGrupo ? () => void guardarEnGrupo() : () => void mandarMiParte();
+    paso === "origen" ? () => void repartir() : paso === "revisar" ? verReparto : enGrupo ? () => void guardarEnGrupo() : registrarMiParte;
   const error = aviso ? (
     <p className="err" role="alert">
       {aviso}
@@ -372,15 +441,31 @@ export function DividirBoleta({ destino, onClose, onDone }: { destino: Destino; 
         aria-label={t.app.descripcion}
         maxLength={120}
       />
-      <input
-        className="bol-imp"
-        inputMode="decimal"
-        placeholder="0.00"
-        value={l.texto}
-        aria-label={t.app.importe}
-        aria-invalid={importeValido(l.texto) === null}
-        onChange={(e) => escribirImporte(l.id, e.target.value)}
-      />
+      {l.porcentaje === undefined ? (
+        <input
+          className="bol-imp"
+          inputMode="decimal"
+          placeholder="0.00"
+          value={l.texto}
+          aria-label={t.app.importe}
+          aria-invalid={importeValido(l.texto) === null}
+          onChange={(e) => escribirImporte(l.id, e.target.value)}
+        />
+      ) : (
+        <span className="bol-pct">
+          <input
+            className="bol-imp"
+            inputMode="decimal"
+            placeholder="0"
+            maxLength={6}
+            value={l.pct ?? String(l.porcentaje)}
+            aria-label={tb.porcentaje}
+            aria-invalid={l.porcentaje === 0}
+            onChange={(e) => escribirPct(l.id, e.target.value)}
+          />
+          <span aria-hidden="true">%</span>
+        </span>
+      )}
       <button className="ib" type="button" aria-label={tb.quitar(l.descripcion || nombreDeTipo(l.tipo) || t.app.importe)} onClick={() => quitar(l.id)}>
         <Trash2 aria-hidden={true} focusable={false} />
       </button>
@@ -401,6 +486,7 @@ export function DividirBoleta({ destino, onClose, onDone }: { destino: Destino; 
     ));
 
   return (
+    <>
     <Hoja className="boleta" etiqueta={titulo} onClose={onClose} onSubmit={alEnviar}>
       <h2>
         {titulo}
@@ -429,7 +515,7 @@ export function DividirBoleta({ destino, onClose, onDone }: { destino: Destino; 
                 type="button"
                 role="radio"
                 aria-checked={fuente === f}
-                className={`pseg${fuente === f ? " prim" : ""}`}
+                className={`pseg bol-fuente${fuente === f ? " prim" : ""}`}
                 disabled={grabando}
                 onClick={() => {
                   setFuente(f);
@@ -492,20 +578,23 @@ export function DividirBoleta({ destino, onClose, onDone }: { destino: Destino; 
                 })
               : personas.map((p, i) => (
                   <div className="who bol-persona" key={p.clave}>
+                    <Avatar nombre={p.nombre} tono={i} chico />
                     <span className="t">{p.nombre}</span>
                     {p.esTu ? null : (
                       <button
                         className="ib"
                         type="button"
                         aria-label={tb.quitar(p.nombre)}
-                        onClick={() => setInvitados((xs) => xs.filter((_, j) => j !== i - 1))}
+                        onClick={() => setInvitados((xs) => xs.filter((x) => x.clave !== p.clave))}
                       >
                         <X aria-hidden={true} focusable={false} />
                       </button>
                     )}
                   </div>
                 ))}
-            {grupo ? null : (
+            {grupo ? null : personas.length >= GENTE_MAX ? (
+              <p className="note-y">{tb.maxGente(GENTE_MAX)}</p>
+            ) : (
               <div className="bol-nombre">
                 <input
                   value={nombre}
@@ -518,7 +607,7 @@ export function DividirBoleta({ destino, onClose, onDone }: { destino: Destino; 
                   }}
                   placeholder={tb.nombrePh}
                   aria-label={tb.nombrePh}
-                  maxLength={40}
+                  maxLength={NOMBRE_MAX}
                 />
                 <button className="btn-s" type="button" onClick={anadirPersona}>
                   {tb.anadir}
@@ -550,7 +639,7 @@ export function DividirBoleta({ destino, onClose, onDone }: { destino: Destino; 
 
       {paso === "revisar" ? (
         <>
-          {sinCasar.length > 0 ? <p className="gaviso bol-aviso">{tb.noEncontre(sinCasar.join(", "))}</p> : null}
+          {sinCasar.length > 0 ? <p className="gaviso bol-aviso">{(enGrupo ? tb.noEncontre : tb.noEstan)(sinCasar.join(", "))}</p> : null}
           <section className="bol-sec" aria-labelledby="bol-pedido">
             <h3 id="bol-pedido">{tb.loPedido}</h3>
             {consumo.map((l) => (
@@ -566,6 +655,7 @@ export function DividirBoleta({ destino, onClose, onDone }: { destino: Destino; 
                         ...x,
                         personas: [],
                         todos: true,
+                        division: undefined,
                       }))
                     }
                   >
@@ -573,6 +663,9 @@ export function DividirBoleta({ destino, onClose, onDone }: { destino: Destino; 
                   </button>
                   {chipsDePersonas(l)}
                 </div>
+                {l.personas.length === 1 || centimos(l.importe) === 0 ? null : (
+                  <EditorDeLinea linea={l} personas={personas} tono={tonoDe} dinero={dinero} onCambio={(c) => cambiar(l.id, (x) => ({ ...x, ...c }))} />
+                )}
               </div>
             ))}
             <button className="btn-s bol-mas" type="button" onClick={anadirLinea}>
@@ -587,6 +680,19 @@ export function DividirBoleta({ destino, onClose, onDone }: { destino: Destino; 
             {extras.map((l) => (
               <div className="bol-linea" key={l.id}>
                 {filaDeLinea(l)}
+                {l.tipo === "discount" ? null : (
+                  <div className="bol-fila bol-unidad">
+                    <div className="bol-modos" role="group" aria-label={nombreDeTipo(l.tipo)}>
+                      <button type="button" className="bol-modo" aria-pressed={l.porcentaje !== undefined} aria-label={tb.porcentaje} onClick={() => enPorcentaje(l, true)}>
+                        %
+                      </button>
+                      <button type="button" className="bol-modo" aria-pressed={l.porcentaje === undefined} onClick={() => enPorcentaje(l, false)}>
+                        {tb.montoFijo}
+                      </button>
+                    </div>
+                    {l.porcentaje !== undefined ? <span className="bol-nota">{tb.equivale(dinero(centimos(l.importe)))}</span> : null}
+                  </div>
+                )}
                 <div className="bol-fila">
                   <span className="bol-tipo">{nombreDeTipo(l.tipo)}</span>
                   <select
@@ -635,7 +741,7 @@ export function DividirBoleta({ destino, onClose, onDone }: { destino: Destino; 
           ) : !reparto ? (
             <p className="err">{tb.negativo}</p>
           ) : null}
-          <button className="btn-p" type="submit" disabled={!reparto || !importesBien}>
+          <button className="btn-p" type="submit" disabled={!reparto || !importesBien || !partidasBien}>
             {tb.verCuanto}
           </button>
         </>
@@ -644,22 +750,52 @@ export function DividirBoleta({ destino, onClose, onDone }: { destino: Destino; 
       {paso === "resultado" && reparto ? (
         <>
           <section className="gg-card bol-reparto" aria-label={tb.aCadaUno}>
-            {personas.map((p) => (
-              <div className="row" key={p.clave}>
-                <span className="t">
-                  <b>{p.nombre}</b>
-                  {p.clave === pagadoPor ? <span>{`${tb.pago} ${moneyCompleto(total / 100, divisa)}`}</span> : null}
-                </span>
-                <MontoCompleto importe={parteDe(p.clave) / 100} divisa={divisa} className="amt" />
-              </div>
-            ))}
+            {personas.map((p, i) => {
+              const suyos = renglones?.get(p.clave) ?? [];
+              const fila = (
+                <>
+                  <Avatar nombre={p.nombre} tono={i} chico />
+                  <span className="t">
+                    <b>{p.nombre}</b>
+                    {p.clave === pagadoPor ? <span>{`${tb.pago} ${moneyCompleto(total / 100, divisa)}`}</span> : null}
+                  </span>
+                  <MontoCompleto importe={parteDe(p.clave) / 100} divisa={divisa} className="amt" />
+                </>
+              );
+              return suyos.length === 0 ? (
+                <div className="row" key={p.clave}>
+                  {fila}
+                  <span className="bol-flecha" />
+                </div>
+              ) : (
+                <details className="bol-persona-det" key={p.clave}>
+                  <summary className="row">
+                    {fila}
+                    <ChevronDown className="bol-flecha" aria-hidden={true} focusable={false} />
+                  </summary>
+                  <ul>
+                    {suyos.map((x, j) => (
+                      <li key={j}>
+                        <span>{x.texto}</span>
+                        <span className="amt">{x.importe}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              );
+            })}
             <div className="row bol-suma">
               <span className="t">
                 <b>{tb.total}</b>
               </span>
               <MontoCompleto importe={total / 100} divisa={divisa} className="amt" />
+              <span className="bol-flecha" />
             </div>
           </section>
+          <button className="btn-s bol-mas" type="button" onClick={() => setCompartiendo(true)}>
+            <Share2 aria-hidden={true} focusable={false} />
+            {tb.compartirImagen}
+          </button>
 
           <label className="fld">
             <span>{tb.quienPago}</span>
@@ -707,18 +843,43 @@ export function DividirBoleta({ destino, onClose, onDone }: { destino: Destino; 
                   </div>
                 )}
               </section>
-              <p className="note-y">{pagadoPor === yo?.clave ? tb.piePagasteTu : tb.piePagoOtro(nombreDe(pagadoPor))}</p>
+              <p className="note-y">{!onRegistrar ? tb.pieSoloGrupos : pagadoPor === yo?.clave ? tb.piePagasteTu : tb.piePagoOtro(nombreDe(pagadoPor))}</p>
             </>
           )}
 
           {error}
-          {enGrupo || miParte > 0 ? (
+          {enGrupo ? (
             <button className="btn-p" type="submit" disabled={ocupado}>
-              {ocupado ? t.grp.guardando : enGrupo ? tb.usar : tb.registrar(moneyCompleto(miParte / 100, divisa))}
+              {ocupado ? t.grp.guardando : tb.usar}
             </button>
-          ) : null}
+          ) : registrada ? (
+            <>
+              <p className="ok-line bol-hecha" role="status">
+                <Check aria-hidden={true} focusable={false} />
+                {tb.registrada}
+              </p>
+              <button className="btn-p" type="button" onClick={onClose}>
+                {tb.listo}
+              </button>
+            </>
+          ) : miParte > 0 && onRegistrar ? (
+            <>
+              <button className="btn-p" type="submit" disabled={ocupado}>
+                {tb.registrar(moneyCompleto(miParte / 100, divisa))}
+              </button>
+              <button className="bol-segunda" type="button" onClick={() => void mandarMiParte()} disabled={ocupado}>
+                {ocupado ? t.grp.guardando : tb.aLaBandeja}
+              </button>
+            </>
+          ) : (
+            <button className="btn-p" type="button" onClick={onClose}>
+              {tb.listo}
+            </button>
+          )}
         </>
       ) : null}
     </Hoja>
+    {compartiendo ? <CompartirBoleta contenido={contenido} miNombre={suNombre} onClose={() => setCompartiendo(false)} /> : null}
+    </>
   );
 }

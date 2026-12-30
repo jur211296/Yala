@@ -1002,3 +1002,84 @@
   width: 18px;
   height: 18px;
 }
+
+/* ─── Apuntar con IA: la cuenta y su porqué, «Recordar», la necesidad y las etiquetas (paridad, NUEVO-40 a 47) ─── */
+.ia-tarjeta .cap-sel.falta {
+  border-color: var(--bad);
+}
+.ia-porque,
+.ia-recordar {
+  flex: 1 0 100%;
+}
+.ia-porque {
+  margin: 0;
+  color: var(--ink2);
+  font-size: 13px;
+}
+.ia-recordar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.ia-recordar p {
+  margin: 0;
+  font-size: 13px;
+}
+.ia-recordar .nr-chip {
+  max-width: 100%;
+  height: auto;
+  min-height: 36px;
+  text-align: left;
+}
+.ia-recordar .nr-chip svg {
+  flex: none;
+}
+.ia-mas {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ia-nueva small {
+  color: var(--ink2);
+  font-weight: 600;
+}
+.ia-dividir {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-top: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--card-borde);
+  border-radius: var(--radio-tarjeta);
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ia-dividir svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  color: var(--acc);
+}
+.ia-dividir span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ia-foto .ia-dividir small {
+  text-align: left;
+  color: var(--ink2);
+  font-size: 13px;
+}
+.ia-dividir:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}

@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-ia-captura-sin-perder-nada
-status: backlog
+status: done
 priority: high
 area: "web, records"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - webapp/src/client/app/Apuntar.tsx
@@ -77,3 +77,16 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-30, YAL-854)
+
+Los seis arreglos están en la web. La cuenta se elige por el nombre dicho, una regla tuya, los últimos 4 dígitos o por ser
+la única en esa moneda; si no, queda vacía y pendiente. La tarjeta dice por qué la eligió y ofrece recordarlo. Los repetidos
+se quitan con aviso, el comercio trae su categoría habitual, y las etiquetas y la necesidad se editan ahí mismo; una etiqueta
+dicha que no existe se crea al guardar. Al cerrar, lo no guardado va a la Bandeja.
+
+- El número de cuenta, las reglas y lo registrado se cruzan en el Worker: nunca llegan al modelo (hay una prueba que lo fija).
+- Un movimiento sin monto no cabe en la Bandeja: la hoja avisa una vez antes de cerrarse sin él.
+- Un borrador de la Bandeja no guarda etiquetas ni necesidad: al cerrar sin guardar, esas dos se pierden.
+
+Pruebas: `webapp/test/paridad2-captura-boleta/captura.test.ts`.

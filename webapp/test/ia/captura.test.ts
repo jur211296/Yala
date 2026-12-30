@@ -204,10 +204,11 @@ describe("/api/ia/captura/texto", () => {
     expect(body).toEqual({
       origen: "texto",
       etiquetas: { [T_VIAJE]: "Viaje" },
+      repetidos: { lectura: 0, bandeja: 0 },
       propuestas: [
-        { tipo: "gasto", importe: 25, divisa: null, fecha: "2027-01-14", descripcion: "Pardos", cuenta: C_YAPE, subcategoria: S_RESTA, etiquetas: [T_VIAJE] },
+        { tipo: "gasto", importe: 25, divisa: null, fecha: "2027-01-14", descripcion: "Pardos", cuenta: C_YAPE, cuentaPor: { motivo: "nombre", detalle: "yape" }, pago: "yape", subcategoria: S_RESTA, etiquetas: [T_VIAJE], etiquetasNuevas: [] },
         // Fecha futura → hoy; divisa en minúsculas → normalizada; «BCP Soles» no está en la frase → sin cuenta.
-        { tipo: "gasto", importe: 12.5, divisa: "USD", fecha: "2027-01-15", descripcion: "taxi", cuenta: null, subcategoria: S_TAXI, etiquetas: [] },
+        { tipo: "gasto", importe: 12.5, divisa: "USD", fecha: "2027-01-15", descripcion: "taxi", cuenta: null, cuentaPor: null, pago: null, subcategoria: S_TAXI, etiquetas: [], etiquetasNuevas: [] },
       ],
     });
   });
@@ -262,7 +263,10 @@ describe("/api/ia/captura/foto", () => {
     expect(await res.json()).toEqual({
       origen: "foto",
       etiquetas: {},
-      propuestas: [{ tipo: "gasto", importe: 45.5, divisa: "PEN", fecha: "2027-01-15", descripcion: "Wong", cuenta: null, subcategoria: S_SUPER, etiquetas: [] }],
+      repetidos: { lectura: 0, bandeja: 0 },
+      propuestas: [
+        { tipo: "gasto", importe: 45.5, divisa: "PEN", fecha: "2027-01-15", descripcion: "Wong", cuenta: null, cuentaPor: null, pago: null, subcategoria: S_SUPER, etiquetas: [], etiquetasNuevas: [] },
+      ],
     });
     const l = llamadas[0]!.input as WebChatInput;
     expect(l.task).toBe("photo.read");
@@ -341,7 +345,7 @@ describe("/api/ia/captura/voz", () => {
   it("sin palabras no gasta la lectura: no llama a text.parse", async () => {
     const { browser, llamadas } = await montar({ transcribir: () => ({ ok: true, status: 200, body: { text: "  " } }) });
     const res = await postVoz(browser, new Uint8Array([1]));
-    expect(await res.json()).toEqual({ origen: "voz", propuestas: [], transcripcion: "", etiquetas: {} });
+    expect(await res.json()).toEqual({ origen: "voz", repetidos: { lectura: 0, bandeja: 0 }, propuestas: [], transcripcion: "", etiquetas: {} });
     expect(llamadas).toHaveLength(1);
   });
 
@@ -434,8 +438,8 @@ describe("la normalización de propuestas", () => {
       "2027-01-15",
     );
     expect(ps).toEqual([
-      { tipo: "gasto", importe: 10, divisa: null, fecha: "2027-01-15", descripcion: "Tambo", cuenta: null, subcategoria: null, etiquetas: [] },
-      { tipo: "ingreso", importe: 200, divisa: "PEN", fecha: "2027-01-15", descripcion: "Transferencia", cuenta: null, subcategoria: null, etiquetas: [] },
+      { tipo: "gasto", importe: 10, divisa: null, fecha: "2027-01-15", descripcion: "Tambo", cuenta: null, cuentaPor: null, pago: null, subcategoria: null, etiquetas: [], etiquetasNuevas: [] },
+      { tipo: "ingreso", importe: 200, divisa: "PEN", fecha: "2027-01-15", descripcion: "Transferencia", cuenta: null, cuentaPor: null, pago: null, subcategoria: null, etiquetas: [], etiquetasNuevas: [] },
     ]);
   });
 

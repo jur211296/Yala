@@ -19,8 +19,14 @@ import { STATIC_RATES_PER_USD } from "../../../shared-core/src/logic/fx-static";
 import { dayInZone, monthEnd, type Day } from "../../../shared-core/src/logic/dates";
 import { COLUMNS, NOT_DELETED } from "../../../shared-core/src/data";
 import type { BudgetRow } from "../../../shared-core/src/logic/types";
+import { ETIQUETA_MAX, recortar as primerasLetras } from "../client/app/letras";
+import { lineNode, resolveLines } from "../../../shared-core/src/logic/accountLines";
 import type { Env } from "./env";
 import { pagos } from "./data";
+import { queuedWebDrafts } from "./drafts";
+import { aparece, claseDeCuenta, elegirCuenta, medioCitado, ultimos4DeCuenta, type PorQueCuenta } from "./lecturas/cuentaSola";
+import { claveDeComercio, habitualesDe, sinRepetidos, type Comparable } from "./lecturas/repetidosDeCaptura";
+import { leerReglas, type Regla } from "./lecturas/reglasCaptura";
 import { compartidoDe, paraElSaldo } from "./lecturas/compartido";
 import { estadisticas } from "./lecturas/estadisticas";
 import { tendencias, type Tendencias } from "./lecturas/tendencias";
@@ -498,7 +504,7 @@ CRITICAL RULES:
  *   minutos siguientes la cierra sin gastar (`"consume"`). El cubo es el de la CUENTA (`sub:<id>`), el mismo en las dos
  *   llamadas, así que no hay que mandar nada más.
  * - El catálogo viaja como en el iPhone: los NOMBRES de subcategorías, cuentas (con su divisa y su tipo) y etiquetas.
- *   Nunca saldos, números ni ids. La web es siempre la cuenta en la nube: la regla «Modo nube» (`ai-gateway.md`).
+ *   Nunca saldos, números de cuenta, últimos 4, reglas ni ids: con eso decide el Worker (`cuentaSola.ts`). La web es siempre la cuenta en la nube: la regla «Modo nube» (`ai-gateway.md`).
  * - El modelo solo COPIA nombres; los ids los pone el Worker contra el catálogo. Un nombre que no existe se descarta. La
  *   cuenta de la IA vale solo si una palabra de su nombre está escrita en el medio de pago o en la frase (la red contra
  *   la invención de `CuentaSolaAlLeer.cuentaDeIA`).
@@ -536,13 +542,21 @@ export interface Propuesta {
   descripcion: string;
   /** Ids del catálogo de la persona, o `null`. */
   cuenta: string | null;
+  /** Por qué se eligió esa cuenta, para decirlo. `null` sin cuenta. */
+  cuentaPor: { motivo: PorQueCuenta; detalle: string | null } | null;
+  /** Las palabras del medio de pago, para ofrecer recordarlas si la persona cambia la cuenta. */
+  pago: string | null;
   subcategoria: string | null;
   etiquetas: string[];
+  /** Etiquetas dichas que la persona no tiene: se crean al guardar, no antes. */
+  etiquetasNuevas: string[];
 }
 
 export interface RespuestaDeCaptura {
   origen: OrigenDeCaptura;
   propuestas: Propuesta[];
+  /** Lo que se quitó por estar dos veces en la lectura o ya esperando en la Bandeja. */
+  repetidos: { lectura: number; bandeja: number };
   /** Solo en la voz: lo que se entendió, para que la persona vea de dónde salió cada propuesta. */
   transcripcion?: string;
   /** El nombre de cada etiqueta que sale en las propuestas (la página no tiene la lista de etiquetas). */
@@ -550,22 +564,26 @@ export interface RespuestaDeCaptura {
 }
 
 /** La respuesta de una captura, con los nombres de las etiquetas que usan sus propuestas. */
-export function respuestaDeCaptura(origen: OrigenDeCaptura, propuestas: Propuesta[], c: CatalogoDeCaptura, transcripcion?: string): RespuestaDeCaptura {
+export function respuestaDeCaptura(origen: OrigenDeCaptura, leidas: Propuesta[], c: CatalogoDeCaptura, transcripcion?: string): RespuestaDeCaptura {
+  const { unicos: propuestas, repetidos } = sinRepetidos(leidas, c.enBandeja ?? []);
   const etiquetas: Record<string, string> = {};
   for (const id of propuestas.flatMap((x) => x.etiquetas)) {
     const t = c.etiquetas.find((e) => e.id === id);
     if (t) etiquetas[id] = t.nombre;
   }
-  return { origen, propuestas, ...(transcripcion !== undefined ? { transcripcion } : {}), etiquetas };
+  return { origen, propuestas, repetidos, ...(transcripcion !== undefined ? { transcripcion } : {}), etiquetas };
 }
 
 /** El catálogo de la persona, por nombre. Solo lo visible: lo oculto o archivado no se propone. */
 export interface CatalogoDeCaptura {
-  cuentas: { id: string; nombre: string; divisa: string | null; tipo: string | null }[];
+  cuentas: { id: string; nombre: string; divisa: string | null; tipo: string | null; ultimos4?: string | null; reglas?: Regla[]; lineaDe?: string | null }[];
   subcategorias: { id: string; nombre: string; esIngreso: boolean }[];
   etiquetas: { id: string; nombre: string }[];
   divisa: string | null;
   zona: string;
+  /** Lo que solo usa el Worker: nunca va al modelo. La categoría habitual de cada comercio y lo que espera en la Bandeja. */
+  habituales?: ReadonlyMap<string, string>;
+  enBandeja?: readonly Comparable[];
 }
 
 /** Sin tildes ni mayúsculas ni espacios de más: «Café » y «cafe» son el mismo nombre. */
@@ -573,19 +591,92 @@ export function plegar(s: string): string {
   return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
 }
 
+/** Una lectura que ayuda pero no hace falta: si falla, la captura sale sin ella. */
+async function siSePuede<T>(leer: Promise<T>, vacio: T): Promise<T> {
+  try {
+    return await leer;
+  } catch {
+    return vacio;
+  }
+}
+
+/** Cuántos registros se miran para saber la categoría habitual de un comercio. */
+const REGISTROS_PARA_HABITUALES = 1000;
+
+/** Lo que ya espera en la Bandeja: los pendientes de la app y lo mandado desde la web que el iPhone aún no recogió. */
+async function esperandoEnBandeja(p: PeticionDeIA, zona: string): Promise<Comparable[]> {
+  const dia = (v: string | null) => {
+    if (!v || /^\d{4}-\d{2}-\d{2}$/.test(v)) return v;
+    const d = new Date(v);
+    return Number.isNaN(d.getTime()) ? null : dayInZone(d, zona);
+  };
+  const [pendientes, enviados] = await Promise.all([
+    siSePuede(
+      p.lector.reader.one<{ note: string | null; amount: number | string | null; date: string | null; cached_currency_code: string | null }>(
+        "inbox_drafts",
+        [["select", "note,amount,date,cached_currency_code"], NOT_DELETED, ["status_raw", "eq.pending"], ["order", "created_at.desc,sync_id.asc"]],
+        500,
+      ),
+      [],
+    ),
+    siSePuede(queuedWebDrafts(p.env, p.sub, p.nowMs), []),
+  ]);
+  return [
+    ...pendientes.map((d): Comparable => {
+      const importe = d.amount === null ? null : Number(d.amount);
+      return { tipo: importe !== null && importe > 0 ? "ingreso" : "gasto", importe: importe === null ? null : Math.abs(importe), divisa: d.cached_currency_code, fecha: dia(d.date), descripcion: d.note ?? "" };
+    }),
+    ...enviados.map((d): Comparable => ({ tipo: d.tipo, importe: d.importe, divisa: d.divisa || null, fecha: dia(d.fecha), descripcion: d.descripcion ?? "" })),
+  ];
+}
+
 async function catalogoDeCaptura(p: PeticionDeIA, zonaPagina: string | null): Promise<CatalogoDeCaptura> {
-  const [lookup, prefs] = await Promise.all([loadLookup(p.lector), preferenciasDeChat(p.lector)]);
+  const prefsLeidas = preferenciasDeChat(p.lector);
+  const zonaLeida = prefsLeidas.then((x) => x.zona ?? zonaValida(zonaPagina) ?? p.env.DEFAULT_TIMEZONE);
+  const [lookup, prefs, privado, registros, enBandeja] = await Promise.all([
+    loadLookup(p.lector),
+    prefsLeidas,
+    siSePuede(
+      p.lector.reader.all<{ sync_id: string; account_number: string | null; capture_rules_raw: string | null }>("accounts", [["select", "sync_id,account_number,capture_rules_raw"], NOT_DELETED, ["order", "sync_id.asc"]]).then((r) => r.rows),
+      [],
+    ),
+    siSePuede(
+      p.lector.reader.one<{ note: string | null; subcategory_ref: string | null }>(
+        "tx_items",
+        [["select", "note,subcategory_ref"], NOT_DELETED, ["note", "not.is.null"], ["subcategory_ref", "not.is.null"], ["balance_adjustment_type", "is.null"], ["order", "date.desc,sync_id.desc"]],
+        REGISTROS_PARA_HABITUALES,
+      ),
+      [],
+    ),
+    zonaLeida.then((z) => esperandoEnBandeja(p, z)),
+  ]);
   const categorias = lookup.categories;
+  const roles = resolveLines([...lookup.accounts.values()].map(lineNode));
+  const privadoDe = new Map(privado.map((x) => [x.sync_id.toLowerCase(), x]));
+  const idReal = new Map([...lookup.accounts.values()].map((a) => [a.sync_id.toLowerCase(), a.sync_id]));
   const cuentas = [...lookup.accounts.values()]
     .filter((a) => a.is_archived !== true && a.is_system_account !== true && !!a.name)
-    .map((a) => ({ id: a.sync_id, nombre: a.name!.trim(), divisa: a.currency_code, tipo: a.type }));
+    .map((a) => {
+      const rol = roles.get(a.sync_id.toLowerCase());
+      const suyo = privadoDe.get(a.sync_id.toLowerCase());
+      return {
+        id: a.sync_id,
+        nombre: a.name!.trim(),
+        divisa: a.currency_code,
+        tipo: a.type,
+        ultimos4: ultimos4DeCuenta(suyo?.account_number),
+        reglas: leerReglas(suyo?.capture_rules_raw).reglas,
+        lineaDe: rol?.kind === "line" ? (idReal.get(rol.principalId) ?? null) : null,
+      };
+    });
   const subcategorias = [...lookup.subcategories.values()]
     .filter((s) => s.is_visible !== false && s.is_system !== true && !!s.name && !!s.category_ref)
     .filter((s) => categorias.get(s.category_ref!)?.is_visible !== false)
     .map((s) => ({ id: s.sync_id, nombre: s.name!.trim(), esIngreso: categorias.get(s.category_ref!)?.is_income === true }));
   const etiquetas = [...lookup.tags.values()].filter((t) => !!t.name).map((t) => ({ id: t.sync_id, nombre: t.name!.trim() }));
-  const zona = prefs.zona ?? zonaValida(zonaPagina) ?? p.env.DEFAULT_TIMEZONE;
-  return { cuentas, subcategorias, etiquetas, divisa: prefs.divisa, zona };
+  const ladoDe = new Map(subcategorias.map((s) => [s.id.toLowerCase(), s] as const));
+  const habituales = habitualesDe(registros, (id) => ladoDe.get(id.toLowerCase())?.esIngreso ?? null);
+  return { cuentas, subcategorias, etiquetas, divisa: prefs.divisa, zona: await zonaLeida, habituales, enBandeja };
 }
 
 /** Lo común de las tres peticiones: idioma y zona de la página. */
@@ -855,7 +946,7 @@ function importeDePropuesta(v: unknown): number | null {
 
 /**
  * La cuenta que propone la IA: existe en el catálogo (nombre exacto, sin tildes ni mayúsculas) y una palabra de su nombre
- * de 3 letras o más está escrita en el medio de pago o en la frase. Si no, `null`: la página pone la de siempre.
+ * de 3 letras o más está escrita en el medio de pago o en la frase. Si no, `null`. Es la segunda capa de `elegirCuenta`.
  */
 export function cuentaDePropuesta(nombre: unknown, pistas: (string | null | undefined)[], c: CatalogoDeCaptura): string | null {
   if (typeof nombre !== "string" || !nombre.trim()) return null;
@@ -867,21 +958,49 @@ export function cuentaDePropuesta(nombre: unknown, pistas: (string | null | unde
   return palabras.some((w) => texto.includes(w)) ? cuenta.id : null;
 }
 
+/** La cuenta y su porqué: la escalera de la app (`cuentaSola.ts`) con lo que propuso la IA de segunda capa. */
+function cuentaElegida(mencion: string | null, comercio: string, divisa: string | null, ia: string | null, c: CatalogoDeCaptura): Pick<Propuesta, "cuenta" | "cuentaPor" | "pago"> {
+  const e = elegirCuenta(
+    { mencion, comercio: comercio || null, divisa, ia },
+    c.cuentas.map((x) => ({ id: x.id, nombre: x.nombre, divisa: x.divisa, clase: claseDeCuenta(x.tipo), ultimos4: x.ultimos4 ?? null, reglas: x.reglas ?? [], lineaDe: x.lineaDe ?? null })),
+  );
+  return { cuenta: e.cuenta, cuentaPor: e.cuenta && e.por ? { motivo: e.por, detalle: e.detalle } : null, pago: medioCitado(mencion) };
+}
+
+/** La categoría que la persona suele usar con ese comercio, si sigue visible. */
+function habitualDe(comercio: string, esIngreso: boolean, c: CatalogoDeCaptura): string | null {
+  const id = c.habituales?.get(claveDeComercio(comercio, esIngreso))?.toLowerCase();
+  return (id && c.subcategorias.find((s) => s.esIngreso === esIngreso && s.id.toLowerCase() === id)?.id) || null;
+}
+
 function subcategoriaDePropuesta(nombre: unknown, esIngreso: boolean, c: CatalogoDeCaptura): string | null {
   if (typeof nombre !== "string" || !nombre.trim()) return null;
   const n = plegar(nombre);
   return c.subcategorias.find((s) => s.esIngreso === esIngreso && plegar(s.nombre) === n)?.id ?? null;
 }
 
-function etiquetasDePropuesta(v: unknown, c: CatalogoDeCaptura): string[] {
-  if (!Array.isArray(v)) return [];
-  const out: string[] = [];
-  for (const x of v) {
+/**
+ * Las etiquetas dichas: la de la persona con ese nombre y, si no, la que lo contiene o cabe en él («trabajo» → «Trabajo
+ * remoto») cuando es una sola. Lo que no casa con ninguna es una etiqueta nueva, si está escrita en la frase.
+ */
+export function etiquetasDePropuesta(v: unknown, frase: string, c: CatalogoDeCaptura): Pick<Propuesta, "etiquetas" | "etiquetasNuevas"> {
+  const etiquetas: string[] = [];
+  const nuevas: string[] = [];
+  for (const x of Array.isArray(v) ? v : []) {
     if (typeof x !== "string") continue;
-    const t = c.etiquetas.find((e) => plegar(e.nombre) === plegar(x));
-    if (t && !out.includes(t.id)) out.push(t.id);
+    const dicha = plegar(x.replace(/^#/, ""));
+    if (!dicha) continue;
+    const igual = c.etiquetas.find((e) => plegar(e.nombre) === dicha);
+    const parecidas = igual || dicha.length < 3 ? [] : c.etiquetas.filter((e) => ` ${plegar(e.nombre)} `.includes(` ${dicha} `) || ` ${dicha} `.includes(` ${plegar(e.nombre)} `));
+    const t = igual ?? (parecidas.length === 1 ? parecidas[0] : undefined);
+    if (t) {
+      if (!etiquetas.includes(t.id)) etiquetas.push(t.id);
+    } else if (plegar(frase).includes(dicha) && !nuevas.some((n) => plegar(n) === dicha)) {
+      const limpia = primerasLetras(x.replace(/^#/, "").replace(/\s+/g, " ").trim(), ETIQUETA_MAX).trim();
+      nuevas.push(limpia.charAt(0).toLocaleUpperCase() + limpia.slice(1));
+    }
   }
-  return out;
+  return { etiquetas, etiquetasNuevas: nuevas };
 }
 
 function descripcionDePropuesta(...vs: unknown[]): string {
@@ -914,15 +1033,18 @@ export function propuestasDeTexto(json: unknown, frase: string, c: CatalogoDeCap
     const descripcion = descripcionDePropuesta(t.note);
     if (importe === null && !descripcion) continue;
     const esIngreso = t.isExpense === false;
+    const divisa = divisaDePropuesta(t.currencyHint);
+    // El medio de pago solo vale si está escrito en la frase (`PaymentMethodAccountLogic.mention`).
+    const pago = typeof t.paymentHint === "string" && aparece(t.paymentHint, frase) ? t.paymentHint : null;
     out.push({
       tipo: esIngreso ? "ingreso" : "gasto",
       importe,
-      divisa: divisaDePropuesta(t.currencyHint),
+      divisa,
       fecha: fechaDePropuesta(t.date, hoy),
       descripcion,
-      cuenta: cuentaDePropuesta(t.account, [typeof t.paymentHint === "string" ? t.paymentHint : null, frase], c),
-      subcategoria: subcategoriaDePropuesta(t.subcategoryHint, esIngreso, c),
-      etiquetas: etiquetasDePropuesta(t.tagHints, c),
+      ...cuentaElegida(pago, descripcion, divisa, cuentaDePropuesta(t.account, [pago, frase], c), c),
+      subcategoria: subcategoriaDePropuesta(t.subcategoryHint, esIngreso, c) ?? habitualDe(descripcion, esIngreso, c),
+      ...etiquetasDePropuesta(t.tagHints, frase, c),
     });
   }
   return out;
@@ -941,15 +1063,19 @@ export function propuestasDeFoto(json: unknown, c: CatalogoDeCaptura, hoy: strin
     const descripcion = descripcionDePropuesta(t.merchant, t.note);
     if (importe === null && !descripcion) continue;
     const esIngreso = typeof t.amount === "number" && t.amount > 0;
+    const divisa = divisaDePropuesta(t.currency);
+    const pago = typeof t.payment === "string" ? t.payment.trim() || null : null;
     out.push({
       tipo: esIngreso ? "ingreso" : "gasto",
       importe,
-      divisa: divisaDePropuesta(t.currency),
+      divisa,
       fecha: fechaDePropuesta(t.date, hoy),
       descripcion,
-      cuenta: cuentaDePropuesta(t.account, [typeof t.payment === "string" ? t.payment : null], c),
-      subcategoria: esIngreso ? null : subcategoriaPorTipoDeComercio(t.merchantKind, c),
+      ...cuentaElegida(pago, descripcion, divisa, cuentaDePropuesta(t.account, [pago], c), c),
+      // Lo que la persona suele usar gana al tipo de comercio que dice la IA, como en la app (`VisionDraftFactory`).
+      subcategoria: habitualDe(descripcion, esIngreso, c) ?? (esIngreso ? null : subcategoriaPorTipoDeComercio(t.merchantKind, c)),
       etiquetas: [],
+      etiquetasNuevas: [],
     });
   }
   return out;
