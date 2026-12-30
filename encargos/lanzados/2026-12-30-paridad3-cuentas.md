@@ -79,9 +79,9 @@ Deja el PR abierto y cierra la sesión tú mismo. En el resumen de cierre incluy
 
 Decidido antes de escribir (30-dic-2026):
 
-- **CTA-32, si la web quiere el asistente:** preguntado al bot con tres opciones. Recomendada: llevarlo, con «Usar formulario». **Jürgen contestó a las 10:35: sí, la recomendada**, y en general los mismos asistentes que el iPhone donde los haya. Pagos y Grupos son de otras sesiones: quedan como continuación.
+- **CTA-32, si la web quiere el asistente:** preguntado al bot con tres opciones. Recomendada: llevarlo, con «Usar formulario». **Jürgen contestó a las 10:35: sí, la recomendada**, y en general los mismos asistentes que el iPhone donde los haya. Pagos (ticket nuevo) y Grupos quedan como continuación.
 - **CTA-34:** de las dos salidas del ticket, la app conserva el ícono (el encargo ya pone `AccountFormViewModel.swift` en su lista); el selector de la web se queda.
 - **CTA-39:** las dos mitades. La hoja del iPhone gana su selector, y la web abre la cuenta en el período del Panel: solo con el selector, el ejemplo seguía dando mes y año.
 - **CTA-35:** leer, pintar y editar. En la lista y en la tira del Panel solo se pinta el diseño que la persona eligió, para no cambiar el rediseño del 28-dic a quien nunca tocó sus tarjetas.
-- **SQL:** `web9_23`, con tres funciones que cambian solo lo de una cuenta. Aparte de `web_pref_keys()`, como web9_18 y web9_22, para que el orden entre migraciones dé igual.
+- **SQL:** `web9_24`, con tres funciones que cambian solo lo de una cuenta. Aparte de `web_pref_keys()`, como web9_18 y web9_22, para que el orden entre migraciones dé igual.
 - **«Listo» del conciliador (nota de CTA-13):** la frase «Tu deuda en Yala» la trae el PR 1803, que reescribe esa pantalla; aquí solo se arregla la barra.

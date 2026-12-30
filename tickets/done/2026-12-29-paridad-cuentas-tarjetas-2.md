@@ -68,6 +68,6 @@ Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuand
 - **CTA-43.** Sin día de corte sale «Añadir fechas», que abre Editar.
 - **CTA-44.** El formulario explica el ciclo y dice qué día llega el aviso. Sin día de corte no ofrece días antes, y el servidor guarda «el mismo día».
 
-Necesita `webapp/supabase/web9_23_paridad_cuentas_orden_diseno.sql`. Sin ella, la web lee el orden, las cuentas elegidas y los diseños del iPhone, y al cambiarlos dice que todavía no está disponible.
+Necesita `webapp/supabase/web9_24_paridad_cuentas_orden_diseno.sql`. Sin ella, la web lee el orden, las cuentas elegidas y los diseños del iPhone, y al cambiarlos dice que todavía no está disponible.
 
 Pruebas: `webapp/test/paridad3-cuentas/`. Capturas: `capturas/2026-12-30-paridad3-cuentas/`. Se ve cuando Dan despliegue la web.
