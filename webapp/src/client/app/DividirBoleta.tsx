@@ -38,6 +38,7 @@ import {
 import { lang, locale, texts } from "../i18n";
 import { tBoleta as tb } from "../i18n/areas/grupos";
 import { enviarDesdeHoja, useHojaViva } from "./envioDesdeHoja";
+import { usePermiso } from "./yala-ia/Permiso";
 import { ApiError, boletaDeFoto, boletaDeVoz, estadoDeCaptura, postJson, type GrupoDetalle, type RespuestaDeBoleta } from "./api";
 import { fotoReducida, nombreDeAudio, textoDeEstadoCaptura, VOZ_MAX_SEGUNDOS, zonaDelNavegador } from "./apuntar/CapturaIA";
 import type { InicialDeRegistro } from "./Apuntar";
@@ -250,12 +251,17 @@ export function DividirBoleta({
     setPaso("revisar");
   };
 
-  const repartir = async () => {
+  const { hoja: hojaPermiso, ...permiso } = usePermiso("captura");
+  const repartir = () => {
     if (ocupado || grabando) return;
     if (personas.length < 2) return setAviso(tb.faltaGente);
     if (!enGrupo && personas.length > GENTE_MAX) return setAviso(tb.maxGente(GENTE_MAX));
     setAviso(null);
     if (fuente === "mano") return empezar(null);
+    void permiso.con(() => void leer());
+  };
+
+  const leer = async () => {
     const idioma = lang();
     const zona = zonaDelNavegador();
     let pedido: () => Promise<RespuestaDeBoleta>;
@@ -272,6 +278,7 @@ export function DividirBoleta({
       if (r.lineas.length === 0) setAviso(`${tb.sinLineasTitulo}. ${tb.sinLineas}`);
       else empezar(r);
     } catch (err) {
+      if (permiso.falta(err, () => void leer())) return;
       setAviso(err instanceof ApiError ? textoDeEstadoCaptura(estadoDeCaptura(err)) : tb.noLei);
     } finally {
       setOcupado(false);
@@ -424,7 +431,7 @@ export function DividirBoleta({
 
   const titulo = paso === "origen" ? tb.titulo : paso === "revisar" ? tb.revisa : tb.reparto;
   const alEnviar =
-    paso === "origen" ? () => void repartir() : paso === "revisar" ? verReparto : enGrupo ? () => void guardarEnGrupo() : registrarMiParte;
+    paso === "origen" ? () => repartir() : paso === "revisar" ? verReparto : enGrupo ? () => void guardarEnGrupo() : registrarMiParte;
   const error = aviso ? (
     <p className="err" role="alert">
       {aviso}
@@ -879,6 +886,7 @@ export function DividirBoleta({
         </>
       ) : null}
     </Hoja>
+    {hojaPermiso}
     {compartiendo ? <CompartirBoleta contenido={contenido} miNombre={suNombre} onClose={() => setCompartiendo(false)} /> : null}
     </>
   );

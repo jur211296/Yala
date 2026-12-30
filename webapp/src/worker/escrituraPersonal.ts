@@ -133,11 +133,14 @@ export const WEB_RPCS_PRESTAMOS = ["web_save_loan", "web_finish_loan"] as const;
 /** La de web9_18 (YAL-859): las monedas secundarias. Sin ella aplicada, se leen y se eligen en el iPhone. */
 export const WEB_RPCS_DIVISAS = ["web_set_secondary_currencies"] as const;
 
+/** La de web9_20 (YAL-861): el permiso de Yala IA, el tono y el enfoque. Sin ella aplicada, se leen y se respetan, pero no se cambian aquí. */
+export const WEB_RPCS_PERMISO_IA = ["web_set_ai_preferences"] as const;
+
 /** Las tres de web9_19 (YAL-863): el plan del flujo de caja, reiniciarlo y qué contar a futuro. Sin ella aplicada, solo se lee. */
 export const WEB_RPCS_FLUJO = ["web_write_cashflow", "web_reset_cashflow", "web_cashflow_excluded"] as const;
 
 /** Todas las funciones a las que la web puede llamar para escribir en la nube personal. */
-export const WEB_RPCS_TODAS = [...WEB_RPCS, ...WEB_RPCS_FAVORITOS, ...WEB_RPCS_PREFERENCIAS, ...WEB_RPCS_ALERTAS, ...WEB_RPCS_ALTA, ...WEB_RPCS_SALDO, ...WEB_RPCS_CUOTAS, ...WEB_RPCS_BANDEJA, ...WEB_RPCS_REGISTROS, ...WEB_RPCS_IMPORTAR_CONCILIAR, ...WEB_RPCS_PARTIR, ...WEB_RPCS_BANDEJA_GRUPOS, ...WEB_RPCS_PAGOS, ...WEB_RPCS_VENTAS, ...WEB_RPCS_PRESTAMOS, ...WEB_RPCS_DIVISAS, ...WEB_RPCS_FLUJO] as const;
+export const WEB_RPCS_TODAS = [...WEB_RPCS, ...WEB_RPCS_FAVORITOS, ...WEB_RPCS_PREFERENCIAS, ...WEB_RPCS_ALERTAS, ...WEB_RPCS_ALTA, ...WEB_RPCS_SALDO, ...WEB_RPCS_CUOTAS, ...WEB_RPCS_BANDEJA, ...WEB_RPCS_REGISTROS, ...WEB_RPCS_IMPORTAR_CONCILIAR, ...WEB_RPCS_PARTIR, ...WEB_RPCS_BANDEJA_GRUPOS, ...WEB_RPCS_PAGOS, ...WEB_RPCS_VENTAS, ...WEB_RPCS_PRESTAMOS, ...WEB_RPCS_DIVISAS, ...WEB_RPCS_FLUJO, ...WEB_RPCS_PERMISO_IA] as const;
 export type WebRpc = (typeof WEB_RPCS_TODAS)[number];
 
 /** Las tablas personales que la web escribe (las mismas que `web_personal_entities()` en la base). */

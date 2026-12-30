@@ -1,0 +1,155 @@
+/* El permiso de Yala IA, su sección de Ajustes y las ayudas del chat (YAL-861). */
+
+/* El permiso: en hoja o en la pantalla del chat, con la Gota y el texto a una medida que se lee de corrido. */
+.yp > p,
+.yp-comercios > p {
+  margin: 0;
+  color: var(--ink2);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.yp > .yp-vale {
+  color: var(--ink);
+  font-weight: 500;
+}
+.yp-politica {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  min-height: 36px;
+  color: var(--acc);
+  font-size: 13px;
+  font-weight: 500;
+}
+.yp-politica svg {
+  width: 14px;
+  height: 14px;
+}
+.yp-tarjeta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 24px 16px;
+  text-align: center;
+}
+.yp-tarjeta h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.yp-tarjeta > p {
+  text-align: start;
+}
+.yp-tarjeta .yp-vale,
+.yp-tarjeta .yp-politica {
+  align-self: center;
+}
+.yp-tarjeta .btn-p {
+  min-width: 220px;
+}
+
+.yp-filas .aj-fila {
+  align-items: center;
+}
+.yp-comercios h3,
+.ya-ayuda h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.yp-comercios > .yp-aqui {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--suave);
+  color: var(--ink);
+}
+.yp-lista {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 20px;
+  color: var(--ink2);
+  line-height: 1.45;
+}
+
+/* «Cómo pedirle cosas» y «Temas de conversación»: lo que se toca es una fila; lo que se evita, solo texto. */
+.ya-nota {
+  margin: 0;
+  color: var(--ink2);
+  font-size: 13px;
+}
+.ya-ayuda .seg {
+  grid-template-columns: repeat(3, 1fr);
+}
+.ya-ayuda h3 svg {
+  width: 16px;
+  height: 16px;
+}
+.ya-bien svg {
+  color: var(--in);
+}
+.ya-evita svg {
+  color: var(--ink2);
+}
+.ya-lista {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--suave);
+  list-style: none;
+}
+.ya-lista li + li {
+  border-top: 1px solid var(--card-borde);
+}
+.ya-lista button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.ya-lista button:hover {
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+.ya-lista button:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: -2px;
+}
+.ya-lista button svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--ink2);
+}
+.ya-lista b {
+  font-weight: 500;
+}
+.ya-lista small {
+  display: block;
+  margin-top: 2px;
+  color: var(--ink2);
+  font-size: 13px;
+  line-height: 1.35;
+}
+.ya-no {
+  padding: 10px 14px;
+}

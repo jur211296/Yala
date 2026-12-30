@@ -302,7 +302,8 @@ export async function preferencias(ctx: ToolContext): Promise<Preferencias> {
 /**
  * Las claves que la web puede escribir: la misma lista blanca que `web_pref_keys()` de
  * `webapp/supabase/web9_15_mi_mes.sql` (web7_03, las dos de Tendencias de web9_02, las tres de Compartido de web9_06 y las tres
- * de «Mi mes»). La base la vuelve a comprobar; aquí se rechaza antes de gastar una llamada. Fuera a propósito: el idioma (`appLanguageOverride`), la zona y los consentimientos (los escribe la app).
+ * de «Mi mes»). La base la vuelve a comprobar; aquí se rechaza antes de gastar una llamada. Fuera a propósito: el idioma (`appLanguageOverride`), la zona y los permisos y el
+ * tono de Yala IA, que tienen su función (`web_set_ai_preferences`, `escrituraPermisoIA.ts`).
  */
 export const CLAVES_ESCRIBIBLES = [
   "panelSectionsHidden",

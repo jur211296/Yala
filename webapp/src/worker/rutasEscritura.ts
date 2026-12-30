@@ -38,6 +38,7 @@ import { ADELANTAR_CUOTAS, CERRAR_CUOTAS, GUARDAR_CUOTAS } from "./escrituraCuot
 import { BORRAR_PRESTAMO, GUARDAR_PRESTAMO, TERMINAR_PRESTAMO } from "./escrituraPrestamos";
 import { BORRAR_VENTA, COBRAR_VENTA, GUARDAR_VENTA } from "./escrituraVentas";
 import { BORRAR_FAVORITO, GUARDAR_FAVORITO, LISTAR_FAVORITOS } from "./escrituraFavoritos";
+import { GUARDAR_PERMISO_IA } from "./escrituraPermisoIA";
 import { guardarPreferencias } from "./lecturas/preferencias";
 import { BORRAR_ALERTA, GUARDAR_ALERTA, LISTAR_ALERTAS } from "./escrituraAlertas";
 import { ACTIVAR_CORREO, ESTADO_CORREO, GUARDAR_REGLAS, type ClienteCorreo } from "./correoBanco";
@@ -105,6 +106,7 @@ export type MapaDeEscritura = ReadonlyMap<string, RutaDeEscritura>;
  * `web_apply_pref` de web7_03 (`lecturas/preferencias.ts`, junto a su lectura).
  * YAL-859: cambiar la moneda principal, por `web_apply_pref`, y las secundarias, por la de web9_18 (`escrituraDivisas.ts`).
  * YAL-863: el plan del flujo de caja, por las de web9_19 (`escrituraFlujo.ts`).
+ * YAL-861: dar o quitar el permiso de Yala IA y elegir su tono, por la de web9_20 (`escrituraPermisoIA.ts`).
  * Paridad 8: el correo del banco (ver y activar la dirección, la confirmación de Gmail) por la entrada `WebMailSettings`
  * del gateway, las reglas de captura de cada cuenta por `web_upsert_account` (`correoBanco.ts`), y las alertas y
  * recordatorios por las funciones de web7_04 (`escrituraAlertas.ts`).
@@ -191,6 +193,7 @@ export const RUTAS_DE_ESCRITURA: MapaDeEscritura = new Map<string, RutaDeEscritu
   ["/api/preferencias/guardar", { escribir: (p) => guardarPreferencias(p) }],
   ["/api/divisas/guardar", GUARDAR_DIVISAS],
   ...RUTAS_DEL_FLUJO,
+  ["/api/ia/permisos/guardar", GUARDAR_PERMISO_IA],
   ["/api/correo/estado", ESTADO_CORREO],
   ["/api/correo/activar", ACTIVAR_CORREO],
   ["/api/correo/reglas", GUARDAR_REGLAS],

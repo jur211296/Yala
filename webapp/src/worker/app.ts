@@ -87,6 +87,7 @@ import { rutaDeEscritura, RUTAS_DE_ALTA, RUTAS_DE_ESCRITURA, type MapaDeEscritur
 import { estadoDelAlta } from "./onboarding";
 import { conRenovacion, llamarRpc, nodoWeb, RelojHlc, respuestaDeError } from "./escrituraPersonal";
 import { clienteCorreo } from "./correoBanco";
+import { permisosDeIA, SIN_PERMISOS } from "./lecturas/permisosIA";
 import { clienteIA, leerCuerpoDeIA, respuestaDeErrorIA, rutaDeIA, RUTAS_DE_IA, type MapaDeIA, type RutaDeIA } from "./ia";
 import { diaDelCupo, discardWebDraft, editWebDraft, insertWebDraft, parseWebDraft, WEB_DRAFTS_PER_DAY } from "./drafts";
 import { converterFor, groupDetail, groupsList, GroupsUnavailableError, unGrupo, type CorteDePersona } from "./groups";
@@ -266,6 +267,8 @@ async function route(request: Request, url: URL, ctx: Ctx): Promise<Response> {
             correo: live.account.correo,
             equipoCompartido: live.session.shared,
             soloGrupos: live.session.soloGrupos,
+            // Con quién se guarda en este navegador lo de Yala IA (la conversación del día, las preguntas que quedan): no dice quién es.
+            persona: await claveDePersona(live.session.sub),
             ...(live.session.alta ? { alta: true } : {}),
           }),
         );
@@ -976,6 +979,12 @@ async function eliminarCuenta(request: Request, ctx: Ctx, live: Live): Promise<R
   return json({ estado: "eliminada" }, 200, { "Set-Cookie": clearSessionCookie() });
 }
 
+/** 16 hex de SHA-256 del id: distinta por persona y estable, para que lo guardado en el navegador no pase de una a otra. */
+async function claveDePersona(sub: string): Promise<string> {
+  const h = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`yala-web-persona|${sub}`)));
+  return [...h].slice(0, 8).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 /** La marca de «activó la cuenta desde la web y no terminó el alta». Vale 30 días; la base además se niega a sembrar
  *  encima de una cuenta con datos (`web_onboarding_seed`), así que una marca vieja no puede hacer daño. */
 const altaKey = (sub: string) => `alta:${sub}`;
@@ -1005,9 +1014,25 @@ async function handleIA(request: Request, ctx: Ctx, live: Live, ruta: RutaDeIA):
   };
   const cliente = clienteIA(binding, () => live.session.access, renovar);
   const nombre = new URL(request.url).pathname;
+  const lector = readCtx(ctx, live);
+  // El permiso de la persona, antes de mandar nada a la IA (YAL-861). Si no se puede leer, no se usa. Una cuenta «solo Grupos» no
+  // tiene preferencias en la nube: lo da en su navegador.
+  let permisos = SIN_PERMISOS;
+  if (!live.session.soloGrupos) {
+    try {
+      permisos = await permisosDeIA(lector);
+    } catch (err) {
+      log("web_ia_permiso_no_leido", { ruta: nombre, motivo: err instanceof Error ? err.name : "desconocido" });
+      return json({ error: "ia_no_disponible" }, 503, { "Retry-After": "30" });
+    }
+    if (!permisos[ruta.permiso]) {
+      log("web_ia_sin_permiso", { ruta: nombre, permiso: ruta.permiso });
+      return json({ error: "permiso", permiso: ruta.permiso }, 403);
+    }
+  }
   let r;
   try {
-    r = await ruta.manejar({ cuerpo, sub: live.session.sub, nowMs: ctx.now * 1000, env: ctx.env, lector: readCtx(ctx, live), ...cliente });
+    r = await ruta.manejar({ cuerpo, sub: live.session.sub, nowMs: ctx.now * 1000, env: ctx.env, lector, permisos, ...cliente });
   } catch (err) {
     // Un throw se saltaría el guardado de los tokens renovados en `withLive`: se devuelve un 503.
     if (err instanceof InvalidInputError) return json({ error: "entrada" }, 400);

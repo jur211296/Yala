@@ -551,11 +551,11 @@ function cambios<T extends object>(antes: T | null, ahora: T): Partial<T> {
   return out;
 }
 
-function HojaFormCategoria({ c, onCerrar, onGuardado, onNuevaSub }: { c: CategoriaDeCatalogo | null; onCerrar: () => void; onGuardado: (m: string) => void; onNuevaSub?: () => void }) {
-  const inicio = { nombre: c?.nombre ?? "", color: colorSeguro(c?.color, COLOR_POR_DEFECTO).toUpperCase(), icono: c?.icono || "tag.fill", oculta: c?.oculta ?? false };
+export function HojaFormCategoria({ c, inicial, onCerrar, onGuardado, onNuevaSub }: { c: CategoriaDeCatalogo | null; /** Al crear, lo que llega escrito. */ inicial?: { nombre?: string; primera?: string }; onCerrar: () => void; onGuardado: (m: string) => void; onNuevaSub?: () => void }) {
+  const inicio = { nombre: c?.nombre ?? inicial?.nombre ?? "", color: colorSeguro(c?.color, COLOR_POR_DEFECTO).toUpperCase(), icono: c?.icono || "tag.fill", oculta: c?.oculta ?? false };
   const [v, setV] = useState(inicio);
   const [ingreso, setIngreso] = useState(c?.es_ingreso ?? false);
-  const [primera, setPrimera] = useState("");
+  const [primera, setPrimera] = useState(inicial?.primera ?? "");
   const [eliminando, setEliminando] = useState(false);
   const eliminable = useEliminable(c ? { tipo: "categoria", id: c.id } : null);
   const ref = useRef<HTMLInputElement | null>(null);
@@ -629,9 +629,9 @@ function HojaFormCategoria({ c, onCerrar, onGuardado, onNuevaSub }: { c: Categor
 const NECESIDADES: readonly Necesidad[] = ["esencial", "prioritaria", "opcional", "sin_clasificacion"];
 const NOMBRE_NECESIDAD: Record<Necesidad, string> = { esencial: tp.esencial, prioritaria: tp.prioritaria, opcional: tp.opcional, sin_clasificacion: tp.sinClasificacion };
 
-function HojaFormSubcategoria({ c, s, onCerrar, onGuardado }: { c: CategoriaDeCatalogo; s: SubcategoriaDeCatalogo | null; onCerrar: () => void; onGuardado: (m: string) => void }) {
+export function HojaFormSubcategoria({ c, s, inicial = "", onCerrar, onGuardado }: { c: Pick<CategoriaDeCatalogo, "id" | "nombre" | "icono" | "color" | "es_ingreso">; s: SubcategoriaDeCatalogo | null; /** Al crear, el nombre que llega escrito. */ inicial?: string; onCerrar: () => void; onGuardado: (m: string) => void }) {
   const nat = (NECESIDADES as readonly string[]).includes(s?.naturaleza ?? "") ? (s!.naturaleza as Necesidad) : "sin_clasificacion";
-  const inicio = { nombre: s?.nombre ?? "", icono: s?.icono || c.icono || "tag.fill", necesidad: nat, oculta: s?.oculta ?? false };
+  const inicio = { nombre: s?.nombre ?? inicial, icono: s?.icono || c.icono || "tag.fill", necesidad: nat, oculta: s?.oculta ?? false };
   const [v, setV] = useState(inicio);
   const [eliminando, setEliminando] = useState(false);
   const eliminable = useEliminable(s ? { tipo: "subcategoria", id: s.id } : null);

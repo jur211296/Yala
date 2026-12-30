@@ -115,7 +115,7 @@ async function montar(opts: Opciones = {}) {
     nowSec: () => clock.now,
   });
   const browser = new Browser((req: Request) => app.fetch(req, env));
-  const ana = supabase.addUser({ email: "ana@yala.test", kind: opts.kind ?? "complete" });
+  const ana = supabase.darPermisoIA(supabase.addUser({ email: "ana@yala.test", kind: opts.kind ?? "complete" }));
   supabase.seed("user_preferences", ana, [
     { key: "defaultCurrencyCode", value: "PEN" },
     { key: "timeZoneIdentifier", value: "America/Lima" },

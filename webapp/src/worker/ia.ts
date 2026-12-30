@@ -32,6 +32,8 @@ import { estadisticas } from "./lecturas/estadisticas";
 import { tendencias, type Tendencias } from "./lecturas/tendencias";
 import { listaDePresupuestos } from "./lecturas/presupuestos";
 import { ajusteDelLimite, finDeLaHistoria, gastadoPorMes, inicioDeLaHistoria, mesesConHistoria, redondearLimite } from "./lecturas/sugerenciaDeLimite";
+import { instruccionesDeTono, type EnfoqueDeIA, type PermisoDeIA, type PermisosDeIA, type TonoDeIA } from "./lecturas/permisosIA";
+import { resumenParaIA } from "./lecturas/resumenParaIA";
 import type { Estadisticas } from "../client/app/estadisticas/tipos";
 
 // ─── El contrato con el gateway (espejo de `gateway/src/web/aiGateway.ts`) ────────────────────────────────────────
@@ -96,6 +98,8 @@ export interface PeticionDeIA {
   env: Env;
   /** El lector de la nube, por si la ruta necesita armar contexto antes de preguntar. */
   lector: ToolContext;
+  /** Lo que la persona permite y cómo quiere que le hablen. El permiso de la ruta ya se comprobó al llegar aquí. */
+  permisos: PermisosDeIA;
   /** Una tarea de chat con el token de la sesión (renovado una vez si hace falta). */
   chat: (input: WebChatInput) => Promise<WebAIResult>;
   /** Una transcripción con el token de la sesión (renovado una vez si hace falta). */
@@ -107,6 +111,12 @@ export type RespuestaDeIA = { ok: true; status?: number; body: unknown } | WebAI
 export interface RutaDeIA {
   /** `viva`: basta una sesión (Grupos: repartir un recibo). `completa`: pide la nube completa (una «solo Grupos» → 409). */
   alcance: "viva" | "completa";
+  /**
+   * Qué permiso de la persona pide (`lecturas/permisosIA.ts`): `handleIA` lo comprueba antes de correr la ruta y, sin él, contesta 403
+   * `permiso`. Obligatorio a propósito: una ruta de IA nueva no puede olvidarlo. Una cuenta «solo Grupos» no tiene dónde guardarlo en la
+   * nube y lo da en su navegador (`yala-ia/permisos.ts`), así que a ella no se le comprueba aquí.
+   */
+  permiso: PermisoDeIA;
   /**
    * Qué cuerpo acepta. `audio`: `Content-Type: audio/*` con los bytes tal cual, o `multipart/form-data` con el fichero en
    * el campo `audio` y textos cortos al lado (la captura por voz, parte 8).
@@ -131,20 +141,22 @@ export const VOZ_MAX_BYTES = 10 * 1024 * 1024;
  * tendencias, gastos hormiga y presupuestos sugeridos; al final del fichero).
  */
 export const RUTAS_DE_IA: MapaDeIA = new Map<string, RutaDeIA>([
-  ["/api/ia/chat", { alcance: "completa", cuerpo: "json", maxBytes: 32 * 1024, manejar: (p) => manejarChat(p) }],
-  ["/api/ia/sugerencias", { alcance: "completa", cuerpo: "json", maxBytes: 1024, manejar: (p) => manejarSugerencias(p) }],
+  ["/api/ia/chat", { alcance: "completa", permiso: "chat", cuerpo: "json", maxBytes: 32 * 1024, manejar: (p) => manejarChat(p) }],
+  ["/api/ia/sugerencias", { alcance: "completa", permiso: "chat", cuerpo: "json", maxBytes: 1024, manejar: (p) => manejarSugerencias(p) }],
   // Parte 8: la captura inteligente. La foto llega en base64 dentro del JSON (un tercio más que sus bytes).
-  ["/api/ia/captura/texto", { alcance: "completa", cuerpo: "json", maxBytes: 8 * 1024, manejar: (p) => manejarCapturaDeTexto(p) }],
-  ["/api/ia/captura/foto", { alcance: "completa", cuerpo: "json", maxBytes: Math.ceil((FOTO_MAX_BYTES * 4) / 3) + 4 * 1024, manejar: (p) => manejarCapturaDeFoto(p) }],
-  ["/api/ia/captura/voz", { alcance: "completa", cuerpo: "audio", maxBytes: VOZ_MAX_BYTES + 16 * 1024, manejar: (p) => manejarCapturaDeVoz(p) }],
+  ["/api/ia/captura/texto", { alcance: "completa", permiso: "captura", cuerpo: "json", maxBytes: 8 * 1024, manejar: (p) => manejarCapturaDeTexto(p) }],
+  ["/api/ia/captura/foto", { alcance: "completa", permiso: "captura", cuerpo: "json", maxBytes: Math.ceil((FOTO_MAX_BYTES * 4) / 3) + 4 * 1024, manejar: (p) => manejarCapturaDeFoto(p) }],
+  ["/api/ia/captura/voz", { alcance: "completa", permiso: "captura", cuerpo: "audio", maxBytes: VOZ_MAX_BYTES + 16 * 1024, manejar: (p) => manejarCapturaDeVoz(p) }],
+  // YAL-861: dictar en el chat. Solo transcribe: el texto vuelve a la caja y lo envía la persona.
+  ["/api/ia/dictado", { alcance: "completa", permiso: "captura", cuerpo: "audio", maxBytes: VOZ_MAX_BYTES + 16 * 1024, manejar: (p) => manejarDictado(p) }],
   // Parte 9: los textos con IA de Panel, Estadísticas y Presupuestos. Las cifras las calcula el Worker; la IA solo redacta.
-  ["/api/ia/insights", { alcance: "completa", cuerpo: "json", maxBytes: 2 * 1024, manejar: (p) => manejarInsights(p) }],
-  ["/api/ia/tendencias", { alcance: "completa", cuerpo: "json", maxBytes: 2 * 1024, manejar: (p) => manejarTendencias(p) }],
-  ["/api/ia/hormiga", { alcance: "completa", cuerpo: "json", maxBytes: 2 * 1024, manejar: (p) => manejarHormiga(p) }],
+  ["/api/ia/insights", { alcance: "completa", permiso: "estadisticas", cuerpo: "json", maxBytes: 2 * 1024, manejar: (p) => manejarInsights(p) }],
+  ["/api/ia/tendencias", { alcance: "completa", permiso: "estadisticas", cuerpo: "json", maxBytes: 2 * 1024, manejar: (p) => manejarTendencias(p) }],
+  ["/api/ia/hormiga", { alcance: "completa", permiso: "estadisticas", cuerpo: "json", maxBytes: 2 * 1024, manejar: (p) => manejarHormiga(p) }],
   // Paridad 4/9 (YAL-585): dividir una boleta ítem por ítem. Basta una sesión viva: Grupos también la usa.
-  ["/api/ia/boleta/foto", { alcance: "viva", cuerpo: "json", maxBytes: Math.ceil((FOTO_MAX_BYTES * 4) / 3) + 4 * 1024, manejar: (p) => manejarBoletaDeFoto(p) }],
-  ["/api/ia/boleta/voz", { alcance: "viva", cuerpo: "audio", maxBytes: VOZ_MAX_BYTES + 16 * 1024, manejar: (p) => manejarBoletaDeVoz(p) }],
-  ["/api/ia/presupuestos-sugeridos", { alcance: "completa", cuerpo: "json", maxBytes: 1024, manejar: (p) => manejarPresupuestosSugeridos(p) }],
+  ["/api/ia/boleta/foto", { alcance: "viva", permiso: "captura", cuerpo: "json", maxBytes: Math.ceil((FOTO_MAX_BYTES * 4) / 3) + 4 * 1024, manejar: (p) => manejarBoletaDeFoto(p) }],
+  ["/api/ia/boleta/voz", { alcance: "viva", permiso: "captura", cuerpo: "audio", maxBytes: VOZ_MAX_BYTES + 16 * 1024, manejar: (p) => manejarBoletaDeVoz(p) }],
+  ["/api/ia/presupuestos-sugeridos", { alcance: "completa", permiso: "estadisticas", cuerpo: "json", maxBytes: 1024, manejar: (p) => manejarPresupuestosSugeridos(p) }],
 ]);
 
 export function rutaDeIA(path: string, rutas: MapaDeIA = RUTAS_DE_IA): RutaDeIA | undefined {
@@ -284,8 +296,16 @@ export function respuestaDeErrorIA(e: { error: WebAIError; detail?: string }): {
 /**
  * `POST /api/ia/chat` pregunta a `chat.explore`: en modo nube el gateway le da al modelo herramientas que leen las tablas
  * de la persona con su propio token. La web no arma el JSON grande del iPhone (`FullFinancialContext`): manda las reglas
- * del asistente, un JSON corto (divisa, hoy, zona) y deja que el modelo pida lo demás. La conversación vive en la página
- * (memoria de la pestaña); aquí no se guarda nada.
+ * del asistente, un JSON con las cifras de Estadísticas ya calculadas (`lecturas/resumenParaIA.ts`) y deja que el modelo pida lo
+ * demás. La conversación vive en la página; aquí no se guarda nada.
+ *
+ * Desde YAL-861 el chat también apunta y crea. Contesta una de estas formas:
+ *   · `{respuesta}`: texto;
+ *   · `{tipo: "propuestas", captura}`: la frase era un gasto o un ingreso; las mismas tarjetas que «Apuntar con IA»;
+ *   · `{tipo: "ambiguo"}`: puede ser anotar o preguntar; la página lo pregunta y vuelve a mandar la frase con su `modo`;
+ *   · `{tipo: "crear", que}`: quiere crear algo; la página abre ese formulario con lo que la frase ya dice.
+ * Lo claro lo reconoce la página sin IA (`yala-ia/intencion.ts`) y llega con `modo: "registrar"`: esa frase va directa a `text.parse` y no
+ * gasta una pregunta. Lo demás lo decide el modelo en la misma llamada del chat (`ANOTAR O CREAR` en el prompt).
  *
  * `POST /api/ia/sugerencias` pide a `chat.suggestions` preguntas sobre las categorías de la persona. Si no hay categorías,
  * o la IA falla o se queda sin cupo, responde `origen: "local"` con la lista vacía y la página pone las suyas, traducidas.
@@ -304,7 +324,12 @@ export interface MensajeDeChat {
   texto: string;
 }
 
+/** `registrar`: la frase es para anotar. `preguntar`: quiere una respuesta. `auto`: que lo decida el modelo. */
+export const MODOS_DE_CHAT = ["auto", "registrar", "preguntar"] as const;
+export type ModoDeChat = (typeof MODOS_DE_CHAT)[number];
+
 export interface PeticionDeChat {
+  modo: ModoDeChat;
   mensajes: MensajeDeChat[];
   idioma: string;
   zona: string | null;
@@ -331,7 +356,8 @@ export function leerPeticionDeChat(v: unknown): PeticionDeChat | null {
   if (mensajes[mensajes.length - 1]!.rol !== "usuario") return null;
   const idioma = typeof o.idioma === "string" && IDIOMA_RE.test(o.idioma) ? o.idioma : "es";
   const zona = typeof o.zona === "string" && ZONA_RE.test(o.zona) ? o.zona : null;
-  return { mensajes, idioma, zona };
+  if (o.modo !== undefined && !(MODOS_DE_CHAT as readonly unknown[]).includes(o.modo)) return null;
+  return { modo: (o.modo as ModoDeChat | undefined) ?? "auto", mensajes, idioma, zona };
 }
 
 /** La zona válida de la página, o `null`. */
@@ -370,8 +396,37 @@ async function preferenciasDeChat(lector: ToolContext): Promise<{ divisa: string
  * Las reglas del asistente para la web: las del iPhone (`ChatAssistantService`) que no dependen de su JSON grande. Los
  * datos llegan por las herramientas de `chat.explore`, que el gateway explica detrás de este mensaje.
  */
-export function promptDeChat(o: { idioma: string; divisa: string | null; hoy: string; zona: string }): string {
-  const datos = JSON.stringify({ main_currency: o.divisa, today: o.hoy, time_zone: o.zona, source: "yala_web" });
+export function promptDeChat(o: {
+  idioma: string;
+  divisa: string | null;
+  hoy: string;
+  zona: string;
+  modo?: ModoDeChat;
+  tono?: TonoDeIA;
+  enfoque?: EnfoqueDeIA;
+  resumen?: Record<string, unknown> | null;
+}): string {
+  const datos = JSON.stringify({ main_currency: o.divisa, today: o.hoy, time_zone: o.zona, source: "yala_web", ...(o.resumen ? { summary: o.resumen } : {}) });
+  const resumen = o.resumen
+    ? `
+EL RESUMEN YA CALCULADO (el campo summary):
+- Trae las cifras de Estadísticas del usuario: este mes, el mes pasado hasta el mismo día, los meses cerrados, el gasto por día de la semana y los gastos inusuales de los últimos 30 días, lo que falta del mes y las tasas de hoy.
+- Si la respuesta está ahí, úsala tal cual: no la recalcules sumando movimientos. Para lo demás (un comercio, una fecha, una cuenta), usa tus herramientas.
+- Un día de la semana con pocas compras puede deberse a un solo gasto grande: dilo si es el caso.
+- Los días de la semana y "Uncategorized" vienen en inglés: escríbelos en el idioma del usuario.${o.resumen.expenses_only ? "\n- El usuario usa solo gastos: no hables de ingresos ni de saldos." : ""}
+`
+    : "";
+  const acciones =
+    o.modo === "preguntar"
+      ? ""
+      : `
+ANOTAR O CREAR (solo según el ÚLTIMO mensaje del usuario):
+- Si quiere anotar un gasto o un ingreso que ya hizo o recibió, responde SOLO con {"yala_accion":"registrar"}, sin usar herramientas.
+- Si quiere crear algo, responde SOLO con {"yala_accion":"crear","que":"X"}, donde X es: cuenta, categoria, presupuesto, pago (un pago que se repite), favorito, grupo, gasto_de_grupo o deuda_de_antes.
+- Si trae un monto y no queda claro si quiere anotarlo o preguntar, responde SOLO con {"yala_accion":"ambiguo"}.
+- Preguntar si puede gastar un monto o si le alcanza es una pregunta: respóndela.
+- En cualquier otro caso responde con normalidad y NUNCA escribas ese JSON ni lo menciones.
+`;
   return `Eres el asistente financiero de Yala. Ayudas al usuario a entender sus finanzas respondiendo preguntas sobre gastos, ingresos, presupuestos, cuentas, patrones y proyecciones.
 
 REGLAS CRÍTICAS:
@@ -394,8 +449,8 @@ MANEJO DE CONTEXTO MULTI-TURNO:
 BRAND VOICE:
 - Cercano pero respetuoso. NUNCA regañar, juzgar o culpar al usuario por gastar.
 - Lidera con el dato, opinión después.
-- Usa gasto o ingreso, no transacción.
-
+- Usa gasto o ingreso, no transacción.${instruccionesDeTono({ tono: o.tono ?? "normal", enfoque: o.enfoque ?? "balanced" })}
+${resumen}${acciones}
 DATOS DEL USUARIO (JSON):
 ${datos}`;
 }
@@ -406,24 +461,79 @@ export function textoDeRespuesta(body: unknown): string | null {
   return typeof c === "string" && c.trim() ? c.trim() : null;
 }
 
+/** Lo que el chat puede pedir que se cree. */
+export const COSAS_QUE_CREAR = ["cuenta", "categoria", "presupuesto", "pago", "favorito", "grupo", "gasto_de_grupo", "deuda_de_antes"] as const;
+export type CosaQueCrear = (typeof COSAS_QUE_CREAR)[number];
+export type AccionDeChat = { accion: "registrar" | "ambiguo" } | { accion: "crear"; que: CosaQueCrear };
+
+/** Lo que contesta `/api/ia/chat`. */
+export type RespuestaDeChat = { respuesta: string } | { tipo: "propuestas"; captura: RespuestaDeCaptura } | { tipo: "ambiguo" } | { tipo: "crear"; que: CosaQueCrear };
+
+/**
+ * La acción que pidió el modelo, `"rota"` si el JSON no se entiende (nunca se enseña a la persona) o `null` si es una respuesta normal.
+ */
+export function accionDeRespuesta(texto: string): AccionDeChat | "rota" | null {
+  if (!texto.includes("yala_accion")) return null;
+  const json = /\{[^{}]*"yala_accion"[^{}]*\}/.exec(texto)?.[0];
+  if (!json) return "rota";
+  try {
+    const o = JSON.parse(json) as { yala_accion?: unknown; que?: unknown };
+    if (o.yala_accion === "registrar" || o.yala_accion === "ambiguo") return { accion: o.yala_accion };
+    if (o.yala_accion === "crear" && (COSAS_QUE_CREAR as readonly unknown[]).includes(o.que)) return { accion: "crear", que: o.que as CosaQueCrear };
+  } catch {
+    // Cae abajo.
+  }
+  return "rota";
+}
+
 async function manejarChat(p: PeticionDeIA): Promise<RespuestaDeIA> {
   if (p.cuerpo.tipo !== "json") return { ok: false, error: "invalid" };
   const pet = leerPeticionDeChat(p.cuerpo.valor);
   if (!pet) return { ok: false, error: "invalid", detail: "chat" };
-  const prefs = await preferenciasDeChat(p.lector);
+  const frase = pet.mensajes[pet.mensajes.length - 1]!.texto;
+  if (pet.modo === "registrar") {
+    const r = await tarjetasDeLaFrase(p, frase, pet.zona);
+    // Sin nada que anotar, la frase se contesta como una pregunta.
+    if (r) return r;
+  }
+  const modo: ModoDeChat = pet.modo === "auto" ? "auto" : "preguntar";
+  const [prefs, resumen] = await Promise.all([preferenciasDeChat(p.lector), opcional("web_ia_chat_sin_resumen", () => resumenParaIA(p.lector))]);
   // La zona del iPhone manda (como el resto de la web); si no hay, la del navegador; si tampoco, la del Worker.
   const zona = prefs.zona ?? zonaValida(pet.zona) ?? p.env.DEFAULT_TIMEZONE;
   const hoy = dayInZone(new Date(p.nowMs), zona);
   const turnos = pet.mensajes.slice(-CHAT_MAX_TURNOS);
-  const messages = [
-    { role: "system", content: promptDeChat({ idioma: pet.idioma, divisa: prefs.divisa, hoy, zona }) },
-    ...turnos.map((m) => ({ role: m.rol === "usuario" ? "user" : "assistant", content: m.texto })),
-  ];
-  const r = await p.chat({ task: "chat.explore", body: { messages }, timeZone: zona });
+  const preguntar = async (m: ModoDeChat): Promise<{ ok: true; texto: string } | WebAIFailure> => {
+    const messages = [
+      { role: "system", content: promptDeChat({ idioma: pet.idioma, divisa: prefs.divisa, hoy, zona, modo: m, tono: p.permisos.tono, enfoque: p.permisos.enfoque, resumen }) },
+      ...turnos.map((t) => ({ role: t.rol === "usuario" ? "user" : "assistant", content: t.texto })),
+    ];
+    const r = await p.chat({ task: "chat.explore", body: { messages }, timeZone: zona });
+    if (!r.ok) return r;
+    const texto = textoDeRespuesta(r.body);
+    return texto ? { ok: true, texto } : { ok: false, error: "upstream", detail: "sin_texto" };
+  };
+  const r = await preguntar(modo);
   if (!r.ok) return r;
-  const texto = textoDeRespuesta(r.body);
-  if (!texto) return { ok: false, error: "upstream", detail: "sin_texto" };
-  return { ok: true, body: { respuesta: texto } };
+  const a = accionDeRespuesta(r.texto);
+  if (a === null) return { ok: true, body: { respuesta: r.texto } satisfies RespuestaDeChat };
+  if (a === "rota" || modo === "preguntar") return { ok: false, error: "upstream", detail: "accion_rota" };
+  if (a.accion === "crear") return { ok: true, body: { tipo: "crear", que: a.que } satisfies RespuestaDeChat };
+  if (a.accion === "registrar") {
+    const t = await tarjetasDeLaFrase(p, frase, pet.zona);
+    if (t) return t;
+  }
+  return { ok: true, body: { tipo: "ambiguo" } satisfies RespuestaDeChat };
+}
+
+/** Las tarjetas de una frase para anotar, con la misma lectura que «Apuntar con IA». `null`: no hay nada que anotar en ella. */
+async function tarjetasDeLaFrase(p: PeticionDeIA, frase: string, zona: string | null): Promise<RespuestaDeIA | null> {
+  if (frase.length > CAPTURA_TEXTO_MAX) return null;
+  const c = await catalogoDeCaptura(p, zona);
+  const r = await leerFrase(p, frase, c);
+  if (!r.ok) return r;
+  // Sin monto en ninguna no era un registro: «gasté mucho en taxis» se contesta.
+  if (!r.propuestas.some((x) => x.importe !== null)) return null;
+  return { ok: true, body: { tipo: "propuestas", captura: respuestaDeCaptura("texto", r.propuestas, c) } satisfies RespuestaDeChat };
 }
 
 /** Cuántas sugerencias enseña la página y su tope de largo (el del iPhone). */
@@ -1136,31 +1246,45 @@ function idiomaDeVoz(idioma: string): string {
   return idioma.split("-")[0]!.toLowerCase().slice(0, 3);
 }
 
-async function manejarCapturaDeVoz(p: PeticionDeIA): Promise<RespuestaDeIA> {
+/** Transcribe una nota con los términos de la persona, que ayudan a escribir bien comercios y nombres, como en el iPhone. */
+async function transcribirNota(p: PeticionDeIA, c: CatalogoDeCaptura | null): Promise<{ ok: true; texto: string } | WebAIFailure> {
   if (p.cuerpo.tipo !== "audio") return { ok: false, error: "invalid" };
   const tipo = tipoDeVoz(p.cuerpo.mimeType);
   if (!tipo) return { ok: false, error: "invalid", detail: "voz_tipo" };
   // El tope de la ruta deja sitio a la envoltura del multipart; el del audio es este.
   if (p.cuerpo.bytes.byteLength > VOZ_MAX_BYTES) return { ok: false, error: "too_large" };
-  const { idioma, zona } = idiomaYZona(p.cuerpo.campos ?? {});
-  const c = await catalogoDeCaptura(p, zona);
-  // Los términos de la persona ayudan a escribir bien comercios y nombres, como en el iPhone.
-  const terminos = [...c.subcategorias.map((s) => s.nombre), ...c.cuentas.map((x) => x.nombre)].slice(0, 100).join("\n");
+  const terminos = c ? [...c.subcategorias.map((s) => s.nombre), ...c.cuentas.map((x) => x.nombre)].slice(0, 100).join("\n") : "";
   const t = await p.transcribir({
     task: "voice.transcribe",
     audio: p.cuerpo.bytes,
     mimeType: p.cuerpo.mimeType,
     filename: `nota.${VOZ_EXTENSIONES[tipo]}`,
-    language: idiomaDeVoz(idioma),
+    language: idiomaDeVoz(idiomaYZona(p.cuerpo.campos ?? {}).idioma),
     ...(terminos ? { prompt: terminos } : {}),
   });
   if (!t.ok) return t;
   const texto = typeof (t.body as { text?: unknown } | null)?.text === "string" ? (t.body as { text: string }).text.trim() : "";
+  return { ok: true, texto: texto.slice(0, CAPTURA_TEXTO_MAX) };
+}
+
+async function manejarCapturaDeVoz(p: PeticionDeIA): Promise<RespuestaDeIA> {
+  if (p.cuerpo.tipo !== "audio") return { ok: false, error: "invalid" };
+  const c = await catalogoDeCaptura(p, idiomaYZona(p.cuerpo.campos ?? {}).zona);
+  const t = await transcribirNota(p, c);
+  if (!t.ok) return t;
   // Sin palabras no hay nada que leer: se dice sin gastar la lectura (la nota ya contó al transcribir).
-  if (!texto) return { ok: true, body: respuestaDeCaptura("voz", [], c, "") };
-  const r = await leerFrase(p, texto.slice(0, CAPTURA_TEXTO_MAX), c);
+  if (!t.texto) return { ok: true, body: respuestaDeCaptura("voz", [], c, "") };
+  const r = await leerFrase(p, t.texto, c);
   if (!r.ok) return r;
-  return { ok: true, body: respuestaDeCaptura("voz", r.propuestas, c, texto.slice(0, CAPTURA_TEXTO_MAX)) };
+  return { ok: true, body: respuestaDeCaptura("voz", r.propuestas, c, t.texto) };
+}
+
+/** `POST /api/ia/dictado`: lo dicho, como texto. La persona lo revisa en la caja y lo envía ella. */
+async function manejarDictado(p: PeticionDeIA): Promise<RespuestaDeIA> {
+  if (p.cuerpo.tipo !== "audio") return { ok: false, error: "invalid" };
+  const zona = idiomaYZona(p.cuerpo.campos ?? {}).zona;
+  const t = await transcribirNota(p, await opcional("web_ia_dictado_sin_terminos", () => catalogoDeCaptura(p, zona)));
+  return t.ok ? { ok: true, body: { texto: t.texto } } : t;
 }
 
 // ─── Insights, tendencias, gastos hormiga y presupuestos sugeridos (parte 9 de 9, YAL-581) ────────────────────────
@@ -1328,7 +1452,7 @@ export function datosDeTarjetas(est: Estadisticas, pres: ListaPres | null, pg: P
   return d;
 }
 
-/** `insights.cards` para la web: el prompt de `InsightsLLMService.generateInsights` con el tono normal y el foco equilibrado. */
+/** `insights.cards` para la web: el prompt de `InsightsLLMService.generateInsights` sin el tono ni el enfoque, que se añaden al llamar. */
 export function promptDeTarjetas(idioma: string, divisa: string, filtros: boolean): string {
   const simbolo = simboloDeDivisa(divisa);
   const filtro = filtros
@@ -1534,7 +1658,7 @@ async function manejarInsights(p: PeticionDeIA): Promise<RespuestaDeIA> {
   if (quiere("tarjetas") && est.resumen.movimientos > 0) {
     const datos = datosDeTarjetas(est, pres, pg, pet.idioma);
     llamadas.push(
-      preguntarJSON(p, "insights.cards", promptDeTarjetas(pet.idioma, divisa, tieneFiltros(pet.consulta)), `Datos financieros del periodo:\n${JSON.stringify(datos)}`).then((r) => {
+      preguntarJSON(p, "insights.cards", promptDeTarjetas(pet.idioma, divisa, tieneFiltros(pet.consulta)) + instruccionesDeTono(p.permisos), `Datos financieros del periodo:\n${JSON.stringify(datos)}`).then((r) => {
         if (!r.ok) fallos.push(r);
         else out.tarjetas = tarjetasDeRespuesta(r.json);
       }),
@@ -1618,7 +1742,7 @@ export function datosDeTendencias(t: Tendencias, idioma: string, filtros: boolea
   return d;
 }
 
-/** `trends.summary` para la web (`TrendsAIService.systemPrompt`, tono normal y foco equilibrado). */
+/** `trends.summary` para la web (`TrendsAIService.systemPrompt`); el tono y el enfoque se añaden al llamar. */
 export function promptDeTendencias(idioma: string, divisa: string, filtros: boolean): string {
   const simbolo = simboloDeDivisa(divisa);
   const filtro = filtros ? "\nFILTROS ACTIVOS: los datos son un subconjunto filtrado, no el total de las finanzas. Si es relevante, dilo.\n" : "";
@@ -1676,7 +1800,7 @@ async function manejarTendencias(p: PeticionDeIA): Promise<RespuestaDeIA> {
   const t = await tendencias(p.lector, pet.consulta);
   if (t.total.gastos === 0 && t.total.ingresos === 0) return { ok: true, body: { puntos: [] } satisfies RespuestaDeTendencias };
   const filtros = tieneFiltros(pet.consulta);
-  const r = await preguntarJSON(p, "trends.summary", promptDeTendencias(pet.idioma, t.divisa, filtros), `Datos de las gráficas de Tendencias:\n${JSON.stringify(datosDeTendencias(t, pet.idioma, filtros))}`);
+  const r = await preguntarJSON(p, "trends.summary", promptDeTendencias(pet.idioma, t.divisa, filtros) + instruccionesDeTono(p.permisos), `Datos de las gráficas de Tendencias:\n${JSON.stringify(datosDeTendencias(t, pet.idioma, filtros))}`);
   if (!r.ok) return r;
   const puntos = puntosDeTendencias(r.json);
   if (puntos.length === 0) return { ok: false, error: "upstream", detail: "sin_puntos" };

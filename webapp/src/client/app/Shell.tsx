@@ -60,6 +60,7 @@ import { Pagos } from "./Pagos";
 import { Cuotas } from "./Cuotas";
 import { Metas } from "./Metas";
 import { ChatIA } from "./ChatIA";
+import { fijarQuienEs } from "./yala-ia/permisos";
 import { AvisoDeEnvio, Grupos, SoloGrupos, useListaGrupos } from "./Grupos";
 import { Personas } from "./Personas";
 import { Presupuestos } from "./Presupuestos";
@@ -169,6 +170,8 @@ function avisosDelPanel(p: PanelData): string[] {
 export interface Me {
   nombre: string;
   correo: string | null;
+  /** La clave de la persona para lo que se guarda en este navegador (YAL-861). */
+  persona: string;
   equipoCompartido: boolean;
   soloGrupos?: boolean;
 }
@@ -295,6 +298,8 @@ function CuentasDeLaBarra({ data, abierta, reemplazar }: { data: CuentasData | n
 }
 
 export function Shell({ me }: { me: Me }) {
+  // Antes de pintar nada: lo guardado en este navegador va por persona.
+  fijarQuienEs({ persona: me.persona, soloGrupos: me.soloGrupos === true, equipoCompartido: me.equipoCompartido });
   const solo = me.soloGrupos === true;
   const home: Sec = solo ? "grupos" : "panel";
   const full = !solo;
@@ -834,7 +839,7 @@ export function Shell({ me }: { me: Me }) {
           ) : null}
           {full && vista === "estadisticas" ? <Estadisticas refresco={refresco} /> : null}
           {full && vista === "reportes" ? <Reportes dir={dir} home={home} refresco={refresco} /> : null}
-          {full && vista === "ia" ? <ChatIA /> : null}
+          {full && vista === "ia" ? <ChatIA datos={hoja} pedirDatos={loadHoja} onCambio={trasEscribir} onToast={setToast} /> : null}
           {vista === "configurar" ? <Configurar me={me} onToast={setToast} refresco={refresco} onCambio={trasEscribir} /> : null}
           {vista === "mas" ? (
             <div className="tiles">

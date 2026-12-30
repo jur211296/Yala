@@ -7,6 +7,7 @@ import type { Alerta, DatoDeReporte, DiaDeReporte } from "../../worker/lecturas/
 import type { CuentaConReglas, ModoDeRegla, Regla, TipoDeRegla } from "../../worker/lecturas/reglasCaptura";
 import type { Parte } from "../../worker/miParte";
 import type { PorQueCuenta } from "../../worker/lecturas/cuentaSola";
+import type { EnfoqueDeIA, PermisoDeIA, PermisosDeIA, TonoDeIA } from "../../worker/lecturas/permisosIA";
 
 /**
  * Lo que la página le pide al Worker. Todo va con la cookie (que la página no puede leer) y sin caché. Un 401 en
@@ -28,7 +29,23 @@ const w = globalThis as unknown as {
   localStorage: { getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem(k: string): void };
 };
 
+const alSalir = new Set<() => void>();
+/** Lo que guarda en el navegador algo de la persona se borra al salir y cuando la sesión se cierra desde otro lado. */
+export function alCerrarSesion(f: () => void): void {
+  alSalir.add(f);
+}
+export function olvidarLoDeLaPersona(): void {
+  for (const f of alSalir) {
+    try {
+      f();
+    } catch {
+      // Sin almacén no hay nada que borrar, y salir no se frena.
+    }
+  }
+}
+
 function signedOut(): never {
+  olvidarLoDeLaPersona();
   w.location.replace("/?aviso=cerrada");
   throw new ApiError(401, {});
 }
@@ -1502,10 +1519,32 @@ export interface MensajeIA {
   texto: string;
 }
 
-/** Pregunta a Yala IA con la conversación entera (la última, la pregunta nueva). */
-export function preguntarIA(mensajes: readonly MensajeIA[], idioma: string, zona: string | null): Promise<{ respuesta: string }> {
-  return postJson("/api/ia/chat", { mensajes, idioma, zona });
+/** Espejos de `ModoDeChat`, `CosaQueCrear` y `RespuestaDeChat` de `worker/ia.ts` (`test/paridad2-yala-ia/cliente.test.ts` comprueba que casan). */
+export type ModoDeChat = "auto" | "registrar" | "preguntar";
+export type CosaQueCrear = "cuenta" | "categoria" | "presupuesto" | "pago" | "favorito" | "grupo" | "gasto_de_grupo" | "deuda_de_antes";
+export type RespuestaDeChat = { respuesta: string } | { tipo: "propuestas"; captura: RespuestaDeCaptura } | { tipo: "ambiguo" } | { tipo: "crear"; que: CosaQueCrear };
+
+/** Manda a Yala IA la conversación entera (la última, la frase nueva). `modo`: lo que la persona quiere hacer con ella. */
+export function preguntarIA(mensajes: readonly MensajeIA[], idioma: string, zona: string | null, modo: ModoDeChat = "auto"): Promise<RespuestaDeChat> {
+  return postJson("/api/ia/chat", { mensajes, idioma, zona, modo });
 }
+
+/** Lo dictado en el chat, escrito. */
+export async function dictadoIA(audio: Blob, nombre: string, idioma: string): Promise<string> {
+  const form = new FormData();
+  form.append("audio", audio, nombre);
+  form.append("idioma", idioma);
+  const res = await fetch("/api/ia/dictado", { method: "POST", credentials: "same-origin", cache: "no-store", body: form });
+  if (res.status === 401) signedOut();
+  const data = ((await res.json().catch(() => ({}))) as Record<string, unknown>) ?? {};
+  if (!res.ok) throw new ApiError(res.status, data);
+  return typeof data.texto === "string" ? data.texto.trim() : "";
+}
+
+/** Los permisos de IA de la cuenta, con el tono y el enfoque. */
+export const permisosIA = (): Promise<PermisosDeIA> => getJson("/api/ia/permisos");
+/** Da o quita un permiso, o cambia el tono o el enfoque. Contesta lo que quedó guardado. */
+export const guardarPermisoIA = (cambio: { permiso: PermisoDeIA; dado: boolean } | { tono?: TonoDeIA; enfoque?: EnfoqueDeIA }): Promise<PermisosDeIA> => postJson("/api/ia/permisos/guardar", cambio);
 
 /** Las preguntas sugeridas. Con `origen: "local"` y la lista vacía, la página pone las suyas. */
 export function sugerenciasIA(idioma: string): Promise<{ sugerencias: string[]; origen: "ia" | "local" }> {
@@ -1513,11 +1552,17 @@ export function sugerenciasIA(idioma: string): Promise<{ sugerencias: string[]; 
 }
 
 /** Lo que enseña la pantalla cuando Yala IA no contesta. */
-export type EstadoIA = "pro" | "prueba" | "dia" | "rafaga" | "largo" | "no_disponible";
+export type EstadoIA = "permiso" | "pro" | "prueba" | "dia" | "rafaga" | "largo" | "no_disponible";
+
+/** El Worker no usó la IA porque la persona no dio ese permiso, o lo quitó desde otro aparato (YAL-861). */
+export function faltaElPermiso(err: unknown): boolean {
+  return err instanceof ApiError && err.status === 403 && err.body.error === "permiso";
+}
 
 /** Del error de una llamada de IA a lo que se enseña: plan (403), cupo (429), largo (413/400) o no disponible. */
 export function estadoDeErrorIA(err: unknown): EstadoIA {
   if (!(err instanceof ApiError)) return "no_disponible";
+  if (faltaElPermiso(err)) return "permiso";
   if (err.status === 403 && err.body.error === "requiere_pro") return err.body.motivo === "prueba_agotada" ? "prueba" : "pro";
   if (err.status === 429) return err.body.motivo === "rafaga" ? "rafaga" : "dia";
   if (err.status === 413 || err.status === 400) return "largo";
@@ -1631,10 +1676,11 @@ export async function boletaDeVoz(audio: Blob, nombre: string, divisa: string | 
 }
 
 /** Lo que enseña la captura cuando la IA no lee: plan (403), cupo (429), archivo grande (413), formato (400) u otro. */
-export type EstadoCaptura = "pro" | "prueba" | "dia" | "rafaga" | "grande" | "formato" | "no_disponible";
+export type EstadoCaptura = "permiso" | "pro" | "prueba" | "dia" | "rafaga" | "grande" | "formato" | "no_disponible";
 
 export function estadoDeCaptura(err: unknown): EstadoCaptura {
   if (!(err instanceof ApiError)) return "no_disponible";
+  if (faltaElPermiso(err)) return "permiso";
   if (err.status === 403 && err.body.error === "requiere_pro") return err.body.motivo === "prueba_agotada" ? "prueba" : "pro";
   if (err.status === 429) return err.body.motivo === "rafaga" ? "rafaga" : "dia";
   if (err.status === 413) return "grande";

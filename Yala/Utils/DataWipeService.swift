@@ -1577,6 +1577,7 @@ final class DataWipeService {
         defaults.removeObject(forKey: "voiceLanguage")          // Default: VoiceLanguage.system.rawValue
         defaults.removeObject(forKey: "imageInputEnabled")      // Default: false
         defaults.removeObject(forKey: "aiDataConsentAccepted") // Default: false
+        defaults.removeObject(forKey: AIConsentAccountSync.agreedKey) // Lo acordado con la cuenta se va con los permisos
         defaults.removeObject(forKey: "aiDataConsentVersion") // Default: 0 (qué texto del permiso de voz y foto se aceptó)
         defaults.removeObject(forKey: "aiDataConsentAskedVersion") // Default: 0
         defaults.removeObject(forKey: ConciliadorIAServicio.clavePermiso) // Default: false (IA con registros al conciliar)

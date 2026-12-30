@@ -33,7 +33,7 @@ describe("entrar con Apple o Google", () => {
 
     const me = await w.browser.request("/api/me");
     expect(me.status).toBe(200);
-    expect(await me.json()).toEqual({ nombre: "Ana Pérez", correo: "ana@yala.test", equipoCompartido: false, soloGrupos: false });
+    expect(await me.json()).toEqual({ nombre: "Ana Pérez", correo: "ana@yala.test", equipoCompartido: false, soloGrupos: false, persona: expect.stringMatching(/^[0-9a-f]{16}$/) });
     expect(w.supabase.openSessions(ana.id)).toEqual({ normal: 0, web: 1 });
   });
 

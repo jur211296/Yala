@@ -34,6 +34,7 @@ function rolDe(token: string): string {
 /** Pregunta con un texto (JSON) y devuelve lo que contestó el gateway. */
 const PREGUNTA: RutaDeIA = {
   alcance: "completa",
+  permiso: "chat",
   cuerpo: "json",
   maxBytes: 64 * 1024,
   async manejar({ cuerpo, chat }) {
@@ -48,6 +49,7 @@ const PREGUNTA: RutaDeIA = {
 /** Una nota de voz de un recibo (Grupos): basta la sesión. */
 const NOTA: RutaDeIA = {
   alcance: "viva",
+  permiso: "chat",
   cuerpo: "audio",
   maxBytes: 1024,
   async manejar({ cuerpo, transcribir }) {
@@ -60,6 +62,7 @@ const NOTA: RutaDeIA = {
 /** Dos llamadas en la misma petición: la renovación se comparte. */
 const DOBLE: RutaDeIA = {
   alcance: "completa",
+  permiso: "chat",
   cuerpo: "json",
   maxBytes: 1024,
   async manejar({ chat }) {
@@ -71,6 +74,7 @@ const DOBLE: RutaDeIA = {
 
 const ROMPE: RutaDeIA = {
   alcance: "completa",
+  permiso: "chat",
   cuerpo: "json",
   maxBytes: 1024,
   async manejar() {
@@ -120,7 +124,7 @@ async function montar(opts: Opciones = {}) {
   });
   const call = (req: Request) => app.fetch(req, env);
   const browser = new Browser(call);
-  const ana: TestUser = supabase.addUser({ email: "ana@yala.test", kind: opts.kind ?? "complete" });
+  const ana: TestUser = supabase.darPermisoIA(supabase.addUser({ email: "ana@yala.test", kind: opts.kind ?? "complete" }));
   const start = await browser.request("/auth/start", { form: { provider: "apple", "cf-turnstile-response": TURNSTILE_OK } });
   const to = new URL(start.headers.get("Location") ?? "");
   const back = new URL(to.searchParams.get("redirect_to") ?? "");
@@ -147,13 +151,14 @@ async function postAudio(b: Browser, path: string, bytes: Uint8Array, tipo = "au
 }
 
 describe("ia.ts · la puerta conectada", () => {
-  it("las rutas propias las añaden las partes 7 a 9 (la 7: el chat y sus sugerencias; la 8: la captura; la 9: los análisis)", () => {
+  it("las rutas propias las añaden las partes 7 a 9 (la 7: el chat y sus sugerencias; la 8: la captura; la 9: los análisis) y el dictado del chat (YAL-861)", () => {
     expect([...RUTAS_DE_IA.keys()]).toEqual([
       "/api/ia/chat",
       "/api/ia/sugerencias",
       "/api/ia/captura/texto",
       "/api/ia/captura/foto",
       "/api/ia/captura/voz",
+      "/api/ia/dictado",
       "/api/ia/insights",
       "/api/ia/tendencias",
       "/api/ia/hormiga",

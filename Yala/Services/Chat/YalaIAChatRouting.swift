@@ -63,8 +63,8 @@ nonisolated enum YalaIACloudExploreConsent: String, Equatable, Sendable {
     case declined
 }
 
-/// Dónde vive la respuesta a N1. Del teléfono y sin sincronizar, como `aiChatConsentAccepted`: un consentimiento no viaja
-/// por el canal de preferencias, y el reset de preferencias de cada cambio de persona lo retira
+/// Dónde vive la respuesta a N1. No va por el canal de preferencias (que también escribe en iCloud): con los datos en la
+/// cuenta viaja con ella por `AIConsentAccountSync`, como los demás permisos de IA (YAL-861). El reset de preferencias de cada cambio de persona lo retira
 /// (`DataWipeService.removeUserPreferenceKeys`).
 nonisolated enum YalaIACloudExploreConsentStore {
     static func read(_ defaults: UserDefaults = .standard) -> YalaIACloudExploreConsent? {
