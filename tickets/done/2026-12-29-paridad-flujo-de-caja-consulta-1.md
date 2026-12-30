@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-flujo-de-caja-consulta-1
-status: backlog
+status: done
 priority: medium
 area: "web, statistics"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - webapp/src/client/app/FlujoDeCaja.tsx
@@ -61,3 +61,12 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución
+
+Terminado el 2026-12-30 (YAL-862). Pruebas en `webapp/test/paridad2-flujo-consulta/`. Solo consulta: elegir pagos y cambiar límites son de `2026-12-29-paridad-flujo-de-caja-editar-*`.
+
+- **EST-61** El detalle de una línea enseña «Pagos de esta línea»: cada pago con su frecuencia, su próxima fecha y lo que suma ese mes, por qué alguno no suma (pausado, terminado, no cae, ya no está) y el extra. La fila dice «4 pagos + extra».
+- **EST-62** Tocar una línea abre su detalle: cuánto llevas, cuánto te queda, cómo se calcula el límite, los últimos seis meses y los registros del mes, con «Ver en Registros».
+- **EST-63** «Ingresos» sale en sus líneas: Sueldo 3,000 y Freelance «Falta recibir 800». También en la tabla mes a mes.
+- **EST-64** Cada categoría se abre en sus líneas: Hogar 1,620 con Alquiler 1,500 y Luz 120. Lo anotado sin subcategoría sale aparte.

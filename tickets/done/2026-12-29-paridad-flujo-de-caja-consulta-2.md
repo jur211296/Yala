@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-flujo-de-caja-consulta-2
-status: backlog
+status: done
 priority: medium
 area: "web, statistics"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - webapp/src/client/app/FlujoDeCaja.tsx
@@ -60,3 +60,12 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución
+
+Terminado el 2026-12-30 (YAL-862). Pruebas en `webapp/test/paridad2-flujo-consulta/`.
+
+- **EST-67** «Ahorro mensual» contra el plan y «Gastos por revisar» con su frase. El comentario con IA no estaba en el arreglo y no se hizo.
+- **EST-70** `PrediccionGasto` portado (`webapp/src/worker/lecturas/flujoPrediccion.ts`), con los casos de `PrediccionGastoTests.swift`: «Cierras en ~S/ 511.55 · S/ 0.35 sobre lo planeado», el rango con poca historia y desde cuándo si aún no la hay.
+- **EST-71** El original en su moneda bajo la línea, la nota del mes («Incluye 2 límites en USD…») y «Cómo se convierte» en el detalle.
+- **EST-72** La cifra grande es con cuánto terminas el mes elegido, como en el iPhone, con «?» y flechas para cambiar de mes. La del último mes del plan pasó a la gráfica de cierres. La guía de tres pasos no se portó: en el iPhone solo sale al crear el plan, y la web aún no lo crea.
