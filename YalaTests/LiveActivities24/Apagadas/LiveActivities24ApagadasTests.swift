@@ -31,7 +31,7 @@ struct LiveActivities24ApagadasTests {
         let suite = "LiveActivities24Apagadas-\(UUID().uuidString)"
         let defaults: UserDefaults
 
-        init() throws { defaults = try #require(UserDefaults(suiteName: suite)) }
+        init() throws { defaults = try #require(testDefaults(suiteName: suite)) }
         func limpiar() { defaults.removePersistentDomain(forName: suite) }
 
         /// `true`/`false` por cada envío, en orden.
