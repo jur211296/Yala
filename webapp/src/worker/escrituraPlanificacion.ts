@@ -11,7 +11,8 @@
  *   app: activo, sin favorito, sin alertas y contando tu parte de los gastos de grupo, salvo que se apague. La regla del límite («según lo que ganas»,
  *   con su porcentaje, o «según lo que gastas») va en sus dos columnas como la guarda la app: solo un mensual sigue una, y
  *   «fijo» viaja NULL. Su lectura va aparte (`leerExtras`): si el rol no ve esas columnas, el resto se edita igual.
- * - meta (`SavingsGoal`): nombre (120), objetivo positivo, fecha opcional, monto al mes, color y sus cuentas. La divisa
+ * - meta (`SavingsGoal`): nombre (120), objetivo positivo, fecha opcional, monto al mes, color y sus cuentas. Al crearla puede
+ *   empezar con parte de lo que ya hay en ellas (`inicial`, YAL-851), que no cuenta en el ritmo. La divisa
  *   es la de la primera cuenta al crear (`MetasServicio.crear`) y no cambia. «Agregar» y «Retirar» (`mover`) añaden un
  *   movimiento a `movements_raw` como `MetasServicio.mover`: céntimos con signo, en la divisa de la cuenta, con tope en
  *   lo sin asignar de la cuenta (agregar) o en lo que la meta tiene ahí (retirar), leídos con el mismo cálculo que
@@ -34,8 +35,9 @@ import { firstDueDay, maxDayOfMonth, parseWeekdays, repeatDaysFor, resumedDueDay
 import { num } from "../../../shared-core/src/logic/types";
 import { firstWeekday, loadPrefs, zoneOf, type ToolContext } from "../../../shared-core/src/toolCore";
 import { empaquetar, type WebRpc } from "./escrituraPersonal";
+import { llevarALaBandeja } from "./escrituraPagos";
 import { leerLazos } from "./lecturas/bandejaLazos";
-import { metas as leerMetas } from "./lecturas/metas";
+import { disponibleParaMetas, metas as leerMetas } from "./lecturas/metas";
 import { extrasDe, leerExtras } from "./lecturas/presupuestos";
 import type { MetaEditable, PagoEditable, PresupuestoEditable } from "../client/app/api";
 import type { PeticionDeEscritura, RespuestaDeEscritura, RutaDeEscritura } from "./rutasEscritura";
@@ -372,8 +374,30 @@ const cuentasDeRaw = (raw: string | null) =>
     .filter((x) => UUID_RE.test(x));
 
 /** Un movimiento como lo codifica la app (`SavingsGoal.encode`): claves ordenadas, cuenta en mayúsculas, segundos desde 1970. */
-export function movimientoRaw(tipo: "agregar" | "retirar", cuenta: string, centimos: number, nowMs: number): Record<string, unknown> {
-  return { cuenta: cuenta.toUpperCase(), fecha: nowMs / 1000, monto: tipo === "retirar" ? -centimos : centimos, tipo };
+export function movimientoRaw(tipo: "agregar" | "retirar" | "baja" | "interes", cuenta: string, centimos: number, nowMs: number): Record<string, unknown> {
+  return { cuenta: cuenta.toUpperCase(), fecha: nowMs / 1000, monto: tipo === "retirar" || tipo === "baja" ? -centimos : centimos, tipo };
+}
+
+/** `{"<CUENTA>": céntimos}` como lo escribe la app (`SavingsGoal.initialAllocations`): claves en mayúsculas y ordenadas, sin ceros. */
+export function inicialRaw(apartado: ReadonlyMap<string, number>): string {
+  const partes = [...apartado].filter(([, c]) => c > 0).map(([id, c]) => [id.toUpperCase(), c] as const);
+  return partes.length ? JSON.stringify(Object.fromEntries(partes.sort(([a], [b]) => (a < b ? -1 : 1)))) : "";
+}
+
+/** «Para empezar, de lo que ya hay»: `{cuenta: monto}`, solo de sus cuentas y sin pasar de lo que hay sin asignar en cada una. */
+async function leerInicial(ctx: ToolContext, v: unknown, cuentas: readonly string[]): Promise<Leido<Map<string, number>>> {
+  const out = new Map<string, number>();
+  if (v === undefined || v === null) return { ok: true, v: out };
+  const o = objeto(v);
+  if (!o) return entrada("inicial");
+  for (const [k, x] of Object.entries(o)) {
+    const [id, cantidad] = [uuid(k), monto(x, true)];
+    if (!id || !cuentas.includes(id) || cantidad === null) return entrada("inicial");
+    if (cantidad > 0) out.set(id, Math.round(cantidad * 100));
+  }
+  if (out.size === 0) return { ok: true, v: out };
+  const disponible = new Map((await disponibleParaMetas(ctx)).cuentas.map((c) => [c.id, Math.round(c.disponible * 100)]));
+  return [...out].some(([id, c]) => c > (disponible.get(id) ?? 0)) ? entrada("inicial_tope") : { ok: true, v: out };
 }
 
 /** La lista de movimientos guardada, o `null` si no se lee (y entonces no se reescribe). */
@@ -471,6 +495,8 @@ async function guardarMeta(p: PeticionDeEscritura): Promise<RespuestaDeEscritura
   }
 
   if (nueva) {
+    const inicial = await leerInicial(p.lector, o.inicial, cuentas.v!);
+    if (!inicial.ok) return inicial;
     // Lo que pone la app al crear una meta (`SavingsGoal.init`, `MetasServicio.crear`): al final de la lista.
     const todas = (await p.lector.reader.all<{ sort_order: number | null }>("savings_goals", [["select", "sort_order"], NOT_DELETED])).rows;
     Object.assign(deseado, {
@@ -479,7 +505,7 @@ async function guardarMeta(p: PeticionDeEscritura): Promise<RespuestaDeEscritura
       icon_name: "target",
       sort_order: todas.length,
       is_archived: false,
-      initial_allocations_raw: "",
+      initial_allocations_raw: inicialRaw(inicial.v),
       movements_raw: "",
       created_at: new Date(p.nowMs).toISOString(),
     });
@@ -796,5 +822,12 @@ export const GUARDAR_PRESUPUESTO: RutaDeEscritura = { escribir: guardarPresupues
 export const BORRAR_PRESUPUESTO: RutaDeEscritura = borrador("web_delete_budget");
 export const GUARDAR_META: RutaDeEscritura = { escribir: guardarMeta };
 export const BORRAR_META: RutaDeEscritura = borrador("web_delete_savings_goal");
-export const GUARDAR_PAGO: RutaDeEscritura = { escribir: guardarPago };
+/** Guardar y, si vence hoy o ya venció, dejar su pendiente en la Bandeja al momento, como la app (PAGO-53). */
+export const GUARDAR_PAGO: RutaDeEscritura = {
+  escribir: async (p) => {
+    const r = await guardarPago(p);
+    if (r.ok) await llevarALaBandeja(p, (r.body as { id: string }).id);
+    return r;
+  },
+};
 export const BORRAR_PAGO: RutaDeEscritura = { escribir: borrarPago };

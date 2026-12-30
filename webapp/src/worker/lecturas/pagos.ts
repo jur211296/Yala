@@ -25,19 +25,25 @@
  * Con «Solo gastos» encendido los ingresos no salen en el mes: ni en las listas, ni en los totales, ni como filtro
  * (`ScheduledPaymentsViewModel.calculatePaymentData`). El detalle de uno sigue abriendo con su enlace.
  *
- * En lectura: marcar pagado, saltar o pausar sigue en el iPhone. Nota, aviso y «Estimado» se leen aparte: si a la nube le
- * falta una de esas columnas, el resto sale igual.
+ * - Lo de arriba del detalle (`arriba`, YAL-851): la etiqueta de `ScheduledPaymentDetailView.topStatus`, si el mes en curso ya
+ *   está hecho (`currentMonthSettled`, `settledMonth`) y a qué fecha apuntan «Ya lo pagué» y «Saltar» (`actionTarget`).
+ * - Los registros que se ofrecen para una fecha (`candidatosDePago`), `fetchCandidateTransactions`.
+ *
+ * Marcar pagado, saltar y deshacerlo se escriben en `escrituraPagos.ts`. Nota, aviso y «Estimado» se leen aparte: si a la nube
+ * le falta una de esas columnas, el resto sale igual.
  */
 import { COLUMNS, NOT_DELETED } from "../../../../shared-core/src/data";
 import { addDays, addMonths, dayInZone, InvalidInputError, monthEnd, monthStart, txDay, zonedDayStartUtc, type Day } from "../../../../shared-core/src/logic/dates";
 import { marksApproximate } from "../../../../shared-core/src/logic/approx";
 import { convertOn, type RateBook } from "../../../../shared-core/src/logic/fx";
-import type { Lookup } from "../../../../shared-core/src/logic/lookup";
+import { categoryOf, type Lookup } from "../../../../shared-core/src/logic/lookup";
 import { monthlyMultiplier } from "../../../../shared-core/src/logic/recurring";
 import { paymentDatesInMonth, skipKey, skippedKeys, withLinkedDays, type ScheduleRow } from "../../../../shared-core/src/logic/schedule";
+import { isIncomeOf } from "../../../../shared-core/src/logic/summary";
 import { num, round2 } from "../../../../shared-core/src/logic/types";
 import { firstWeekday, loadLookup, loadPrefs, loadRates, resolvePreferredCurrency, todayUtcKey, zoneOf, type ToolContext } from "../../../../shared-core/src/toolCore";
 import { chargeKey, paidChargeTxs, type LinkedTx } from "../paid";
+import { porParecido, ventana } from "../pagosFechas";
 import { soloGastosDe } from "./soloGastos";
 
 // ─── Lo que viaja ────────────────────────────────────────────────────────────────────────────────────────────────
@@ -436,7 +442,25 @@ export interface Extras {
   is_variable_amount?: boolean | null;
 }
 
+/** La etiqueta de arriba, si el mes en curso ya está hecho y a qué fecha van las acciones. */
+export interface ArribaDelDetalle {
+  estado: Estado | "terminado";
+  /** La fecha que toca; las acciones son de esta. `null` si el pago no tiene ninguna. */
+  dia: Day | null;
+  en_dias: number;
+  /** Todas las fechas de este mes, pagadas, saltadas o de las dos: la que toca es de otro mes. */
+  mes_hecho: "pagado" | "saltado" | "mixto" | null;
+  /** Con el mes hecho, cómo se nombra la que toca: por su mes, si es la única, o por su día. */
+  nombrar: "mes" | "dia" | null;
+}
+
 export interface DetalleDePago extends PagoBase {
+  arriba: ArribaDelDetalle;
+  /** De un grupo: se cambia en el iPhone. */
+  de_grupo: boolean;
+  /** Lo que un registro pide y el pago no tiene (o su cuenta se archivó). */
+  sin_cuenta: boolean;
+  sin_subcategoria: boolean;
   activo: boolean;
   estado: "activo" | "pausado" | "terminado";
   cuenta: string | null;
@@ -446,7 +470,7 @@ export interface DetalleDePago extends PagoBase {
   dias_semana: number[];
   proxima_fecha: Day | null;
   fecha_fin: Day | null;
-  proximas: Day[];
+  proximas: FechaDelDetalle[];
   historial: FechaDelDetalle[];
   saltadas: Day[];
   aviso: { el_dia: boolean; dias_antes: number } | null;
@@ -499,8 +523,11 @@ export function proximaDelDetalle(p: ScheduleRow, diasEnlazados: Day[], c: Pick<
   return i === -1 ? desde : unicas[i]!;
 }
 
-/** El detalle de un pago. `enlazados`: sus movimientos de los últimos 4 meses en adelante, ya ordenados del más nuevo al más viejo. */
-export function calcularDetalle(leido: ScheduleRow, enlazados: Enlazado[], refs: Lookup, extras: Extras | null, c: Pick<Contexto, "hoy" | "tz" | "fw">): DetalleDePago {
+/**
+ * El detalle de un pago. `enlazados`: sus movimientos desde tres meses antes de `mes`, ya ordenados del más nuevo al más viejo.
+ * `mes`: el elegido en la lista (su primer día), que es donde termina el historial; uno futuro cuenta como el de hoy.
+ */
+export function calcularDetalle(leido: ScheduleRow, enlazados: Enlazado[], refs: Lookup, extras: Extras | null, c: Pick<Contexto, "hoy" | "tz" | "fw">, mes?: Day): DetalleDePago {
   const p = withLinkedDays([leido], enlazados, c.tz)[0]!;
   const b = base(p, refs);
   const activo = p.is_active !== false;
@@ -517,9 +544,10 @@ export function calcularDetalle(leido: ScheduleRow, enlazados: Enlazado[], refs:
   }
   const proximasUnicas = [...new Set(proximas)].sort().slice(0, 3);
 
-  // Historial: hasta 10 fechas de los últimos 4 meses (este incluido) que ya llegaron.
+  // Historial: hasta 10 fechas que ya llegaron, del mes elegido y los tres anteriores.
+  const ancla = mes && mes < hoyMes ? mes : hoyMes;
   const pasadas: Day[] = [];
-  for (let i = 0; i <= 3; i++) for (const d of en(addMonths(hoyMes, -i))) if (d <= c.hoy) pasadas.push(d);
+  for (let i = 0; i <= 3; i++) for (const d of en(addMonths(ancla, -i))) if (d <= c.hoy) pasadas.push(d);
   const historialDias = [...new Set(pasadas)].sort().reverse().slice(0, 10);
 
   const diasTx = enlazados.map((t) => txDay(t, c.tz));
@@ -536,38 +564,65 @@ export function calcularDetalle(leido: ScheduleRow, enlazados: Enlazado[], refs:
     const { t, dia } = conDia[j]!;
     return { id: t.sync_id ?? null, dia, importe: round2(Math.abs(num(t.amount ?? null) ?? 0)), divisa: (t.currency_code ?? b.divisa).toUpperCase() };
   };
-  const historial: FechaDelDetalle[] = historialDias.map((d, i) => {
+  const pausado = !activo && !terminado;
+  const conEstado = (d: Day, i: number): FechaDelDetalle => {
     const pagado_con = pagoDe(i);
-    const pausado = !activo && !terminado;
     return { dia: d, estado: estadoDeFecha({ pagado: pagado_con !== null, saltado: saltada(d), pausado, enDias: dayDiff(c.hoy, d) }), pagado_con };
-  });
-  // Una próxima ya pagada (por adelantado) también es historial.
-  proximasUnicas.forEach((d, k) => {
-    const pagado_con = pagoDe(historialDias.length + k);
-    if (pagado_con) historial.unshift({ dia: d, estado: "pagado", pagado_con });
-  });
+  };
+  const historial = historialDias.map(conEstado);
+  const siguientes = proximasUnicas.map((d, k) => conEstado(d, historialDias.length + k));
+
+  // Lo de arriba: la fecha que toca. Un pago de una vez, la suya; uno que se repite, la primera sin pagar ni saltar.
+  const dias = conDia.map((x) => x.dia);
+  const vence = p.next_due_date ? dayInZone(p.next_due_date, c.tz) : null;
+  const proxima = p.is_recurring === false ? vence : proximaDelDetalle(p, dias, c);
+  const deEsteMes = [...new Set(en(hoyMes))].sort();
+  const pagadasDelMes = fechasEnlazadas(deEsteMes, dias, saltada);
+  const mesHecho =
+    p.is_recurring !== false && activo && deEsteMes.length > 0 && proxima !== null && proxima > c.hoy && monthStart(proxima) !== hoyMes && deEsteMes.every((d, i) => pagadasDelMes.has(i) || saltada(d));
+  const conRegistro = (d: Day) => {
+    const suMes = [...new Set(en(monthStart(d)))].sort();
+    return fechasEnlazadas(suMes, dias, saltada).has(suMes.indexOf(d));
+  };
+  const deUnaVezPagado = terminado && p.is_recurring === false;
+  const toca = deUnaVezPagado && p.last_paid_date ? dayInZone(p.last_paid_date, c.tz) : proxima;
+  const enDias = toca ? dayDiff(c.hoy, toca) : 0;
+  const arriba: ArribaDelDetalle = {
+    estado: terminado && !deUnaVezPagado ? "terminado" : estadoDeFecha({ pagado: deUnaVezPagado || (activo && toca !== null && conRegistro(toca)), saltado: activo && toca !== null && saltada(toca), pausado, enDias }),
+    dia: toca,
+    en_dias: enDias,
+    mes_hecho: mesHecho ? (pagadasDelMes.size === deEsteMes.length ? "pagado" : pagadasDelMes.size === 0 ? "saltado" : "mixto") : null,
+    nombrar: mesHecho ? (en(monthStart(proxima!)).length > 1 ? "dia" : "mes") : null,
+  };
 
   const saltadas = [...skipped].map((k) => diaSaltado(k, c.tz)).filter((d): d is Day => d !== null).sort().reverse();
   const cuenta = p.account_ref ? (refs.accounts.get(p.account_ref)?.name ?? null) : null;
   const avisoDias = extras?.notify_days_before ?? 0;
   const aviso = extras && (extras.notify_on_due_date || avisoDias > 0) ? { el_dia: extras.notify_on_due_date === true, dias_antes: Math.max(0, avisoDias) } : null;
 
+  // «Registros que lo pagaron»: los últimos 4 meses, también cuando el historial mira más atrás.
+  const desdeRegistros = addMonths(c.hoy, -4);
   return {
     ...b,
+    arriba,
+    de_grupo: false,
+    sin_cuenta: !p.account_ref || (refs.accounts.get(p.account_ref)?.is_archived ?? true) === true,
+    sin_subcategoria: !p.subcategory_ref || !refs.subcategories.has(p.subcategory_ref),
     activo,
     estado: activo ? "activo" : terminado ? "terminado" : "pausado",
     cuenta,
     estimado: extras ? extras.is_variable_amount === true : null,
     dia_del_mes: p.recurrence_type === "monthly" || p.recurrence_type == null ? (p.day_of_month ?? (p.next_due_date ? Number(dayInZone(p.next_due_date, c.tz).slice(8, 10)) : null)) : null,
     dias_semana: p.recurrence_type === "weekly" ? [...new Set(String(Array.isArray(p.selected_weekdays) ? p.selected_weekdays.join(",") : (p.selected_weekdays ?? "")).split(",").map(Number).filter((n) => n >= 1 && n <= 7))].sort() : [],
-    proxima_fecha: activo ? proximaDelDetalle(p, conDia.map((x) => x.dia), c) : null,
+    proxima_fecha: activo ? proximaDelDetalle(p, dias, c) : null,
     fecha_fin: p.end_date ? dayInZone(p.end_date, c.tz) : null,
-    proximas: activo ? proximasUnicas : [],
+    proximas: activo ? siguientes : [],
     historial,
     saltadas,
     aviso,
     nota: extras?.note?.trim() ? extras.note.trim() : null,
     registros: conDia
+      .filter((x) => x.dia >= desdeRegistros)
       .map(({ t, dia }) => ({
         id: t.sync_id ?? null,
         dia,
@@ -632,13 +687,16 @@ export async function pagosDelMes(ctx: ToolContext, q: URLSearchParams): Promise
   return { zona_horaria: tz, ...r, solo_gastos: soloGastos, hay_pagos: pagos.length > 0, incompleto: payments.truncated || linked.truncated };
 }
 
-/** `GET /api/pagos/detalle?id=`. `null` si el pago no está (la pantalla dice «Pago no encontrado»). */
+/** `GET /api/pagos/detalle?id=[&mes=AAAA-MM]`. `null` si el pago no está (la pantalla dice «Pago no encontrado»). `mes`: el elegido en la lista. */
 export async function detalleDePago(ctx: ToolContext, q: URLSearchParams): Promise<{ pago: DetalleDePago | null; incompleto: boolean }> {
   const id = q.get("id") ?? "";
   if (!UUID.test(id)) throw new InvalidInputError("id no es válido");
   const { tz, hoy, fw } = await contexto(ctx);
-  const desde = zonedDayStartUtc(addMonths(hoy, -4), tz).toISOString();
-  const [payments, linked, lookup, extras] = await Promise.all([
+  const mes = leerMes(q.get("mes"), hoy);
+  const delHistorial = addDays(addMonths(mes < monthStart(hoy) ? mes : monthStart(hoy), -3), -1);
+  const hace4 = addMonths(hoy, -4);
+  const desde = zonedDayStartUtc(delHistorial < hace4 ? delHistorial : hace4, tz).toISOString();
+  const [payments, linked, lookup, extras, deGrupo] = await Promise.all([
     ctx.reader.all<ScheduleRow>("scheduled_payments", [["select", COLUMNS.scheduledCalendar], NOT_DELETED, ["sync_id", `eq.${id}`]]),
     ctx.reader.all<Enlazado>("tx_items", [
       ["select", "sync_id,scheduled_payment_ref,date,local_day,amount,currency_code,note,account_ref"],
@@ -653,8 +711,78 @@ export async function detalleDePago(ctx: ToolContext, q: URLSearchParams): Promi
       (r) => r.rows[0] ?? null,
       () => null,
     ),
+    // Si no se puede leer, la base lo rechaza igual al escribir.
+    ctx.reader.all<{ group_zone_id: string | null; sale_person_zone_id: string | null }>("scheduled_payments", [["select", "sync_id,group_zone_id,sale_person_zone_id"], NOT_DELETED, ["sync_id", `eq.${id}`]]).then(
+      (r) => r.rows.some((f) => !!f.group_zone_id || !!f.sale_person_zone_id),
+      () => false,
+    ),
   ]);
   const p = payments.rows[0];
   if (!p) return { pago: null, incompleto: false };
-  return { pago: calcularDetalle(p, linked.rows, lookup, extras, { hoy, tz, fw }), incompleto: linked.truncated };
+  return { pago: { ...calcularDetalle(p, linked.rows, lookup, extras, { hoy, tz, fw }, mes), de_grupo: deGrupo }, incompleto: linked.truncated };
+}
+
+// ─── «Ya lo apunté»: qué registro lo pagó ─────────────────────────────────────────────────────────────────────────
+
+export interface RegistroCandidato {
+  id: string;
+  dia: Day;
+  importe: number;
+  divisa: string;
+  nota: string | null;
+  categoria: string | null;
+  cuenta: string | null;
+}
+
+const CANDIDATOS_MAX = 100;
+
+/**
+ * `GET /api/pagos/candidatos?id=&dia=`: los registros de ±15 días que pudieron pagar esa fecha, del más parecido al menos. Sin
+ * transferencias, ajustes ni lo que ya es de un pago, y del mismo tipo. Los de un grupo tampoco: la base no deja enlazarlos.
+ */
+export async function candidatosDePago(ctx: ToolContext, q: URLSearchParams): Promise<{ registros: RegistroCandidato[] }> {
+  const id = q.get("id") ?? "";
+  if (!UUID.test(id)) throw new InvalidInputError("id no es válido");
+  const dia = q.get("dia") ?? "";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dia) || Number.isNaN(Date.parse(dia))) throw new InvalidInputError("dia no es válido");
+  const { tz } = await contexto(ctx);
+  const v = ventana(dia);
+  const [pagos, txs, lookup] = await Promise.all([
+    ctx.reader.all<ScheduleRow>("scheduled_payments", [["select", COLUMNS.scheduledCalendar], NOT_DELETED, ["sync_id", `eq.${id}`]]),
+    ctx.reader.one<Enlazado & { sync_id: string; category_ref: string | null; subcategory_ref: string | null }>(
+      "tx_items",
+      [
+        ["select", "sync_id,scheduled_payment_ref,date,local_day,amount,currency_code,note,account_ref,category_ref,subcategory_ref"],
+        NOT_DELETED,
+        ["scheduled_payment_ref", "is.null"],
+        ["balance_adjustment_type", "is.null"],
+        ["split_expense_id", "is.null"],
+        ["split_settlement_id", "is.null"],
+        ["and", `(date.gte."${zonedDayStartUtc(v.desde, tz).toISOString()}",date.lt."${zonedDayStartUtc(addDays(v.hasta, 1), tz).toISOString()}")`],
+        ["order", "date.desc,sync_id.asc"],
+      ],
+      1000,
+    ),
+    loadLookup(ctx),
+  ]);
+  const p = pagos.rows[0];
+  if (!p) return { registros: [] };
+  const esIngreso = p.transaction_type === "income";
+  const orden = porParecido({ nombre: p.name ?? "", subcategoria: p.subcategory_ref ?? null, cuenta: p.account_ref ?? null, divisa: (p.currency_code ?? "").toUpperCase(), importe: num(p.amount) ?? 0 });
+  return {
+    registros: txs
+      .filter((t) => t.date && isIncomeOf(categoryOf(lookup, t), { amount: t.amount ?? null }) === esIngreso)
+      .map((t) => ({ t, c: { nota: t.note ?? null, subcategoria: t.subcategory_ref, cuenta: t.account_ref ?? null, divisa: (t.currency_code ?? "").toUpperCase(), importe: num(t.amount ?? null) ?? 0, fecha: t.date! } }))
+      .sort((a, b) => orden(a.c, b.c))
+      .slice(0, CANDIDATOS_MAX)
+      .map(({ t, c }) => ({
+        id: t.sync_id.toLowerCase(),
+        dia: txDay(t, tz)!,
+        importe: round2(Math.abs(c.importe)),
+        divisa: c.divisa,
+        nota: c.nota?.trim() || null,
+        categoria: (t.subcategory_ref ? lookup.subcategories.get(t.subcategory_ref)?.name : null) ?? categoryOf(lookup, t)?.name ?? null,
+        cuenta: (t.account_ref ? lookup.accounts.get(t.account_ref)?.name : null) ?? null,
+      })),
+  };
 }

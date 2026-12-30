@@ -31,12 +31,14 @@ import { PARTIR, VER_PARTIR } from "./partirTuParte";
 import { RECURRENTE_DESDE_REGISTRO, VER_RECURRENTE, VINCULAR_A_PAGO } from "./recurrente";
 import { CONFIRMAR_IMPORTACION, PREVISUALIZAR_IMPORTACION } from "./importar";
 import { ANALIZAR_CONCILIACION, APLICAR_CONCILIACION, USAR_CONCILIACION } from "./conciliador";
+import { ASOCIAR_PAGO, DESHACER_PAGO, PAGAR, SALTAR_FECHA, SOLTAR_PAGO } from "./escrituraPagos";
 import { ADELANTAR_CUOTAS, CERRAR_CUOTAS, GUARDAR_CUOTAS } from "./escrituraCuotas";
 import { BORRAR_FAVORITO, GUARDAR_FAVORITO, LISTAR_FAVORITOS } from "./escrituraFavoritos";
 import { guardarPreferencias } from "./lecturas/preferencias";
 import { BORRAR_ALERTA, GUARDAR_ALERTA, LISTAR_ALERTAS } from "./escrituraAlertas";
 import { ACTIVAR_CORREO, ESTADO_CORREO, GUARDAR_REGLAS, type ClienteCorreo } from "./correoBanco";
 import { ACTIVAR_ALTA, COMPLETAR_ALTA } from "./onboarding";
+import { REGISTRAR_INTERES, SALIO_DE_META, TASA_DE_CUENTA, USAR_META } from "./escrituraMetas";
 import { BORRAR_META, BORRAR_PAGO, BORRAR_PRESUPUESTO, GUARDAR_META, GUARDAR_PAGO, GUARDAR_PRESUPUESTO } from "./escrituraPlanificacion";
 
 /** Lo que recibe una ruta de escritura: siempre de la persona de la sesión, con la cuenta completa. */
@@ -89,6 +91,8 @@ export type MapaDeEscritura = ReadonlyMap<string, RutaDeEscritura>;
  * YAL-849: ver, editar, deshacer y borrar varios registros a la vez, por las de web9_09 (`escrituraVarios.ts`).
  * YAL-850: partir tu parte de un gasto de grupo, por las de web9_10 (`partirTuParte.ts`), y hacer recurrente un registro o
  * vincularlo a un pago que ya existe (`recurrente.ts`).
+ * YAL-851: pagar, saltar o soltar una fecha de un pago planificado (`escrituraPagos.ts`), y usar el dinero de una meta, decir de
+ * cuál salió, la TREA de una cuenta y su interés (`escrituraMetas.ts`).
  * Paridad 6: crear y editar una compra en cuotas y quitarle las cuotas (`escrituraCuotas.ts`); y adelantar cuotas
  * (YAL-606), por `web_adelantar_cuotas` de web8_02.
  * Paridad 7: guardar preferencias sincronizadas de la lista blanca (Panel, Personalización, tarjeta de perfil) por
@@ -146,8 +150,17 @@ export const RUTAS_DE_ESCRITURA: MapaDeEscritura = new Map<string, RutaDeEscritu
   ["/api/presupuestos/borrar", BORRAR_PRESUPUESTO],
   ["/api/metas/guardar", GUARDAR_META],
   ["/api/metas/borrar", BORRAR_META],
+  ["/api/metas/usar", USAR_META],
+  ["/api/metas/salio", SALIO_DE_META],
+  ["/api/metas/tasa", TASA_DE_CUENTA],
+  ["/api/metas/interes", REGISTRAR_INTERES],
   ["/api/pagos/guardar", GUARDAR_PAGO],
   ["/api/pagos/borrar", BORRAR_PAGO],
+  ["/api/pagos/pagar", PAGAR],
+  ["/api/pagos/pagar/deshacer", DESHACER_PAGO],
+  ["/api/pagos/asociar", ASOCIAR_PAGO],
+  ["/api/pagos/soltar", SOLTAR_PAGO],
+  ["/api/pagos/saltar", SALTAR_FECHA],
   ["/api/importar/previsualizar", PREVISUALIZAR_IMPORTACION],
   ["/api/importar/confirmar", CONFIRMAR_IMPORTACION],
   ["/api/conciliador/analizar", ANALIZAR_CONCILIACION],

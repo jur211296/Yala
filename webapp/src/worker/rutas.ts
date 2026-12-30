@@ -24,8 +24,8 @@ import { comparativa } from "./lecturas/comparativa";
 import { cuotas } from "./lecturas/cuotas";
 import { cambio } from "./lecturas/cambio";
 import { divisas, serieDivisas } from "./lecturas/divisas";
-import { metas } from "./lecturas/metas";
-import { detalleDePago, pagosDelMes } from "./lecturas/pagos";
+import { disponibleParaMetas, metas } from "./lecturas/metas";
+import { candidatosDePago, detalleDePago, pagosDelMes } from "./lecturas/pagos";
 import { plan } from "./lecturas/plan";
 import { estadisticas } from "./lecturas/estadisticas";
 import { saludFinanciera } from "./lecturas/saludFinanciera";
@@ -84,6 +84,7 @@ const RUTAS = new Map<string, RutaDeLectura>([
   ["/api/pagos", completa((l) => pagos(l.lector))],
   ["/api/pagos/mes", completa((l) => pagosDelMes(l.lector, l.q))],
   ["/api/pagos/detalle", completa((l) => detalleDePago(l.lector, l.q))],
+  ["/api/pagos/candidatos", completa((l) => candidatosDePago(l.lector, l.q))],
   ["/api/presupuestos", completa((l) => presupuestos(l.lector))],
   ["/api/presupuestos/detalle", completa((l) => detalleDePresupuesto(l.lector, l.q))],
   ["/api/registros/resumen", completa((l) => resumenRegistros(l.lector, l.q))],
@@ -92,6 +93,7 @@ const RUTAS = new Map<string, RutaDeLectura>([
   ["/api/registros/filtros", completa((l) => opcionesRegistros(l.lector))],
   ["/api/cuotas", completa((l) => cuotas(l.lector))],
   ["/api/metas", completa((l) => metas(l.lector))],
+  ["/api/metas/disponible", completa((l) => disponibleParaMetas(l.lector))],
   ["/api/cuentas", completa((l) => cuentas(l.lector, l.q))],
   ["/api/cuentas/detalle", completa((l) => detalleDeCuenta(l.lector, l.q))],
   ["/api/cuentas/editable", completa((l) => cuentaEditable(l.lector, l.q))],

@@ -369,7 +369,7 @@ export function instanteGuardable(ms: number, tz: string): string {
 }
 
 /** El instante que se guarda: hoy, ahora; otro día, a mediodía de tu zona. */
-export function instanteDe(fecha: string, c: Contexto, nowMs: number): string {
+export function instanteDe(fecha: string, c: Pick<Contexto, "hoy" | "tz">, nowMs: number): string {
   if (fecha === c.hoy) return instanteGuardable(nowMs, c.tz);
   return new Date(zonedDayStartUtc(fecha as Day, c.tz).getTime() + 12 * 3_600_000).toISOString();
 }
@@ -427,7 +427,8 @@ export async function tasaDelDia(ctx: ToolContext, q: URLSearchParams, nowMs: nu
 
 // ─── Las tres rutas ─────────────────────────────────────────────────────────────────────────────────────────
 
-async function crear(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
+/** `extra`: lo que un gasto o un ingreso lleva de más cuando nace de otra pantalla (el pago que cubre, la meta de la que sale). */
+export async function crear(p: PeticionDeEscritura, extra: Plano = {}): Promise<RespuestaDeEscritura> {
   const leido = leerDatos(p.cuerpo);
   if (!leido.ok) return leido;
   const d = leido.value;
@@ -485,9 +486,10 @@ async function crear(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
   }
 
   const divisa = d.divisa ?? divOrigen;
-  if (!d.subcategoria) return entrada("subcategoria");
-  const sub = await leerSubcategoria(ctx, d.subcategoria);
-  if (!sub || sub.esIngreso !== (d.tipo === "ingreso")) return entrada("subcategoria");
+  // Lo de una meta (`meta_ref`) puede ir sin subcategoría, como en la app.
+  if (!d.subcategoria && !extra.meta_ref) return entrada("subcategoria");
+  const sub = d.subcategoria ? await leerSubcategoria(ctx, d.subcategoria) : null;
+  if (d.subcategoria && (!sub || sub.esIngreso !== (d.tipo === "ingreso"))) return entrada("subcategoria");
   const book = await loadRates(ctx, claveDe(instante));
   const amount = d.tipo === "gasto" ? -d.importe : d.importe;
   const paquete = empaquetar("tx_items", {
@@ -498,11 +500,12 @@ async function crear(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
     ...(d.parte ? grupoReparto(d.parte) : {}),
     currency_code: divisa,
     note: d.nota || null,
-    category_ref: sub.categoria,
-    subcategory_ref: d.subcategoria,
+    category_ref: sub?.categoria ?? null,
+    subcategory_ref: d.subcategoria ?? null,
     account_ref: d.cuenta,
     ...(d.etiquetas ? { tag_refs: d.etiquetas } : {}),
     created_at: creado,
+    ...extra,
   });
   if (!paquete.ok) return entrada(paquete.campo);
   const id = crypto.randomUUID();
@@ -828,6 +831,6 @@ async function borrar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
   return { ok: true, status: 200, body: { id, borrados: typeof r.value.deleted === "number" ? r.value.deleted : 1 } };
 }
 
-export const CREAR_MOVIMIENTO: RutaDeEscritura = { escribir: crear };
+export const CREAR_MOVIMIENTO: RutaDeEscritura = { escribir: (p) => crear(p) };
 export const EDITAR_MOVIMIENTO: RutaDeEscritura = { escribir: editar };
 export const BORRAR_MOVIMIENTO: RutaDeEscritura = { escribir: borrar };
