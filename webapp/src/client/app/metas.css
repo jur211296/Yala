@@ -186,6 +186,18 @@
   white-space: nowrap;
   overflow: hidden;
 }
+.met-cifra .met-bar {
+  max-width: 320px;
+  margin: 6px 0 4px;
+}
+.met-mes {
+  display: grid;
+  gap: 4px;
+}
+.met-falta {
+  color: var(--ink);
+  font-weight: 600;
+}
 .met-bar {
   display: block;
   width: 100%;

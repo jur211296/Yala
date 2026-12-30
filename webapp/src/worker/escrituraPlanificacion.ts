@@ -12,7 +12,7 @@
  *   salvo que se apague. Crear uno con alertas enciende el interruptor general, sin el que el iPhone no avisa (`encenderAlertas`). La regla del límite («según lo que ganas»,
  *   con su porcentaje, o «según lo que gastas») va en sus dos columnas como la guarda la app: solo un mensual sigue una, y
  *   «fijo» viaja NULL. Su lectura va aparte (`leerExtras`): si el rol no ve esas columnas, el resto se edita igual.
- * - meta (`SavingsGoal`): nombre (120), objetivo positivo, fecha opcional, monto al mes, color y sus cuentas. Al crearla puede
+ * - meta (`SavingsGoal`): nombre (120), objetivo positivo, fecha opcional (de hoy en adelante), monto al mes, color y sus cuentas. Al crearla puede
  *   empezar con parte de lo que ya hay en ellas (`inicial`, YAL-851), que no cuenta en el ritmo. La divisa
  *   es la de la primera cuenta al crear (`MetasServicio.crear`) y no cambia. «Agregar» y «Retirar» (`mover`) añaden un
  *   movimiento a `movements_raw` como `MetasServicio.mover`: céntimos con signo, en la divisa de la cuenta, con tope en
@@ -575,6 +575,8 @@ async function guardarMeta(p: PeticionDeEscritura): Promise<RespuestaDeEscritura
   if (objetivo.v !== undefined) deseado.target_amount = objetivo.v;
   if (mensual.v !== undefined) deseado.monthly_amount = mensual.v;
   if (color.v !== undefined) deseado.color_hex = color.v;
+  // De hoy en adelante, como el selector de la app; la que la meta ya tenía se queda.
+  if (fecha.v && fecha.v < dayInZone(new Date(p.nowMs), tz) && fecha.v !== diaDe(fila?.target_date, tz)) return entrada("fecha");
   if (fecha.v !== undefined) deseado.target_date = fecha.v === null ? null : inicioDelDia(fecha.v, tz);
 
   if (cuentas.v !== undefined) {

@@ -726,6 +726,11 @@ export function guardarEtiqueta(id: string | null, datos: DatosEtiqueta): Promis
   return postJson("/api/etiquetas/guardar", id ? { id, ...datos } : datos);
 }
 
+/** Las etiquetas activas en su orden nuevo. */
+export function ordenarEtiquetas(orden: string[]): Promise<{ ordenadas: number }> {
+  return postJson("/api/etiquetas/guardar", { orden });
+}
+
 // ─── Eliminar categorías y etiquetas (YAL-848, `worker/escrituraEliminarCatalogos.ts`) ────────────────────────────
 
 export interface DestinoDeCategoria {
@@ -978,6 +983,8 @@ export interface DisponibleEnCuenta {
   id: string;
   divisa: string;
   disponible: number;
+  /** Cuántos dólares vale una unidad de su moneda, con la última tasa; `null` si no se sabe. */
+  en_usd: number | null;
 }
 /** «Usar»: un gasto pagado con la meta. */
 export const usarMeta = (id: string, datos: { cuenta: string; importe: number; fecha: string; nota?: string; subcategoria?: string }): Promise<{ id: string }> => postJson("/api/metas/usar", { id, ...datos });

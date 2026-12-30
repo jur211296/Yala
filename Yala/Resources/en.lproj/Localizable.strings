@@ -1400,7 +1400,7 @@
 "iconPicker.education" = "Education";
 "iconPicker.work" = "Work";
 "iconPicker.pets" = "Pets";
-"iconPicker.need" = "Need";
+"iconPicker.need" = "Nature";
 "iconPicker.tech" = "Technology";
 "iconPicker.travel" = "Travel";
 "iconPicker.communication" = "Communication";
@@ -7189,6 +7189,7 @@
 "currencyPicker.secondaryFull" = "You can choose 2. Remove one to pick another.";
 "category.useWhenRecording" = "Use when recording";
 "category.useWhenRecording.footer" = "If you turn it off, it stops showing up when you record. Your records don't change.";
+"category.nameTaken" = "There's already one with that name.";
 "category.hideAction" = "Hide it";
 "category.moveRecordsAction" = "Move its records…";
 "category.cannotDelete.choiceMessage" = "%@ You can hide it: it stops showing up when you record and its history stays. Or move its records to another category and delete it.";
