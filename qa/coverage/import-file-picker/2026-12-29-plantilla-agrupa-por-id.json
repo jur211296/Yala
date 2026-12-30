@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "YAL-834-PLANTILLA-AGRUPA-POR-ID"
+  ],
+  "coverage": "2026-12-29 (cards YAL-834 y YAL-836): la plantilla de importación agrupa las subcategorías por el identificador de su categoría, con el mismo orden y sin las que no tienen categoría. Lo que se comprueba es que YalaTests compila; el contenido del archivo no tiene prueba propia.",
+  "lastVerified": "2026-12-29",
+  "codeGlobs": [
+    "Yala/App/Views/Import/ImportIntroSheet.swift"
+  ]
+}
