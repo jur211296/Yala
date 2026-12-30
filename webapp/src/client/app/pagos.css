@@ -359,3 +359,184 @@ button.pcal-d .pcal-n {
   width: max-content;
   padding: 8px 8px 8px 16px;
 }
+.pgo-aviso > span:only-child {
+  padding: 4px 8px 4px 0;
+}
+
+/* ─── Lo que se hace con una fecha (YAL-851) ─── */
+.pdet-mes {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--acc);
+  font-weight: 600;
+}
+.pdet-mes.saltado {
+  color: var(--ink2);
+}
+.pdet-mes svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.pdet-acc {
+  display: grid;
+  gap: 8px;
+}
+.pdet-acc h3 {
+  margin: 0;
+  font-size: 15px;
+}
+.pdet-acc p {
+  margin: 0;
+}
+/* Uno al lado del otro si caben enteros; si no, uno debajo del otro. */
+.pdet-acc > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pdet-acc > div > button {
+  flex: 1 1 auto;
+}
+.pdet-fecha.saltada .amt-s {
+  color: var(--ink2);
+  text-decoration: line-through;
+}
+.pdet-menu {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  margin: -6px -8px -6px -2px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink2);
+  cursor: pointer;
+}
+.pdet-menu:hover {
+  background: var(--suave);
+  color: var(--ink);
+}
+.pdet-menu:focus-visible,
+.pdet-ver:focus-visible,
+.pag-cand button:focus-visible {
+  outline: 2px solid var(--acc);
+}
+.pdet-menu svg {
+  width: 18px;
+  height: 18px;
+}
+.pdet-ver {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--acc);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pdet-ver:hover {
+  text-decoration: underline;
+}
+
+/* La hoja de «Ya lo pagué» y la de «Ya no está pagado». */
+.pag-que {
+  display: grid;
+  margin: 0;
+}
+.pag-que span,
+.pag-cand small {
+  color: var(--ink2);
+  font-size: 13px;
+}
+.pag-ya {
+  display: grid;
+  gap: 8px;
+}
+.pag-cand {
+  max-height: 264px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  border: 1px solid var(--card-borde);
+  border-radius: var(--radio-tarjeta);
+  background: var(--card);
+  box-shadow: var(--sombra);
+  list-style: none;
+}
+.pag-cand li + li {
+  border-top: 1px solid var(--line);
+}
+.pag-cand button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 14px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pag-cand button:hover {
+  background: var(--suave);
+}
+.pag-cand button[aria-pressed="true"] {
+  background: var(--tinte);
+}
+.pag-cand button > span:first-child {
+  display: grid;
+  min-width: 0;
+}
+.pag-cand b {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pag-cand .amt-s {
+  flex: none;
+  font-weight: 600;
+}
+.pag-conf {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  gap: 6px;
+  padding: 14px;
+  border: 1px solid var(--card-borde);
+  border-radius: var(--radio-tarjeta);
+  background: var(--sheet);
+  box-shadow: var(--sombra);
+}
+.pag-conf p,
+.pag-pregunta {
+  margin: 0;
+}
+.pag-conf p {
+  color: var(--ink2);
+  font-size: 13px;
+}
+.pag-opciones {
+  display: grid;
+  gap: 8px;
+}
+.pag-opciones button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.pag-opciones svg {
+  width: 16px;
+  height: 16px;
+}

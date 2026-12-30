@@ -86,6 +86,8 @@ export interface CuentaDeMetas {
   /** Negativo si la cuenta bajó por debajo de lo apartado. */
   sin_asignar: number;
   trea: number | null;
+  /** Depósito a plazo: el día en que vence. */
+  vence: Day | null;
 }
 
 export interface Metas {
@@ -225,6 +227,16 @@ async function patasDeOrigen(ctx: ToolContext, leidas: readonly RegistroRow[]): 
   return { rows: leidos.flatMap((l) => l.rows).filter((r) => !ya.has(r.sync_id)), truncated: leidos.some((l) => l.truncated) };
 }
 
+/** Cuándo vence cada depósito a plazo. Sin la columna, ninguno. */
+async function vencimientos(ctx: ToolContext, tz: string): Promise<Map<string, Day>> {
+  try {
+    const { rows } = await ctx.reader.all<{ sync_id: string; term_deposit_maturity: string | null }>("accounts", [["select", "sync_id,term_deposit_maturity"], NOT_DELETED, ["term_deposit_maturity", "not.is.null"], POR_ID]);
+    return new Map(rows.filter((r) => r.term_deposit_maturity).map((r) => [r.sync_id.toLowerCase(), dayInZone(r.term_deposit_maturity!, tz)]));
+  } catch {
+    return new Map();
+  }
+}
+
 /** La TREA de cada cuenta. Sin la columna, ninguna. */
 async function treas(ctx: ToolContext): Promise<Map<string, number> | null> {
   try {
@@ -293,7 +305,7 @@ async function calcular(ctx: ToolContext, filas: MetaRow[], cortadas: boolean, t
   const cuentasDeMetas = new Set(goals.flatMap((g) => cuentasDe(g.account_ids_raw)).filter((id) => cuentasPorId.has(id)));
   const ids = [...cuentasDeMetas].sort();
 
-  const [regs, tasas] = await Promise.all([registros(ctx, ids), treas(ctx)]);
+  const [regs, tasas, plazos] = await Promise.all([registros(ctx, ids), treas(ctx), vencimientos(ctx, tz)]);
   const origenes = await patasDeOrigen(ctx, regs.rows);
   const nowMs = ctx.now.getTime();
   const todayUtc = utcDateKey(ctx.now)!;
@@ -375,7 +387,7 @@ async function calcular(ctx: ToolContext, filas: MetaRow[], cortadas: boolean, t
     const a = cuentasPorId.get(id)!;
     const saldo = saldos.get(id) ?? 0;
     const libre = sinAsignarDe(saldo, id, e);
-    cuentas.push({ id, nombre: a.name?.trim() ?? "", divisa: a.currency_code ?? "", saldo: importe(saldo), sin_asignar: importe(libre), trea: tasas?.get(id) ?? null });
+    cuentas.push({ id, nombre: a.name?.trim() ?? "", divisa: a.currency_code ?? "", saldo: importe(saldo), sin_asignar: importe(libre), trea: tasas?.get(id) ?? null, vence: plazos.get(id) ?? null });
     if (libre > 0 && (!mayor || libre > cents(mayor.monto) || (libre === cents(mayor.monto) && id < mayor.cuenta))) mayor = { cuenta: id, divisa: a.currency_code ?? "", monto: importe(libre) };
   }
   // La primera por id, como la app.
@@ -445,3 +457,30 @@ async function calcular(ctx: ToolContext, filas: MetaRow[], cortadas: boolean, t
   };
 }
 
+
+/**
+ * `GET /api/metas/disponible`: cuánto se puede apartar de cada cuenta al crear una meta, en la divisa de la cuenta
+ * (`MetaEditorView.libre`): lo que tiene sin asignar o, si ninguna meta la usa, su saldo de hoy.
+ */
+export async function disponibleParaMetas(ctx: ToolContext): Promise<{ cuentas: { id: string; divisa: string; disponible: number }[] }> {
+  const [foto, lookup] = await Promise.all([metas(ctx), loadLookup(ctx)]);
+  const conMeta = new Map(foto.cuentas.map((c) => [c.id, c.sin_asignar]));
+  const cuentas = [...lookup.accounts.values()].filter((a) => a.is_archived !== true && a.is_system_account !== true).map((a) => ({ ...a, sync_id: a.sync_id.toLowerCase() }));
+  const sinMeta = cuentas.filter((a) => !conMeta.has(a.sync_id));
+  const { rows } = await registros(ctx, sinMeta.map((a) => a.sync_id).sort());
+  const hoyUtc = utcDateKey(ctx.now)!;
+  const desde = rows.reduce((min, r) => {
+    const k = r.date ? utcDateKey(r.date) : null;
+    return k && k < min ? k : min;
+  }, hoyUtc);
+  const { tz } = await zoneOf(ctx, {}, loadPrefs(ctx));
+  const saldos = computeBalances(
+    sinMeta,
+    rows.map((r) => ({ account_ref: r.account_ref?.toLowerCase() ?? null, amount: r.amount, currency_code: r.currency_code, date: r.date, local_day: r.local_day })),
+    "PEN",
+    await loadRates(ctx, desde, hoyUtc),
+    { incluirArchivadas: true, todayUtc: hoyUtc, today: foto.hoy, tz },
+  );
+  for (const c of saldos.cuentas) conMeta.set(c.id.toLowerCase(), importe(cents(c.saldo)));
+  return { cuentas: cuentas.map((a) => ({ id: a.sync_id, divisa: (a.currency_code ?? "").toUpperCase(), disponible: Math.max(0, conMeta.get(a.sync_id) ?? 0) })) };
+}

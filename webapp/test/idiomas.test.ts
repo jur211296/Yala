@@ -124,6 +124,11 @@ const SAME_AS_SPANISH = new Set([
   "eliminar.etiqueta.titulo",
   // «Duplicar registro» es igual en portugués de Brasil (YAL-850).
   "duplicarTitulo",
+  // «Próximo: …», «Saltaste …» y «Saltar …» son iguales en portugués (`scheduled.l10.next.header`, `.detail.monthSkipped` y
+  // `.action.skipNamedMonth` de pt-PT; YAL-851).
+  "proximo",
+  "mesSaltado",
+  "saltarMes",
 ]);
 
 const ALL: Lang[] = LANGS.map((l) => l.code);

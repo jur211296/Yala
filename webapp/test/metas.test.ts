@@ -408,7 +408,7 @@ describe("/api/metas", () => {
   it("la cuenta: saldo de hoy, lo sin asignar y su TREA; lo futuro no cuenta", async () => {
     const r = await pedir(w);
     // 1,000 + 1,500 − 100 = 2,400; en metas, 1,000 + 100.
-    expect(r.cuentas).toEqual([{ id: id("Ahorros"), nombre: "Ahorros", divisa: "PEN", saldo: 2400, sin_asignar: 1300, trea: 0.045 }]);
+    expect(r.cuentas).toEqual([{ id: id("Ahorros"), nombre: "Ahorros", divisa: "PEN", saldo: 2400, sin_asignar: 1300, trea: 0.045, vence: null }]);
     expect(r.sin_asignar).toEqual({ cuenta: id("Ahorros"), divisa: "PEN", monto: 1300 });
     expect(r.baja).toBeNull();
   });

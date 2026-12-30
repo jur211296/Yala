@@ -535,6 +535,11 @@ export function Shell({ me }: { me: Me }) {
   }, [hojaRegistro, hojaDuplicar, registroEditado]);
   /** Se guardó o se borró en la nube: saldos, Panel y listas se vuelven a pedir ya. */
   const trasEscribir = () => setRefresco((n) => n + 1);
+  /** Pagar una fecha o usar una meta cambia los saldos y la Bandeja; la pantalla abierta se queda como está. */
+  const trasMoverDinero = () => {
+    loadCuentas();
+    loadBandeja();
+  };
   const openEdit = (d: Enviado) => {
     setBorrador(d);
     nav().abrir({ tipo: "editar", id: d.id });
@@ -793,10 +798,10 @@ export function Shell({ me }: { me: Me }) {
               {segment === "cuotas" ? (
                 <Cuotas dir={dir} refresco={refresco} />
               ) : segment === "metas" ? (
-                <Metas dir={dir} refresco={refresco} />
+                <Metas dir={dir} refresco={refresco} onCambio={trasMoverDinero} />
               ) : (
                 <>
-                  {segment === "pagos" ? <Pagos key={refresco} /> : <Presupuestos key={refresco} />}
+                  {segment === "pagos" ? <Pagos key={refresco} onCambio={trasMoverDinero} /> : <Presupuestos key={refresco} />}
                   <AvisosDe key={segment} ruta={segment === "pagos" ? "/api/pagos" : "/api/presupuestos"} refresco={refresco} />
                 </>
               )}

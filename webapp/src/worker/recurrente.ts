@@ -15,6 +15,7 @@ import { num } from "../../../shared-core/src/logic/types";
 import { firstWeekday, loadPrefs, zoneOf, type ToolContext } from "../../../shared-core/src/toolCore";
 import { avanzar, ocurrenciaRetenida, puntero, type Calendario, type CambioDePago, type PagoDeBandeja } from "./bandejaPagos";
 import { empaquetar } from "./escrituraPersonal";
+import { llevarALaBandeja } from "./escrituraPagos";
 import { guardarPago } from "./escrituraPlanificacion";
 import { leerLazos, leerPagos } from "./lecturas/bandejaLazos";
 import type { PagoDesdeRegistro, PagoParecido } from "../client/app/api";
@@ -205,7 +206,10 @@ async function crear(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
   if (!creado.ok) return creado;
   const pago = (creado.body as { id: string }).id;
   const r = await enlazar(p, id, pago);
-  if (r.ok) return creado;
+  if (r.ok) {
+    await llevarALaBandeja(p, pago);
+    return creado;
+  }
   // Sin el enlace, el pago pediría otra vez este gasto: se retira y se dice.
   const fuera = await p.rpc("web_delete_scheduled_payment", { p_sync_id: pago, p_row_hlc: p.reloj.siguiente() });
   if (!fuera.ok) console.error(JSON.stringify({ evento: "web_recurrente_sin_retirar", motivo: fuera.error }));

@@ -13,22 +13,27 @@
  *
  * Escritura directa, parte 5: «Nueva meta» arriba de la lista y, en el detalle, «Agregar», «Retirar», «Editar» y
  * «Borrar» (con segundo toque), directo en la nube. Agregar y retirar no crean registros: el dinero ya está en la cuenta,
- * solo pasa de «sin asignar» a la meta o al revés, con el mismo tope que la app. Usar el dinero sigue en el iPhone.
+ * solo pasa de «sin asignar» a la meta o al revés, con el mismo tope que la app.
+ *
+ * Desde YAL-851 (`MetasDinero.tsx`): «Usar» el dinero, «Repartir» lo sin asignar, decir de qué meta salió lo que bajó una cuenta,
+ * empezar una meta con lo que ya hay y la hoja de cada cuenta con su TREA y sus intereses.
  */
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { Check, Minus, Pencil, Plus, X } from "lucide-react";
+import { Check, ChevronRight, Minus, Pencil, Plus, ShoppingBag, X } from "lucide-react";
 import { tCuentas } from "../i18n/areas/cuentas";
 import { tPresupuestos } from "../i18n/areas/presupuestos";
 import { locale, localeNumeros, texts } from "../i18n";
 import { avisosAlPie } from "../i18n/areas/comun";
 import { tMetas as tm, tMetasRitmo as tr } from "../i18n/areas/metas";
+import { tDinero as td } from "../i18n/areas/metas-dinero";
 import { tNavegacion } from "../i18n/areas/navegacion";
 import type { MetaLeida, Metas as Data, MovimientoDeMeta } from "../../worker/lecturas/metas";
-import { borrarPlanificacion, getJson, guardarMeta, leerEditable, moverEnMeta, type DatosMeta, type MetaEditable } from "./api";
+import { borrarPlanificacion, getJson, guardarMeta, leerEditable, moverEnMeta, type DatosMeta, type DisponibleEnCuenta, type MetaEditable } from "./api";
 import { BotonBorrar, Campo, Campos, numeroDe, Segmentos, SelectorColor, SelectorMultiple, textoDeFallo, useOpciones } from "./formulario";
 import "./formulario.css";
 import { money, moneyCompleto, named } from "./format";
 import { Hoja } from "./Hoja";
+import { HojaCuentaDeMetas, HojaSalio, HojaUsar, inicialDe, ParaEmpezar } from "./MetasDinero";
 import { GotaDice } from "./mascota/GotaDice";
 import { Vacio } from "./mascota/Vacio";
 import { Monto } from "./Monto";
@@ -173,7 +178,19 @@ interface Abrir {
   abrir: (id: string) => void;
 }
 
-function Lista({ d, abierta, abrir, agregar }: { d: Data; agregar: (m: MetaLeida) => void } & Abrir) {
+/** Un aviso con su botón al lado. */
+function AvisoConAccion({ clase, texto, accion, onAccion }: { clase: string; texto: string; accion: string; onAccion: () => void }) {
+  return (
+    <div className={`${clase} met-con-accion`}>
+      <span className="amt-s">{texto}</span>
+      <button className="btn-s" type="button" onClick={onAccion}>
+        {accion}
+      </button>
+    </div>
+  );
+}
+
+function Lista({ d, abierta, abrir, agregar, repartir, salio, verCuenta }: { d: Data; agregar: (m: MetaLeida) => void; repartir: (cuenta: string) => void; salio: () => void; verCuenta: (cuenta: string) => void } & Abrir) {
   const activas = d.metas.filter((m) => !m.cumplida);
   const cumplidas = d.metas.filter((m) => m.cumplida);
   const nombreDe = (id: string) => named(d.cuentas.find((c) => c.id === id)?.nombre);
@@ -181,8 +198,14 @@ function Lista({ d, abierta, abrir, agregar }: { d: Data; agregar: (m: MetaLeida
   const casi = laQueCasiLlega(activas);
   return (
     <>
-      {d.baja ? <p className="note-y amt-s">{tm.dropNotice(moneyCompleto(d.baja.faltan, d.baja.divisa), nombreDe(d.baja.cuenta))}</p> : null}
-      {d.sin_asignar ? <p className="met-aviso amt-s">{tm.unassigned(moneyCompleto(d.sin_asignar.monto, d.sin_asignar.divisa), nombreDe(d.sin_asignar.cuenta))}</p> : null}
+      {d.baja ? <AvisoConAccion clase="note-y" texto={tm.dropNotice(moneyCompleto(d.baja.faltan, d.baja.divisa), nombreDe(d.baja.cuenta))} accion={td.deCual} onAccion={salio} /> : null}
+      {d.sin_asignar ? (
+        paraRepartir(d, d.sin_asignar.cuenta).length > 0 ? (
+          <AvisoConAccion clase="met-aviso" texto={tm.unassigned(moneyCompleto(d.sin_asignar.monto, d.sin_asignar.divisa), nombreDe(d.sin_asignar.cuenta))} accion={td.repartir} onAccion={() => repartir(d.sin_asignar!.cuenta)} />
+        ) : (
+          <p className="met-aviso amt-s">{tm.unassigned(moneyCompleto(d.sin_asignar.monto, d.sin_asignar.divisa), nombreDe(d.sin_asignar.cuenta))}</p>
+        )
+      ) : null}
       {activas.length > 0 ? <div className="met-grid">{activas.map(fila)}</div> : null}
       {casi ? (
         <GotaDice estado="hito">
@@ -194,13 +217,14 @@ function Lista({ d, abierta, abrir, agregar }: { d: Data; agregar: (m: MetaLeida
           <h2>{tm.sectionAccounts}</h2>
           <div>
             {d.cuentas.map((c) => (
-              <div className="met-cuenta" key={c.id}>
+              <button className="met-cuenta" type="button" key={c.id} onClick={() => verCuenta(c.id)}>
                 <span className="fila-t">
                   <b>{named(c.nombre)}</b>
                   <span className="amt-s">{[tm.accountBalance(money(c.saldo, c.divisa)), c.trea ? tm.accountRate(porcentaje(c.trea)) : null].filter(Boolean).join(" · ")}</span>
                 </span>
                 {c.sin_asignar > 0 ? <span className="fila-a met-libre amt-s">{tm.accountUnassigned(money(c.sin_asignar, c.divisa))}</span> : null}
-              </div>
+                <ChevronRight aria-hidden={true} focusable={false} />
+              </button>
             ))}
           </div>
         </section>
@@ -362,7 +386,10 @@ const seguirAncho = (f: () => void) => {
 
 const url = (id?: string) => escribirDireccion({ sec: "metas", id }, "panel");
 
-export function Metas({ dir, refresco }: { dir: Direccion; refresco: number }) {
+/** Las metas a las que se les puede agregar dinero de esa cuenta: las que la usan y aún no se cumplen. */
+const paraRepartir = (d: Data, cuenta: string) => d.metas.filter((m) => !m.cumplida && m.por_cuenta.some((c) => c.id === cuenta && c.nombre !== null));
+
+export function Metas({ dir, refresco, onCambio }: { dir: Direccion; refresco: number; onCambio: () => void }) {
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState(false);
   const [intento, setIntento] = useState(0);
@@ -370,7 +397,11 @@ export function Metas({ dir, refresco }: { dir: Direccion; refresco: number }) {
   const ancho = useSyncExternalStore(seguirAncho, () => mq().matches);
   const reintentar = () => setIntento((n) => n + 1);
   const [formulario, setFormulario] = useState<{ id: string | null } | null>(null);
-  const [moviendo, setMoviendo] = useState<{ m: MetaLeida; tipo: "agregar" | "retirar" } | null>(null);
+  /** Con `cuenta`, «Repartir»: la cuenta viene puesta y se elige la meta. */
+  const [moviendo, setMoviendo] = useState<{ m: MetaLeida; tipo: "agregar" | "retirar"; cuenta?: string } | null>(null);
+  const [usando, setUsando] = useState<MetaLeida | null>(null);
+  const [saliendo, setSaliendo] = useState(false);
+  const [cuentaVista, setCuentaVista] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   // Con el detalle al costado, el foco va con él, y al cerrar vuelve a la meta.
   const costado = useRef<HTMLElement>(null);
@@ -386,6 +417,7 @@ export function Metas({ dir, refresco }: { dir: Direccion; refresco: number }) {
   const trasCambio = (mensaje: string) => {
     setAviso(mensaje);
     reintentar();
+    onCambio();
   };
 
   useEffect(() => {
@@ -421,6 +453,7 @@ export function Metas({ dir, refresco }: { dir: Direccion; refresco: number }) {
       key={m.id}
       m={m}
       onMover={(tipo) => setMoviendo({ m, tipo })}
+      onUsar={() => setUsando(m)}
       onEditar={() => setFormulario({ id: m.id })}
       onBorrada={(msg) => {
         trasCambio(msg);
@@ -428,6 +461,7 @@ export function Metas({ dir, refresco }: { dir: Direccion; refresco: number }) {
       }}
     />
   );
+  const deLaCuenta = data.cuentas.find((c) => c.id === cuentaVista);
   const hojas = (
     <>
       {formulario ? (
@@ -445,10 +479,47 @@ export function Metas({ dir, refresco }: { dir: Direccion; refresco: number }) {
         <HojaMover
           m={moviendo.m}
           tipo={moviendo.tipo}
+          cuenta={moviendo.cuenta}
           d={data}
           onCerrar={() => setMoviendo(null)}
           onMovido={() => {
             setMoviendo(null);
+            trasCambio(tm.form.movido);
+          }}
+        />
+      ) : null}
+      {usando ? (
+        <HojaUsar
+          m={usando}
+          hoy={data.hoy}
+          onCerrar={() => setUsando(null)}
+          onHecho={() => {
+            setUsando(null);
+            trasCambio(tm.form.movido);
+          }}
+        />
+      ) : null}
+      {saliendo ? (
+        <HojaSalio
+          d={data}
+          onCerrar={() => setSaliendo(false)}
+          onHecho={(queda) => {
+            if (!queda) setSaliendo(false);
+            trasCambio(tm.form.movido);
+          }}
+        />
+      ) : null}
+      {deLaCuenta ? (
+        <HojaCuentaDeMetas
+          c={deLaCuenta}
+          hoy={data.hoy}
+          onCerrar={() => setCuentaVista(null)}
+          onGuardado={() => {
+            setCuentaVista(null);
+            trasCambio(tcf.guardada);
+          }}
+          onInteres={() => {
+            setCuentaVista(null);
             trasCambio(tm.form.movido);
           }}
         />
@@ -481,7 +552,7 @@ export function Metas({ dir, refresco }: { dir: Direccion; refresco: number }) {
           <Vacio de="metas" accion={nueva} />
         </section>
       ) : (
-        <Lista d={data} abierta={pedida?.id ?? null} abrir={abrir} agregar={(m) => setMoviendo({ m, tipo: "agregar" })} />
+        <Lista d={data} abierta={pedida?.id ?? null} abrir={abrir} agregar={(m) => setMoviendo({ m, tipo: "agregar" })} repartir={(cuenta) => setMoviendo({ m: paraRepartir(data, cuenta)[0]!, tipo: "agregar", cuenta })} salio={() => setSaliendo(true)} verCuenta={setCuentaVista} />
       )}
       {lineas.length > 0 ? <p className="note-y">{lineas.join(" ")}</p> : null}
       <p className="fade small">{tm.form.nota}</p>
@@ -527,8 +598,8 @@ const tf = tm.form;
 const tcf = tCuentas.form;
 const tpf = tPresupuestos.form;
 
-/** «Agregar», «Retirar», «Editar» y «Borrar» del detalle. Retirar solo si la meta tiene algo apartado. */
-function AccionesDeMeta({ m, onMover, onEditar, onBorrada }: { m: MetaLeida; onMover: (tipo: "agregar" | "retirar") => void; onEditar: () => void; onBorrada: (mensaje: string) => void }) {
+/** «Agregar», «Retirar», «Usar», «Editar» y «Borrar» del detalle. Retirar y usar, solo si la meta tiene algo apartado. */
+function AccionesDeMeta({ m, onMover, onUsar, onEditar, onBorrada }: { m: MetaLeida; onMover: (tipo: "agregar" | "retirar") => void; onUsar: () => void; onEditar: () => void; onBorrada: (mensaje: string) => void }) {
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const tiene = m.por_cuenta.some((c) => c.monto > 0);
@@ -553,6 +624,10 @@ function AccionesDeMeta({ m, onMover, onEditar, onBorrada }: { m: MetaLeida; onM
         <button className="btn-s" type="button" onClick={() => onMover("retirar")} disabled={!tiene}>
           <Minus aria-hidden={true} focusable={false} />
           {tm.actionWithdraw}
+        </button>
+        <button className="btn-s" type="button" onClick={onUsar} disabled={!m.por_cuenta.some((c) => c.monto > 0 && c.nombre !== null)}>
+          <ShoppingBag aria-hidden={true} focusable={false} />
+          {tm.actionUse}
         </button>
         <button className="btn-s" type="button" onClick={onEditar}>
           <Pencil aria-hidden={true} focusable={false} />
@@ -611,9 +686,21 @@ function HojaFormMeta({ id, onCerrar, onGuardado }: { id: string | null; onCerra
   const [divisa, setDivisa] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
+  /** «Para empezar, de lo que ya hay»: cuánto hay en cada cuenta y lo que se escribió. Solo al crear. */
+  const [disponible, setDisponible] = useState<DisponibleEnCuenta[]>([]);
+  const [apartado, setApartado] = useState<Record<string, string>>({});
   const nombreRef = useRef<HTMLInputElement | null>(null);
   const opciones = useOpciones();
   const uid = useId();
+  useEffect(() => {
+    if (id) return;
+    let vivo = true;
+    // Si no llega, la meta se crea igual, desde cero.
+    getJson<{ cuentas: DisponibleEnCuenta[] }>("/api/metas/disponible").then((r) => vivo && setDisponible(r.cuentas), () => undefined);
+    return () => {
+      vivo = false;
+    };
+  }, [id]);
 
   useEffect(() => {
     if (!id) return;
@@ -649,13 +736,15 @@ function HojaFormMeta({ id, onCerrar, onGuardado }: { id: string | null; onCerra
     }
     const datos = datosDeMeta(b, antes);
     if (typeof datos === "string") return setError(tf.errores[datos]);
+    const inicial = id ? {} : inicialDe(apartado, b.cuentas, disponible);
+    if (typeof inicial === "string") return setError(inicial === "tope" ? td.esMas : tf.errores.monto);
     setOcupado(true);
     setError(null);
     try {
-      const r = await guardarMeta(id, datos);
+      const r = await guardarMeta(id, Object.keys(inicial).length > 0 ? { ...datos, inicial } : datos);
       onGuardado(r.id, r.creada ? tf.creada : tcf.guardada);
     } catch (err) {
-      setError(textoDeFallo(err, { nombre: tcf.errores.nombre, objetivo: tf.errores.objetivo, mensual: tf.errores.mensual, cuentas: tf.errores.cuentas }));
+      setError(textoDeFallo(err, { nombre: tcf.errores.nombre, objetivo: tf.errores.objetivo, mensual: tf.errores.mensual, cuentas: tf.errores.cuentas, inicial_tope: td.esMas, inicial: td.esMas }));
     } finally {
       setOcupado(false);
     }
@@ -699,6 +788,17 @@ function HojaFormMeta({ id, onCerrar, onGuardado }: { id: string | null; onCerra
             <SelectorMultiple etiqueta={tCuentas.cuentas} opciones={cuentas.map((c) => ({ id: c.id, nombre: `${named(c.nombre)}${c.divisa ? ` · ${c.divisa}` : ""}` }))} valor={b.cuentas} onChange={(v) => poner("cuentas", v)} />
           </Campos>
           <p className="fm-nota">{opciones === "error" ? t.app.noCargo : tf.cuentasNota}</p>
+          {id ? null : (
+            <ParaEmpezar
+              cuentas={b.cuentas.flatMap((c) => {
+                const x = disponible.find((y) => y.id === c);
+                const cuenta = cuentas.find((y) => y.id === c);
+                return x && cuenta ? [{ ...x, nombre: cuenta.nombre }] : [];
+              })}
+              textos={apartado}
+              onChange={(c, texto) => setApartado((x) => ({ ...x, [c]: texto }))}
+            />
+          )}
           <Campos>
             <SelectorColor etiqueta={tcf.color} valor={b.color} onChange={(c) => poner("color", c)} />
           </Campos>
@@ -721,11 +821,17 @@ function HojaFormMeta({ id, onCerrar, onGuardado }: { id: string | null; onCerra
   );
 }
 
-/** «Agregar» o «Retirar»: de qué cuenta y cuánto, con lo disponible a la vista (`MetaHojas` de la app). */
-function HojaMover({ m, tipo: inicial, d, onCerrar, onMovido }: { m: MetaLeida; tipo: "agregar" | "retirar"; d: Data; onCerrar: () => void; onMovido: () => void }) {
+/**
+ * «Agregar» o «Retirar»: de qué cuenta y cuánto, con lo disponible a la vista (`MetaHojas` de la app). Con `cuenta`, «Repartir»: lo sin
+ * asignar de esa cuenta, eligiendo la meta.
+ */
+function HojaMover({ m: primera, tipo: inicial, cuenta: dada, d, onCerrar, onMovido }: { m: MetaLeida; tipo: "agregar" | "retirar"; cuenta?: string; d: Data; onCerrar: () => void; onMovido: () => void }) {
   const [tipo, setTipo] = useState(inicial);
-  const cuentas = m.por_cuenta.filter((c) => c.nombre !== null);
-  const [cuenta, setCuenta] = useState(cuentas[0]?.id ?? "");
+  const posibles = dada ? paraRepartir(d, dada) : [primera];
+  const [meta, setMeta] = useState(primera.id);
+  const m = posibles.find((x) => x.id === meta) ?? primera;
+  const cuentas = m.por_cuenta.filter((c) => c.nombre !== null && (!dada || c.id === dada));
+  const [cuenta, setCuenta] = useState(dada ?? cuentas[0]?.id ?? "");
   const [monto, setMonto] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
@@ -761,19 +867,33 @@ function HojaMover({ m, tipo: inicial, d, onCerrar, onMovido }: { m: MetaLeida; 
         </button>
       </div>
       <div className="fm-form">
-        <div className="fm-cab">
-          <b>{named(m.nombre)}</b>
-        </div>
+        {dada ? null : (
+          <div className="fm-cab">
+            <b>{named(m.nombre)}</b>
+          </div>
+        )}
         <Campos>
-          <Segmentos
-            etiqueta={tm.moveAmount}
-            valor={tipo}
-            onChange={setTipo}
-            opciones={[
-              { v: "agregar", texto: tm.actionAdd },
-              { v: "retirar", texto: tm.actionWithdraw },
-            ]}
-          />
+          {dada ? (
+            <Campo etiqueta={td.meta} htmlFor={`${uid}-g`}>
+              <select id={`${uid}-g`} value={meta} onChange={(e) => setMeta(e.target.value)}>
+                {posibles.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {named(x.nombre)}
+                  </option>
+                ))}
+              </select>
+            </Campo>
+          ) : (
+            <Segmentos
+              etiqueta={tm.moveAmount}
+              valor={tipo}
+              onChange={setTipo}
+              opciones={[
+                { v: "agregar", texto: tm.actionAdd },
+                { v: "retirar", texto: tm.actionWithdraw },
+              ]}
+            />
+          )}
           <Campo etiqueta={tm.moveAccount} htmlFor={`${uid}-c`}>
             <select id={`${uid}-c`} value={cuenta} onChange={(e) => setCuenta(e.target.value)}>
               {cuentas.map((c) => (
@@ -788,6 +908,7 @@ function HojaMover({ m, tipo: inicial, d, onCerrar, onMovido }: { m: MetaLeida; 
           </Campo>
         </Campos>
         <p className="fm-nota">{tf.disponible(moneyCompleto(tope, divisaCuenta))}</p>
+        <p className="fm-nota">{tipo === "agregar" ? td.agregarNota : td.retirarNota}</p>
         {error ? (
           <p className="fm-error" role="alert">
             {error}

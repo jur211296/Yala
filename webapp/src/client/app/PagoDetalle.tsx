@@ -7,19 +7,23 @@
  * (`lado`); más angosto, en su hoja (rediseño del 28-dic-2026, pieza 7).
  *
  * Escritura directa, parte 5: «Editar» abre la hoja del pago (`HojaFormPago`, también la de «Nuevo pago» de la lista),
- * con pausar y los días en que se repite incluidos (el del mes, los de la semana y la fecha anual, YAL-823), y «Borrar» lo borra con un segundo toque; directo en la nube. Marcar como pagado o saltar una fecha
- * sigue en el iPhone. Los pagos de Grupos, los préstamos y las ventas en cuotas se cambian en el iPhone.
+ * con pausar y los días en que se repite incluidos (el del mes, los de la semana y la fecha anual, YAL-823), y «Borrar» lo borra
+ * con un segundo toque; directo en la nube. Los pagos de Grupos, los préstamos y las ventas en cuotas se editan en el iPhone.
+ *
+ * Desde YAL-851, arriba va la etiqueta de la fecha que toca con «Ya lo pagué» y «Saltar», cada fecha tiene su menú (`PagoFechas.tsx`,
+ * `pagos/MenuDeFecha.tsx`) y «Pausar este pago» está abajo. El historial termina en el mes elegido en la lista.
  */
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { Pencil, X } from "lucide-react";
+import { MoreHorizontal, Pause, Pencil, X } from "lucide-react";
 import { STATIC_RATES_PER_USD } from "../../../../shared-core/src/logic/fx-static";
 import { maxDayOfMonth, repeatDaysFor, type RepeatDays } from "../../../../shared-core/src/logic/schedule";
 import { tCuentas } from "../i18n/areas/cuentas";
 import { locale, texts } from "../i18n";
 import { tPagos as tp } from "../i18n/areas/pagos";
+import { tFechas as tx } from "../i18n/areas/pagos-fechas";
 import type { DetalleDePago, FechaDelDetalle } from "../../worker/lecturas/pagos";
 import { tAcciones as ta } from "../i18n/areas/registros-acciones";
-import { getJson, guardarPago, guardarRecurrente, leerEditable, type DatosPago, type PagoDesdeRegistro, type PagoEditable } from "./api";
+import { getJson, guardarPago, guardarRecurrente, leerEditable, saltarFecha, type DatosPago, type PagoDesdeRegistro, type PagoEditable } from "./api";
 import { BotonBorrar, Campo, Campos, Interruptor, numeroDe, Segmentos, textoDeFallo, useOpciones } from "./formulario";
 import "./formulario.css";
 import { moneyCompleto, named } from "./format";
@@ -27,6 +31,9 @@ import { usePreferencias } from "./preferencias";
 import { Hoja } from "./Hoja";
 import { MontoCompleto } from "./Monto";
 import { fechaLarga, textoEstado } from "./PagosCalendario";
+import { escribirDireccion, nav } from "./navegacion";
+import { AccionesDeArriba, diaYMes, HojaPagado, PreguntaSoltar, textoDeArriba, type Hecho } from "./PagoFechas";
+import { accionesDeFecha, MenuDeFecha, type AccionDeFecha } from "./pagos/MenuDeFecha";
 import { prefs } from "./preferencias";
 import { NoCargo } from "./Shell";
 
@@ -59,43 +66,87 @@ function Fila({ k, v }: { k: string; v: React.ReactNode }) {
   );
 }
 
-function FilaHistorial({ h, d }: { h: FechaDelDetalle; d: DetalleDePago }) {
+/** Una fecha del historial o de las próximas, con su menú si se puede hacer algo con ella. */
+function FilaFecha({ h, d, proxima, onMenu }: { h: FechaDelDetalle; d: DetalleDePago; proxima?: boolean; onMenu: ((h: FechaDelDetalle, desde: HTMLElement) => void) | null }) {
+  const importe = h.pagado_con ? moneyCompleto(h.pagado_con.importe, h.pagado_con.divisa) : proxima ? moneyCompleto(d.importe, d.divisa) : null;
   return (
-    <div className="det-row">
+    <div className={`det-row pdet-fecha${h.estado === "saltado" ? " saltada" : ""}`}>
       <span>
-        {fechaCorta(h.dia, d.hoy)}
+        {proxima ? fechaLarga(h.dia) : fechaCorta(h.dia, d.hoy)}
         {h.pagado_con?.dia && h.pagado_con.dia !== h.dia ? <small>{tp.pagadoEl(fechaCorta(h.pagado_con.dia, d.hoy))}</small> : null}
       </span>
       <span className="pdet-v">
-        {h.pagado_con ? <span className="amt-s">{moneyCompleto(h.pagado_con.importe, h.pagado_con.divisa)}</span> : null}
-        <span className={`pest e-${h.estado}`}>{textoEstado({ estado: h.estado, movimiento: d.movimiento })}</span>
+        {importe ? <span className="amt-s">{importe}</span> : null}
+        {proxima && h.estado === "proximo" ? null : <span className={`pest e-${h.estado}`}>{textoEstado({ estado: h.estado, movimiento: d.movimiento })}</span>}
+        {onMenu ? (
+          <button className="pdet-menu" type="button" aria-haspopup="menu" aria-label={`${tx.acciones}: ${fechaLarga(h.dia)}`} title={tx.acciones} onClick={(e) => onMenu(h, e.currentTarget)}>
+            <MoreHorizontal aria-hidden={true} focusable={false} />
+          </button>
+        ) : null}
       </span>
     </div>
   );
 }
 
-export function PagoDetalle({ id, lado, onClose, alCambiar, alBorrar }: { id: string; lado?: boolean; onClose: () => void; alCambiar?: () => void; alBorrar: (id: string) => void }) {
+/** `mes`: el elegido en la lista (AAAA-MM). `version` sube cuando algo cambió fuera, y se vuelve a leer. `alHacer`: el aviso con «Deshacer». */
+export function PagoDetalle({ id, mes, version = 0, lado, onClose, alCambiar, alHacer, alBorrar }: { id: string; mes?: string; version?: number; lado?: boolean; onClose: () => void; alCambiar?: () => void; alHacer: (h: Hecho) => void; alBorrar: (id: string) => void }) {
   const [editando, setEditando] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
   const [data, setData] = useState<{ pago: DetalleDePago | null; incompleto: boolean } | null>(null);
   const [error, setError] = useState(false);
+  const [menu, setMenu] = useState<{ h: FechaDelDetalle; desde: HTMLElement; primera: boolean } | null>(null);
+  const [pagando, setPagando] = useState<{ dia: string; ahora: boolean } | null>(null);
+  const [soltando, setSoltando] = useState<FechaDelDetalle | null>(null);
+  const [ocupado, setOcupado] = useState(false);
   const cargar = useCallback(() => {
     let vivo = true;
     setError(false);
-    getJson<{ pago: DetalleDePago | null; incompleto: boolean }>(`/api/pagos/detalle?id=${encodeURIComponent(id)}`).then(
+    getJson<{ pago: DetalleDePago | null; incompleto: boolean }>(`/api/pagos/detalle?${new URLSearchParams({ id, ...(mes ? { mes } : {}) })}`).then(
       (r) => vivo && setData(r),
       () => vivo && setError(true),
     );
     return () => {
       vivo = false;
     };
-  }, [id]);
-  useEffect(cargar, [cargar]);
+  }, [id, mes]);
+  useEffect(cargar, [cargar, version]);
+
+  /** Lo hecho se cuenta en el aviso de abajo; el detalle y la lista se vuelven a leer. */
+  const hecho = (h: Hecho) => {
+    setPagando(null);
+    setSoltando(null);
+    setAviso(null);
+    alHacer(h);
+  };
+  const escribir = async (f: () => Promise<Hecho>) => {
+    if (ocupado) return;
+    setOcupado(true);
+    setAviso(null);
+    try {
+      hecho(await f());
+    } catch (err) {
+      setAviso(textoDeFallo(err, {}));
+    } finally {
+      setOcupado(false);
+    }
+  };
+  const saltar = (dia: string) => void escribir(async () => (await saltarFecha(id, dia, true), { texto: tx.saltaste(diaYMes(dia)), deshacer: () => saltarFecha(id, dia, false) }));
+  const pausar = (activo: boolean) => void escribir(async () => (await guardarPago(id, { activo }), { texto: tcf.guardada }));
+  const verRegistro = (registro: string) => nav().ir(escribirDireccion({ sec: "registros", id: registro }, "panel"));
+  const elegir = (a: AccionDeFecha, h: FechaDelDetalle) => {
+    if (a === "pagar" || a === "ahora") setPagando({ dia: h.dia, ahora: a === "ahora" });
+    else if (a === "saltar") saltar(h.dia);
+    else if (a === "volver") void escribir(async () => (await saltarFecha(id, h.dia, false), { texto: tcf.guardada }));
+    else if (a === "ver") verRegistro(h.pagado_con!.id!);
+    else setSoltando(h);
+  };
 
   const d = data?.pago;
   const ingreso = d?.movimiento === "ingreso";
 
   const titulo = d ? named(d.nombre) : tp.historial;
+  const acciones = (h: FechaDelDetalle, primera: boolean) => (d && !d.de_grupo ? accionesDeFecha(h, { recurrente: d.tipo !== "unico", primera }) : []);
+  const conMenu = (h: FechaDelDetalle, primera = false) => (acciones(h, primera).length > 0 ? (x: FechaDelDetalle, desde: HTMLElement) => setMenu((m) => (m?.desde === desde ? null : { h: x, desde, primera })) : null);
   const contenido = (
     <>
       <div className="det-h">
@@ -139,16 +190,20 @@ export function PagoDetalle({ id, lado, onClose, alCambiar, alBorrar }: { id: st
           }}
         />
       ) : null}
+      {d && menu ? <MenuDeFecha f={menu.h} acciones={acciones(menu.h, menu.primera)} ingreso={ingreso} desde={menu.desde} onElegir={(a) => elegir(a, menu.h)} onCerrar={() => setMenu(null)} /> : null}
+      {d && pagando ? <HojaPagado d={d} dia={pagando.dia} ahora={pagando.ahora} onCerrar={() => setPagando(null)} onHecho={hecho} /> : null}
+      {d && soltando ? <PreguntaSoltar d={d} f={soltando} onCerrar={() => setSoltando(null)} onHecho={hecho} /> : null}
       {d ? (
         <>
           <div className="pdet-top">
             <MontoCompleto importe={d.importe} divisa={d.divisa} signo={ingreso} tam="grande" className={`amt${ingreso ? " in" : ""}`} />
             <span className="pdet-chips">
+              <span className={`pest e-${d.arriba.estado}`}>{textoDeArriba(d.arriba, ingreso)}</span>
               {d.estimado ? <span className="pest">{tp.estimado}</span> : null}
-              {d.estado !== "activo" ? <span className="pest e-saltado">{d.estado === "pausado" ? tp.pausado : tp.terminado}</span> : null}
               {ingreso ? <span className="pest e-pagado">{t.pag.ingreso}</span> : null}
             </span>
           </div>
+          <AccionesDeArriba d={d} ocupado={ocupado} onPagar={(dia) => setPagando({ dia, ahora: false })} onSaltar={saltar} onReanudar={() => pausar(true)} />
           <div className="det-list">
             {d.cuenta ? <Fila k={tp.cuenta} v={named(d.cuenta)} /> : null}
             {d.categoria ? <Fila k={tp.categoria} v={d.categoria} /> : null}
@@ -170,11 +225,8 @@ export function PagoDetalle({ id, lado, onClose, alCambiar, alBorrar }: { id: st
             <section className="pdet-sec" aria-label={tp.proximos}>
               <h3>{tp.proximos}</h3>
               <div className="det-list">
-                {d.proximas.map((p) => (
-                  <div className="det-row" key={p}>
-                    <span>{fechaLarga(p)}</span>
-                    <span className="pdet-v amt-s">{moneyCompleto(d.importe, d.divisa)}</span>
-                  </div>
+                {d.proximas.map((h, i) => (
+                  <FilaFecha key={h.dia} h={h} d={d} proxima onMenu={conMenu(h, i === 0)} />
                 ))}
               </div>
             </section>
@@ -186,7 +238,7 @@ export function PagoDetalle({ id, lado, onClose, alCambiar, alBorrar }: { id: st
             ) : (
               <div className="det-list">
                 {d.historial.map((h) => (
-                  <FilaHistorial key={h.dia} h={h} d={d} />
+                  <FilaFecha key={h.dia} h={h} d={d} onMenu={conMenu(h)} />
                 ))}
               </div>
             )}
@@ -206,7 +258,13 @@ export function PagoDetalle({ id, lado, onClose, alCambiar, alBorrar }: { id: st
                 {d.registros.map((r, i) => (
                   <div className="det-row" key={r.id ?? i}>
                     <span>
-                      {fechaCorta(r.dia ?? d.hoy, d.hoy)}
+                      {r.id ? (
+                        <button className="pdet-ver" type="button" title={tx.verRegistro} onClick={() => verRegistro(r.id!)}>
+                          {fechaCorta(r.dia ?? d.hoy, d.hoy)}
+                        </button>
+                      ) : (
+                        fechaCorta(r.dia ?? d.hoy, d.hoy)
+                      )}
                       {r.nota || r.cuenta ? <small>{[r.nota, r.cuenta ? named(r.cuenta) : null].filter(Boolean).join(" · ")}</small> : null}
                     </span>
                     <span className="pdet-v amt-s">{moneyCompleto(r.importe, r.divisa)}</span>
@@ -218,6 +276,12 @@ export function PagoDetalle({ id, lado, onClose, alCambiar, alBorrar }: { id: st
           {data?.incompleto ? <p className="note-y">{t.est.incompleto}</p> : null}
           <p className="fade small">{tp.form.nota}</p>
           <div className="pl-acciones">
+            {d.estado === "activo" && !d.de_grupo ? (
+              <button className="btn-s" type="button" disabled={ocupado} title={tx.pausarNota} onClick={() => pausar(false)}>
+                <Pause aria-hidden={true} focusable={false} />
+                {tx.pausar}
+              </button>
+            ) : null}
             {/* Pide un segundo toque; hecho, el detalle se cierra y la lista ofrece «Deshacer» (`borradoAplazado.ts`). */}
             <BotonBorrar
               texto={tf.borrar}

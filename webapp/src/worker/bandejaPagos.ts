@@ -117,7 +117,7 @@ export function ocurrenciaRetenida(p: PagoDeBandeja, fecha: Day, cal: Calendario
   return fecha < proxima && esOcurrencia(p, fecha, proxima, cal) ? fecha : proxima;
 }
 
-const saltada = (p: PagoDeBandeja, dia: Day, tz: string) => skippedKeys(p as never).has(skipKey(dia, tz));
+export const saltada = (p: PagoDeBandeja, dia: Day, tz: string) => skippedKeys(p as never).has(skipKey(dia, tz));
 
 /** La fecha siguiente (`advanceToNextDueDate`). Un pago único se da por terminado. */
 export function avanzar(p: PagoDeBandeja, cal: Calendario): CambioDePago {
@@ -178,13 +178,18 @@ export function alGuardar(p: PagoDeBandeja, ocurrencia: string, pagado: string, 
   const atrasada = dia < proxima && esOcurrencia(p, dia, proxima, cal);
   const avanza = !atrasada || saltada(p, dia, cal.tz) || tieneRegistro(p, dia, enlazadas, cal)
     || (!!p.last_paid_date && dayInZone(p.last_paid_date, cal.tz) === dia);
-  const cambio: CambioDePago = avanza ? avanzar(p, cal) : {};
+  return resuelta(p, { ocurrencia, pagado, avanza }, cal);
+}
+
+/** La fecha de pago y la próxima fecha tras pagar una ocurrencia (`paidDateBelowNextDue`): la de pago nunca llega a la próxima. */
+export function resuelta(p: PagoDeBandeja, o: { ocurrencia: string; pagado: string; avanza: boolean }, cal: Calendario): CambioDePago {
+  const cambio: CambioDePago = o.avanza ? avanzar(p, cal) : {};
   const mayor = (a: string, b: string) => (Date.parse(a) >= Date.parse(b) ? a : b);
-  let ultima = p.last_paid_date ? mayor(p.last_paid_date, pagado) : pagado;
-  const nueva = cambio.next_due_date ? dayInZone(cambio.next_due_date, cal.tz) : proxima;
+  let ultima = p.last_paid_date ? mayor(p.last_paid_date, o.pagado) : o.pagado;
+  const nueva = dayInZone(cambio.next_due_date ?? (p.next_due_date as string), cal.tz);
   if (dayInZone(ultima, cal.tz) >= nueva) {
-    const resuelta = avanza ? (p.next_due_date as string) : ocurrencia;
-    const suelo = p.last_paid_date ? mayor(p.last_paid_date, resuelta) : resuelta;
+    const deCual = o.avanza ? (p.next_due_date as string) : o.ocurrencia;
+    const suelo = p.last_paid_date ? mayor(p.last_paid_date, deCual) : deCual;
     if (dayInZone(suelo, cal.tz) < nueva) ultima = suelo;
   }
   if (ultima !== p.last_paid_date) cambio.last_paid_date = ultima;

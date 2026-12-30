@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-metas-usar-y-empezar
-status: backlog
+status: done
 priority: high
 area: "web, budgets"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - webapp/src/client/app/Metas.tsx
@@ -67,3 +67,13 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-30, YAL-851)
+
+- **PRE-39.** «Usar» en el detalle de la meta. Con el ejemplo: la meta Viaje baja de S/ 2,000 a S/ 1,200 y el presupuesto no se mueve.
+- **PRE-40.** Al crear una meta, «Para empezar, de lo que ya hay» aparta una parte de cada cuenta. Con el ejemplo: con S/ 3,000 apartados el
+  ritmo sigue en S/ 300 al mes; agregados a mano, sube a S/ 3,300. El caso, que el ticket dejó sin ejecutar, queda fijado con una prueba.
+- **PRE-41.** El aviso de la cuenta que bajó tiene su botón: se elige la meta y, si tenía menos, la hoja sigue con lo que falta.
+- **PRE-42.** «Repartir» abre la hoja de agregar con la cuenta puesta y la meta por elegir.
+- **PRE-43.** Las cuentas se tocan: TREA, depósito a plazo y cuándo vence, el interés que daría y «Registrar interés», que se reparte entre
+  las metas de la cuenta.

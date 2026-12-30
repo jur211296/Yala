@@ -313,7 +313,7 @@ describe("el detalle (ScheduledPaymentDetailLogicTests)", () => {
       fw: 2,
     });
     // «La fecha de hoy es historial, no próxima».
-    expect(d.proximas).toEqual(["2027-02-15", "2027-03-15", "2027-04-15"]);
+    expect(d.proximas.map((p) => p.dia)).toEqual(["2027-02-15", "2027-03-15", "2027-04-15"]);
     expect(d.historial.map((h) => [h.dia, h.estado, h.pagado_con?.dia ?? null])).toEqual([
       ["2027-01-15", "hoy", null],
       ["2026-12-15", "pagado", "2026-12-04"],
