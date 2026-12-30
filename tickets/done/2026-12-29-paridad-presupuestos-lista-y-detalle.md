@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-presupuestos-lista-y-detalle
-status: backlog
+status: done
 priority: medium
 area: "web, budgets"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - webapp/src/client/app/PresupuestoDetalle.tsx
@@ -75,3 +75,11 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-30, YAL-870)
+
+La lista tiene selector de tipo (Semanal, Mensual, Mi mes, Anual, Único), flechas y un selector para saltar a un mes, año o semana: noviembre entero se ve en una pantalla. Los topes llegan a diez años atrás. El detalle tiene la estrella, y la lista una hoja para ordenar los favoritos. «Cierras en ~S/ X» sale en la fila y en el detalle, solo en meses de calendario, como en la app. «Por categoría» agrupa y se abre a subcategorías sin perder el filtro. La gráfica dice el acumulado del día que señalas.
+
+- Pantallas: `presupuestos/{Periodo,Favoritos,Cierre}.tsx`. Servidor: `lecturas/presupuestos.ts` y `lecturas/presupuestosCierre.ts`.
+
+Pruebas: `webapp/test/paridad3-presupuestos/`. Capturas: `capturas/2026-12-30-paridad3-presupuestos/`. Se ve cuando Dan aplique la migración y despliegue la web.

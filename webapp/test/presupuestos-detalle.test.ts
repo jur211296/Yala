@@ -15,8 +15,7 @@ import { world, type World } from "./fakes";
 import {
   calcularDetalle,
   cupoDelDia,
-  DESPLAZAMIENTO_MAX,
-  DESPLAZAMIENTO_MIN,
+  DESPLAZAMIENTOS,
   diaDelPeriodo,
   diasRestantes,
   extrasDe,
@@ -45,14 +44,13 @@ vi.mock("../src/client/app/mascota/GotaDice", () => ({ GotaDice: () => null }));
 
 // Las funciones puras de la hoja, por import dinámico: el tsconfig de las pruebas no compila JSX.
 const hoja = (await import(/* @vite-ignore */ new URL("../src/client/app/PresupuestoDetalle.tsx", import.meta.url).href)) as {
-  DESPLAZAMIENTO_MIN: number;
-  DESPLAZAMIENTO_MAX: number;
   etiquetaDias: (periodo: { desde: string; hasta: string }, hoy: string, dias: number) => string;
   totalDePresupuestos: (lista: readonly ListaDePresupuestos["presupuestos"][number][]) => { gastado: number; limite: number; restante: number } | null;
   tramosDeBarra: (porcentaje: number | null) => { hasta: number; extra: number };
   nombreDelPeriodo: (tipo: DetalleDePresupuesto["tipo_periodo"], periodo: { desde: string; hasta: string }, n: number, hoy: string) => string;
 };
-const { etiquetaDias, nombreDelPeriodo, DESPLAZAMIENTO_MIN: MIN_CLIENTE, DESPLAZAMIENTO_MAX: MAX_CLIENTE } = hoja;
+const { etiquetaDias, nombreDelPeriodo } = hoja;
+const { TOPES } = (await import(/* @vite-ignore */ new URL("../src/client/app/presupuestos/Periodo.tsx", import.meta.url).href)) as { TOPES: Record<string, readonly [number, number]> };
 
 /** Una fila tipada, tal como la siembra el falso de la nube. */
 const fila = (x: object) => x as Record<string, unknown>;
@@ -129,7 +127,7 @@ const LOOKUP = buildLookup({
 // Un dólar, 3.7537 soles: así los céntimos de cada registro no cuadran al redondear.
 const TASAS = buildRateBook([{ date_key: HOY, base: "USD", rates: { PEN: 3.7537 }, timestamp: `${HOY}T00:00:00Z` }]);
 const CTX: Contexto = { hoy: HOY, hoyUtc: HOY, tz: TZ, fw: 2, tasas: TASAS };
-const SIN_EXTRAS: Extras = { favorito: false, orden_favorito: 0, regla: null };
+const SIN_EXTRAS: Extras = { favorito: false, orden_favorito: 0, regla: null, alertas: [] };
 
 /** El gastado de la tarjeta, del núcleo tal cual, para el período que contiene `dia`. */
 function tarjeta(b: BudgetRow, txs: TxRow[], dia: string) {
@@ -398,7 +396,7 @@ describe("la ruta del detalle", () => {
     const w = await mundo();
     const nada = (await (await w.browser.request("/api/presupuestos/detalle?id=99999999-9999-4999-8999-999999999999")).json()) as { presupuesto: null };
     expect(nada.presupuesto).toBeNull();
-    for (const q of ["id=", "id=no%20vale", `id=${B1}&desplazamiento=-61`, `id=${B1}&desplazamiento=13`, `id=${B1}&desplazamiento=1.5`, `id=${B1}&desplazamiento=uno`]) {
+    for (const q of ["id=", "id=no%20vale", `id=${B1}&desplazamiento=-121`, `id=${B1}&desplazamiento=13`, `id=${B1}&desplazamiento=1.5`, `id=${B1}&desplazamiento=uno`]) {
       expect((await w.browser.request(`/api/presupuestos/detalle?${q}`)).status, q).toBe(400);
     }
     expect(leerDesplazamiento(null)).toBe(0);
@@ -415,7 +413,7 @@ describe("la ruta del detalle", () => {
   });
 
   it("los topes del selector son los mismos en el navegador y en el servidor", () => {
-    expect([MIN_CLIENTE, MAX_CLIENTE]).toEqual([DESPLAZAMIENTO_MIN, DESPLAZAMIENTO_MAX]);
+    expect(TOPES).toEqual({ semanal: DESPLAZAMIENTOS.weekly, mensual: DESPLAZAMIENTOS.monthly, anual: DESPLAZAMIENTOS.yearly, unico: DESPLAZAMIENTOS.unique });
   });
 });
 

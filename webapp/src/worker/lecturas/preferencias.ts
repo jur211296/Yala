@@ -42,6 +42,7 @@ const CLAVES = [
   PAY_CYCLE_KEYS.day,
   PAY_CYCLE_KEYS.defaultPeriod,
   PAY_CYCLE_KEYS.budgets,
+  "budgetAlertsEnabled",
 ] as const;
 
 /** Las secciones del Panel de la app (`PanelSectionKind`): las dos primeras van siempre arriba; el resto se ordena. */
@@ -112,6 +113,8 @@ export interface Preferencias {
   cicloGuardado: boolean;
   /** Presupuestos enseña los mensuales por «Mi mes» (`CicloDeCobroStore.budgetsUsePayCycle`). */
   presupuestosPorCobro: boolean;
+  /** «Alertas de presupuesto» en Notificaciones: sin ella, el iPhone no manda ninguna. La escribe `/api/presupuestos/alertas`. */
+  alertasDePresupuesto: boolean;
   /** 1 = domingo, 2 = lunes (`FirstWeekday`). */
   primerDia: 1 | 2;
   soloGastos: boolean;
@@ -179,6 +182,7 @@ export const PREFERENCIAS_DE_FABRICA: Preferencias = {
   diaDeCobro: null,
   cicloGuardado: false,
   presupuestosPorCobro: false,
+  alertasDePresupuesto: false,
   primerDia: 2,
   soloGastos: false,
   iconosDeColor: true,
@@ -265,6 +269,7 @@ export function leerPreferencias(filas: PreferenceRow[]): Preferencias {
     diaDeCobro: payDay(m.get(PAY_CYCLE_KEYS.day)),
     cicloGuardado: (m.get(PAY_CYCLE_KEYS.defaultPeriod) ?? "") !== "",
     // Sin día elegido no hay ciclo que enseñar.
+    alertasDePresupuesto: m.get("budgetAlertsEnabled") === "true",
     presupuestosPorCobro: m.get(PAY_CYCLE_KEYS.budgets) === "true" && payDay(m.get(PAY_CYCLE_KEYS.day)) !== null,
     primerDia: p === 1 ? 1 : 2,
     soloGastos: bool(m.get("expensesOnlyMode"), false),

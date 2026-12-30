@@ -15,6 +15,7 @@ import { Bell, ChevronRight, Copy, ExternalLink, Pencil, Plus, RefreshCw, Trash2
 import { locale, texts } from "../../i18n";
 import { tCorreo } from "../../i18n/areas/correoAlertas";
 import { tAjustes } from "../../i18n/areas/ajustes";
+import { tPres } from "../../i18n/areas/presupuestos-paridad";
 import { tApuntar } from "../../i18n/areas/apuntar";
 import {
   activarCorreo,
@@ -35,6 +36,7 @@ import {
   type TipoDeRegla,
 } from "../api";
 import { BotonBorrar, Campo, Campos, Interruptor, Segmentos, SelectorColor, SelectorIcono, textoDeFallo } from "../formulario";
+import { useAlertasGenerales } from "../presupuestos/Alertas";
 import { Hoja } from "../Hoja";
 import { ago } from "../format";
 import { DATOS_DE_REPORTE, diasDeReporte, NOMBRE_MAX, PUEDE, TEXTO_MAX } from "../../../worker/lecturas/alertas";
@@ -536,6 +538,33 @@ function useAlertas(): { lista: Alerta[] | null; motivo: string | null; recargar
   return { lista, motivo, recargar: useCallback(() => setVuelta((v) => v + 1), []), poner: setLista };
 }
 
+/** Las alertas de los presupuestos: el general, que se cambia aquí, y los avisos inteligentes, que viven en el iPhone. */
+function DePresupuestos() {
+  const { encendidas, ocupado, error, cambiar } = useAlertasGenerales();
+  return (
+    <section className="co-bloque" aria-labelledby="al-presupuestos">
+      <h3 className="aj-h" id="al-presupuestos">
+        {texts().bus.presupuestos}
+      </h3>
+      <div className="fm-campos" aria-busy={ocupado}>
+        <Interruptor etiqueta={tPres.alertas.general} nota={tPres.alertas.generalDetalle} valor={encendidas} onChange={(v) => (ocupado ? undefined : cambiar(v))} />
+        <div className="fm-campo fm-sw">
+          <label>
+            {tPres.inteligentes.titulo}
+            <small>{tPres.inteligentes.detalle}</small>
+            <small>{tPres.inteligentes.enElIphone}</small>
+          </label>
+        </div>
+      </div>
+      {error ? (
+        <p className="fm-error" role="alert">
+          {error}
+        </p>
+      ) : null}
+    </section>
+  );
+}
+
 export function HojaAlertas({ onClose }: { onClose: () => void }) {
   const { lista, motivo, recargar, poner } = useAlertas();
   const [edicion, setEdicion] = useState<Alerta | "nueva" | null>(null);
@@ -620,6 +649,7 @@ export function HojaAlertas({ onClose }: { onClose: () => void }) {
         </p>
       ) : null}
       {cuerpo}
+      <DePresupuestos />
       {edicion ? (
         <EditorAlerta
           alerta={edicion === "nueva" ? null : edicion}

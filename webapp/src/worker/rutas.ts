@@ -39,6 +39,7 @@ import { permisosDeIA } from "./lecturas/permisosIA";
 import { preferencias } from "./lecturas/preferencias";
 import { gastoDelMes } from "./lecturas/panel";
 import { detalleDePresupuesto } from "./lecturas/presupuestos";
+import { gastadoDelPeriodo, propuestasDePresupuesto } from "./lecturas/presupuestosAsistente";
 import { tendencias } from "./lecturas/tendencias";
 import { opcionesRegistros, registros, repetidos, resumenRegistros, seleccionables, ultimosRegistros } from "./lecturas/registros";
 
@@ -94,6 +95,8 @@ const RUTAS = new Map<string, RutaDeLectura>([
   ["/api/pagos/candidatos", completa((l) => candidatosDePago(l.lector, l.q))],
   ["/api/presupuestos", completa((l) => presupuestos(l.lector, l.q))],
   ["/api/presupuestos/detalle", completa((l) => detalleDePresupuesto(l.lector, l.q))],
+  ["/api/presupuestos/gastado", completa((l) => gastadoDelPeriodo(l.lector, l.q))],
+  ["/api/presupuestos/para-ti", completa((l) => propuestasDePresupuesto(l))],
   ["/api/registros/resumen", completa((l) => resumenRegistros(l.lector, l.q))],
   ["/api/registros/seleccion", completa((l) => seleccionables(l.lector, l.q))],
   ["/api/registros/repetidos", completa((l) => repetidos(l.lector, l.q))],

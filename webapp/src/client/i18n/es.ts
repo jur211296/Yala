@@ -244,11 +244,9 @@ export const ES = {
     diasRestantes: (n: number) => (n === 1 ? "1 día restante" : `${n} días restantes`),
     cerrado: "Cerrado",
     periodos: { semanal: "Semanal", mensual: "Mensual", anual: "Anual", unico: "Único" } as Record<string, string>,
-    estados: { en_camino: "En camino", en_riesgo: "En riesgo", excedido: "Excedido", sin_limite: "Sin límite", inactivo: "Inactivo" } as Record<string, string>,
     vacio: "Aún no tienes presupuestos",
     vacioCuerpo: "Créalos en tu iPhone, en Planificación › Presupuestos.",
     aproximado: "Aproximado: alguna divisa se convirtió sin la cotización exacta de hoy.",
-    nota: "Las mismas cifras que Presupuestos en tu iPhone. Para crear o cambiar uno, usa tu iPhone.",
   },
   bus: {
     abrir: "Buscar",

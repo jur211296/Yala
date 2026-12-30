@@ -54,7 +54,7 @@ export function ConNegritas({ texto }: { texto: string }) {
 type Estado<T> = { fase: "inicial" } | { fase: "cargando" } | { fase: "listo"; datos: T } | { fase: "error"; error: EstadoIA };
 
 /** Un bloque de IA bajo demanda: lo guardado en la pestaña, o nada hasta pulsar. */
-function useInsightsIA<T>(ruta: RutaDeInsights, consulta: string) {
+export function useInsightsIA<T>(ruta: RutaDeInsights, consulta: string) {
   const idioma = lang();
   const clave = claveDeCacheIA(ruta, consulta, idioma);
   const desdeCache = (): Estado<T> => {
@@ -82,6 +82,19 @@ function useInsightsIA<T>(ruta: RutaDeInsights, consulta: string) {
   /** Pide el permiso la primera vez y, con él, el análisis. */
   const pedir = () => void permiso.con(leer);
   return { e, pedir, hoja };
+}
+
+export function ErrorDeIA({ error, onPedir }: { error: EstadoIA; onPedir: () => void }) {
+  return (
+    <div className="iai-error" role="alert">
+      <p>{ti[claveDeErrorInsights(error)]}</p>
+      {error === "pro" || error === "prueba" ? <CandadoProIPhone /> : (
+        <button type="button" className="btn-s" onClick={onPedir}>
+          {tIa.reintentar}
+        </button>
+      )}
+    </div>
+  );
 }
 
 /** El marco de cada bloque: título con el destello, la entrada (texto y botón) y el resultado. */
@@ -118,16 +131,7 @@ function Marco({ titulo, intro, boton, estado, onPedir, hoja, children }: { hoja
           <span className="solo-lectores">{ti.analizando}</span>
         </div>
       ) : null}
-      {estado.fase === "error" ? (
-        <div className="iai-error" role="alert">
-          <p>{ti[claveDeErrorInsights(estado.error)]}</p>
-          {estado.error === "pro" || estado.error === "prueba" ? <CandadoProIPhone /> : (
-            <button type="button" className="btn-s" onClick={onPedir}>
-              {tIa.reintentar}
-            </button>
-          )}
-        </div>
-      ) : null}
+      {estado.fase === "error" ? <ErrorDeIA error={estado.error} onPedir={onPedir} /> : null}
       {estado.fase === "listo" ? (
         <>
           {children}

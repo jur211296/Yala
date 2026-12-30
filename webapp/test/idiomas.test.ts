@@ -76,6 +76,12 @@ const SPANISH_FORBIDDEN =
  * de prueba. Se comparan por su ruta.
  */
 const SAME_AS_SPANISH = new Set([
+  // Iguales en portugués en la app: `budgets.period.typeLabel`, `presupuestosIA.ajustes.inteligentes`, `settings.budgetsFavoritesReorder`
+  // y `presupuestosIA.paraTi.ajustarN` (YAL-870).
+  "tipoDePeriodo",
+  "inteligentes.titulo",
+  "favoritos.orden",
+  "paraTi.ajustar",
   // «gratis» se dice igual en alemán, italiano y neerlandés («Qué incluye Yala Pro»).
   "filaDeTabla",
   // La marca, igual en los idiomas que dicen «IA».

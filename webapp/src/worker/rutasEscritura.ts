@@ -45,7 +45,16 @@ import { ACTIVAR_CORREO, ESTADO_CORREO, GUARDAR_REGLAS, type ClienteCorreo } fro
 import { CONSERVAR } from "./limitesDelPlan";
 import { ACTIVAR_ALTA, COMPLETAR_ALTA } from "./onboarding";
 import { REGISTRAR_INTERES, SALIO_DE_META, TASA_DE_CUENTA, USAR_META } from "./escrituraMetas";
-import { BORRAR_META, BORRAR_PAGO, BORRAR_PRESUPUESTO, GUARDAR_META, GUARDAR_PAGO, GUARDAR_PRESUPUESTO } from "./escrituraPlanificacion";
+import {
+  BORRAR_META,
+  BORRAR_PAGO,
+  BORRAR_PRESUPUESTO,
+  GUARDAR_ALERTAS_DE_PRESUPUESTO,
+  GUARDAR_FAVORITOS_DE_PRESUPUESTO,
+  GUARDAR_META,
+  GUARDAR_PAGO,
+  GUARDAR_PRESUPUESTO,
+} from "./escrituraPlanificacion";
 
 /** Lo que recibe una ruta de escritura: siempre de la persona de la sesión, con la cuenta completa. */
 export interface PeticionDeEscritura {
@@ -106,6 +115,8 @@ export type MapaDeEscritura = ReadonlyMap<string, RutaDeEscritura>;
  * `web_apply_pref` de web7_03 (`lecturas/preferencias.ts`, junto a su lectura).
  * YAL-859: cambiar la moneda principal, por `web_apply_pref`, y las secundarias, por la de web9_18 (`escrituraDivisas.ts`).
  * YAL-863: el plan del flujo de caja, por las de web9_19 (`escrituraFlujo.ts`).
+ * YAL-870: el interruptor general de las alertas de presupuesto, por la de web9_22, y cuáles son favoritos y en qué orden
+ * (`escrituraPlanificacion.ts`).
  * YAL-861: dar o quitar el permiso de Yala IA y elegir su tono, por la de web9_20 (`escrituraPermisoIA.ts`).
  * Paridad 8: el correo del banco (ver y activar la dirección, la confirmación de Gmail) por la entrada `WebMailSettings`
  * del gateway, las reglas de captura de cada cuenta por `web_upsert_account` (`correoBanco.ts`), y las alertas y
@@ -159,6 +170,8 @@ export const RUTAS_DE_ESCRITURA: MapaDeEscritura = new Map<string, RutaDeEscritu
   ["/api/etiquetas/eliminar", ELIMINAR_ETIQUETA],
   ["/api/presupuestos/guardar", GUARDAR_PRESUPUESTO],
   ["/api/presupuestos/borrar", BORRAR_PRESUPUESTO],
+  ["/api/presupuestos/alertas", GUARDAR_ALERTAS_DE_PRESUPUESTO],
+  ["/api/presupuestos/favoritos", GUARDAR_FAVORITOS_DE_PRESUPUESTO],
   ["/api/plan/conservar", CONSERVAR],
   ["/api/metas/guardar", GUARDAR_META],
   ["/api/metas/borrar", BORRAR_META],

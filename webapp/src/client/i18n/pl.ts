@@ -271,11 +271,9 @@ export const PL: Texts = {
     diasRestantes: (n: number) => (n === 1 ? "Pozostał 1 dzień" : `Pozostało dni: ${n}`),
     cerrado: "Zamknięty",
     periodos: { semanal: "Tygodniowy", mensual: "Miesięczny", anual: "Roczny", unico: "Jednorazowy" } as Record<string, string>,
-    estados: { en_camino: "Zgodnie z planem", en_riesgo: "Zagrożony", excedido: "Przekroczony", sin_limite: "Bez limitu", inactivo: "Nieaktywny" } as Record<string, string>,
     vacio: "Nie masz jeszcze budżetów",
     vacioCuerpo: "Utwórz je na iPhonie, w sekcji Planowanie › Budżety.",
     aproximado: "W przybliżeniu: jakąś walutę przeliczono bez dokładnego dzisiejszego kursu.",
-    nota: "Te same liczby co w Budżetach na iPhonie. Aby utworzyć lub zmienić budżet, użyj iPhone’a.",
   },
   bus: {
     abrir: "Szukaj",

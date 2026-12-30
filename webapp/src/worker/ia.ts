@@ -1962,7 +1962,7 @@ export function candidatasNuevas(gastos: readonly { id: string; nombre: string; 
 export const periodoDelMes = (mes: Day): string => `${mes}_${monthEnd(mes)}`;
 
 /** Las candidatas de la persona, leídas de la nube. `meses`: cuántos meses completos con registros hay (`mesesConHistoria`). */
-async function candidatasDePresupuesto(lector: ToolContext): Promise<{ candidatas: Candidata[]; meses: number; divisa: string }> {
+export async function candidatasDePresupuesto(lector: ToolContext): Promise<{ candidatas: Candidata[]; meses: number; divisa: string }> {
   const lista = await listaDePresupuestos(lector);
   const { hoy, zona_horaria: tz } = lista;
   const hoyUtc = todayUtcKey(lector);

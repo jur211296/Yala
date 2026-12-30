@@ -157,9 +157,9 @@ describe("presupuestos", () => {
     const body = (await res.json()) as { id: string; creada: boolean };
     expect(body).toMatchObject({ creada: true });
     expect(body.id).toMatch(UUID);
-    expect(llamadas).toHaveLength(1);
-    const { fn, args } = llamadas[0]!;
-    expect(fn).toBe("web_upsert_budget");
+    // Con alertas, enciende además el interruptor general (YAL-870).
+    expect(llamadas.map((l) => l.fn)).toEqual(["web_upsert_budget", "web_set_budget_alerts"]);
+    const { args } = llamadas[0]!;
     expect(args.p_sync_id).toBe(body.id);
     expect(String(args.p_row_hlc)).toMatch(HLC);
     const campos = args.p_fields as Record<string, Record<string, unknown>>;
@@ -179,7 +179,8 @@ describe("presupuestos", () => {
       is_active: true,
       is_favorite: false,
       favorite_order: 0,
-      alert_enabled: false,
+      alert_enabled: true,
+      alert_thresholds: ["75", "100"],
       include_shared_expenses: true,
       created_at: "2027-01-15T08:00:00.000Z",
     });
@@ -256,7 +257,7 @@ describe("presupuestos", () => {
     const { browser } = await montar();
     const r = await (await browser.request(`/api/planificacion/editable?tipo=presupuesto&id=${UNICO}`)).json();
     expect(r).toEqual({
-      presupuesto: { id: UNICO, nombre: "Viaje", limite: 1500, divisa: "USD", periodo: "unique", desde: "2027-02-01", hasta: "2027-02-10", cuentas: [], subcategorias: [], etiquetas: [ETIQUETA], naturalezas: [], regla: "fijo", porcentaje: null, activo: true, con_grupos: true },
+      presupuesto: { id: UNICO, nombre: "Viaje", limite: 1500, divisa: "USD", periodo: "unique", desde: "2027-02-01", hasta: "2027-02-10", cuentas: [], subcategorias: [], etiquetas: [ETIQUETA], naturalezas: [], regla: "fijo", porcentaje: null, activo: true, con_grupos: true, alertas: [] },
     });
     expect(await (await browser.request(`/api/planificacion/editable?tipo=presupuesto&id=${NO_EXISTE}`)).json()).toEqual({ presupuesto: null });
     expect((await browser.request(`/api/planificacion/editable?tipo=otro&id=${UNICO}`)).status).toBe(400);

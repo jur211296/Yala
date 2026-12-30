@@ -499,7 +499,7 @@ export function Pagos({ onCambio }: { onCambio: () => void }) {
   return (
     <>
       {error ? <Desactualizado onRetry={reintentar} /> : null}
-      <div className="plan-nuevo">{crear("btn-s")}</div>
+      <div className="plan-nuevo">{crear("btn-p")}</div>
       {avisoBorrado}
       <div className="pgo-herr">
         <div className="pmes" aria-busy={cargando}>

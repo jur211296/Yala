@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-presupuestos-asistente
-status: backlog
+status: done
 priority: medium
 area: "web, budgets"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - webapp/src/client/app/PresupuestoDetalle.tsx
@@ -58,3 +58,13 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-30, YAL-870)
+
+«Nuevo presupuesto» abre el asistente de la app: qué quieres controlar, categorías, período, límite (con lo que gastaste el período anterior y tres atajos), nombre, avisos y resumen; «Usar formulario» lleva al de siempre. «Presupuestos para ti» sale sin pedirla, con casillas, un botón común («Ajustar 2») y «Ahora no», que la guarda hasta el día 1 del mes siguiente. La mascota avisa en la lista y en el detalle desde el 90 %, una vez por período, con «Ajustar» y «Dejar así». La moneda propuesta es la principal o la de la única cuenta elegida.
+
+- Pantallas: `presupuestos/{Asistente,ParaTi,Gota}.tsx`. Servidor: `lecturas/presupuestosAsistente.ts`.
+- «Ahora no» y «Dejar así» se recuerdan en este navegador, igual que en la app se recuerdan en el iPhone.
+- En la app no cambia nada: si debe ofrecer elegir la moneda queda por decidir (PRE-22).
+
+Pruebas: `webapp/test/paridad3-presupuestos/`. Capturas: `capturas/2026-12-30-paridad3-presupuestos/`. Se ve cuando Dan aplique la migración y despliegue la web.
