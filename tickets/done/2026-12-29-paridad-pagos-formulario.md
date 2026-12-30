@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-pagos-formulario
-status: backlog
+status: done
 priority: medium
 area: "web, scheduled-payments"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - webapp/src/client/app/PagoDetalle.tsx
@@ -84,3 +84,12 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-30, YAL-872)
+
+- **PAGO-19 y 20:** interruptores «¿Es una suscripción?» y «Monto estimado». Netflix creado en la web sale en Suscripciones y en su total del mes.
+- **PAGO-23:** etiquetas en el formulario y en el detalle.
+- **PAGO-27:** sin selector de moneda; manda la de la cuenta. Un pago hecho desde un registro conserva la del registro mientras siga en su cuenta.
+- **PAGO-28:** la subcategoría se pide. En uno compartido es opcional, como en la app.
+- **PAGO-30:** los topes de la app (30 días, 12 semanas, 12 meses, 5 años). El nombre ya no se corta a 120: uno más largo necesita `web9_23` aplicado.
+- **PAGO-52:** al crear, «Listo. Primer pago: 5 ene» con «Ver».

@@ -44,3 +44,7 @@ arneses anteriores contestan «upsert» sin guardar, así que ahí un guardado r
 Con guiones de verdad (30-dic, Mini): `~/Claude/entregas/Yala--paridad3-nuevo-registro/arnes/`. `cdp.mjs` da `clic`, `pon`, `tecla`,
 `archivos` (sube fotos y PDF) y `foto`; `FALLA=2` hace fallar la segunda lectura de IA una vez por arranque del servidor; `w.mjs`
 repite lo principal en WebKit.
+
+**Con pagos planificados y un grupo (30-dic-2026, YAL-872, Mini):** `~/Claude/entregas/Yala--paridad3-pagos-cuotas/material/arnes/`. Guarda
+los pagos sobre las tablas del fake, sube fotos a un Storage de mentira y crea el gasto en el grupo; `SIN_SQL=1` contesta como si `web9_23`
+no estuviera aplicada. Las direcciones de la web son `/pagos`, `/cuotas`…, sin `/app`.

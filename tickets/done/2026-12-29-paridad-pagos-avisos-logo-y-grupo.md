@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-pagos-avisos-logo-y-grupo
-status: backlog
+status: done
 priority: medium
 area: "web, scheduled-payments"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - webapp/src/client/app/PagoDetalle.tsx
@@ -66,3 +66,10 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-30, YAL-872)
+
+- **PAGO-21 y 22:** aviso el día y de 1 a 30 días antes. Uno nuevo avisa el día y 3 días antes.
+- **PAGO-24:** se comparte con un grupo desde la web (grupo, moneda, división y personas). Suma solo tu parte y lleva «Compartido». Cuando vence, «Apuntar en el grupo» crea el gasto entero y mueve la fecha. Necesita `web9_23` aplicado.
+- **PAGO-25:** los logos son los de la app, por el nombre o elegidos a mano, en la lista, el detalle y el calendario. La foto propia sube al mismo sitio que usa el iPhone y se recorta al centro, sin ajustarla a mano. Subirla necesita `web9_23`.
+- **PAGO-26:** la frase resumen en el formulario, que es el mínimo que pide el ticket. El asistente paso a paso no se hizo.
