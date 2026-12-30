@@ -12,7 +12,7 @@ toca: Yala/App/DesignSystem/Mascota/MascotaGota.swift, Yala/App/Views/Shared/Got
 
 **Decidido por Jürgen (30-dic-2026).** Los seis arreglos de fluidez se hacen en dos sesiones. Este va en la segunda sesión, con los otros cuatro (lotes 3 a 6).
 
-**Espera decisión de Jürgen:** cambia cómo se comporta la mascota. Sin su visto bueno, no se construye.
+**Aprobado por Jürgen (30-dic-2026):** la Gota puede dormirse cuando nadie toca la app. Se construye sin clip previo.
 
 **Qué cambiaría para la persona.** Tras un rato sin tocar la pantalla, la Gota del «+» se queda quieta con los ojos cerrados. Al primer toque se despierta.
 
@@ -26,6 +26,6 @@ toca: Yala/App/DesignSystem/Mascota/MascotaGota.swift, Yala/App/Views/Shared/Got
 
 Lo que queda es el vidrio y la composición de la pantalla: cada dibujo, por chico que sea, obliga a recomponerla. Bajar más de 8 por segundo se vería a saltos; parar del todo, no.
 
-**Propuesta.** A los 10 s sin toques, la respiración termina su ciclo y la línea de tiempo se para. Con Reducir movimiento no cambia nada. Antes de construir, un clip para que Jürgen vea dormirse y despertar a la Gota.
+**Propuesta.** A los 10 s sin toques, la respiración termina su ciclo y la línea de tiempo se para. Con Reducir movimiento no cambia nada.
 
 **Listo cuando**, en el iPhone 14 con el Panel quieto y pasados 15 s, el procesador de Yala más `backboardd` queda en ≤ 2 % y la Gota despierta en el primer toque.

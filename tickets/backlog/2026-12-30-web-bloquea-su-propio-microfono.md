@@ -19,6 +19,8 @@ consola de Chrome lo dice: «Permissions policy violation: microphone is not all
 
 **Por qué no se arregló en YAL-867.** Es un ajuste de seguridad de la web y lo decide Jürgen.
 
+**Decidido por Jürgen (30-dic-2026):** la opción 1. Solo la propia web puede pedir el micrófono.
+
 ## Opciones
 
 1. **`microphone=(self)` (recomendada).** Solo la web de Yala puede pedirlo y el navegador pregunta a cada persona. Los sitios incrustados siguen sin él.
