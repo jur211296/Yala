@@ -11,7 +11,6 @@
 - [Lecciones de código y de copy](indice_lecciones_de_codigo.md) — gates que fallan abiertos, techos, reintentos, herencias de moldes y de copy. Antes de diseñar un arreglo y en la review.
 - [Estado del trabajo](indice_estado_del_trabajo.md) — proyecto, con fecha: qué espera cada frente. Mide antes de actuar.
 - [Entorno y herramientas](indice_entorno.md) — máquina, hooks, accesos, disco.
-- [Sin clasificar](indice_sin_clasificar.md) — notas sin `metadata.indice`: ponles sección.
 
 ## Cómo trabaja Jürgen
 - [Alcance mínimo, salvo incoherencia](feedback_alcance_minimo_salvo_incoherencia.md) — Jürgen escoge el alcance mínimo en cada decisión, pero amplía cuando el propio cambio dejaría una incoherencia visible…

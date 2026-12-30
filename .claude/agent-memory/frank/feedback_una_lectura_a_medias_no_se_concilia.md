@@ -4,7 +4,7 @@ description: En conciliar o importar, una página, consulta o tabla que falla no
 metadata:
   type: feedback
   titulo: "Una lectura a medias no se concilia"
-  indice: sin-clasificar
+  indice: lecciones-de-codigo
 ---
 
 En cualquier pantalla que compara dos listas (conciliar, importar), busca qué pasa si **una de las dos llega incompleta** antes de
