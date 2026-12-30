@@ -301,7 +301,7 @@ export async function preferencias(ctx: ToolContext): Promise<Preferencias> {
 
 /**
  * Las claves que la web puede escribir: la misma lista blanca que `web_pref_keys()` de
- * `webapp/supabase/web9_13_mi_mes.sql` (web7_03, las dos de Tendencias de web9_02, las tres de Compartido de web9_06 y las tres
+ * `webapp/supabase/web9_15_mi_mes.sql` (web7_03, las dos de Tendencias de web9_02, las tres de Compartido de web9_06 y las tres
  * de «Mi mes»). La base la vuelve a comprobar; aquí se rechaza antes de gastar una llamada. Fuera a propósito: el idioma (`appLanguageOverride`), la zona y los consentimientos (los escribe la app).
  */
 export const CLAVES_ESCRIBIBLES = [
@@ -333,7 +333,7 @@ export type ClaveEscribible = (typeof CLAVES_ESCRIBIBLES)[number];
 
 /**
  * Las que rechaza una base a la que le falta la última migración: sin web9_02, las de Tendencias y los nombres del iPhone en
- * las de Planificación; sin web9_06, las tres de Compartido; sin web9_13, las tres de «Mi mes».
+ * las de Planificación; sin web9_06, las tres de Compartido; sin web9_15, las tres de «Mi mes».
  */
 const CLAVES_RECIENTES: readonly string[] = [
   "panelTendenciasOrder",
@@ -414,7 +414,7 @@ export function preferenciaValida(clave: string, valor: unknown): valor is strin
  * Todo se valida antes de llamar: una clave que no vale es 400 `entrada` con su `campo` y no se guarda ninguna. Si la base
  * falla a mitad, lo ya guardado se queda (cada clave es independiente, como en `/prefs/push`) y la respuesta es el error:
  * la página vuelve a leer `/api/preferencias`. Sin web7_03, 409 `escritura_apagada`. Con web7_03 y sin web9_02, web9_06 o
- * web9_13, la base dice que no a las claves de `CLAVES_RECIENTES`: las demás se guardan y esas vuelven en `sin_guardar`, para que la página lo diga.
+ * web9_15, la base dice que no a las claves de `CLAVES_RECIENTES`: las demás se guardan y esas vuelven en `sin_guardar`, para que la página lo diga.
  */
 /**
  * Lo que la ruta usa de `PeticionDeEscritura` (`rutasEscritura.ts`), escrito aquí de forma estructural: este fichero lo
@@ -450,7 +450,7 @@ export async function guardarPreferencias<E extends string>(p: PeticionDePrefere
       continue;
     }
     const r = await p.rpc("web_apply_pref", { p_key: clave, p_value: valor, p_hlc: p.reloj.siguiente() });
-    // El valor ya pasó la misma validación que hace la base: si lo rechaza, es que le falta web9_02, web9_06 o web9_13.
+    // El valor ya pasó la misma validación que hace la base: si lo rechaza, es que le falta web9_02, web9_06 o web9_15.
     if (!r.ok && r.error === "invalid" && CLAVES_RECIENTES.includes(clave)) {
       sinGuardar.push(clave);
       continue;

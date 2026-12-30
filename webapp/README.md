@@ -244,7 +244,7 @@ un permiso propio de la web, por el gateway, solo en staging hasta una revisión
   parecido, porque una versión que no conoce «Mi mes» abre con él.
 - **Presupuestos** pide `?mensual=cobro` para contar los mensuales por «Mi mes». Sin el parámetro van por calendario: así los piden la
   tarjeta del Panel y Yala IA. Un enlace desde una cifra abre Presupuestos en el mes de esa cifra (`urlDePresupuestos`).
-- **SQL:** `supabase/web9_13_mi_mes.sql`, después de web9_06. Prueba: `bash test/paridad2-mi-mes/sql/correr.sh`. Sin aplicarla la web usa
+- **SQL:** `supabase/web9_15_mi_mes.sql`, después de web9_06. Prueba: `bash test/paridad2-mi-mes/sql/correr.sh`. Sin aplicarla la web usa
   el día que suba el iPhone, y al cambiarlo dice que todavía no se puede guardar.
 
 ## Núcleo compartido

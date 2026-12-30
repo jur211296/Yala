@@ -19,7 +19,7 @@ export const mov = (nota: string, dia: string, amount: number, cta: string, o: o
 });
 const prestamo = { category_ref: null, subcategory_ref: id("Préstamo a grupos") };
 
-export async function mundo(prefs: Record<string, string> = {}, o: { movs?: object[]; borradores?: object[]; presupuestos?: object[]; sinWeb906?: boolean; sinWeb913?: boolean; pagos?: object[]; grupos?: string[] } = {}) {
+export async function mundo(prefs: Record<string, string> = {}, o: { movs?: object[]; borradores?: object[]; presupuestos?: object[]; sinWeb906?: boolean; sinWeb915?: boolean; pagos?: object[]; grupos?: string[] } = {}) {
   const lector = { snapshot: async (_t: string, only?: string) => ({ ok: true, truncated: false, groups: (o.grupos ?? []).filter((g) => !only || g === only).map((g) => ({ group_id: g, me: "yo", group: { group_id: g, name: g, currency_code: "PEN", is_person: g.startsWith("persona") }, members: [], expenses: [], shares: [], settlements: [] })) }) };
   const w = await world({ GATEWAY_GROUPS: lector as never });
   const ana = w.supabase.addUser({ email: `ana-${++n}@yala.test` });
@@ -50,7 +50,7 @@ export async function mundo(prefs: Record<string, string> = {}, o: { movs?: obje
     if (!fn) return w.supabase.fetcher(input, init);
     const args = JSON.parse(String(init?.body)) as Record<string, any>;
     if (o.sinWeb906 && String(args.p_key).startsWith("includeGroup")) return Response.json({ code: "P0001", message: "yala_bad_request" }, { status: 400 });
-    if (o.sinWeb913 && String(args.p_key).startsWith("cicloDeCobro")) return Response.json({ code: "P0001", message: "yala_bad_request" }, { status: 400 });
+    if (o.sinWeb915 && String(args.p_key).startsWith("cicloDeCobro")) return Response.json({ code: "P0001", message: "yala_bad_request" }, { status: 400 });
     escrito.push({ fn, args });
     return Response.json(fn === "web_apply_pref" ? { applied: true } : { op: "upsert", sync_id: args.p_sync_id, noop: false, created: true });
   };

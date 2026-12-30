@@ -113,14 +113,14 @@ describe("lo que se guarda en la cuenta", () => {
     expect((await mandar("/api/preferencias/guardar", { prefs: { "cicloDeCobro.periodoPredeterminado": "" } })).status).toBe(200);
   });
 
-  it("con la base sin web9_13 se guarda lo demás y se dice qué no", async () => {
-    const { mandar } = await mundo({}, { sinWeb913: true });
+  it("con la base sin web9_15 se guarda lo demás y se dice qué no", async () => {
+    const { mandar } = await mundo({}, { sinWeb915: true });
     const r = await mandar("/api/preferencias/guardar", { prefs: { decimalPlaces: "0", "cicloDeCobro.dia": "25" } });
     expect(r.body).toMatchObject({ guardadas: ["decimalPlaces"], sin_guardar: ["cicloDeCobro.dia"] });
   });
 
-  it("con la base sin web9_13, elegir «Mi mes» por defecto no deja «Este mes» a medias", async () => {
-    const { mandar, escrito } = await mundo({}, { sinWeb913: true });
+  it("con la base sin web9_15, elegir «Mi mes» por defecto no deja «Este mes» a medias", async () => {
+    const { mandar, escrito } = await mundo({}, { sinWeb915: true });
     const prefs = { defaultPeriod: "thisMonth", "cicloDeCobro.periodoPredeterminado": "payCycle" };
     const r = await mandar("/api/preferencias/guardar", { prefs });
     expect(r.body).toMatchObject({ guardadas: [] });
@@ -128,8 +128,8 @@ describe("lo que se guarda en la cuenta", () => {
     expect(escrito.map((e) => e.args.p_key)).not.toContain("defaultPeriod");
   });
 
-  it("la lista blanca de web9_13 es la del Worker", () => {
-    const sql = readFileSync(new URL("../../supabase/web9_13_mi_mes.sql", import.meta.url), "utf8").replace(/--[^\n]*/g, "");
+  it("la lista blanca de web9_15 es la del Worker", () => {
+    const sql = readFileSync(new URL("../../supabase/web9_15_mi_mes.sql", import.meta.url), "utf8").replace(/--[^\n]*/g, "");
     const claves = [...(/select array\[([\s\S]*?)\]::text\[\]/.exec(sql)?.[1] ?? "").matchAll(/'([\w.]+)'/g)].map((m) => m[1]);
     expect(claves).toEqual([...CLAVES_ESCRIBIBLES]);
   });

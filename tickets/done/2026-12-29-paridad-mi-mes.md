@@ -50,4 +50,4 @@ Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuand
   IA siguen por mes de calendario en los dos lados.
 - **Viajan con la cuenta** el día, «Mi mes» como período predeterminado y la elección de Presupuestos. Lo que ya estaba elegido en un
   iPhone se sube una vez.
-- **Falta desplegar:** `webapp/supabase/web9_13_mi_mes.sql` antes que la web. Sin él, la web usa el día del iPhone y no deja cambiarlo.
+- **Falta desplegar:** `webapp/supabase/web9_15_mi_mes.sql` antes que la web. Sin él, la web usa el día del iPhone y no deja cambiarlo.

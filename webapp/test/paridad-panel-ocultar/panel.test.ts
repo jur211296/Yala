@@ -267,7 +267,7 @@ describe("la sección, pintada", () => {
 
 describe("web9_02 · el SQL (lectura estática; el comportamiento, en sql/correr.sh)", () => {
   const sql = raiz("webapp/supabase/web9_02_paridad_panel.sql").replace(/--[^\n]*/g, "");
-  it("la lista blanca es la del Worker, sin los tres de Compartido que añade web9_06 ni los de «Mi mes» de web9_13, y las listas del Panel admiten sus mismos nombres", () => {
+  it("la lista blanca es la del Worker, sin los tres de Compartido que añade web9_06 ni los de «Mi mes» de web9_15, y las listas del Panel admiten sus mismos nombres", () => {
     const claves = [...(/select array\[([\s\S]*?)\]::text\[\]/.exec(sql)?.[1] ?? "").matchAll(/'(\w+)'/g)].map((m) => m[1]);
     expect(claves).toEqual(CLAVES_ESCRIBIBLES.filter((k) => !k.startsWith("includeGroup") && !k.startsWith("cicloDeCobro")));
     const nombres = (v: string) => new RegExp(`${v} constant text := '\\(([^)]*)\\)'`).exec(sql)?.[1]?.split("|");

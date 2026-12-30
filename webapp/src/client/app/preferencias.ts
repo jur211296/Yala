@@ -477,6 +477,6 @@ export async function guardarYRecargar(cambios: Record<string, string>): Promise
   } catch {
     // Se guardó; la lectura vuelve con el siguiente refresco.
   }
-  // Una base sin web9_02, web9_06 o web9_13 aún no admite esas claves: lo demás quedó guardado y la hoja lo dice.
+  // Una base sin web9_02, web9_06 o web9_15 aún no admite esas claves: lo demás quedó guardado y la hoja lo dice.
   if (sin_guardar?.length) throw new ApiError(409, { error: "escritura_apagada" });
 }

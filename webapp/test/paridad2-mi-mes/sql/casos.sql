@@ -1,4 +1,4 @@
--- web9_13 aplicada: el día de cobro, «Mi mes» predeterminado y los presupuestos por «Mi mes» (EST-05).
+-- web9_15 aplicada: el día de cobro, «Mi mes» predeterminado y los presupuestos por «Mi mes» (EST-05).
 \set ON_ERROR_STOP on
 \set WEB '{"sub":"11111111-1111-1111-1111-111111111111","role":"yala_web","client_id":"03e0f13b-818f-4a93-8e69-701ea6343fda"}'
 insert into public.user_preferences (user_id, key, value, hlc) values

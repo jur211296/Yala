@@ -1,4 +1,4 @@
--- La base de hoy, sin web9_13: lo que la web nueva se encuentra si se despliega antes que la migración.
+-- La base de hoy, sin web9_15: lo que la web nueva se encuentra si se despliega antes que la migración.
 \set ON_ERROR_STOP on
 create function public.t_expect(p_sql text, p_err text) returns void language plpgsql as $$
 begin
@@ -20,4 +20,4 @@ insert into public.profiles values ('11111111-1111-1111-1111-111111111111', 'com
 select set_config('request.jwt.claims', '{"sub":"11111111-1111-1111-1111-111111111111","role":"yala_web","client_id":"03e0f13b-818f-4a93-8e69-701ea6343fda"}', false);
 set role yala_web;
 select t_expect($$select web_apply_pref('cicloDeCobro.dia', '"25"', '2026-12-30T10:00:00.000Z-0000-00000000000000aa')$$, 'yala_bad_request');
-select t_ok((web_apply_pref('includeGroupsInPanelTotal', '"false"', '2026-12-30T10:00:00.000Z-0000-00000000000000aa') ->> 'applied')::boolean, 'lo de web9_06 se guarda sin web9_13');
+select t_ok((web_apply_pref('includeGroupsInPanelTotal', '"false"', '2026-12-30T10:00:00.000Z-0000-00000000000000aa') ->> 'applied')::boolean, 'lo de web9_06 se guarda sin web9_15');

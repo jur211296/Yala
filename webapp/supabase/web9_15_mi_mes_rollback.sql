@@ -1,34 +1,19 @@
--- web9_13_mi_mes (2026-12-30, YAL-858, «Mi mes» en la web: EST-05 — staging primero)
+-- web9_15_mi_mes_rollback (2026-12-30) — marcha atrás de web9_15_mi_mes.sql.
 --
--- QUÉ GANA LA PERSONA. Puede decir en la web qué día le pagan, poner «Mi mes» como período predeterminado y ver ahí sus
--- presupuestos mensuales de cobro a cobro. Su iPhone lo recibe.
---
--- QUÉ HACE. Reemplaza las dos funciones internas de web9_06, con su misma firma:
---   · `web_pref_keys()`: 23 claves; las 20 de web9_06 más `cicloDeCobro.dia`, `cicloDeCobro.periodoPredeterminado` y
---     `cicloDeCobro.presupuestos`.
---   · `web_pref_value_ok(text, text)`: el día va de 1 a 31; el predeterminado es «payCycle», «lastPayCycle» o ""; el de
---     presupuestos, «true» o «false». Lo demás, igual.
---   No toca `web_apply_pref`, ningún permiso de lectura ni ninguna fila. El iPhone no la necesita: sube sus preferencias por
---   `apply_pref`, que guarda cualquier clave.
---
--- PRODUCCIÓN. La aplica Dan: staging, después producción, ANTES de desplegar la web. Sin ella la web no se rompe: usa el día que
--- suba el iPhone, pero no deja cambiarlo y lo dice. Exige web7_03, web9_02 y web9_06. Idempotente. Volver a correr web9_02 o
--- web9_06 después desharía las tres claves.
--- Marcha atrás: web9_13_mi_mes_rollback.sql.
+-- Deja `web_pref_keys()` y `web_pref_value_ok(text, text)` como en web9_06 (20 claves). No toca ninguna fila: el día guardado se
+-- queda y la web lo sigue leyendo; solo deja de poder cambiarse ahí. Idempotente.
 
 do $$
 begin
   if to_regprocedure('public.web_apply_pref(text,jsonb,text)') is null
      or to_regprocedure('public.web_pref_keys()') is null
      or to_regprocedure('public.web_pref_value_ok(text,text)') is null then
-    raise exception 'web9_13: falta web7_03 (preferencias desde la web). No se toca.';
+    raise exception 'web9_15_rollback: falta web7_03 (preferencias desde la web). No se toca.';
   end if;
   if not ('includeGroupsInPanelTotal' = any (public.web_pref_keys())) then
-    raise exception 'web9_13: falta web9_06 (los interruptores de Compartido). No se toca.';
+    raise exception 'web9_15_rollback: falta web9_06 (los interruptores de Compartido). No se toca.';
   end if;
 end $$;
-
--- ═══ 1 · Las claves y sus valores ═════════════════════════════════════════════════════════════════════════════════════
 
 -- web_pref_keys(): las claves que la web puede escribir. Interna: nadie la ejecuta desde fuera.
 create or replace function public.web_pref_keys()
@@ -42,8 +27,7 @@ as $$
                'defaultCurrencyCode', 'currencyDisplayFormat', 'decimalPlaces', 'defaultPeriod', 'firstWeekday',
                'showVariations', 'expensesOnlyMode', 'colorfulIcons',
                'userName', 'userProfileIcon', 'userProfileStyle',
-               'includeGroupsInPanelTotal', 'includeGroupTransactionsInStats', 'includeGroupTransactionsInFeed',
-               'cicloDeCobro.dia', 'cicloDeCobro.periodoPredeterminado', 'cicloDeCobro.presupuestos']::text[]
+               'includeGroupsInPanelTotal', 'includeGroupTransactionsInStats', 'includeGroupTransactionsInFeed']::text[]
 $$;
 
 -- web_pref_value_ok(p_key, p_text): ¿es `p_text` un valor que la app sabe leer para `p_key`? Pura; interna.
@@ -85,14 +69,8 @@ begin
     when 'firstWeekday' then
       return p_text in ('1', '2');
     when 'showVariations', 'expensesOnlyMode', 'colorfulIcons',
-         'includeGroupsInPanelTotal', 'includeGroupTransactionsInStats', 'includeGroupTransactionsInFeed',
-         'cicloDeCobro.presupuestos' then
+         'includeGroupsInPanelTotal', 'includeGroupTransactionsInStats', 'includeGroupTransactionsInFeed' then
       return p_text in ('true', 'false');
-    when 'cicloDeCobro.dia' then
-      return p_text ~ '^([1-9]|[12][0-9]|3[01])$';
-    -- '' también es un valor: el período predeterminado deja de ser «Mi mes».
-    when 'cicloDeCobro.periodoPredeterminado' then
-      return p_text in ('', 'payCycle', 'lastPayCycle');
     when 'userName' then
       return btrim(p_text) <> '' and btrim(p_text) = p_text and char_length(p_text) <= 60
              and p_text !~ '[[:cntrl:]]';
@@ -130,41 +108,3 @@ $$;
 
 revoke execute on function public.web_pref_keys() from public, anon, authenticated, yala_mcp_reader, yala_web;
 revoke execute on function public.web_pref_value_ok(text, text) from public, anon, authenticated, yala_mcp_reader, yala_web;
-
--- ═══ 3 · Verificación: aborta si algo no es lo esperado ══════════════════════════════════════════════════════════════
-do $verify$
-declare
-  v_role text;
-begin
-  foreach v_role in array array['anon', 'authenticated', 'yala_mcp_reader', 'yala_web'] loop
-    if has_function_privilege(v_role, 'public.web_pref_keys()', 'EXECUTE')
-       or has_function_privilege(v_role, 'public.web_pref_value_ok(text,text)', 'EXECUTE') then
-      raise exception 'web9_13 verify: % puede ejecutar una interna', v_role;
-    end if;
-  end loop;
-  if not has_function_privilege('yala_web', 'public.web_apply_pref(text,jsonb,text)', 'EXECUTE') then
-    raise exception 'web9_13 verify: yala_web ya no puede guardar preferencias';
-  end if;
-  if array_length(public.web_pref_keys(), 1) <> 23
-     or not ('cicloDeCobro.dia' = any (public.web_pref_keys()))
-     or not ('includeGroupsInPanelTotal' = any (public.web_pref_keys()))
-     or 'timeZoneIdentifier' = any (public.web_pref_keys()) then
-    raise exception 'web9_13 verify: la lista blanca no es la esperada';
-  end if;
-  if not public.web_pref_value_ok('cicloDeCobro.dia', '1')
-     or not public.web_pref_value_ok('cicloDeCobro.dia', '31')
-     or public.web_pref_value_ok('cicloDeCobro.dia', '0')
-     or public.web_pref_value_ok('cicloDeCobro.dia', '32')
-     or public.web_pref_value_ok('cicloDeCobro.dia', '05')
-     or public.web_pref_value_ok('cicloDeCobro.dia', '')
-     or not public.web_pref_value_ok('cicloDeCobro.periodoPredeterminado', '')
-     or not public.web_pref_value_ok('cicloDeCobro.periodoPredeterminado', 'lastPayCycle')
-     or public.web_pref_value_ok('cicloDeCobro.periodoPredeterminado', 'thisMonth')
-     or not public.web_pref_value_ok('cicloDeCobro.presupuestos', 'true')
-     or public.web_pref_value_ok('cicloDeCobro.presupuestos', '1')
-     or public.web_pref_value_ok('defaultPeriod', 'payCycle')
-     or not public.web_pref_value_ok('includeGroupsInPanelTotal', 'false') then
-    raise exception 'web9_13 verify: la validación de valores no es la esperada';
-  end if;
-  raise notice 'web9_13 OK · 23 claves, con las tres de «Mi mes»';
-end $verify$;

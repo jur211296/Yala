@@ -39,7 +39,7 @@ describe("los interruptores de Compartido en Ajustes", () => {
     expect((await nueva.mandar("/api/preferencias/guardar", { prefs: { includeGroupsInPanelTotal: "0" } })).status).toBe(400);
   });
 
-  it("la lista blanca del SQL es la del Worker, sin las de «Mi mes» que añade web9_13", () => {
+  it("la lista blanca del SQL es la del Worker, sin las de «Mi mes» que añade web9_15", () => {
     const sql = readFileSync(new URL("../../supabase/web9_06_paridad_compartido.sql", import.meta.url), "utf8").replace(/--[^\n]*/g, "");
     const claves = [...(/select array\[([\s\S]*?)\]::text\[\]/.exec(sql)?.[1] ?? "").matchAll(/'(\w+)'/g)].map((m) => m[1]);
     expect(claves).toEqual(CLAVES_ESCRIBIBLES.filter((k) => !k.startsWith("cicloDeCobro")));
