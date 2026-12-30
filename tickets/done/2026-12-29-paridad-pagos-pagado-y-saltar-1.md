@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-pagos-pagado-y-saltar-1
-status: backlog
+status: done
 priority: high
 area: "web, scheduled-payments"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - webapp/src/client/app/PagoDetalle.tsx
@@ -42,3 +42,11 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-30, YAL-851)
+
+- **PAGO-04.** «Ya lo pagué» está arriba del detalle y en el menú de cada fecha. Se apunta ahora, con el monto editable, o se elige un registro
+  que ya estaba. «Pagar ahora» adelanta la siguiente. La próxima fecha avanza con las reglas del iPhone, el pendiente de la Bandeja se guarda
+  o se descarta, y el aviso «Apuntaste S/ 120.00 en BCP» trae «Deshacer».
+- **PAGO-05.** «Saltar este mes» arriba y «Saltar» en cada fecha, con «Deshacer» en el aviso y «No saltar» en el menú. Descarta su pendiente.
+- **Queda fuera, porque la base no lo deja:** mover un pago de un grupo o elegir un registro que es de un grupo.

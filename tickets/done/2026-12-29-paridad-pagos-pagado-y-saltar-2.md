@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-pagos-pagado-y-saltar-2
-status: backlog
+status: done
 priority: medium
 area: "web, scheduled-payments"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - webapp/src/client/app/PagoDetalle.tsx
@@ -64,3 +64,12 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-30, YAL-851)
+
+- **PAGO-06.** Cada fecha pagada ofrece «Ver registro» y «Ya no está pagado», que pregunta si se borra el registro o se deja suelto.
+- **PAGO-53.** Un pago que vence hoy, o que ya venció, deja su pendiente en la Bandeja al guardarlo, y el número de la Bandeja cambia al
+  momento. Necesita `webapp/supabase/web9_12_paridad_pagos.sql`; sin él, el pago se guarda igual y el pendiente lo crea el iPhone, como antes.
+- **PAGO-32.** «Pausar este pago» y «Reanudar» en el detalle.
+- **PAGO-45.** El historial termina en el mes elegido en la lista y mira los tres anteriores.
+- **PAGO-46.** La etiqueta de arriba: «Vence en 3 días · 18 de enero», «Vencido · 12 de enero» o «Enero de 2027 ya está pagado».
