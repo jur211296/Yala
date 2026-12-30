@@ -32,5 +32,5 @@ source: Jürgen, 29-dic-2026 (YAL-820).
 
 **Encontrado aparte.**
 
-- Grupos no carga en la web de staging: `tickets/backlog/2026-12-29-web-grupos-staging-503.md`.
+- Grupos no carga en la web de staging: `tickets/done/2026-12-29-web-grupos-staging-503.md`.
 - En el simulador, «Para decidir hoy» de Estadísticas enseñó dos veces el mismo consejo («Te pasaste en Salidas con amigos»). Se vio en una captura con datos de prueba; la causa no se miró.

@@ -1,0 +1,11 @@
+{
+  "scenarioIDs": [
+    "IMPORT-DESHACER-TRAS-LA-NUBE"
+  ],
+  "coverage": "unit:YalaTests/DeshacerImportacionNube/DeshacerImportacionNubeTests — con los datos en la nube, importar, subir, bajar el eco y deshacer borra lo importado y deja lo demás; también lo que ya tenía la fecha de creación recortada a milisegundos (incluso editado después), y un movimiento ajeno nacido en el mismo milisegundo se queda.",
+  "lastVerified": "2026-12-29",
+  "codeGlobs": [
+    "Yala/Services/ImportUndoService.swift",
+    "Yala/Services/CloudSync/EntityApplyMap.swift"
+  ]
+}

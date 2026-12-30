@@ -466,14 +466,19 @@ struct ImportIntroSheet: View {
         // Generate one example row per subcategory
         var dataRows = [[String]]()
 
-        // Group subcategories by category and sort
-        let subcategoriesByCategory = Dictionary(grouping: viewModel.allSubcategories) { $0.category }
-        let sortedCategories = subcategoriesByCategory.keys
-            .compactMap { $0 }
-            .sorted { $0.sortOrder < $1.sortOrder }
+        // Agrupa por el identificador, no por `Category`: en builds incrementales el compilador pierde a veces la
+        // conformidad `Hashable` que le da `@Model`, y el CI cae aquí sin que nadie lo toque.
+        var categoriesByID: [PersistentIdentifier: Category] = [:]
+        var subcategoriesByCategoryID: [PersistentIdentifier: [Subcategory]] = [:]
+        for subcategory in viewModel.allSubcategories {
+            guard let category = subcategory.category else { continue }
+            categoriesByID[category.persistentModelID] = category
+            subcategoriesByCategoryID[category.persistentModelID, default: []].append(subcategory)
+        }
+        let sortedCategories: [Category] = categoriesByID.values.sorted { $0.sortOrder < $1.sortOrder }
 
         for category in sortedCategories {
-            let sortedSubcategories = (subcategoriesByCategory[category] ?? [])
+            let sortedSubcategories: [Subcategory] = (subcategoriesByCategoryID[category.persistentModelID] ?? [])
                 .sorted { $0.sortOrder < $1.sortOrder }
 
             for subcategory in sortedSubcategories {

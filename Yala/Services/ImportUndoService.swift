@@ -12,8 +12,8 @@
 //
 //  Dos cosas que no se tocan sin pensarlo:
 //  - **No se usa `model(for:)`**: fabrica un objeto aunque ya no exista. Los movimientos se leen por la ventana de
-//    `createdAt` del import y se reconocen por su instante de creación, fecha e importe; lo demás, de su tabla entera
-//    (son pocas filas) y por su identidad estable. **No se guardan `PersistentIdentifier`**: medido el 2026-11-22, con ellos
+//    `createdAt` del import y se reconocen por su instante de creación, fecha e importe (`imported(_:among:)`); lo demás,
+//    de su tabla entera (son pocas filas) y por su identidad estable. **No se guardan `PersistentIdentifier`**: medido el 2026-11-22, con ellos
 //    el deshacer no encontraba nada, tampoco el saldo inicial ya guardado (no se aisló si por la vuelta por JSON).
 //  - **Lo creado que ya se usa se queda**: una categoría, etiqueta o cuenta que tiene algo más que lo importado (un
 //    movimiento escrito a mano, un presupuesto) no se borra.
@@ -250,25 +250,13 @@ enum ImportUndoService {
     private static func performUndo(
         _ record: ImportUndoRecord, in context: ModelContext, progress: (Int, Int) -> Void
     ) async throws -> ImportUndoOutcome {
-        // 1. Los movimientos, por la ventana del import y su huella (contando: dos iguales nacidos en el mismo instante
-        // son dos).
-        let start = record.windowStart
+        // 1. Los movimientos, por la ventana del import y su huella. La ventana empieza en su milisegundo entero: una fecha
+        // que pasó por la nube pudo quedar recortada justo por debajo.
+        let start = comoEnLaNube(record.windowStart)
         let end = record.windowEnd
-        var wanted: [ImportUndoRecord.TransactionKey: Int] = [:]
-        for key in record.transactions { wanted[key, default: 0] += 1 }
         let candidates = try context.fetch(FetchDescriptor<TransactionItem>(
             predicate: #Predicate { $0.createdAt >= start && $0.createdAt <= end }))
-        var imported: [TransactionItem] = []
-        for transaction in candidates {
-            let key = ImportUndoRecord.TransactionKey(
-                createdAt: transaction.createdAt, date: transaction.date, amount: transaction.amount)
-            // Si la persona cambió la fecha o el importe después, se reconoce por el instante en que nació.
-            let match = wanted[key].map { _ in key }
-                ?? wanted.first { $0.key.createdAt == transaction.createdAt && $0.value > 0 }?.key
-            guard let match, let left = wanted[match], left > 0 else { continue }
-            wanted[match] = left - 1
-            imported.append(transaction)
-        }
+        let imported = Self.imported(record.transactions, among: candidates)
         _ = try await undoInBatches(in: context, matching: imported, progress: progress)
 
         // 2. Las fechas de saldo inicial que el import retrocedió, si siguen donde las dejó (o antes).
@@ -329,6 +317,51 @@ enum ImportUndoService {
         return ImportUndoOutcome(
             deletedTransactions: imported.count, deletedCategories: deletedCategories, deletedTags: deletedTags,
             deletedAccounts: deletedAccounts)
+    }
+
+    /// La fecha como la devuelve la nube: en milisegundos, hacia abajo (`WireValueDecoder.date`).
+    private static func comoEnLaNube(_ date: Date) -> Date {
+        Date(timeIntervalSince1970: Double(CanonicalTime.physicalMillis(from: date)) / 1_000)
+    }
+
+    /// Cuáles de los nacidos en la ventana creó el import. Cuenta: dos iguales nacidos en el mismo instante son dos, y cada
+    /// apunte se lleva uno solo. Va de lo más seguro a lo menos, para que un movimiento ajeno no le quite el sitio al suyo.
+    ///
+    /// La nube guarda la fecha de creación en milisegundos (YAL-834). Los que bajaron antes de que el teléfono conservara la
+    /// suya, y las transferencias y saldos iniciales siempre (`EntityApplyMap`, `created_at`), la tienen recortada y no
+    /// coinciden con su apunte: se reconocen por el milisegundo. Solo ellos: una fecha con
+    /// decimales nació aquí y es exacta, así que si no coincide es de otro. Y como en un milisegundo nacen varios, se les
+    /// pide además la fecha o el importe; ante la duda, el movimiento se queda.
+    static func imported(
+        _ keys: [ImportUndoRecord.TransactionKey], among candidates: [TransactionItem]
+    ) -> [TransactionItem] {
+        typealias Key = ImportUndoRecord.TransactionKey
+        var pending = keys
+        var rest = candidates.map { ($0, Key(createdAt: $0.createdAt, date: $0.date, amount: $0.amount)) }
+        var found: [TransactionItem] = []
+        func take<Huella: Hashable>(where fits: (Key) -> Bool = { _ in true }, by huella: (Key) -> Huella) {
+            guard !pending.isEmpty, !rest.isEmpty else { return }
+            var indices = Dictionary(grouping: pending.indices, by: { huella(pending[$0]) })
+            var used: Set<Int> = []
+            rest.removeAll { transaction, key in
+                guard fits(key), let index = indices[huella(key)]?.popLast() else { return false }
+                used.insert(index)
+                found.append(transaction)
+                return true
+            }
+            pending = pending.indices.filter { !used.contains($0) }.map { pending[$0] }
+        }
+        func recortada(_ key: Key) -> Bool { comoEnLaNube(key.createdAt) == key.createdAt }
+        func ms(_ date: Date) -> Date { comoEnLaNube(date) }
+
+        take(by: { $0 })
+        // Si la persona cambió la fecha o el importe después, se reconoce por el instante en que nació.
+        take(by: \.createdAt)
+        take(where: recortada, by: { Key(createdAt: ms($0.createdAt), date: ms($0.date), amount: $0.amount) })
+        // Primero por el importe: en un extracto muchas filas comparten día y, al revés, una se quedaba con el apunte de otra.
+        take(where: recortada, by: { Key(createdAt: ms($0.createdAt), date: .distantPast, amount: $0.amount) })
+        take(where: recortada, by: { [ms($0.createdAt), ms($0.date)] })
+        return found
     }
 
     private static func live<T: PersistentModel>(_ items: [T]?) -> Bool {
