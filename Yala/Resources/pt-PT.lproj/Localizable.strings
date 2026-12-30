@@ -1742,7 +1742,7 @@
 "inbox.noArchivedDescription" = "Aqui aparece o que guardaste ou descartaste.";
 "inbox.noDescription" = "Sem descrição";
 "inbox.noPending" = "Sem rascunhos pendentes";
-"inbox.noPendingDescription" = "Aqui chega o que o Yala regista por ti: voz, fotos, Apple Pay, Siri e pagamentos planeados.";
+"inbox.noPendingDescription" = "Aqui chega o que o Yala regista por ti: voz, fotos, e-mail, Apple Pay, Siri e pagamentos planeados.";
 "inbox.bankSearch.title" = "A procurar o movimento do banco…";
 "inbox.bankSearch.message" = "Vai aparecer aqui assim que chegar.";
 "inbox.pending" = "Pendentes";

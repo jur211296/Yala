@@ -1989,7 +1989,7 @@
 "inbox.approve" = "Opslaan";
 "inbox.delete" = "Verwijderen";
 "inbox.noPending" = "Geen openstaande concepten";
-"inbox.noPendingDescription" = "Hier komt binnen wat Yala voor je vastlegt: spraak, foto’s, Apple Pay, Siri en geplande betalingen.";
+"inbox.noPendingDescription" = "Hier komt binnen wat Yala voor je vastlegt: spraak, foto’s, e-mail, Apple Pay, Siri en geplande betalingen.";
 "inbox.bankSearch.title" = "Banktransactie zoeken…";
 "inbox.bankSearch.message" = "Ze verschijnt hier zodra ze binnenkomt.";
 "inbox.bulkHint" = "Tik op ✓ om er meerdere te kiezen";

@@ -46,7 +46,7 @@ struct BandejaInfoTitulo: View {
     }
 }
 
-/// «Bandeja de Entrada» y su (i): la primera fila del encabezado de la Bandeja, con la letra del título grande.
+/// «Bandeja» y su (i): la primera fila del encabezado de la Bandeja, con la letra del título grande.
 struct BandejaTituloConInfo: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
