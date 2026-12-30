@@ -67,6 +67,9 @@ describe("pagó otro (Pía, S/ 510)", () => {
     expect(sale).toMatchObject({ amount: -500, account_ref: GRUPOS, split_expense_id: "PIA-1", split_group_zone_id: "SplitGroup-cusco", balance_adjustment_type: "transfer", transfer_pair_id: L1, split_lines_raw: marcaDe(L1), subcategory_ref: SUB_TRANS.sale, split_total_amount: 510, split_type: "equal", note: "Recarga", local_day: "2027-01-14" });
     expect(entra).toMatchObject({ amount: 500, account_ref: EFECTIVO, balance_adjustment_type: "transfer", transfer_pair_id: L1, split_lines_raw: marcaDe(L1), subcategory_ref: SUB_TRANS.entra });
     expect(entra!.split_expense_id ?? null).toBeNull();
+    // En el detalle tu parte sigue siendo 510, con la recarga dentro.
+    const d = (await (await m.browser.request(`/api/registros?id=${G.pia}&detalle=1`)).json()) as { detalle: { reparto: object } };
+    expect(d.detalle.reparto).toEqual({ pagaste: null, tu_parte: 510, te_deben: null });
     // Se vuelve a abrir con sus líneas.
     expect((await ver(m, G.pia))!).toMatchObject({ parte: 510, lineas: [{ id: L1, tipo: "recarga", importe: 500, cuenta: EFECTIVO }, { id: L2, importe: 10 }] });
   });

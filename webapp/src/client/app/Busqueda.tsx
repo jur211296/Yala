@@ -18,8 +18,9 @@
  * Accesible como un combobox con lista: flechas para moverse, Intro para abrir, Esc para cerrar.
  */
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { CreditCard, X } from "lucide-react";
+import { Copy, CreditCard, X } from "lucide-react";
 import { texts } from "../i18n";
+import { tAcciones as ta } from "../i18n/areas/registros-acciones";
 import { tRegistros as tr } from "../i18n/areas/registros";
 import { anotarReciente, borrarRecientes, getJson, recientes, type Cuenta, type Movimiento, type OpcionesRegistros, type PaginaRegistros, type Presupuestos } from "./api";
 import { dayLabel, moneyCompleto, named } from "./format";
@@ -27,6 +28,7 @@ import { Icons } from "./icons";
 import { Hoja } from "./Hoja";
 import { Gota } from "./mascota/Gota";
 import { COLOR_POR_DEFECTO, colorSeguro, iconoLucide } from "./simbolos";
+import { accionesDe } from "./registros/acciones";
 import { Detalle, recordar, useRegistro, type FiltroInicial } from "./Registros";
 
 const t = texts();
@@ -95,6 +97,7 @@ export function Busqueda({
   onGo,
   onRegistros,
   onDetalle,
+  onDuplicar,
 }: {
   solo: boolean;
   destinos: Destino[];
@@ -106,6 +109,8 @@ export function Busqueda({
   onGo: (key: string) => void;
   onRegistros: (f: FiltroInicial) => void;
   onDetalle: (id: string) => void;
+  /** «Duplicar» en el detalle, como en el Buscar de la app. */
+  onDuplicar: (m: Movimiento) => void;
 }) {
   const [q, setQ] = useState("");
   const [active, setActive] = useState(0);
@@ -314,7 +319,23 @@ export function Busqueda({
         </div>
         <p className="khelp">{t.bus.ayuda}</p>
       </Hoja>
-      {hallado ? <Detalle r={hallado} onRetry={reintentar} onClose={onClose} /> : null}
+      {hallado ? <Detalle
+          r={hallado}
+          onRetry={reintentar}
+          onClose={onClose}
+          pie={(extra, m) =>
+            extra && accionesDe(m, extra)?.duplicar ? (
+              <div className="reg-acc">
+                <button className="btn-s" type="button" onClick={() => onDuplicar(m)}>
+                  <Copy aria-hidden={true} focusable={false} />
+                  {ta.duplicar}
+                </button>
+              </div>
+            ) : (
+              <p className="note-y">{t.app.registrosNota}</p>
+            )
+          }
+        /> : null}
     </>
   );
 }

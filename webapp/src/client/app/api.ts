@@ -1,3 +1,4 @@
+import type { Linea, ParaPartir } from "../../worker/recetaDeTuParte";
 import type { YaRegistrado } from "../../worker/lecturas/bandeja";
 import type { Calendario } from "../../worker/lecturas/periodos";
 import type { PresupuestoDeGrupo, ResumenDeGrupo } from "../../worker/lecturas/grupoEstadisticas";
@@ -111,6 +112,43 @@ export function editarMovimiento(id: string, datos: DatosRegistro | ClasificarDe
 export function borrarMovimiento(id: string): Promise<{ id: string; borrados: number }> {
   return postJson("/api/movimientos/borrar", { id });
 }
+
+// ─── Partir tu parte y hacer recurrente un registro (YAL-850) ──────────────────────────────────────────────────
+
+/** Con qué se parte tu parte de un gasto de grupo; `null`: de este no se puede. */
+export const verPartir = (id: string): Promise<ParaPartir | null> => postJson<{ partir: ParaPartir | null }>("/api/movimientos/partir/ver", { id }).then((r) => r.partir);
+export const partirTuParte = (id: string, lineas: readonly Linea[]): Promise<{ id: string }> => postJson("/api/movimientos/partir", { id, lineas });
+
+/** Con qué abre el formulario de un pago planificado que nace de un registro. */
+export interface PagoDesdeRegistro {
+  nombre: string;
+  monto: number;
+  divisa: string;
+  tipo: "expense" | "income";
+  /** `null`: archivada; hay que elegir otra. */
+  cuenta: string | null;
+  subcategoria: string | null;
+  nota: string;
+  /** El día del registro. */
+  fecha: string;
+}
+export interface PagoParecido {
+  id: string;
+  nombre: string;
+  monto: number;
+  divisa: string;
+  proxima: string | null;
+}
+
+export interface ParaRecurrente {
+  registro: PagoDesdeRegistro;
+  /** Un pago planificado que ya cubre este registro. */
+  parecido: PagoParecido | null;
+}
+export const verRecurrente = (registro: string): Promise<ParaRecurrente> => postJson("/api/movimientos/recurrente/ver", { registro });
+/** Crea el pago con el registro como su primer pago. */
+export const guardarRecurrente = (registro: string, datos: DatosPago): Promise<Guardado> => postJson("/api/movimientos/recurrente", { registro, ...datos });
+export const vincularAPago = (registro: string, pago: string): Promise<{ id: string; nombre: string }> => postJson("/api/movimientos/vincular", { registro, pago });
 
 // ─── Varios registros a la vez (YAL-849, web9_09) ───────────────────────────────────────────────────────────────
 

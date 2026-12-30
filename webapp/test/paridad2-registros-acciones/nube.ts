@@ -2,6 +2,7 @@
  * La nube de YAL-849 (`../paridad2-registros/nube.ts`) más lo de YAL-850: las funciones de web9_10 que lee la web y los pagos
  * planificados. Guarda de verdad, para mirar lo que queda. Lo que hacen las de verdad está en `sql/correr.sh`.
  */
+import type { Env } from "../../src/worker/env";
 import type { GroupsWriterBinding } from "../../src/worker/groupsWrite";
 import type { FakeSupabase, TestUser } from "../fakes";
 import { montar, plano, post, type Llamada, type Montaje } from "../lote-web-conciliador-cuentas-grupos/montaje";
@@ -51,7 +52,7 @@ export interface Nube extends Montaje {
   forzar: (fn: string, r: (() => Response) | null) => void;
 }
 
-export async function abrir(o: { sin9_10?: boolean; puente?: boolean; gateway?: GroupsWriterBinding; sembrarMas?: (sb: FakeSupabase, ana: TestUser) => void } = {}): Promise<Nube> {
+export async function abrir(o: { sin9_10?: boolean; puente?: boolean; gateway?: GroupsWriterBinding; env?: Partial<Env>; sembrarMas?: (sb: FakeSupabase, ana: TestUser) => void } = {}): Promise<Nube> {
   let sb!: FakeSupabase;
   let siempre: ((l: Llamada) => Response | undefined) | undefined;
   const forzadas = new Map<string, () => Response>();
@@ -73,7 +74,7 @@ export async function abrir(o: { sin9_10?: boolean; puente?: boolean; gateway?: 
   };
   const m = await montar({
     ahoraMs: AHORA,
-    env: o.gateway ? { GATEWAY_GROUPS_WRITER: o.gateway } : {},
+    env: { ...(o.gateway ? { GATEWAY_GROUPS_WRITER: o.gateway } : {}), ...o.env },
     sembrar: (s, ana) => {
       sb = s;
       sembrarAcciones(s, ana);

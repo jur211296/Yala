@@ -17,32 +17,12 @@ import { avanzar, ocurrenciaRetenida, puntero, type Calendario, type CambioDePag
 import { empaquetar } from "./escrituraPersonal";
 import { guardarPago } from "./escrituraPlanificacion";
 import { leerLazos, leerPagos } from "./lecturas/bandejaLazos";
+import type { PagoDesdeRegistro, PagoParecido } from "../client/app/api";
 import type { PeticionDeEscritura, RespuestaDeEscritura, RutaDeEscritura } from "./rutasEscritura";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const uuid = (v: unknown): string | null => (typeof v === "string" && UUID_RE.test(v) ? v.toLowerCase() : null);
 const entrada = (campo: string) => ({ ok: false, error: "invalid", campo }) as const;
-
-/** Con qué abre el formulario de un pago planificado que nace de un registro. */
-export interface PagoDesdeRegistro {
-  nombre: string;
-  monto: number;
-  divisa: string;
-  tipo: "expense" | "income";
-  /** `null`: archivada; hay que elegir otra. */
-  cuenta: string | null;
-  subcategoria: string | null;
-  nota: string;
-  /** El día del registro. */
-  fecha: string;
-}
-export interface PagoParecido {
-  id: string;
-  nombre: string;
-  monto: number;
-  divisa: string;
-  proxima: string | null;
-}
 
 interface Registro {
   sync_id: string;

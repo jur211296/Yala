@@ -77,6 +77,20 @@ describe("vincular a uno que ya existe", () => {
     expect(m.pago(PAGO.luz)).toMatchObject({ next_due_date: "2027-02-16T05:00:00.000Z", last_paid_date: "2027-01-14T17:00:00.000Z" });
   });
 
+  it("descarta el pendiente de la Bandeja de ese vencimiento, y solo ese", async () => {
+    const borrador = (sync_id: string, date: string) => ({ sync_id, date, status_raw: "pending", created_at: date });
+    const [enero, diciembre, unido] = ["1", "2", "3"].map((n) => `77777777-0000-4000-8000-00000000000${n}`) as [string, string, string];
+    const m = await abrir({
+      sembrarMas: (sb, ana) => {
+        sb.seed("inbox_drafts", ana, [borrador(enero, "2027-01-16T05:00:00.000Z"), borrador(diciembre, "2026-12-16T05:00:00.000Z"), borrador(unido, "2027-01-16T05:00:00.000Z")]);
+        sb.seed("inbox_draft_links", ana, [enero, diciembre, unido].map((sync_id) => ({ sync_id, status_raw: "pending", source_type_raw: "scheduledPayment", payment_ref: PAGO.luz, approved_ref: null, joined: sync_id === unido, join_info: null, notice_currency: null })));
+        sb.readerTables.add("inbox_draft_links");
+      },
+    });
+    expect((await pedir(m, "/api/movimientos/vincular", { registro: G.semanal, pago: PAGO.luz }))[0]).toBe(200);
+    expect(m.llamadas.filter((l) => l.fn === "web_discard_linked_draft").map((l) => l.args.p_sync_id)).toEqual([enero]);
+  });
+
   it("un registro viejo no mueve la próxima fecha ni el último pago", async () => {
     const m = await abrir();
     expect((await pedir(m, "/api/movimientos/vincular", { registro: G.netflix, pago: PAGO.luz }))[0]).toBe(200);

@@ -11,14 +11,17 @@
  *
  * Eligiendo varios (YAL-849), la fila entera es la casilla (`eleccion`), y la cabecera del día marca los suyos.
  *
+ * Con `onMenu` (Registros, YAL-850), el clic derecho y el «⋯» del final abren el menú del registro.
+ *
  * También la cabecera de cada día (`DiaRegistros`), con lo gastado ese día, y el detalle (`DetalleRegistro`), que
  * Registros pinta a la derecha en escritorio y en una hoja en el celular y desde ⌘K.
  */
 import type { ReactNode } from "react";
-import { Check } from "lucide-react";
+import { Check, Ellipsis } from "lucide-react";
 import { locale, localeNumeros, texts } from "../i18n";
 import { tRegistrosDetalle as td } from "../i18n/areas/registros-detalle";
 import { tRegistros as tr0 } from "../i18n/areas/registros";
+import { tAcciones as ta } from "../i18n/areas/registros-acciones";
 import { tVarios as tv } from "../i18n/areas/registros-varios";
 import type { DetalleRegistro as Extra } from "../../worker/lecturas/registros";
 import type { Movimiento } from "./api";
@@ -111,6 +114,7 @@ export function FilaRegistro({
   ancha,
   eleccion,
   conFecha,
+  onMenu,
 }: {
   m: Movimiento;
   onOpen?: (m: Movimiento) => void;
@@ -121,6 +125,8 @@ export function FilaRegistro({
   eleccion?: { marcada: boolean; alternar: (id: string) => void };
   /** La fecha en la propia fila: entre repetidos de días distintos, la cabecera no la dice. */
   conFecha?: boolean;
+  /** El menú del registro (YAL-850): clic derecho, o «⋯» al final de la fila. */
+  onMenu?: (donde: { x: number; y: number; desde: HTMLElement | null }) => void;
 }) {
   const inner = (
     <>
@@ -154,10 +160,38 @@ export function FilaRegistro({
     );
   }
   if (!onOpen) return <div className={cls}>{inner}</div>;
-  return (
+  const fila = (
     <button type="button" className={`${cls} fila-btn`} aria-current={abierta ? "true" : undefined} onClick={() => onOpen(m)}>
       {inner}
     </button>
+  );
+  if (!onMenu) return fila;
+  return (
+    <div
+      className="fila-con"
+      onContextMenu={(e) => {
+        e.preventDefault();
+        const desde = e.currentTarget.querySelector<HTMLElement>(".fila-btn");
+        // Con el teclado (Mayús+F10) no hay punto: sale bajo la fila.
+        const r = e.currentTarget.getBoundingClientRect();
+        const conPunto = e.clientX > 0 || e.clientY > 0;
+        onMenu({ x: conPunto ? e.clientX : r.left + 60, y: conPunto ? e.clientY : r.bottom, desde });
+      }}
+    >
+      {fila}
+      <button
+        type="button"
+        className="fila-menu"
+        aria-haspopup="menu"
+        aria-label={ta.opciones(tituloDe(m))}
+        onClick={(e) => {
+          const r = e.currentTarget.getBoundingClientRect();
+          onMenu({ x: r.right - 230, y: r.bottom + 4, desde: e.currentTarget });
+        }}
+      >
+        <Ellipsis size={20} aria-hidden={true} focusable={false} />
+      </button>
+    </div>
   );
 }
 
