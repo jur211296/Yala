@@ -1,7 +1,7 @@
 /**
  * Textos de Reportes › Flujo de caja (rediseño del 28-dic-2026, pieza 12). Los del detalle del mes, los motivos y los
  * nombres de la tabla son los de la app: `FlujoDetalleMes.strings`, `FlujoPartidaMotivo.strings`, `cashFlowPlan.*`,
- * `cashflow.l18.*` y `cashflow.monthEnd.*`. Lo nuevo de la web va desde `enMes`: la frase de arriba, la gráfica, las
+ * `cashflow.l18.*` y `cashflow.monthEnd.*`. Lo nuevo de la web va desde `sub`: la frase de arriba, la gráfica, las
  * categorías, lo que dice la Gota, la tabla y los vacíos.
  */
 import { deArea, type PorIdioma } from "./comun";
@@ -32,8 +32,6 @@ interface Base {
   termina: PorTiempo;
   motivos: Record<"ajustes" | "transferencias" | "grupos" | "ventas" | "cambio", string>;
   varios: string;
-  /** «En %@ tendrías»: %@ es el último mes. */
-  enMes: string;
   sub: string;
   hoyTienes: string;
   cierres: string;
@@ -83,7 +81,6 @@ const ES: Base = {
   termina: { real: "Terminaste con", hoy: "Terminas con", estimado: "Terminarías con" },
   motivos: { ajustes: "Ajustes de saldo", transferencias: "Transferencias con cuentas que no suman", grupos: "Parte de gastos de grupo que no es tuya", ventas: "Lo que te devuelven de una venta", cambio: "Tipo de cambio" },
   varios: "Otros movimientos del saldo",
-  enMes: "En %@ tendrías",
   sub: "Con tu plan y lo que ya registraste.",
   hoyTienes: "Hoy tienes %@.",
   cierres: "Tu saldo al cierre de cada mes",
@@ -130,7 +127,6 @@ const ES_AR: Base = {
   termina: { real: "Terminaste con", hoy: "Terminás con", estimado: "Terminarías con" },
   motivos: { ajustes: "Ajustes de saldo", transferencias: "Transferencias con cuentas que no suman", grupos: "Parte de gastos de grupo que no es tuya", ventas: "Lo que te devuelven de una venta", cambio: "Tipo de cambio" },
   varios: "Otros movimientos del saldo",
-  enMes: "En %@ tendrías",
   sub: "Con tu plan y lo que ya registraste.",
   hoyTienes: "Hoy tenés %@.",
   cierres: "Tu saldo al cierre de cada mes",
@@ -177,7 +173,6 @@ const EN: Base = {
   termina: { real: "You ended with", hoy: "You end with", estimado: "You'd end with" },
   motivos: { ajustes: "Balance adjustments", transferencias: "Transfers with accounts that don't count", grupos: "Share of group expenses that isn't yours", ventas: "What you're paid back from a sale", cambio: "Exchange rate" },
   varios: "Other balance changes",
-  enMes: "In %@ you'd have",
   sub: "With your plan and what you've already recorded.",
   hoyTienes: "Today you have %@.",
   cierres: "Your balance at the end of each month",
@@ -224,7 +219,6 @@ const PT_BR: Base = {
   termina: { real: "Você terminou com", hoy: "Você termina com", estimado: "Você terminaria com" },
   motivos: { ajustes: "Ajustes do saldo", transferencias: "Transferências com contas que não somam", grupos: "Parte de gastos de grupo que não é sua", ventas: "O que te devolvem de uma venda", cambio: "Taxa de câmbio" },
   varios: "Outros movimentos do saldo",
-  enMes: "Em %@ você teria",
   sub: "Com seu plano e o que você já registrou.",
   hoyTienes: "Hoje você tem %@.",
   cierres: "Seu saldo no fechamento de cada mês",
@@ -271,7 +265,6 @@ const PT_PT: Base = {
   termina: { real: "Terminaste com", hoy: "Terminas com", estimado: "Terminarias com" },
   motivos: { ajustes: "Ajustes do saldo", transferencias: "Transferências com contas que não contam", grupos: "Parte de despesas de grupo que não é sua", ventas: "O que te devolvem de uma venda", cambio: "Taxa de câmbio" },
   varios: "Outros movimentos do saldo",
-  enMes: "Em %@ terias",
   sub: "Com o teu plano e o que já registaste.",
   hoyTienes: "Hoje tens %@.",
   cierres: "O teu saldo no fecho de cada mês",
@@ -318,7 +311,6 @@ const FR: Base = {
   termina: { real: "Tu as fini avec", hoy: "Tu finis avec", estimado: "Tu finirais avec" },
   motivos: { ajustes: "Ajustements de solde", transferencias: "Virements avec des comptes non comptabilisés", grupos: "Part des dépenses de groupe qui n'est pas la tienne", ventas: "Ce qu'on te rembourse d'une vente", cambio: "Taux de change" },
   varios: "Autres mouvements du solde",
-  enMes: "En %@, tu aurais",
   sub: "Avec ton plan et ce que tu as déjà enregistré.",
   hoyTienes: "Aujourd'hui, tu as %@.",
   cierres: "Ton solde à la fin de chaque mois",
@@ -365,7 +357,6 @@ const IT: Base = {
   termina: { real: "Hai finito con", hoy: "Finisci con", estimado: "Finiresti con" },
   motivos: { ajustes: "Rettifiche del saldo", transferencias: "Trasferimenti con conti che non contano", grupos: "Parte delle spese di gruppo che non è tua", ventas: "Quello che ti restituiscono di una vendita", cambio: "Tasso di cambio" },
   varios: "Altri movimenti del saldo",
-  enMes: "A %@ avresti",
   sub: "Con il tuo piano e ciò che hai già registrato.",
   hoyTienes: "Oggi hai %@.",
   cierres: "Il tuo saldo alla fine di ogni mese",
@@ -412,7 +403,6 @@ const DE: Base = {
   termina: { real: "Am Ende hattest du", hoy: "Am Ende hast du", estimado: "Am Ende hättest du" },
   motivos: { ajustes: "Saldoanpassungen", transferencias: "Überweisungen mit Konten, die nicht mitzählen", grupos: "Anteil an Gruppenausgaben, der nicht deiner ist", ventas: "Was du aus einem Verkauf zurückbekommst", cambio: "Wechselkurs" },
   varios: "Weitere Saldobewegungen",
-  enMes: "Ende %@ hättest du",
   sub: "Mit deinem Plan und dem, was du schon erfasst hast.",
   hoyTienes: "Heute hast du %@.",
   cierres: "Dein Saldo am Ende jedes Monats",
@@ -459,7 +449,6 @@ const NL: Base = {
   termina: { real: "Je eindigde met", hoy: "Je eindigt met", estimado: "Je zou eindigen met" },
   motivos: { ajustes: "Saldocorrecties", transferencias: "Overboekingen met rekeningen die niet meetellen", grupos: "Deel van groepsuitgaven dat niet van jou is", ventas: "Wat je terugkrijgt van een verkoop", cambio: "Wisselkoers" },
   varios: "Overige saldobewegingen",
-  enMes: "Eind %@ zou je hebben",
   sub: "Met je plan en wat je al hebt geregistreerd.",
   hoyTienes: "Vandaag heb je %@.",
   cierres: "Je saldo aan het eind van elke maand",
@@ -506,7 +495,6 @@ const PL: Base = {
   termina: { real: "Na koniec miałeś", hoy: "Na koniec masz", estimado: "Na koniec miałbyś" },
   motivos: { ajustes: "Korekty salda", transferencias: "Przelewy z kontami, które się nie liczą", grupos: "Część wydatków grupy, która nie jest twoja", ventas: "To, co wraca do ciebie ze sprzedaży", cambio: "Kurs wymiany" },
   varios: "Inne zmiany salda",
-  enMes: "Prognoza na koniec miesiąca: %@",
   sub: "Według twojego planu i tego, co już zapisałeś.",
   hoyTienes: "Dziś masz %@.",
   cierres: "Twoje saldo na koniec każdego miesiąca",
@@ -553,7 +541,6 @@ const JA: Base = {
   termina: { real: "月末の残高", hoy: "月末の残高（見込み）", estimado: "月末の残高（見込み）" },
   motivos: { ajustes: "残高の調整", transferencias: "残高に含めない口座との振替", grupos: "グループ支出のうち自分の分ではない額", ventas: "売ったものの代金として返ってくる分", cambio: "為替レート" },
   varios: "その他の残高の動き",
-  enMes: "%@末の見込み残高",
   sub: "計画とこれまでの記録をもとにしています。",
   hoyTienes: "今日の残高は%@です。",
   cierres: "毎月末の残高",
@@ -600,7 +587,6 @@ const ZH: Base = {
   termina: { real: "月末余额", hoy: "预计月末余额", estimado: "预计月末余额" },
   motivos: { ajustes: "余额调整", transferencias: "与不计入余额的账户之间的转账", grupos: "群组支出中不属于你的部分", ventas: "卖东西后对方还给你的钱", cambio: "汇率" },
   varios: "其他余额变动",
-  enMes: "%@底预计余额",
   sub: "根据你的计划和已记录的内容。",
   hoyTienes: "你今天有%@。",
   cierres: "每月月末余额",

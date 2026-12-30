@@ -2,11 +2,7 @@
    (`docs/propuestas/2026-12-28-rediseno-app-web/reportes.css`) y los colores, los de `styles.css`. Lleno: lo real. A media
    tinta o punteado: lo que se estima. Ámbar: lo que se pasó o no alcanza, siempre con su texto o su signo. */
 
-.flu-frase > span {
-  color: var(--ink2);
-}
-.flu-hero {
-  margin: 2px 0 6px;
+.flu-frase .big {
   line-height: 1.1;
 }
 .flu-aprox {
@@ -41,10 +37,19 @@
   font-weight: 600;
   line-height: 1.3;
 }
-.flu-cd > header > :is(.flu-ley, small) {
+.flu-cd > header > :is(.flu-ley, .monto) {
   margin: 0 0 0 auto;
+}
+.flu-cd > header > :is(.flu-ley, small) {
   color: var(--ink2);
   font-size: 13px;
+}
+.flu-cd > header > small:last-child {
+  margin-left: auto;
+}
+.flu-cd > header > .monto {
+  font-size: 17px;
+  font-weight: 600;
 }
 .flu-pil {
   padding: 3px 10px;
@@ -250,66 +255,10 @@
   margin: 0;
   color: var(--ink2);
 }
-.flu-rp {
-  display: grid;
-  gap: 14px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.flu-rp li {
-  display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) auto auto;
-  gap: 5px 10px;
-  align-items: center;
-}
-.flu-rp b {
-  min-width: 0;
-  font-weight: 600;
-  line-height: 1.2;
-  overflow-wrap: break-word;
-}
-.flu-rp small {
-  color: var(--ink2);
-  font-size: 13px;
-}
-.flu-rp small.paso {
-  color: var(--ambt);
-  font-weight: 600;
-}
 .circ.flu-disco {
   flex: none;
   width: 28px;
   height: 28px;
-}
-.flu-rp .flu-disco {
-  grid-row: span 2;
-}
-.flu-barra {
-  position: relative;
-  grid-column: 2 / -1;
-  display: flex;
-  gap: 2px;
-  height: 8px;
-  border-radius: 4px;
-  background: var(--suave);
-}
-.flu-barra i {
-  border-radius: 4px;
-  background: var(--acc);
-}
-.flu-barra .f {
-  opacity: 0.35;
-}
-.flu-barra s {
-  position: absolute;
-  top: -3px;
-  bottom: -3px;
-  width: 3px;
-  margin-left: -1.5px;
-  border-radius: 2px;
-  background: var(--ink);
-  box-shadow: 0 0 0 2px var(--card);
 }
 .flu-ley {
   display: flex;
@@ -443,7 +392,7 @@
   .cd.flu-cd {
     padding: 16px;
   }
-  .flu-cd > header > :is(.flu-ley, small) {
+  .flu-cd > header > :is(.flu-ley, small:last-child) {
     flex-basis: 100%;
     margin-left: 0;
   }
@@ -460,19 +409,5 @@
   .flu-casc > div {
     grid-template-columns: minmax(0, 1fr) minmax(0, 0.7fr) auto;
     gap: 8px;
-  }
-  /* El texto baja a su renglón: con el importe largo no cabían los dos junto al nombre. */
-  .flu-rp li {
-    grid-template-columns: 28px minmax(0, 1fr) auto;
-  }
-  .flu-rp .flu-disco {
-    grid-row: span 3;
-  }
-  .flu-rp small {
-    grid-column: 2 / -1;
-    grid-row: 2;
-  }
-  .flu-rp small:empty {
-    display: none;
   }
 }

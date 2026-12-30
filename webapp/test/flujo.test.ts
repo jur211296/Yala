@@ -194,7 +194,7 @@ describe("piezas sueltas", () => {
 describe("la pantalla", () => {
   const fila = (id: string, real: number, falta = 0, plan: number | null = null): Fila => ({ id, nombre: id, icono: null, color: null, real, falta, plan });
   const mes = (m: string, tipo: MesDelFlujo["tipo"], o: Partial<MesDelFlujo> = {}): MesDelFlujo => ({
-    mes: `${m}-01`, tipo, empieza: 100, entro: 0, falta_entrar: 0, salio: 0, falta_salir: 0, movio: [], cierra: 100, ingresos: [], gastos: [], otros_ingresos: null, otros_gastos: null, ...o,
+    mes: `${m}-01`, tipo, empieza: 100, entro: 0, falta_entrar: 0, salio: 0, falta_salir: 0, movio: [], cierra: 100, ingresos: [], gastos: [], otros_ingresos: null, otros_gastos: null, convertidos: null, ...o,
   });
   const dic = mes("2026-12", "real", { salio: 90, cierra: 10 });
   const ene = mes("2027-01", "hoy", { empieza: 100, entro: 50, salio: 30, falta_salir: 10, movio: [{ motivo: "ajustes", importe: -5 }, { motivo: "cambio", importe: 2 }], cierra: 107 });
