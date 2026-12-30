@@ -12,7 +12,9 @@ import {
   addWebExpense,
   moveWebRecord,
   addWebSettlement,
+  addWebLoan,
   confirmWebSettlement,
+  updateWebLoanDate,
   approveWebMember,
   createWebGroup,
   createWebPerson,
@@ -44,6 +46,8 @@ import {
   type WebInviteResult,
   type WebInvitesResult,
   type WebMemberInput,
+  type WebLoanDateInput,
+  type WebLoanInput,
   type WebRowRef,
   type WebSettlementInput,
   type WebUpdateGroupInput,
@@ -131,6 +135,16 @@ export class WebGroupsWriter extends WorkerEntrypoint<Env> {
   /** YAL-853: quien recibe un pago lo confirma (`webapp/supabase/web9_13_paridad_grupos.sql`). */
   async confirmSettlement(token: string, input: WebRowRef): Promise<WebWriteResult> {
     return confirmWebSettlement(this.env, this.tok(token), input, this.defer);
+  }
+
+  /** YAL-857: «Le presté» y «Me prestó» (`qa/cloud/prestamos_2_4_loan_columns.sql`). */
+  async addLoan(token: string, input: WebLoanInput): Promise<WebWriteResult> {
+    return addWebLoan(this.env, this.tok(token), input, this.defer);
+  }
+
+  /** YAL-857: la fecha para devolver (`webapp/supabase/web9_16_prestamos_personas.sql`). */
+  async updateLoanDate(token: string, input: WebLoanDateInput): Promise<WebWriteResult> {
+    return updateWebLoanDate(this.env, this.tok(token), input, this.defer);
   }
 
   async approveMember(token: string, input: WebMemberInput): Promise<WebWriteResult> {
