@@ -479,6 +479,8 @@ describe("confirmar un lote", () => {
     expect(b.money).toMatchObject({ amount: "100.0000", amount_in_preferred_currency: "375.0000", preferred_currency_code: "PEN" });
     expect(plano(b)).toMatchObject({ currency_code: "USD", category_ref: CAT_SUELDO, note: null });
     expect(llamadas[0]!.args.p_row_hlc).not.toBe(llamadas[1]!.args.p_row_hlc);
+    // Registros ordena el día por cuándo se apuntó: cada fila, un instante después de la anterior del archivo (YAL-866).
+    expect(Date.parse(String(plano(b).created_at)) - Date.parse(String(plano(a).created_at))).toBe(1);
   });
 
   it("un id que ya existe (lote reintentado) no se reescribe; una fila que no vale no para las demás", async () => {

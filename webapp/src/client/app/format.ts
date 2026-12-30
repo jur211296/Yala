@@ -120,6 +120,17 @@ export function dayLabel(day: string | null): string {
   return new Intl.DateTimeFormat(locale(), { weekday: "long", day: "numeric", month: "long", ...(sameYear ? {} : { year: "numeric" }) }).format(date);
 }
 
+/**
+ * El día en la cabecera de la lista de Registros, también hoy y ayer: «vie, 17 oct» y, de otro año, «vie, 4 jul 2025». Es la forma
+ * de la app (`RecordDateSectionView`, plantillas `EEEdMMM` y `EEEdMMMy`). `hoy`: el día de la persona, que decide el año.
+ */
+export function diaDeLista(day: string | null, hoy: string = todayKey()): string {
+  if (!day) return "";
+  const [y, m, d] = day.split("-").map(Number) as [number, number, number];
+  const conAnio = day.slice(0, 4) !== hoy.slice(0, 4);
+  return new Intl.DateTimeFormat(locale(), { weekday: "short", day: "numeric", month: "short", timeZone: "UTC", ...(conAnio ? { year: "numeric" } : {}) }).format(new Date(Date.UTC(y, m - 1, d)));
+}
+
 export function shortDate(iso: string | null): string {
   if (!iso) return "";
   const d = new Date(iso);

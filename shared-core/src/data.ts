@@ -166,6 +166,7 @@ export const COLUMNS = {
   accountsLook: "sync_id,name,currency_code,type,is_archived,exclude_from_statistics,is_system_account,parent_account_id,icon_name,color_hex",
   categoriesLook: "sync_id,name,is_income,is_visible,sort_order,icon_name,color_hex,is_system",
   subcategoriesLook: "sync_id,name,category_ref,nature_raw_value,is_visible,sort_order,is_system,is_default_seed,icon_name,color_hex",
+  tagsLook: "sync_id,name,color_hex",
   rates: "sync_id,date_key,base,rates,timestamp",
   prefs: "key,value",
 } as const;

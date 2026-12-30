@@ -251,6 +251,61 @@
   font-size: 13px;
   font-weight: 500;
 }
+/* Entre meses, su cabecera: el mes, cuántos registros y lo gastado. Se queda arriba al bajar y lleva a otro mes. */
+.reg-mes {
+  position: sticky;
+  top: 67px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin: 22px -4px 10px;
+  padding: 8px 18px;
+  background: var(--bg);
+  color: var(--ink2);
+  font-size: 13px;
+  font-weight: 500;
+  scroll-margin-top: 67px;
+}
+.reg-lista > .reg-mes:first-child {
+  margin-top: 0;
+}
+.reg-mes h3 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 600;
+}
+.reg-mes .amt {
+  font-size: 13px;
+  font-weight: 500;
+}
+.reg-mes-r {
+  flex: 1;
+  min-width: 0;
+}
+.reg-dia .dia > span:first-child::first-letter {
+  text-transform: none;
+}
+.fila .amt.neutro {
+  color: var(--ink2);
+}
+.fila-grupo {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--suave);
+  color: var(--ink2);
+  font-size: 13px;
+  font-weight: 600;
+}
+.reg-fin {
+  height: 1px;
+}
 .reg-t {
   padding: 6px;
   border: 1px solid var(--card-borde);
@@ -337,6 +392,10 @@
   }
   .fila.ancha .fila-a {
     min-width: 0;
+  }
+  .reg-mes {
+    top: 56px;
+    scroll-margin-top: 56px;
   }
 }
 @media (max-width: 1360px) {

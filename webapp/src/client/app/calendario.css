@@ -21,6 +21,43 @@
   font-weight: 600;
   text-align: center;
 }
+/* El menú de meses: el control nativo, transparente, encima del nombre del mes (también en la cabecera de mes de la lista). */
+.rcal-elegir {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 8px;
+  border-radius: 10px;
+}
+.rcal-elegir svg,
+.reg-mes svg {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  color: var(--ink2);
+}
+.rcal-elegir select,
+.reg-mes select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: 0;
+  opacity: 0;
+  font-size: 15px;
+  cursor: pointer;
+}
+.rcal-elegir:hover {
+  background: var(--suave);
+}
+.rcal-elegir:focus-within,
+.reg-mes:focus-within {
+  outline: 2px solid var(--acc);
+  outline-offset: 1px;
+}
 .rcal-solo {
   margin-bottom: 8px;
 }
@@ -272,4 +309,11 @@
 /* El detalle completo es más largo que la ventana: en el panel de la derecha se desplaza, sin aplastar sus partes. */
 .reg-det > * {
   flex-shrink: 0;
+}
+/* Safari del iPhone amplía la página al tocar un campo con letra de menos de 16 px. */
+@media (hover: none) and (pointer: coarse) {
+  .rcal-elegir select,
+  .reg-mes select {
+    font-size: 16px;
+  }
 }

@@ -31,7 +31,7 @@ import {
   type PeriodKind,
 } from "./logic/dates";
 import { buildRateBook, CARRY_FORWARD_LOOKBACK, utcDateKey, type RateBook } from "./logic/fx";
-import { buildGroupAdjustment, saleRepaymentLegIds, type GroupAdjustment, type SaleModeRow } from "./logic/groups";
+import { buildGroupAdjustment, isCollectedLeg, saleRepaymentLegIds, type GroupAdjustment, type SaleModeRow } from "./logic/groups";
 import { buildLookup, categoryOf, type Lookup } from "./logic/lookup";
 import { computeBalances, type BalanceTx } from "./logic/balances";
 import { storedConversionMissing, summarize, txKindOf } from "./logic/summary";
@@ -75,6 +75,11 @@ export interface ToolContext {
    * día. El conector y el gateway no lo ponen: ahí los mensuales van por mes de calendario, como Yala IA en el iPhone.
    */
   diaDeCobro?: number | null;
+  /**
+   * Solo Yala web, en la lista de Registros: `buscar_movimientos` ordena como la app (`FilterService.groupByDate`), por día y,
+   * dentro del día, primero lo último que se apuntó, tenga la hora que tenga. El conector y el gateway siguen por fecha y hora.
+   */
+  porDiaYCreacion?: boolean;
 }
 
 export interface ToolCore {
@@ -184,7 +189,10 @@ export async function loadLookup(ctx: ToolContext): Promise<Lookup> {
       NOT_DELETED,
       ORDER_ID,
     ]),
-    ctx.reader.all<TagRow>("tags", [["select", COLUMNS.tags], NOT_DELETED, ORDER_ID]),
+    // Sin permiso sobre el color, los nombres: la fila los pinta con el índigo de siempre.
+    look
+      ? ctx.reader.all<TagRow>("tags", [["select", COLUMNS.tagsLook], NOT_DELETED, ORDER_ID]).catch(() => ctx.reader.all<TagRow>("tags", [["select", COLUMNS.tags], NOT_DELETED, ORDER_ID]))
+      : ctx.reader.all<TagRow>("tags", [["select", COLUMNS.tags], NOT_DELETED, ORDER_ID]),
   ]);
   return buildLookup({ accounts: accounts.rows, categories: categories.rows, subcategories: subcategories.rows, tags: tags.rows });
 }
@@ -413,17 +421,92 @@ function encodeCursor(c: Cursor): string {
   return btoa(JSON.stringify(c)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
+/** ISO estricto: `Date.parse` de V8 traga cosas como «2026-01-01 (x\\», que meterían sintaxis en `and=(…)`. */
+const ISO_ESTRICTO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?(Z|[+-]\d{2}:\d{2})$/;
+
 function decodeCursor(raw: string): Cursor {
   try {
     const json = atob(raw.replace(/-/g, "+").replace(/_/g, "/"));
     const c = JSON.parse(json) as Cursor;
     if (typeof c.d !== "string" || typeof c.id !== "string" || !/^[0-9a-f-]{36}$/i.test(c.id)) throw new Error();
-    // ISO estricto: `Date.parse` de V8 traga cosas como «2026-01-01 (x\\», que meterían sintaxis en `and=(…)`.
-    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?(Z|[+-]\d{2}:\d{2})$/.test(c.d)) throw new Error();
+    if (!ISO_ESTRICTO.test(c.d)) throw new Error();
     return c;
   } catch {
     throw new InvalidInputError("cursor no válido");
   }
+}
+
+// ─── El orden de Registros: por día y, dentro del día, por cuándo se apuntó (`ToolContext.porDiaYCreacion`) ─────────
+
+type TxConCreacion = TxRow & { created_at?: string | null };
+
+/** El último registro de una página: su día, cuándo se apuntó (`null`: no se sabe, va al final de su día) y cuál es. */
+interface CursorPorDia {
+  dia: Day;
+  c: string | null;
+  id: string;
+}
+
+function encodeCursorPorDia(c: CursorPorDia): string {
+  return btoa(JSON.stringify(c)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function decodeCursorPorDia(raw: string): CursorPorDia {
+  try {
+    const c = JSON.parse(atob(raw.replace(/-/g, "+").replace(/_/g, "/"))) as CursorPorDia;
+    if (typeof c.id !== "string" || !/^[0-9a-f-]{36}$/i.test(c.id)) throw new Error();
+    if (c.c !== null && (typeof c.c !== "string" || !ISO_ESTRICTO.test(c.c))) throw new Error();
+    return { dia: assertDay(c.dia, "cursor"), c: c.c, id: c.id.toLowerCase() };
+  } catch {
+    throw new InvalidInputError("cursor no válido");
+  }
+}
+
+/** Un instante en microsegundos, que es la precisión de la base: con milisegundos, dos altas seguidas empatarían. */
+function micros(iso: string | null | undefined): number {
+  if (!iso) return Number.NEGATIVE_INFINITY;
+  const ms = Date.parse(iso);
+  if (Number.isNaN(ms)) return Number.NEGATIVE_INFINITY;
+  const fraccion = /\.(\d+)/.exec(iso)?.[1] ?? "";
+  return Math.floor(ms / 1000) * 1_000_000 + Number(fraccion.padEnd(6, "0").slice(0, 6));
+}
+
+/** Negativo si `a` va antes: el día más reciente, lo último que se apuntó y, a igualdad, el identificador mayor. */
+function antesPorDia(a: CursorPorDia, b: CursorPorDia): number {
+  if (a.dia !== b.dia) return a.dia > b.dia ? -1 : 1;
+  const [x, y] = [micros(a.c), micros(b.c)];
+  if (x !== y) return x > y ? -1 : 1;
+  return a.id === b.id ? 0 : a.id > b.id ? -1 : 1;
+}
+
+/**
+ * Las `limit + 1` filas que siguen a `cursor` en el orden de Registros. La base ordena por `local_day`, que la app y la web
+ * escriben siempre. Las filas viejas que no lo traen no se pueden ordenar ahí (su día depende de la zona de la persona): se
+ * leen todas aparte y se intercalan aquí.
+ */
+async function paginaPorDia(ctx: ToolContext, params: [string, string][], ands: string[], cursor: CursorPorDia | null, limit: number, tz: string): Promise<TxConCreacion[]> {
+  const con = (order: string, mas: string[]): [string, string][] => [
+    ...params.map(([k, v]): [string, string] => (k === "order" ? [k, order] : k === "select" ? [k, `${v},created_at`] : [k, v])),
+    ["and", `(${[...ands, ...mas].join(",")})`],
+  ];
+  const conDia = ["local_day.not.is.null"];
+  const sinDia = ["local_day.is.null"];
+  if (cursor) {
+    const { dia, id } = cursor;
+    const resto = cursor.c
+      ? `or(created_at.lt.${quoteValue(cursor.c)},created_at.is.null,and(created_at.eq.${quoteValue(cursor.c)},sync_id.lt.${id}))`
+      : `and(created_at.is.null,sync_id.lt.${id})`;
+    conDia.push(`or(local_day.lt.${dia},and(local_day.eq.${dia},${resto}))`);
+    sinDia.push(`date.lt.${quoteValue(zonedDayStartUtc(addDays(dia, 1), tz).toISOString())}`);
+  }
+  const [a, b] = await Promise.all([
+    ctx.reader.one<TxConCreacion>("tx_items", con("local_day.desc,created_at.desc.nullslast,sync_id.desc", conDia), limit + 1),
+    ctx.reader.all<TxConCreacion>("tx_items", con("date.desc,sync_id.desc", sinDia)),
+  ]);
+  if (b.rows.length === 0) return a;
+  const clave = (t: TxConCreacion): CursorPorDia => ({ dia: txDay(t, tz) ?? "0000-00-00", c: t.created_at ?? null, id: t.sync_id });
+  const viejas = b.rows.filter((t) => !cursor || antesPorDia(cursor, clave(t)) < 0);
+  return [...a, ...viejas].sort((x, y) => antesPorDia(clave(x), clave(y))).slice(0, limit + 1);
 }
 
 /** Texto libre para `ilike`: solo letras, dígitos, espacios y puntuación inofensiva. Sin comodines ni sintaxis de PostgREST. */
@@ -502,15 +585,20 @@ const buscarMovimientos: ToolCore = {
       const clean = sanitizeSearch(args.texto);
       if (clean) params.push(["note", `ilike.*${clean}*`]);
     }
-    if (typeof args.cursor === "string" && args.cursor) {
-      const c = decodeCursor(args.cursor);
+    const conCursor = typeof args.cursor === "string" && args.cursor ? args.cursor : null;
+    if (conCursor && !ctx.porDiaYCreacion) {
+      const c = decodeCursor(conCursor);
       ands.push(`or(date.lt.${quoteValue(c.d)},and(date.eq.${quoteValue(c.d)},sync_id.lt.${c.id}))`);
     }
-    if (ands.length > 0) params.push(["and", `(${ands.join(",")})`]);
-
-    const rows = await ctx.reader.one<TxRow>("tx_items", params, limit + 1);
+    let rows: TxConCreacion[];
+    if (ctx.porDiaYCreacion) {
+      rows = await paginaPorDia(ctx, params, ands, conCursor ? decodeCursorPorDia(conCursor) : null, limit, tz);
+    } else {
+      if (ands.length > 0) params.push(["and", `(${ands.join(",")})`]);
+      rows = await ctx.reader.one<TxRow>("tx_items", params, limit + 1);
+    }
     const page = rows.slice(0, limit);
-    const last = page[page.length - 1];
+    const last: TxConCreacion | undefined = page[page.length - 1];
     const preferred = resolvePreferredCurrency(prefs, page.map((r) => r.preferred_currency_code));
 
     const look = ctx.apariencia === true;
@@ -550,12 +638,26 @@ const buscarMovimientos: ToolCore = {
         icono: sfSymbol((sub as (SubcategoryRow & Look) | undefined)?.icon_name) ?? sfSymbol((cat as (CategoryRow & Look) | null)?.icon_name),
         color: hexColor((cat as (CategoryRow & Look) | null)?.color_hex),
         necesidad: effectiveNeed(tx.need_override, sub),
+        // En el orden de `etiquetas`: cada una con el suyo.
+        colores_de_etiquetas: (tx.tag_refs ?? []).flatMap((t) => {
+          const e = lookup.tags.get(t);
+          return e?.name ? [hexColor((e as TagRow & Look).color_hex)] : [];
+        }),
+        // La venta de un grupo que aún no te pagan, o ya pagada (`RecordRowPresentationLogic.categoryCaption`).
+        cobro: tx.balance_adjustment_type === "receivable" ? "por_cobrar" : isCollectedLeg(tx.split_lines_raw) ? "cobrado" : null,
+        // La cuenta de Grupos no le dice nada a quien mira la lista: la fila nombra su grupo.
+        cuenta_de_sistema: account?.is_system_account === true,
       };
     });
+    const siguiente = !last?.date
+      ? null
+      : ctx.porDiaYCreacion
+        ? encodeCursorPorDia({ dia: txDay(last, tz) ?? last.date.slice(0, 10), c: last.created_at ?? null, id: last.sync_id })
+        : encodeCursor({ d: last.date, id: last.sync_id });
     return {
       movimientos,
       divisa_preferida: preferred.code,
-      siguiente_cursor: rows.length > limit && last?.date ? encodeCursor({ d: last.date, id: last.sync_id }) : null,
+      siguiente_cursor: rows.length > limit ? siguiente : null,
       zona_horaria: tz,
       avisos,
     };
