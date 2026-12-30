@@ -579,7 +579,7 @@ struct PanelView: View {
         .modifier(PanelAccountAlertOpening { sheets.accountDetail = AccountDetailPresentation(account: $0) })
     }
 
-    /// ⌘K y ⌘, (iPad con teclado): Yala IA por su camino de siempre (Pro → presentación → consentimiento) y Ajustes
+    /// ⇧⌘K y ⌘, (iPad con teclado): Yala IA por su camino de siempre (Pro → presentación → consentimiento) y Ajustes
     /// con la misma hoja que el botón de perfil.
     private func openFromKeyboard(_ request: KeyboardPanelRequest) {
         switch request {

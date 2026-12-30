@@ -331,7 +331,7 @@ export function Pagos({ onCambio }: { onCambio: () => void }) {
   const avisoBorrado = esperando ? (
     <div className="toast pgo-aviso" role="status">
       {tp.form.borrado}
-      <button className="btn-s" type="button" onClick={borrado.deshacer}>
+      <button className="btn-s" type="button" data-atajo="deshacer" onClick={borrado.deshacer}>
         {tp.form.deshacer}
       </button>
     </div>
@@ -343,7 +343,7 @@ export function Pagos({ onCambio }: { onCambio: () => void }) {
     <div className="toast pgo-aviso" role="status">
       <span className="amt-s">{hecho.texto}</span>
       {hecho.deshacer ? (
-        <button className="btn-s" type="button" onClick={deshacer}>
+        <button className="btn-s" type="button" data-atajo="deshacer" onClick={deshacer}>
           {tp.form.deshacer}
         </button>
       ) : null}

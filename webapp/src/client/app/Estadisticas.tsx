@@ -26,7 +26,7 @@ import { tReportes } from "../i18n/areas/reportes";
 import { tSalud } from "../i18n/areas/salud-financiera";
 import { canonicalMerchant } from "../../../../shared-core/src/logic/merchant";
 import { escribirPeriodo, limites, type Calendario, type Periodo } from "../../worker/lecturas/periodos";
-import { empaquetar, filtroHormiga, getJson, marcar, poner, valores, type Filtros, type Movimiento, type OpcionesRegistros, type Pagos } from "./api";
+import { empaquetar, filtroHormiga, getJson, marcar, mismosFiltros, poner, valores, type Filtros, type Movimiento, type OpcionesRegistros, type Pagos } from "./api";
 import { dayLabel, money, todayKey } from "./format";
 import { calendarioDePrefs, periodoInicial, prefs, urlDePresupuestos } from "./preferencias";
 import { tPreferencias as tp } from "../i18n/areas/preferencias";
@@ -51,7 +51,8 @@ import { Vacio } from "./mascota/Vacio";
 import { Monto } from "./Monto";
 import { capaDe, escribirDireccion, nav, usePaso } from "./navegacion";
 import { recordar, urlRegistros } from "./Registros";
-import { ChipsFiltros, SelectorPeriodo } from "./RegistrosFiltros";
+import { compartir } from "./filtrosCompartidos";
+import { ChipsFiltros, PieDeFiltros, SelectorPeriodo, useCierre } from "./RegistrosFiltros";
 import { Desactualizado, NoCargo, ultimoPedido } from "./Shell";
 import "./registros-filtros.css";
 import "./estadisticas/estadisticas.css";
@@ -404,6 +405,8 @@ function HojaFiltros({ filtros, opciones, fallo, onRetry, onAplicar, onClose }: 
   const [f, setF] = useState(filtros);
   const [ocultar, setOcultar] = useState(false);
   const titulo = useId();
+  const cambio = !mismosFiltros(f, filtros);
+  const { cerrar, pregunta } = useCierre(cambio, onClose);
 
   const seccion = (clave: "cuenta" | "etiqueta" | "necesidad", nombre: string, lista: readonly { id: string; nombre: string }[]) => {
     const puestas = valores(f, ocultar ? `no_${clave}` : clave);
@@ -430,10 +433,11 @@ function HojaFiltros({ filtros, opciones, fallo, onRetry, onAplicar, onClose }: 
     [c.nombre, ...(c.divisa && todas.filter((x) => x.nombre === c.nombre).length > 1 ? [c.divisa] : []), ...(c.archivada ? [tr.archivada] : [])].join(" · ");
 
   return (
-    <Hoja className="fil" etiquetadaPor={titulo} onClose={onClose} onSubmit={() => onAplicar(f)}>
+    <>
+    <Hoja className="fil" etiquetadaPor={titulo} onClose={cerrar} onSubmit={() => onAplicar(f)}>
       <div className="det-h">
         <h2 id={titulo}>{tr.filtros}</h2>
-        <button className="ib cerrar" type="button" onClick={onClose} aria-label={t.app.cerrar}>
+        <button className="ib cerrar" type="button" onClick={cerrar} aria-label={t.app.cerrar}>
           <X aria-hidden={true} focusable={false} />
         </button>
       </div>
@@ -462,16 +466,11 @@ function HojaFiltros({ filtros, opciones, fallo, onRetry, onAplicar, onClose }: 
           <div className="skel" />
         </div>
       )}
-      <div className="fil-pie">
-        {/* Las categorías que se ven solas o se ocultan se quitan en sus chips: aquí no están. */}
-        <button className="btn-s" type="button" onClick={() => setF(poner(poner({}, "categoria", filtros.categoria ?? ""), "no_categoria", filtros.no_categoria ?? ""))}>
-          {tr.limpiar}
-        </button>
-        <button className="btn-p" type="submit" disabled={!opciones}>
-          {tr.aplicar}
-        </button>
-      </div>
+      {/* Limpia también las categorías que se ven solas o se ocultan, aunque aquí no se elijan: se ven en los chips. */}
+      <PieDeFiltros hayQueLimpiar={cambio || Object.keys(filtros).length > 0} listo={opciones !== null} onLimpiar={() => onAplicar({})} />
     </Hoja>
+    {pregunta}
+    </>
   );
 }
 
@@ -536,9 +535,17 @@ export function Estadisticas({ refresco }: { refresco: number }) {
   const verCompras = (tope: number, grupos: Hormiga["grupos"]) =>
     irARegistros(escribirPeriodo(periodo), poner(poner(poner(filtros, "tipo", "gasto"), "monto", `menor:${(tope + 0.01).toFixed(2)}`), "hormiga", filtroHormiga(grupos)));
 
-  const cambiar = (c: Partial<EstadoEst>) => nav().anotarTexto(guardarEstado({ ...estado, ...c }));
+  /** Lo elegido aquí vale también al entrar en el Panel y en Registros. La pestaña y el reparto son solo de esta pantalla. */
+  const cambiar = (c: Partial<EstadoEst>) => {
+    const e = { ...estado, ...c };
+    if (c.periodo || c.filtros) compartir("estadisticas", e.periodo, c.filtros && e.filtros);
+    nav().anotarTexto(guardarEstado(e));
+  };
   /** Desde una hoja: la pantalla ocupa su paso con el filtro puesto, y Atrás vuelve a lo que se veía antes de abrirla. */
-  const filtrar = (f: Filtros, c: Partial<EstadoEst> = {}) => nav().ir(paso.url, { reemplazar: true, texto: guardarEstado({ ...estado, ...c, filtros: f }) });
+  const filtrar = (f: Filtros, c: Partial<EstadoEst> = {}) => {
+    compartir("estadisticas", periodo, f);
+    nav().ir(paso.url, { reemplazar: true, texto: guardarEstado({ ...estado, ...c, filtros: f }) });
+  };
 
   const capa = capaDe(paso, "est-categoria");
   const deCategoria = (id: string) => data && [...data.distribucion.categorias, ...data.distribucion_ingreso.categorias].find((c) => c.id === id);

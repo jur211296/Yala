@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "2026-12-30-buscar-por-necesidad"
+  ],
+  "coverage": "unit:YalaTests/Paridad3RegistrosFiltros/Paridad3RegistrosFiltrosTests — 2026-12-30 (YAL-864, REG-38): «Todo» de Buscar encuentra también por la necesidad, como Yala web.",
+  "lastVerified": "2026-12-30",
+  "codeGlobs": [
+    "Yala/App/Logic/RecordsListSearchLogic.swift"
+  ]
+}

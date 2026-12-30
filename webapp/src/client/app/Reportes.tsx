@@ -24,6 +24,7 @@ import { csvEscaped } from "./csv";
 import { magnitudDelCambio, textoDelCambio } from "./estadisticas/cambio";
 import { contraElegida, eligeContra, recordarContra, unAnioAntes } from "./estadisticas/contra";
 import { COLOR_NECESIDAD } from "./FilaRegistro";
+import { compartir } from "./filtrosCompartidos";
 import { FlujoDeCaja } from "./FlujoDeCaja";
 import { moneyParts, todayKey } from "./format";
 import { GotaDice } from "./mascota/GotaDice";
@@ -693,6 +694,7 @@ function VistaComparativa({ dir, home, refresco }: { dir: Direccion; home: Sec; 
     const e = { ...estado, ...c };
     const q = { periodo: escribirPeriodo(e.periodo), contra: e.contra === "anio" || contraElegida() === "anio" ? e.contra : undefined, niveles: e.niveles.join(",") === ACCESOS.categoria.join(",") ? undefined : e.niveles.join(",") };
     recordarContra(e.contra);
+    if (c.periodo) compartir("reportes", c.periodo);
     nav().ir(escribirDireccion({ sec: "reportes", q }, home), { reemplazar: true });
   };
 

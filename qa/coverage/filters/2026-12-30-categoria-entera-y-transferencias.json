@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "2026-12-30-categoria-entera-y-transferencias"
+  ],
+  "coverage": "unit:YalaTests/Paridad3RegistrosFiltros/Paridad3RegistrosFiltrosTests + webapp/test/paridad3-registros-filtros — 2026-12-30 (YAL-864, REG-05 y REG-24): elegir una categoría entera en «Más filtros» trae también lo de sus subcategorías ocultas y lo que no tiene subcategoría, como los chips rápidos y Yala web; «Sin Comida» la quita entera. Con «Gastos», «Ingresos» o «Solo gastos» no salen transferencias, ajustes ni saldos iniciales.",
+  "lastVerified": "2026-12-30",
+  "codeGlobs": [
+    "Yala/Services/FilterService.swift"
+  ]
+}

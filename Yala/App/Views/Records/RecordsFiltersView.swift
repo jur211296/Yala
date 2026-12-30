@@ -312,7 +312,7 @@ struct RecordsFiltersView<VM: Filterable & Observable>: View {
     // MARK: - Buscador de categorías (revisión 2.3, decisión 15, F3)
 
     /// Escribir «rest» y tocar la fila entera, sin abrir otra pantalla ni recorrer once grupos. Elegir una categoría es
-    /// elegir todas sus subcategorías visibles, como en el selector completo.
+    /// marcar todas sus subcategorías visibles, como en el selector completo; al aplicar se guarda la categoría.
     private var categorySearch: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.xs) {
             HStack(spacing: DS.Spacing.sm) {
@@ -425,9 +425,8 @@ struct RecordsFiltersView<VM: Filterable & Observable>: View {
         .accessibilityIdentifier("filters_category_result")
     }
 
-    /// Expands category-level filters (from pie chart taps) into their visible subcategories
-    /// so the filters sheet correctly reflects the active filter state.
-    /// If specific subcategories are already selected for a category, keeps those instead of expanding.
+    /// Expands category-level filters into their visible subcategories so the filters sheet correctly reflects the active
+    /// filter state. If specific subcategories are already selected for a category, keeps those instead of expanding.
     private func expandCategoryFiltersToSubcategories() {
         let original = (
             localSelectedCategories, localSelectedSubcategories, localExcludedCategories, localExcludedSubcategories
@@ -452,22 +451,23 @@ struct RecordsFiltersView<VM: Filterable & Observable>: View {
         categories: Set<PersistentIdentifier>,
         into subcategories: Set<PersistentIdentifier>
     ) -> Set<PersistentIdentifier> {
-        var result = subcategories
-        for categoryID in categories {
-            let subcategoriesOfCategory = filtersViewModel.allSubcategories
-                .filter { sub in
-                    guard let category = sub.category else { return false }
-                    return category.persistentModelID == categoryID && sub.isVisible
-                }
-                .map { $0.persistentModelID }
-
-            let alreadyHasSpecificSelection = subcategoriesOfCategory.contains { subcategories.contains($0) }
-
-            if !alreadyHasSpecificSelection {
-                result.formUnion(subcategoriesOfCategory)
-            }
+        // «Seleccionar todo» del selector marca también las ocultas: se deja tal cual, o dejaría de decir «Todas».
+        guard !isEverySubcategory(subcategories) else { return subcategories }
+        let unrefined = categories.filter { id in
+            categoryEntries.first { $0.id == id }?.subcategories.contains { subcategories.contains($0) } != true
         }
-        return result
+        return RecordsQuickCategorySelectionLogic.expanded(
+            selectedCategories: Set(unrefined), selectedSubcategories: subcategories, entries: categoryEntries
+        )
+    }
+
+    /// Las categorías de la hoja con sus subcategorías visibles y ocultas.
+    private var categoryEntries: [RecordsQuickCategorySelectionLogic.Entry<PersistentIdentifier, PersistentIdentifier>] {
+        filtersViewModel.categoryEntries
+    }
+
+    private func isEverySubcategory(_ ids: Set<PersistentIdentifier>) -> Bool {
+        !ids.isEmpty && ids == Set(filtersViewModel.allSubcategories.map(\.persistentModelID))
     }
 
     private var selectedCategoriesText: String {
@@ -1049,15 +1049,22 @@ struct RecordsFiltersView<VM: Filterable & Observable>: View {
         var includedSubcategories = localSelectedSubcategories
         var excludedCategories = localExcludedCategories
         var excludedSubcategories = localExcludedSubcategories
-        if let expansion = categoryExpansion {
-            if includedSubcategories == expansion.expandedIncluded {
-                includedCategories = expansion.includedCategories
-                includedSubcategories = expansion.includedSubcategories
-            }
-            if excludedSubcategories == expansion.expandedExcluded {
-                excludedCategories = expansion.excludedCategories
-                excludedSubcategories = expansion.excludedSubcategories
-            }
+        // Lo que no se tocó vuelve como estaba. Lo tocado: una categoría con todas sus subcategorías visibles se guarda como la
+        // categoría, y así trae también lo de sus subcategorías ocultas y lo que no tiene ninguna, como los chips rápidos y
+        // Yala web (REG-05, 30-dic-2026). Antes se guardaban solo las visibles y la misma categoría daba dos cifras.
+        if let expansion = categoryExpansion, includedSubcategories == expansion.expandedIncluded {
+            includedCategories = expansion.includedCategories
+            includedSubcategories = expansion.includedSubcategories
+        } else if !isEverySubcategory(includedSubcategories) {
+            (includedCategories, includedSubcategories) = RecordsQuickCategorySelectionLogic.committed(
+                includedSubcategories, entries: categoryEntries)
+        }
+        if let expansion = categoryExpansion, excludedSubcategories == expansion.expandedExcluded {
+            excludedCategories = expansion.excludedCategories
+            excludedSubcategories = expansion.excludedSubcategories
+        } else {
+            (excludedCategories, excludedSubcategories) = RecordsQuickCategorySelectionLogic.committedHidden(
+                excludedSubcategories, entries: categoryEntries)
         }
         // En bloque: la hoja entrega las dos listas ya disjuntas, y así `SessionState` no recorta una con el valor
         // intermedio de la otra.

@@ -105,14 +105,16 @@ enum RecordsQuickAccountSelectionLogic {
 /// que no se quieran se quitan. Dentro de la hoja todo es un conjunto de subcategorías («expandido»); al escribirlo en
 /// la sesión vuelve a la forma que filtra igual que la hoja de «Más filtros»:
 /// - solo categorías enteras → `selectedCategories`, sin subcategorías;
-/// - alguna a medias → `selectedSubcategories` con todas las elegidas, sin categorías.
+/// - alguna a medias → `selectedSubcategories` con todas las elegidas, sin categorías. Las que van enteras llevan también
+///   sus subcategorías OCULTAS: la categoría entera es todo lo suyo, como en Yala web (REG-05, 30-dic-2026).
 /// Nunca las dos a la vez: el filtro de categoría y el de subcategoría se cumplen los DOS (`FilterService`), y «Comida
 /// entera + Taxi» en dos listas no dejaría pasar nada.
 enum RecordsQuickCategorySelectionLogic {
-    /// Una categoría con sus subcategorías VISIBLES, en el orden de la hoja.
+    /// Una categoría con sus subcategorías VISIBLES, en el orden de la hoja, y las que están ocultas en Ajustes.
     struct Entry<C: Hashable, S: Hashable> {
         let id: C
         let subcategories: [S]
+        var hidden: [S] = []
     }
 
     /// Lo elegido en la sesión, como conjunto de subcategorías.
@@ -123,7 +125,18 @@ enum RecordsQuickCategorySelectionLogic {
         for entry in entries where selectedCategories.contains(entry.id) {
             result.formUnion(entry.subcategories)
         }
-        return result
+        return droppingImpliedHidden(result, entries: entries)
+    }
+
+    /// Todas las visibles de la categoría están elegidas.
+    static func isWhole<C: Hashable, S: Hashable>(_ entry: Entry<C, S>, in expanded: Set<S>) -> Bool {
+        !entry.subcategories.isEmpty && entry.subcategories.allSatisfy { expanded.contains($0) }
+    }
+
+    /// Sin las ocultas de las categorías enteras: la hoja no las enseña, así que quitar luego una visible las dejaría
+    /// elegidas sin que se vieran. `committed` las vuelve a poner. Una oculta elegida sola se queda.
+    static func droppingImpliedHidden<C: Hashable, S: Hashable>(_ expanded: Set<S>, entries: [Entry<C, S>]) -> Set<S> {
+        expanded.subtracting(entries.filter { isWhole($0, in: expanded) }.flatMap(\.hidden))
     }
 
     /// La categoría está elegida (entera o a medias): su tarjeta sale marcada y sus subcategorías, debajo.
@@ -149,13 +162,21 @@ enum RecordsQuickCategorySelectionLogic {
         _ expanded: Set<S>, entries: [Entry<C, S>]
     ) -> (categories: Set<C>, subcategories: Set<S>) {
         guard !expanded.isEmpty else { return ([], []) }
-        let touched = entries.filter { isChosen($0, in: expanded) }
-        let wholes = touched.allSatisfy { entry in entry.subcategories.allSatisfy { expanded.contains($0) } }
-        let coveredByTouched = Set(touched.flatMap(\.subcategories))
-        if wholes && expanded.isSubset(of: coveredByTouched) {
-            return (Set(touched.map(\.id)), [])
+        let wholes = entries.filter { isWhole($0, in: expanded) }
+        let covered = Set(wholes.flatMap { $0.subcategories + $0.hidden })
+        if expanded.isSubset(of: covered) {
+            return (Set(wholes.map(\.id)), [])
         }
-        return ([], expanded)
+        return ([], expanded.union(covered))
+    }
+
+    /// Lo mismo para lo OCULTO. Aquí las dos listas sí conviven («Sin Comida» y «Sin Taxi» se cumplen a la vez), así que cada
+    /// categoría entera va como categoría y el resto, por subcategoría.
+    static func committedHidden<C: Hashable, S: Hashable>(
+        _ expanded: Set<S>, entries: [Entry<C, S>]
+    ) -> (categories: Set<C>, subcategories: Set<S>) {
+        let wholes = entries.filter { isWhole($0, in: expanded) }
+        return (Set(wholes.map(\.id)), expanded.subtracting(wholes.flatMap { $0.subcategories + $0.hidden }))
     }
 }
 

@@ -31,6 +31,7 @@ import { TarjetaCambiaria, TarjetaTipoCambio } from "./Divisas";
 import { Gota, useGotaVisible } from "./mascota/Gota";
 import { Monto } from "./Monto";
 import { capaDe, nav, usePaso } from "./navegacion";
+import { compartir } from "./filtrosCompartidos";
 import {
   cambiosDelPanel,
   edicionDelPanel,
@@ -305,7 +306,12 @@ export function Panel({
   const filtrosEst = filtrosParaEstadisticas(estado.filtros, opciones.d?.cuentas ?? null);
   const inicio = sinDatos ? null : inicioDeMes(estado.periodo, cal);
   const gastadoEn = soloGastos ? leerPeriodo(agrupadas?.gastado_en) : null;
-  const cambiar = (c: Partial<EstadoPanel>) => nav().anotarTexto(guardarEstadoPanel({ ...estado, ...c }));
+  /** Lo elegido aquí vale también al entrar en Registros y en Estadísticas. */
+  const cambiar = (c: Partial<EstadoPanel>) => {
+    const e = { ...estado, ...c };
+    compartir("panel", e.periodo, c.filtros && e.filtros);
+    nav().anotarTexto(guardarEstadoPanel(e));
+  };
   return (
     <div className="panel">
       <section className="saldo" aria-labelledby="saldo-hoy">
@@ -394,7 +400,10 @@ export function Panel({
           opciones={opciones.d}
           fallo={opciones.fallo}
           onRetry={opciones.retry}
-          onAplicar={(filtros) => nav().ir(paso.url, { reemplazar: true, texto: guardarEstadoPanel({ ...estado, filtros }) })}
+          onAplicar={(filtros) => {
+            compartir("panel", estado.periodo, filtros);
+            nav().ir(paso.url, { reemplazar: true, texto: guardarEstadoPanel({ ...estado, filtros }) });
+          }}
           onClose={() => nav().cerrar()}
         />
       ) : null}

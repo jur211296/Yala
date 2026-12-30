@@ -175,6 +175,17 @@ final class RecordsFiltersViewModel {
         }
     }
 
+    /// Las categorías que se pueden elegir, con sus subcategorías visibles y las ocultas: lo que decide si al aplicar se guarda
+    /// la categoría entera (`RecordsQuickCategorySelectionLogic`).
+    var categoryEntries: [RecordsQuickCategorySelectionLogic.Entry<PersistentIdentifier, PersistentIdentifier>] {
+        allCategories.compactMap { category in
+            let own = allSubcategories.filter { $0.category == category }
+            let visible = own.filter(\.isVisible).map(\.persistentModelID)
+            let hidden = own.filter { !$0.isVisible }.map(\.persistentModelID)
+            return visible.isEmpty ? nil : .init(id: category.persistentModelID, subcategories: visible, hidden: hidden)
+        }
+    }
+
     func selectedTagsText(selectedTags: Set<PersistentIdentifier>, isExcludeMode: Bool = false) -> String {
         let empty = RecordsFiltersSection.tags.emptyStatus(isExcludeMode: isExcludeMode)
         if selectedTags.isEmpty {

@@ -144,8 +144,10 @@ struct RecordsQuickFilterBar<Model: RecordsQuickFilterModel, Trailing: View>: Vi
     /// Las categorías de la hoja con sus subcategorías visibles.
     private var categoryEntries: [RecordsQuickCategorySelectionLogic.Entry<PersistentIdentifier, PersistentIdentifier>] {
         categories.compactMap { category in
-            let subs = subcategories.filter { $0.category == category && $0.isVisible }.map(\.persistentModelID)
-            return subs.isEmpty ? nil : .init(id: category.persistentModelID, subcategories: subs)
+            let own = subcategories.filter { $0.category == category }
+            let subs = own.filter(\.isVisible).map(\.persistentModelID)
+            let hidden = own.filter { !$0.isVisible }.map(\.persistentModelID)
+            return subs.isEmpty ? nil : .init(id: category.persistentModelID, subcategories: subs, hidden: hidden)
         }
     }
 

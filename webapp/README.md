@@ -100,7 +100,14 @@ Worker puede pedir fuera (`src/worker/egress.ts`). Si la configuración está ma
   movimiento se borró sigue contando en el iPhone y en la web no (el rol de la web no lee
   `inbox_drafts.source_scheduled_payment_ref`).
 - **Buscar en todo** (`src/client/app/Busqueda.tsx`): ⌘K / Ctrl+K o la lupa de la barra. Secciones, cuentas, categorías
-  y presupuestos se filtran en la página; las notas de los registros, con `/api/registros?texto=`. Sin ruta nueva.
+  y presupuestos se filtran en la página; los registros, con `/api/registros?texto=` y, si se elige un campo, `campo=`
+  (`buscarEnCampo.ts`). Un resultado se edita, se duplica y se borra ahí mismo, con las acciones de Registros.
+- **El filtro te sigue** (`src/client/app/filtrosCompartidos.ts`, YAL-864): el período y los filtros que se eligen en el Panel, en
+  Registros o en Estadísticas se aplican al entrar en las otras por el menú; Reportes comparte solo el período. Lo que trae una
+  gráfica, un enlace o la búsqueda no se comparte. Una pantalla nueva con filtros entra en `SUYOS`.
+- **Atajos** (`src/client/app/atajos.ts`): ⌘K busca, ⌘Z deshace mientras se ve su aviso y, con la tecla sola, N nuevo registro, G
+  gasto de grupo, I Yala IA, E editar, 1 a 9 secciones y «,» Ajustes. Editar, deshacer y el gasto del grupo abierto pulsan el
+  botón con ese `data-atajo`: un aviso nuevo con «Deshacer» lo lleva.
 - **Exportar** (`src/client/app/registros/HojaExportar.tsx`, `csv.ts`, `xlsx.ts`): el archivo del iPhone, en Excel o CSV. La hoja abre en
   «Todo», dice cuántos registros salen (`/api/registros?exportar=1&contar=1`) y los pide de 200 en 200, sin tope. Con `exportar=1` entran
   también las cuentas excluidas de estadísticas y lo de grupos que Registros esconde. «Incluir mis grupos» baja un CSV aparte.

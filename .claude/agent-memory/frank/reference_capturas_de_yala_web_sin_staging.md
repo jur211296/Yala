@@ -48,3 +48,7 @@ repite lo principal en WebKit.
 **Con pagos planificados y un grupo (30-dic-2026, YAL-872, Mini):** `~/Claude/entregas/Yala--paridad3-pagos-cuotas/material/arnes/`. Guarda
 los pagos sobre las tablas del fake, sube fotos a un Storage de mentira y crea el gasto en el grupo; `SIN_SQL=1` contesta como si `web9_23`
 no estuviera aplicada. Las direcciones de la web son `/pagos`, `/cuotas`…, sin `/app`.
+
+**Con teclas y hojas (30-dic-2026, YAL-864, Max):** `~/Claude/entregas/Yala--paridad3-registros-filtros/arnes/`. `plan.mjs` pulsa atajos,
+escribe en campos de React y busca los botones dentro de la hoja de arriba (`enHoja`). El `clic` por texto de los planes anteriores coge
+el primer botón de la página: con una hoja abierta pulsó una fila de la lista de detrás y pareció que la hoja se cerraba sola.
