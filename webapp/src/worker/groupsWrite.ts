@@ -10,6 +10,8 @@
  * El token que pasa es el de la sesión, con el rol propio de la web (`yala_web`, web3_02). Uno emitido antes de web3_02
  * lleva el rol de solo lectura: el gateway responde `role` y la ruta lo renueva una vez y repite (`app.ts`).
  */
+import { personasDeLinea, type PersonaDeBoleta } from "./nombresDeBoleta";
+
 export type WebWriteError =
   | "disabled"
   | "token"
@@ -417,6 +419,18 @@ export function writeErrorResponse(r: { error: WebWriteError; detail?: string })
 export type TipoDeLinea = "item" | "tip" | "tax" | "service" | "discount";
 export const TIPOS_DE_LINEA: readonly TipoDeLinea[] = ["item", "tip", "tax", "service", "discount"];
 export type RepartoDeExtra = "fuera" | "proporcional" | "igual" | "personas";
+/**
+ * Un consumo que no va a partes iguales (`ReceiptLineSplit` de la app). `valores`, siempre enteros y por clave de persona:
+ * porciones, centésimas de punto (10 000 = 100 %) o céntimos. Quien no tiene valor cuenta una porción, o 0 en % y monto.
+ */
+export type ModoDeDivision = "porciones" | "porcentaje" | "monto";
+export interface DivisionDeLinea {
+  modo: ModoDeDivision;
+  valores: Record<string, number>;
+}
+export const CIEN_POR_CIENTO = 10_000;
+export const PORCIONES_MAX = 9;
+
 /** Entre quiénes va lo que nadie tiene asignado: `todos` en «Dividir una boleta», `comensales` en Grupos. */
 export type Entre = "todos" | "comensales";
 
@@ -429,6 +443,10 @@ export interface LineaDeBoleta {
   personas: string[];
   /** Solo para extras. */
   reparto: RepartoDeExtra;
+  /** Solo para extras: el importe es este % de lo consumido y se rehace cuando cambia (`rehacerPorcentajes`). */
+  porcentaje?: number;
+  /** Solo para consumo con asignados: cómo se parte entre ellos. Sin él, a partes iguales. */
+  division?: DivisionDeLinea;
   /** Solo para consumo sin asignados: se dijo o se eligió «entre todos» (en Grupos, todo el grupo y no solo los que comen). */
   todos?: boolean;
 }
@@ -504,6 +522,87 @@ export function comensales(lineas: readonly LineaDeBoleta[], personas: readonly 
   return orden.length ? orden : [...personas];
 }
 
+/** Lo que pesa una persona en un reparto que no es igual. */
+export const pesoEnDivision = (d: DivisionDeLinea, persona: string) => Math.max(0, d.valores[persona] ?? (d.modo === "porciones" ? 1 : 0));
+
+/**
+ * `total` céntimos según `pesos`, en enteros (`ReceiptSplitLogic.weightedSplit`): los céntimos que faltan van a quien más
+ * fracción perdió y, en empate, a quien menos céntimos de más lleva en la boleta. Un peso 0 no recibe nada; todos a 0,
+ * partes iguales.
+ */
+export function partesConPeso(total: number, ids: readonly string[], pesos: readonly number[], sobras: Map<string, number>): number[] {
+  const suma = pesos.reduce((s, p) => s + p, 0);
+  if (!(total > 0) || ids.length === 0 || suma <= 0) return partesQueRotan(total, ids, sobras);
+  const out = pesos.map((p) => Math.floor((total * p) / suma));
+  const restos = pesos.map((p) => (total * p) % suma);
+  const faltan = total - out.reduce((s, x) => s + x, 0);
+  const orden = ids
+    .map((_, i) => i)
+    .filter((i) => pesos[i]! > 0)
+    .sort((a, b) => restos[b]! - restos[a]! || (sobras.get(ids[a]!) ?? 0) - (sobras.get(ids[b]!) ?? 0) || a - b);
+  for (const i of orden.slice(0, faltan)) {
+    out[i]! += 1;
+    sobras.set(ids[i]!, (sobras.get(ids[i]!) ?? 0) + 1);
+  }
+  return out;
+}
+
+/** Lo que le toca a una persona de una línea. `linea` es su posición en la boleta; `entre`, entre cuántos se partió. */
+export interface ParteDeLinea {
+  linea: number;
+  centimos: number;
+  entre: number;
+}
+
+/** Quiénes pagan cada línea y cuánto, línea por línea: de aquí salen el reparto, el detalle por persona y la imagen. */
+export function desgloseDeBoleta(
+  lineas: readonly LineaDeBoleta[],
+  personas: readonly string[],
+  entre: Entre = "todos",
+): { porPersona: Map<string, ParteDeLinea[]>; quienes: string[][] } {
+  const mesa = comensales(lineas, personas, entre);
+  const consumido = new Map<string, number>();
+  const sobras = new Map<string, number>();
+  const porPersona = new Map<string, ParteDeLinea[]>(personas.map((p) => [p, []]));
+  const quienes: string[][] = lineas.map(() => []);
+  const anota = (i: number, ids: string[], partes: number[]) => {
+    quienes[i] = ids;
+    partes.forEach((c, k) => (c === 0 ? null : porPersona.get(ids[k]!)!.push({ linea: i, centimos: c, entre: ids.length })));
+  };
+  lineas.forEach((l, i) => {
+    if (esExtra(l.tipo)) return;
+    const asignados = personas.filter((p) => l.personas.includes(p));
+    const ids = asignados.length ? asignados : l.todos && entre === "comensales" ? [...personas] : mesa;
+    const d = asignados.length ? l.division : undefined;
+    const partes = d
+      ? partesConPeso(
+          centimos(l.importe),
+          ids,
+          ids.map((p) => pesoEnDivision(d, p)),
+          sobras,
+        )
+      : partesQueRotan(centimos(l.importe), ids, sobras);
+    partes.forEach((c, k) => consumido.set(ids[k]!, (consumido.get(ids[k]!) ?? 0) + c));
+    anota(i, ids, partes);
+  });
+  lineas.forEach((l, i) => {
+    if (!esExtra(l.tipo) || l.reparto === "fuera") return;
+    const valor = conSigno(l);
+    if (l.reparto === "proporcional")
+      return anota(
+        i,
+        mesa,
+        partesProporcionales(
+          valor,
+          mesa.map((p) => consumido.get(p) ?? 0),
+        ),
+      );
+    const ids = l.reparto === "igual" ? mesa : personas.filter((p) => l.personas.includes(p));
+    anota(i, ids, partesQueRotan(valor, ids, sobras));
+  });
+  return { porPersona, quienes };
+}
+
 /**
  * Cuánto le toca a cada persona, en céntimos y en el orden de `personas`, sin las que quedan a cero. La suma es SIEMPRE
  * `totalDeBoleta`. `null`: no hay nada que repartir (total no positivo) o alguien queda en negativo (un descuento mayor que
@@ -515,39 +614,35 @@ export function repartoDeBoleta(
   entre: Entre = "todos",
 ): { persona: string; centimos: number }[] | null {
   if (personas.length === 0 || totalDeBoleta(lineas) <= 0) return null;
-  const mesa = comensales(lineas, personas, entre);
-  const consumido = new Map<string, number>();
-  const sobras = new Map<string, number>();
-  const suma = (m: Map<string, number>, id: string, c: number) => m.set(id, (m.get(id) ?? 0) + c);
-  for (const l of lineas) {
-    if (esExtra(l.tipo)) continue;
-    const asignados = personas.filter((p) => l.personas.includes(p));
-    const quienes = asignados.length ? asignados : l.todos && entre === "comensales" ? [...personas] : mesa;
-    partesQueRotan(centimos(l.importe), quienes, sobras).forEach((c, i) => suma(consumido, quienes[i]!, c));
-  }
-  const total = new Map(consumido);
-  for (const l of lineas) {
-    if (!esExtra(l.tipo) || l.reparto === "fuera") continue;
-    const valor = conSigno(l);
-    let quienes: string[];
-    let partes: number[];
-    if (l.reparto === "proporcional") {
-      quienes = mesa;
-      partes = partesProporcionales(
-        valor,
-        mesa.map((p) => consumido.get(p) ?? 0),
-      );
-    } else if (l.reparto === "igual") {
-      quienes = mesa;
-      partes = partesQueRotan(valor, mesa, sobras);
-    } else {
-      quienes = personas.filter((p) => l.personas.includes(p));
-      partes = partesQueRotan(valor, quienes, sobras);
-    }
-    partes.forEach((c, i) => suma(total, quienes[i]!, c));
-  }
-  const out = personas.filter((p) => (total.get(p) ?? 0) !== 0).map((p) => ({ persona: p, centimos: total.get(p)! }));
+  const { porPersona } = desgloseDeBoleta(lineas, personas, entre);
+  const out = personas.map((p) => ({ persona: p, centimos: porPersona.get(p)!.reduce((s, x) => s + x.centimos, 0) })).filter((x) => x.centimos !== 0);
   return out.some((x) => x.centimos < 0) ? null : out;
+}
+
+/**
+ * Lo que falta (positivo) o sobra (negativo) para que lo escrito en un reparto por % o por monto cuadre, en la unidad de sus
+ * valores. 0: cuadra. Las porciones reparten siempre la línea entera; solo fallan si ninguna persona tiene alguna.
+ */
+export function faltaEnDivision(l: LineaDeBoleta): number {
+  if (!l.division || esExtra(l.tipo) || l.personas.length === 0) return 0;
+  const suma = l.personas.reduce((s, p) => s + pesoEnDivision(l.division!, p), 0);
+  if (l.division.modo === "porciones") return suma > 0 ? 0 : 1;
+  return (l.division.modo === "porcentaje" ? CIEN_POR_CIENTO : centimos(l.importe)) - suma;
+}
+
+/** «Repartir lo que falta»: a partes iguales entre quienes no tienen valor (`fillingEmpty`). Sin vacíos, la línea igual. */
+export function completarDivision(l: LineaDeBoleta): LineaDeBoleta {
+  const falta = faltaEnDivision(l);
+  if (!l.division || l.division.modo === "porciones" || falta <= 0) return l;
+  const vacios = l.personas.filter((p) => pesoEnDivision(l.division!, p) === 0);
+  if (vacios.length === 0) return l;
+  const partes = partesIguales(falta, vacios.length);
+  return { ...l, division: { ...l.division, valores: { ...l.division.valores, ...Object.fromEntries(vacios.map((p, i) => [p, partes[i]!])) } } };
+}
+
+/** Rehace las propinas y los servicios en %: 10 % de 100 son 10, y al quitar un plato de 40, 6. */
+export function rehacerPorcentajes<L extends LineaDeBoleta>(lineas: readonly L[]): L[] {
+  return lineas.map((l) => (esExtra(l.tipo) && l.porcentaje !== undefined ? { ...l, importe: recargo(lineas, l.porcentaje) } : l));
 }
 
 /** Una propina o un servicio que no venía en la boleta: `porcentaje` % del consumo, redondeado al céntimo. */
@@ -722,7 +817,6 @@ export async function escribirGastoExacto(
   return { ok: true, status: nuevo ? "applied" : "already" };
 }
 
-/** Una persona de la boleta. `clave`: la de miembro en un grupo; desde Personas, una propia de la hoja. */
 /**
  * Una línea como la lee la IA (`LineaLeida` de `ia.ts`, misma forma). No se importa de allí: este módulo también lo carga la
  * página, y `ia.ts` arrastra los tipos del Worker.
@@ -735,50 +829,9 @@ export interface LineaLeida {
   reparto: "igual" | "proporcional" | null;
 }
 
-export interface PersonaDeBoleta {
-  clave: string;
-  nombre: string;
-  esTu: boolean;
-}
+export { personasDeLinea, plegarNombre, type PersonaDeBoleta } from "./nombresDeBoleta";
 
-// ── Quién es quién: lo decide la página, no la IA (`DividirBoleta.tsx`) ──
-
-export const plegarNombre = (s: string): string =>
-  s
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/\s+/g, " ")
-    .trim();
-
-/**
- * De los nombres que dijo la frase a las personas de la boleta, como `ReceiptPeopleMatcher`: `@me` es quien usa la web,
- * `@all` todos; un nombre casa con el nombre entero o con su primera palabra, sin tildes ni mayúsculas. Lo que no casa va a
- * `sinCasar`, y quien llama deja esa línea «entre todos» (no se le carga entera a los que sí casaron).
- */
-export function personasDeLinea(nombres: readonly string[], personas: readonly PersonaDeBoleta[]): { claves: string[]; todos: boolean; sinCasar: string[] } {
-  const claves: string[] = [];
-  const sinCasar: string[] = [];
-  let todos = false;
-  const yo = personas.find((p) => p.esTu);
-  for (const n of nombres) {
-    if (n === "@all") {
-      todos = true;
-      continue;
-    }
-    if (n === "@me") {
-      if (yo && !claves.includes(yo.clave)) claves.push(yo.clave);
-      continue;
-    }
-    const f = plegarNombre(n);
-    if (!f) continue;
-    const p = personas.find((x) => !x.esTu && plegarNombre(x.nombre) === f) ?? personas.find((x) => !x.esTu && plegarNombre(x.nombre).split(" ")[0] === f.split(" ")[0]);
-    if (p) {
-      if (!claves.includes(p.clave)) claves.push(p.clave);
-    } else if (!sinCasar.includes(n)) sinCasar.push(n);
-  }
-  return { claves, todos, sinCasar };
-}
+// ── Quién es quién: lo decide la página, no la IA (`DividirBoleta.tsx`, con `nombresDeBoleta.ts`) ──
 
 /**
  * De la boleta leída a las líneas de la revisión (`ReceiptSplitDraftLogic.draft`). Un extra que la frase menciona entra
