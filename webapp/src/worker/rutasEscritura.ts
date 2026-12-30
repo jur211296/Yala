@@ -19,7 +19,7 @@ import type { WebGroupRows } from "./groups";
 import type { WebExactExpenseInput, WebWriteResult } from "./groupsWrite";
 import type { Env } from "./env";
 import type { EscrituraError, EscrituraResult, RelojHlc, WebRpc } from "./escrituraPersonal";
-import { APROBAR_BORRADOR, DESCARTAR_BORRADOR, EDITAR_BORRADOR } from "./escrituraBandeja";
+import { APROBAR_BORRADOR, DESCARTAR_BORRADOR, EDITAR_BORRADOR, GUARDAR_DIGITOS } from "./escrituraBandeja";
 import { COMPLETAR_DE_GRUPO, ENLAZAR_DE_GRUPO, LLEVAR_A_GRUPO, MONTO_DE_GRUPO, OPCIONES_DE_GRUPO } from "./escrituraBandejaGrupos";
 import { TRANSFERIR_BORRADOR } from "./escrituraBandejaTransferencia";
 import { DEVOLVER_BORRADOR, ELIMINAR_BORRADOR, ES_ESE_PAGO, SEPARAR_BORRADOR, UNIR_BORRADORES } from "./escrituraBandejaUnion";
@@ -152,6 +152,7 @@ export const RUTAS_DE_ESCRITURA: MapaDeEscritura = new Map<string, RutaDeEscritu
   ["/api/bandeja/aprobar", APROBAR_BORRADOR],
   ["/api/bandeja/editar", EDITAR_BORRADOR],
   ["/api/bandeja/descartar", DESCARTAR_BORRADOR],
+  ["/api/bandeja/digitos", GUARDAR_DIGITOS],
   ["/api/bandeja/devolver", DEVOLVER_BORRADOR],
   ["/api/bandeja/eliminar", ELIMINAR_BORRADOR],
   ["/api/bandeja/unir", UNIR_BORRADORES],

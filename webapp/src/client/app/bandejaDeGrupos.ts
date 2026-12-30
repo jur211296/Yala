@@ -61,12 +61,12 @@ export async function gruposQueFaltan(ids: Iterable<string>): Promise<ReadonlySe
 }
 
 /** `/api/bandeja` sin lo quitado de este navegador: la lista, el contador y el Panel cuentan lo mismo. */
-export async function leerBandeja<T extends { pendientes: Borrador[] }>(): Promise<T> {
-  const data = await getJson<T>("/api/bandeja");
+export async function leerBandeja<T extends { pendientes: Borrador[]; total?: number }>(limite?: number): Promise<T> {
+  const data = await getJson<T>(limite ? `/api/bandeja?limite=${limite}` : "/api/bandeja");
   const quitados = leerQuitados();
   const ocultables = data.pendientes.filter((b) => puedeFaltarSuGrupo(b) && quitados.has(b.gasto!));
   if (ocultables.length === 0) return data;
   const faltan = await gruposQueFaltan(ocultables.map((b) => b.split_group_zone_id!));
   const fuera = new Set(ocultables.filter((b) => faltan.has(b.split_group_zone_id!)).map((b) => b.sync_id));
-  return { ...data, pendientes: data.pendientes.filter((b) => !fuera.has(b.sync_id)) };
+  return { ...data, pendientes: data.pendientes.filter((b) => !fuera.has(b.sync_id)), ...(data.total === undefined ? {} : { total: data.total - fuera.size }) };
 }

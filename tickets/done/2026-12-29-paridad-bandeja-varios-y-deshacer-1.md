@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-bandeja-varios-y-deshacer-1
-status: backlog
+status: done
 priority: medium
 area: "web, inbox"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - webapp/src/client/app/Bandeja.tsx
@@ -42,3 +42,10 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-30, YAL-877)
+
+- **BAN-14:** «Seleccionar» en Pendientes y Archivados, con barra para poner cuenta o categoría, guardar, descartar, volver a pendientes y eliminar. Diez gastos sin categoría se completan de una vez.
+- **BAN-17:** fila «Cuotas» en el detalle de un gasto con tarjeta de crédito, con la misma hoja que «Nuevo registro». La laptop de S/ 3,600 se guarda en 12 cuotas de S/ 300.
+
+Pruebas: `webapp/test/paridad3-bandeja/`. Capturas: `capturas/2026-12-30-paridad3-bandeja/`.

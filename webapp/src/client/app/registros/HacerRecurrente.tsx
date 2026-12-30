@@ -17,7 +17,7 @@ import "./acciones.css";
 const t = texts();
 const fallo = (err: unknown) => (tApuntar.noGuardado as Record<string, string>)[motivoDeEscritura(err)] ?? tApuntar.noGuardado.otro;
 
-export function HacerRecurrente({ m, onClose, onHecho }: { m: Movimiento; onClose: () => void; onHecho: (aviso: string) => void }) {
+export function HacerRecurrente({ m, onClose, onHecho }: { m: Pick<Movimiento, "id">; onClose: () => void; onHecho: (aviso: string) => void }) {
   const [d, setD] = useState<ParaRecurrente | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [intento, setIntento] = useState(0);

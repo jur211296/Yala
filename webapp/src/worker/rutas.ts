@@ -13,7 +13,7 @@ import type { ToolContext } from "../../../shared-core/src/toolCore";
 import { categorias, pagos, panel, presupuestos } from "./data";
 import { queuedWebDrafts } from "./drafts";
 import type { Env } from "./env";
-import { archivados, pendientes as leerPendientes } from "./lecturas/bandeja";
+import { archivados, contarArchivados, contarPendientes, limiteDe, pendientes as leerPendientes, TOPE_ARCHIVADOS } from "./lecturas/bandeja";
 import { repetidosDeGrupo } from "./lecturas/bandejaRepetidos";
 import { cuentas, detalleDeCuenta } from "./lecturas/cuentas";
 import { cuentaEditable } from "./escrituraCatalogos";
@@ -67,23 +67,23 @@ export interface RutaDeLectura {
 
 const completa = (leer: RutaDeLectura["leer"]): RutaDeLectura => ({ alcance: "completa", leer });
 
-/** Cuántos pendientes enseña la Bandeja (`TOPE` de `lecturas/bandeja.ts`). */
-export const BANDEJA_TOPE = 200;
 
-/** Lo pendiente en la Bandeja del iPhone y lo enviado que aún no recogió. `hayMas`: hay más pendientes que el tope. */
-async function bandejaConTope({ lector, env, sub, nowMs }: Lectura) {
-  const [{ pendientes, preguntas, conGrupos }, enviados] = await Promise.all([leerPendientes(lector), queuedWebDrafts(env, sub, nowMs)]);
-  let hayMas = false;
-  if (pendientes.length >= BANDEJA_TOPE) {
-    // Si esta segunda lectura falla, la Bandeja sale igual: con el tope lleno, lo prudente es decir que puede haber más.
-    hayMas = await lector.reader
-      .one<{ sync_id: string }>("inbox_drafts", [["select", "sync_id"], NOT_DELETED, ["status_raw", "eq.pending"]], BANDEJA_TOPE + 1)
-      .then(
-        (r) => r.length > BANDEJA_TOPE,
-        () => true,
-      );
-  }
-  return { pendientes, preguntas, conGrupos, enviados, hayMas };
+/**
+ * Lo pendiente en la Bandeja del iPhone y lo enviado que aún no recogió. `total`: cuántos pendientes hay, aunque la lista
+ * traiga menos (`?limite=`), y `hayMas`, si faltan por leer. `archivados`: cuántos, para el número de su filtro.
+ */
+async function bandejaConTope({ lector, env, sub, nowMs, q }: Lectura) {
+  const limite = limiteDe(q);
+  const [{ pendientes, preguntas, conGrupos, sePuedeDevolver, conNumero }, enviados, archivados] = await Promise.all([
+    leerPendientes(lector, limite),
+    queuedWebDrafts(env, sub, nowMs),
+    contarArchivados(lector),
+  ]);
+  // Solo se cuentan si la tanda salió llena. Sin poder contar, lo prudente es decir que puede haber más.
+  const llena = pendientes.length >= limite;
+  const contados = llena ? await contarPendientes(lector) : pendientes.length;
+  const hayMas = llena && (contados === null || contados > pendientes.length);
+  return { pendientes, preguntas, conGrupos, sePuedeDevolver, conNumero, enviados, hayMas, limite, total: Math.max(contados ?? 0, pendientes.length), archivados };
 }
 
 const RUTAS = new Map<string, RutaDeLectura>([
@@ -121,7 +121,7 @@ const RUTAS = new Map<string, RutaDeLectura>([
   ["/api/estadisticas/proyeccion", completa((l) => proyeccion(l.lector, l.q, l.prestamos))],
   ["/api/estadisticas/flujo", completa((l) => flujo(l.lector, l.q))],
   ["/api/bandeja/repetidos", completa((l) => repetidosDeGrupo(l.lector))],
-  ["/api/bandeja/archivados", completa((l) => archivados(l.lector))],
+  ["/api/bandeja/archivados", completa((l) => archivados(l.lector, limiteDe(l.q, TOPE_ARCHIVADOS)))],
   ["/api/panel/ultimos", completa((l) => ultimosRegistros(l.lector, l.q))],
   ["/api/panel/gasto-del-mes", completa((l) => gastoDelMes(l.lector, l.q))],
   ["/api/ajustes/catalogos", completa((l) => catalogos(l.lector))],

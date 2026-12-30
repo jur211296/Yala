@@ -394,6 +394,13 @@ export interface AprobacionBorrador {
   etiquetas?: string[];
   /** La puesta a mano; sin ella, la de su categoría. */
   necesidad?: string;
+  /** Las elegidas aquí; `null`: de una vez. Sin ellas, las que trajo el borrador. */
+  cuotas?: { cuotas: number; tea: number; gracia: number } | null;
+}
+
+/** Los 4 últimos dígitos del aviso del banco, en esa cuenta. */
+export function guardarDigitos(id: string, cuenta: string): Promise<{ cuenta: string }> {
+  return postJson("/api/bandeja/digitos", { id, cuenta });
 }
 
 /** Crea el registro y saca el borrador de pendientes, en un solo paso. */

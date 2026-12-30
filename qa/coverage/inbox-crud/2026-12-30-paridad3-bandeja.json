@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "BANDEJA-MISMO-NOMBRE-APP-Y-WEB"
+  ],
+  "coverage": "unit:YalaTests/LocalizationParityTests — la pantalla se llama «Bandeja» y el vacío nombra el correo. Que la web diga lo mismo en los 16 idiomas: webapp/test/paridad3-bandeja/textos.test.ts.",
+  "lastVerified": "2026-12-30",
+  "codeGlobs": [
+    "Yala/App/Views/Inbox/BandejaEncabezado/BandejaTituloConInfo.swift"
+  ]
+}

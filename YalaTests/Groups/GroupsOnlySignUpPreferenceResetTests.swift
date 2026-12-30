@@ -268,6 +268,8 @@ struct AppPreferencesSyncedMirrorResetTests {
         .cashFlowFutureExcludedFixed,
         // «Mi mes»: el día y Presupuestos, en `CicloDeCobroStore` (relee en `resetLive`); el predeterminado, en `defaultPeriod`.
         .payCycleDay, .payCycleBudgets, .payCycleDefaultPeriod,
+        // La marca «Sugerido por Yala IA»: `AvisoBancoSugeridos` lee el almacén al pintar cada fila.
+        .bandejaSugeridosIA,
     ]
 
     /// Un valor de dueño por key, válido para su tipo y distinto del de fábrica.

@@ -11,7 +11,7 @@
  * pestañas (Bandeja, Estadísticas, Reportes, Yala IA, Buscar y Ajustes) está en «Más». Qué dirección abre qué, en
  * `navegacion.ts`; los anchos, en `app.css`. Si la persona ocultó la Gota, Yala IA lleva su ícono.
  *
- * Lote 5: la Bandeja de Entrada se abre ENCIMA de la sección en la que estabas (panel lateral en escritorio, hoja en el
+ * Lote 5: la Bandeja se abre ENCIMA de la sección en la que estabas (panel lateral en escritorio, hoja en el
  * celular), como la hoja de la app. `/bandeja` sigue siendo su dirección; abierta de entrada, debajo va la de inicio. Igual una
  * cuenta que se toca en el Panel (`/cuentas/<id>`); abierta de entrada, debajo va la lista de Cuentas.
  *
@@ -25,12 +25,12 @@
  * Qué se ve lo dice el historial (`navegacion.ts`): la sección y el detalle, la dirección; las hojas y la búsqueda, sus
  * capas. Aquí no hay otro estado que lo repita. El título de la pestaña es el de la sección, sin nombres ni importes.
  */
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { UserRound, WalletCards } from "lucide-react";
 import type { Cuentas as CuentasData } from "../../worker/lecturas/cuentas";
 import { texts } from "../i18n";
 import { avisosAlPie, deArea, TEXTOS } from "../i18n/areas/comun";
-import { borrarRegistros, getJson, motivoDeEscritura, valores, type Categoria, type Enviado, type Movimiento, type Panel as PanelData } from "./api";
+import { borrarRegistros, getJson, motivoDeEscritura, valores, type Categoria, type Enviado, type Movimiento, type Panel as PanelData, type Cuenta } from "./api";
 import { tApuntar } from "../i18n/areas/apuntar";
 import { tNuevo } from "../i18n/areas/nuevo-registro";
 import { tRegistrosDetalle as td } from "../i18n/areas/registros-detalle";
@@ -392,9 +392,11 @@ export function Shell({ me }: { me: Me }) {
   const saldoDelPanel = filtroDelSaldo
     ? { filtro: filtroDelSaldo, d: deEsteFiltro?.d ?? null, fallo: deEsteFiltro !== null && deEsteFiltro.d === null, reintentar: loadFiltradas }
     : { filtro: "", d: cuentas, fallo: cuentasError, reintentar: loadCuentas };
+  /** Cuántos pendientes se piden: sube al llegar al final de la lista. */
+  const limiteBandeja = useRef<number | undefined>(undefined);
   const loadBandeja = useCallback(() => {
     setBandejaError(false);
-    pedirBandeja(leerBandeja<BandejaConTope>(), setBandeja, () => setBandejaError(true));
+    pedirBandeja(leerBandeja<BandejaConTope>(limiteBandeja.current), setBandeja, () => setBandejaError(true));
   }, [pedirBandeja]);
 
   // Las preferencias, al abrir y en cada refresco. Si fallan, quedan las de fábrica: la web de siempre.
@@ -635,13 +637,20 @@ export function Shell({ me }: { me: Me }) {
     onReintentar: loadHoja,
   };
 
+  // El Panel no trae las archivadas, y la Bandeja tiene que decir que un pendiente apunta a una.
+  const cuentasDeBandeja = useMemo(
+    () => (panel ? [...panel.cuentas.cuentas, ...(cuentas?.cuentas ?? []).filter((c) => c.archivada).map((c): Cuenta => ({ ...c, excluida_de_estadisticas: true }))] : null),
+    [panel, cuentas],
+  );
+
   // Las secciones a las que lleva la búsqueda: las que esta cuenta puede abrir.
   const destinos: Destino[] = (Object.keys(ICON) as Nav[])
     .filter((k) => !solo || !FULL_CLOUD.includes(k))
     .map((k) => ({ key: k, label: nombreDe(k), icon: ICON[k] }));
 
-  const pendingCount = bandeja ? bandeja.pendientes.length + bandeja.enviados.length : 0;
-  const pendingText = `${pendingCount}${bandeja?.hayMas ? "+" : ""}`;
+  // El total de verdad, aunque la lista se lea por tandas.
+  const pendingCount = bandeja ? (bandeja.total ?? bandeja.pendientes.length) + bandeja.enviados.length : 0;
+  const pendingText = `${pendingCount}${bandeja?.hayMas && bandeja.total === undefined ? "+" : ""}`;
   const badge = pendingCount > 0 ? <span className="badge">{pendingText}</span> : null;
   const title = isPlan(vista) ? t.app.planificacion : enGrupos ? t.app.grupos : nombreDe(vista);
   /** La cuenta que ocupa la pantalla: se marca ella en la barra lateral, y no el Panel. */
@@ -844,7 +853,19 @@ export function Shell({ me }: { me: Me }) {
             </>
           ) : null}
           {full && vista === "bandeja" ? (
-            <Bandeja data={bandeja} error={bandejaError} reload={loadBandeja} onEdit={openEdit} onToast={setToast} cuentas={hoja.cuentas} onCambio={trasEscribir} />
+            <Bandeja
+              data={bandeja}
+              error={bandejaError}
+              reload={loadBandeja}
+              onEdit={openEdit}
+              onToast={setToast}
+              cuentas={cuentasDeBandeja}
+              onCambio={trasEscribir}
+              onMas={(limite) => {
+                limiteBandeja.current = limite;
+                loadBandeja();
+              }}
+            />
           ) : null}
           {full && vista === "registros" ? (
             <Registros
