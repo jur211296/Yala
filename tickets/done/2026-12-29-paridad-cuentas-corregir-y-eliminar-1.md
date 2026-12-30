@@ -1,6 +1,6 @@
 ---
 id: 2026-12-29-paridad-cuentas-corregir-y-eliminar-1
-status: backlog
+status: done
 priority: high
 area: "web, accounts"
 created: 2026-12-29
@@ -54,3 +54,11 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-29, YAL-847)
+
+- **CTA-20.** Editar cuenta trae «Tu saldo»: escribes 480, dice que la diferencia es −S/ 20 y la corrige con un registro de ajuste con fecha o cambiando el saldo de partida, como en el iPhone. En una tarjeta, una moneda a la vez. Si el saldo inicial falla al crear, ya no manda al iPhone: se pone al editar.
+- **CTA-30.** «8,000» se guarda como 8,000. Lo que se lee de dos maneras según tu región («8.000» en Perú) se rechaza con un aviso.
+- **CTA-19.** «Eliminar cuenta», con mover a otra cuenta (y cómo queda su saldo) o borrar los registros, con las reglas de `AccountRemovalLogic`. También una línea de una tarjeta.
+
+La nube: `webapp/supabase/web9_07_paridad_cuentas.sql` (no se tocó web6_01). Pruebas: `webapp/test/paridad2-cuentas/`.

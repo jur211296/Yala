@@ -1,6 +1,6 @@
 ---
 id: 2026-12-29-paridad-cuentas-corregir-y-eliminar-2
-status: backlog
+status: done
 priority: medium
 area: "web, accounts"
 created: 2026-12-29
@@ -49,3 +49,11 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-29, YAL-847)
+
+- **CTA-21.** La moneda se cambia desde la web con las reglas del iPhone (opción A): vista previa del saldo, los pagos y los favoritos, confirmación y un solo paso en la nube. Se bloquea con transferencias o registros de grupos, y si falta el tipo de cambio de un día no cambia nada: la app los descarga, la web no.
+- **CTA-31.** Al crear una tarjeta pregunta «¿Cuánto debes hoy en esta tarjeta?»: 300 se guarda como S/ 300 por pagar. Todas aceptan «1,500». La ayuda guiada para calcular el saldo sigue solo en la app: el arreglo pedido no la incluía.
+- **CTA-47.** Al dejar de ser tarjeta se vacían el límite, el corte y el aviso.
+
+La nube: `webapp/supabase/web9_07_paridad_cuentas.sql`. Pruebas: `webapp/test/paridad2-cuentas/`.
