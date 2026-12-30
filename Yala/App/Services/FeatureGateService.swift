@@ -34,6 +34,15 @@ enum ProFeature: String, CaseIterable {
         }
     }
 
+    /// Lo que el plan gratis prueba, una sola vez: 5 notas y 5 fotos, contadas en la cuenta (YAL-860). El tope lo pone el
+    /// gateway (`TABLE.free` de `gateway/src/policy.ts`); aquí solo se nombra.
+    var freeTrialUses: Int? {
+        switch self {
+        case .voiceInput, .imageInput: return 5
+        default: return nil
+        }
+    }
+
     /// Whether this feature is completely unavailable in Free tier
     var isProOnly: Bool {
         switch self {
@@ -114,6 +123,8 @@ final class FeatureGateService {
     func canAccess(_ feature: ProFeature) -> Bool {
         if isProUser { return true }
         if setupTrialFeatures.contains(feature) { return true }
+        // Voz y foto se prueban gratis hasta que el gateway dice que se acabaron.
+        if feature.freeTrialUses != nil { return !CupoGratis.shared.agotada(feature) }
         return !feature.isProOnly
     }
 

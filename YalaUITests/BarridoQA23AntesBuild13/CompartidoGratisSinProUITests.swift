@@ -49,11 +49,11 @@ final class CompartidoGratisSinProUITests: XCTestCase {
 
     // MARK: - Control: la cuenta es gratis de verdad
 
-    /// En la misma cuenta, la foto personal de Registros pide Pro. Sin esto, los otros casos podrían pasar con la app
+    /// En la misma cuenta, con las fotos de prueba ya usadas (YAL-860), la foto personal de Registros pide Pro. Sin esto, los otros casos podrían pasar con la app
     /// corriendo como Pro.
     func test_control_laFotoPersonalDeRegistrosPidePro() {
         let app = XCUIApplication()
-        app.launchForUITest(pro: false, deeplink: "records", aiConsent: true)
+        app.launchForUITest(pro: false, deeplink: "records", aiConsent: true, extraArguments: ["-uitest-free-trial-used"])
         XCTAssertTrue(app.waitForUITestReady(timeout: 90), "uitest_ready ausente — bootstrap/seed no completó.")
         let action = app.buttons["fab_new_transaction"]
         XCTAssertTrue(action.waitForHittable(timeout: 15), "Falta la acción de foto de Registros.")

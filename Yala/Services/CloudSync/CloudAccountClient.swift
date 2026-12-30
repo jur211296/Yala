@@ -123,6 +123,15 @@ enum EntitlementOutcome: Equatable {
     case transient(detail: String)
 }
 
+/// Resultado de `POST /account/conciliacion` (YAL-860): la conciliación gratis del mes, contada en la cuenta.
+enum ConciliacionGratisOutcome: Equatable {
+    /// Este mes no se ha gastado, o la cuenta tiene Pro.
+    case libre
+    case usada(CupoGratisLogica.Uso)
+    /// Sin red, sin sesión o el servidor no pudo contar: cuenta el teléfono.
+    case sinRespuesta
+}
+
 @MainActor
 final class CloudAccountClient {
 
@@ -138,7 +147,7 @@ final class CloudAccountClient {
     ///     clases; el criterio es la guard del handler en el gateway, no el cliente:
     ///
     ///       · `requireUser` (NO exige attest) → `claim` · `exists` · `migrationProgress` ·
-    ///         `siwaExchange` · `entitlement`/`bindEntitlement`. Son flujos PRE-SESIÓN o adyacentes al
+    ///         `siwaExchange` · `entitlement`/`bindEntitlement` · `conciliacionGratis`. Son flujos PRE-SESIÓN o adyacentes al
     ///         sign-in, anteriores al `/attest/bind`: cablear attest ahí puede romper el alta.
     ///         Handlers: `sync/account.ts:68,132,256`, `sync/siwa.ts:100`, `sync/entitlement.ts:54,123`.
     ///       · `requireUserAndAttest` (SÍ exige, 401 bajo `enforce`) → `deleteAccount` (G5-D1,
@@ -564,6 +573,45 @@ final class CloudAccountClient {
             return .transient(detail: "encode failed")
         }
         return await performEntitlement(request)
+    }
+
+    // MARK: - POST /account/conciliacion
+
+    private struct ConciliacionResponse: Decodable {
+        let estado: String
+        let mes: String
+        let clave: String?
+    }
+
+    /// Pregunta por la conciliación gratis del mes y, con `gastar`, la gasta en esa clave si sigue libre. Es idempotente.
+    /// `requireUser`: sin attest.
+    func conciliacionGratis(jwt: String, zona: String, gastar: String?) async -> ConciliacionGratisOutcome {
+        var request = URLRequest(url: baseURL.appendingPathComponent("account/conciliacion"))
+        request.httpMethod = "POST"
+        // La persona espera con el archivo ya elegido: sin respuesta pronta, cuenta el teléfono.
+        request.timeoutInterval = 8
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("Bearer \(jwt)", forHTTPHeaderField: "Authorization")
+        var cuerpo: [String: Any] = ["zona": zona]
+        if let partes = gastar?.split(separator: "|"), partes.count == 2 {
+            cuerpo["gastar"] = ["cuenta": String(partes[0]), "periodo": String(partes[1])]
+        }
+        do {
+            request.httpBody = try JSONSerialization.data(withJSONObject: cuerpo)
+            let (data, response) = try await urlSession.data(for: request)
+            guard (response as? HTTPURLResponse)?.statusCode == 200 else { return .sinRespuesta }
+            let decoded = try JSONDecoder().decode(ConciliacionResponse.self, from: data)
+            switch (decoded.estado, decoded.clave) {
+            case ("libre", _), ("pro", _): return .libre
+            case ("usada", let clave?): return .usada(.init(mes: decoded.mes, clave: clave))
+            default: return .sinRespuesta
+            }
+        } catch {
+            #if DEBUG
+            print("CloudAccountClient: conciliacionGratis sin respuesta: \(error)")
+            #endif
+            return .sinRespuesta
+        }
     }
 
     /// Ejecución + mapeo compartido por las dos rutas de entitlement.

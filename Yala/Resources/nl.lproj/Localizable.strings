@@ -10534,12 +10534,12 @@
 /* Conciliador 2.4 */
 "conciliador.entry.title" = "Klopt het niet met je bank?";
 "conciliador.entry.subtitle" = "Upload je afschrift en Yala zegt wat er ontbreekt";
-"conciliador.entry.badge.gift" = "1 gratis";
+"conciliador.entry.badge.gift" = "1 gratis per maand";
 "conciliador.entry.badge.pro" = "Pro";
 "conciliador.setup.title" = "Afstemmen met je bank";
 "conciliador.setup.body" = "Upload het afschrift van een maand. Yala vergelijkt het met wat je hebt en zegt wat er ontbreekt.";
 "conciliador.setup.gift.tag" = "Gratis";
-"conciliador.setup.gift.body" = "Je eerste afstemming is gratis. Daarna hoort het bij Yala Pro.";
+"conciliador.setup.gift.body" = "Je hebt één gratis afstemming per maand. Vanaf de tweede in een maand hoort het bij Yala Pro.";
 "conciliador.setup.account" = "Rekening";
 "conciliador.setup.month" = "Maand";
 "conciliador.setup.change" = "Wijzigen";
@@ -10627,8 +10627,9 @@
 "conciliador.done.adjustNote" = "Het hoeft niet helemaal te kloppen: wat overblijft heb je zelf zo gelaten. Als je wilt, pas ik het saldo aan met het verschil.";
 "conciliador.done.adjust" = "%@ aanpassen";
 "conciliador.done.adjusted" = "Ik heb het saldo aangepast: het klopt nu met je bank.";
-"conciliador.done.gift" = "Dit was je gratis afstemming. De volgende hoort bij Yala Pro.";
-"conciliador.pro.title" = "Afstemmen met je bank hoort bij Yala Pro";
+"conciliador.done.gift" = "Dit was je gratis afstemming van deze maand. De volgende komt op %@.";
+"conciliador.pro.title" = "Je hebt je gratis afstemming van deze maand al gebruikt";
+"conciliador.pro.next" = "Je volgende gratis afstemming komt op %@.";
 "conciliador.pro.example" = "Je uploadt het afschrift van de maand en Yala zegt welke transacties ontbreken.";
 "conciliador.inbox.source" = "Bankafschrift";
 

@@ -132,6 +132,9 @@ final class ConciliadorModelo: Identifiable {
     /// Enseña el permiso de IA del conciliador (solo con los datos en iCloud privado).
     var pidePermisoIA = false
 
+    /// La gratis del mes ya se usó en otra conciliación: la hoja enseña la oferta.
+    var pidePro = false
+
     let lector: EstadoDeCuentaLector
     @ObservationIgnored private(set) var borradores: [Int: InboxDraft] = [:]
     @ObservationIgnored private var registros: [String: TransactionItem] = [:]
@@ -153,6 +156,20 @@ final class ConciliadorModelo: Identifiable {
         self.calendar = calendar
     }
 
+    /// La conciliación que gasta la gratis del mes: la cuenta (la principal de una tarjeta) y el primer día del período. `nil`
+    /// si las cuentas no se pudieron leer: gastarla a nombre de una línea cerraría el mes para la tarjeta.
+    private func claveDelCupo(context: ModelContext) -> String? {
+        do {
+            let principal = try Self.grupoDeLineas(de: cuenta, context: context).first ?? cuenta
+            return CupoGratisLogica.clave(cuenta: principal.shortcutID, desde: mes.start)
+        } catch {
+            #if DEBUG
+            print("ConciliadorModelo: Error: leyendo la cuenta del cupo: \(error)")
+            #endif
+            return nil
+        }
+    }
+
     var monedaCuenta: String { lineas.first?.currencyCode ?? cuenta.currencyCode }
 
     // MARK: - Abrir y leer
@@ -169,14 +186,22 @@ final class ConciliadorModelo: Identifiable {
     func leer(paginas: [Int]? = nil, context: ModelContext) async {
         fase = .leyendo
         paso = 0
-        // P2: sin Pro, la primera va de regalo con el cupo de prueba de la foto, como «Empieza con tu último mes».
+        // Sin Pro, una al mes, contada en la cuenta: la web o el otro teléfono pueden haberla gastado ya.
         let usaRegalo = acceso == .regalo
+        let clave = claveDelCupo(context: context)
+        if usaRegalo, let clave {
+            guard await CupoGratis.shared.permiteConciliar(clave) else {
+                fase = .ajustes
+                pidePro = true
+                return
+            }
+        }
         if usaRegalo { FeatureGateService.shared.enableSetupTrial(for: .imageInput) }
         await lector.leer(paginas: paginas) { [weak self] numero in self?.paginaEnCurso = numero }
         if usaRegalo {
             FeatureGateService.shared.disableSetupTrial(for: .imageInput)
-            if ConciliadorLogica.gastaElRegalo(lector.desenlace) {
-                UserDefaults.standard.set(true, forKey: ConciliadorLogica.Clave.regaloUsado)
+            if let clave, ConciliadorLogica.gastaElRegalo(lector.desenlace) {
+                await CupoGratis.shared.gastarConciliacion(clave)
             }
         }
         paginaEnCurso = nil
@@ -490,15 +515,18 @@ final class ConciliadorModelo: Identifiable {
     /// El grupo de líneas de la tarjeta de `cuenta`, la principal primero y sus líneas en el orden de `AccountLineLogic`.
     /// Una cuenta normal (o una tarjeta sin líneas) es ella sola. Abierta desde una línea, el grupo es el mismo.
     static func lineas(de cuenta: Account, context: ModelContext) -> [Account] {
-        let todas: [Account]
         do {
-            todas = try context.fetch(FetchDescriptor<Account>())
+            return try grupoDeLineas(de: cuenta, context: context)
         } catch {
             #if DEBUG
             print("ConciliadorModelo: Error: leyendo las líneas de la tarjeta: \(error)")
             #endif
             return [cuenta]
         }
+    }
+
+    private static func grupoDeLineas(de cuenta: Account, context: ModelContext) throws -> [Account] {
+        let todas = try context.fetch(FetchDescriptor<Account>())
         let roles = todas.lineRoles
         let porID = Dictionary(todas.map { ($0.shortcutID, $0) }, uniquingKeysWith: { a, _ in a })
         var principal = cuenta

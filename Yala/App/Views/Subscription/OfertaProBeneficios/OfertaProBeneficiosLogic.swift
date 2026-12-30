@@ -92,6 +92,8 @@ enum OfertaProBeneficiosLogic {
         case notIncluded
         case count(Int)
         case unlimited
+        /// «5 de prueba»: el plan gratis lo prueba esas veces, una sola vez.
+        case trial(Int)
 
         /// Lo que se lee en la casilla (y lo que dice VoiceOver): «4», «Sin límite», «sí», «no».
         var spoken: String {
@@ -100,10 +102,14 @@ enum OfertaProBeneficiosLogic {
             case .notIncluded: OfertaProBeneficiosText.Page.notIncluded
             case .count(let value): value.formatted(.number.locale(LanguageManager.resolved.locale))
             case .unlimited: OfertaProBeneficiosText.Page.unlimited
+            case .trial(let value): OfertaProBeneficiosText.Page.trial(value)
             }
         }
 
         static func limit(_ value: Int?) -> Mark { value.map(Mark.count) ?? .unlimited }
+
+        /// Lo que Gratis tiene de una puerta de voz o foto.
+        static func trial(of feature: ProFeature) -> Mark { feature.freeTrialUses.map(Mark.trial) ?? .notIncluded }
     }
 
     struct Row: Identifiable, Equatable {
@@ -126,8 +132,8 @@ enum OfertaProBeneficiosLogic {
         return [
             BenefitGroup(id: "capture", title: P.groupCapture, rows: [
                 Row(id: "manual", title: P.rowManual, free: .included, pro: .included, feature: nil),
-                Row(id: "voice", title: P.rowVoice, free: .notIncluded, pro: .included, feature: .voiceInput),
-                Row(id: "image", title: P.rowImage, free: .notIncluded, pro: .included, feature: .imageInput),
+                Row(id: "voice", title: P.rowVoice, free: .trial(of: .voiceInput), pro: .included, feature: .voiceInput),
+                Row(id: "image", title: P.rowImage, free: .trial(of: .imageInput), pro: .included, feature: .imageInput),
             ]),
             BenefitGroup(id: "ai", title: P.groupAI, rows: [
                 Row(id: "ask", title: P.rowAsk, free: .notIncluded, pro: .included, feature: .chatAssistant),

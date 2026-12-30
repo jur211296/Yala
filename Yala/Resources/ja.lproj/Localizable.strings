@@ -10534,12 +10534,12 @@
 /* Conciliador 2.4 */
 "conciliador.entry.title" = "銀行と合わない？";
 "conciliador.entry.subtitle" = "明細書をアップロードすると、足りないものをYalaが教えます";
-"conciliador.entry.badge.gift" = "1回無料";
+"conciliador.entry.badge.gift" = "月1回無料";
 "conciliador.entry.badge.pro" = "Pro";
 "conciliador.setup.title" = "銀行と照合する";
 "conciliador.setup.body" = "1か月分の明細書をアップロードしてください。Yalaが記録と照らし合わせ、足りないものを教えます。";
 "conciliador.setup.gift.tag" = "無料";
-"conciliador.setup.gift.body" = "最初の照合は無料です。その後はYala Proの機能です。";
+"conciliador.setup.gift.body" = "照合は月に1回無料です。同じ月の2回目からはYala Proの機能です。";
 "conciliador.setup.account" = "口座";
 "conciliador.setup.month" = "月";
 "conciliador.setup.change" = "変更";
@@ -10627,8 +10627,9 @@
 "conciliador.done.adjustNote" = "完全に一致させる必要はありません。残った差はあなたが残すと決めたものです。必要なら差額で残高を調整します。";
 "conciliador.done.adjust" = "%@を調整";
 "conciliador.done.adjusted" = "残高を調整しました。銀行と一致しています。";
-"conciliador.done.gift" = "今回が無料の照合でした。次回からはYala Proの機能です。";
-"conciliador.pro.title" = "銀行との照合はYala Proの機能です";
+"conciliador.done.gift" = "今回が今月の無料の照合でした。次回は%@から使えます。";
+"conciliador.pro.title" = "今月の無料の照合はもう使いました";
+"conciliador.pro.next" = "次の無料の照合は%@から使えます。";
 "conciliador.pro.example" = "その月の明細書をアップロードすると、一致させるために足りない取引をYalaが教えます。";
 "conciliador.inbox.source" = "銀行明細書";
 

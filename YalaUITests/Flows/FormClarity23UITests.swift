@@ -29,10 +29,11 @@ final class FormClarity23UITests: XCTestCase {
     private static let largeText = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
 
     @discardableResult
+    /// Con precios de prueba se busca el muro de Pro: las notas gratis ya se usaron (YAL-860).
     private func launch(largeText: Bool = false, fakePrices: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchForUITest(seed: "minimal", fakePrices: fakePrices,
-                            extraArguments: largeText ? Self.largeText : [])
+                            extraArguments: (largeText ? Self.largeText : []) + (fakePrices ? ["-uitest-free-trial-used"] : []))
         XCTAssertTrue(app.waitForUITestReady(), "uitest_ready ausente — bootstrap/seed no completó.")
         return app
     }

@@ -10532,12 +10532,12 @@
 /* Conciliador 2.4 */
 "conciliador.entry.title" = "Non torna con la tua banca?";
 "conciliador.entry.subtitle" = "Carica l'estratto conto e Yala ti dice cosa manca";
-"conciliador.entry.badge.gift" = "1 gratis";
+"conciliador.entry.badge.gift" = "1 gratis al mese";
 "conciliador.entry.badge.pro" = "Pro";
 "conciliador.setup.title" = "Riconcilia con la tua banca";
 "conciliador.setup.body" = "Carica l'estratto conto di un mese. Yala lo confronta con quello che hai e ti dice cosa manca.";
 "conciliador.setup.gift.tag" = "Gratis";
-"conciliador.setup.gift.body" = "La tua prima riconciliazione è gratis. Poi fa parte di Yala Pro.";
+"conciliador.setup.gift.body" = "Hai una riconciliazione gratis al mese. Dalla seconda del mese, fa parte di Yala Pro.";
 "conciliador.setup.account" = "Conto";
 "conciliador.setup.month" = "Mese";
 "conciliador.setup.change" = "Cambia";
@@ -10625,8 +10625,9 @@
 "conciliador.done.adjustNote" = "Non serve che torni del tutto: quello che resta è ciò che hai deciso di lasciare. Se vuoi, regolo il saldo della differenza.";
 "conciliador.done.adjust" = "Regola %@";
 "conciliador.done.adjusted" = "Ho regolato il saldo: ora torna con la tua banca.";
-"conciliador.done.gift" = "Questa era la tua riconciliazione gratis. La prossima fa parte di Yala Pro.";
-"conciliador.pro.title" = "Riconciliare con la tua banca fa parte di Yala Pro";
+"conciliador.done.gift" = "Questa era la tua riconciliazione gratis di questo mese. La prossima arriva il %@.";
+"conciliador.pro.title" = "Hai già usato la riconciliazione gratis di questo mese";
+"conciliador.pro.next" = "La tua prossima riconciliazione gratis arriva il %@.";
 "conciliador.pro.example" = "Carichi l'estratto conto del mese e Yala ti dice quali movimenti mancano per far tornare i conti.";
 "conciliador.inbox.source" = "Estratto conto";
 

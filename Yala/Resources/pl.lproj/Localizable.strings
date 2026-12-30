@@ -10534,12 +10534,12 @@
 /* Conciliador 2.4 */
 "conciliador.entry.title" = "Nie zgadza się z bankiem?";
 "conciliador.entry.subtitle" = "Prześlij wyciąg, a Yala powie Ci, czego brakuje";
-"conciliador.entry.badge.gift" = "1 za darmo";
+"conciliador.entry.badge.gift" = "1 za darmo na miesiąc";
 "conciliador.entry.badge.pro" = "Pro";
 "conciliador.setup.title" = "Uzgodnij z bankiem";
 "conciliador.setup.body" = "Prześlij wyciąg z jednego miesiąca. Yala porówna go z tym, co masz, i powie Ci, czego brakuje.";
 "conciliador.setup.gift.tag" = "Za darmo";
-"conciliador.setup.gift.body" = "Twoje pierwsze uzgodnienie jest za darmo. Potem jest częścią Yala Pro.";
+"conciliador.setup.gift.body" = "Masz jedno darmowe uzgodnienie w miesiącu. Od drugiego w miesiącu jest częścią Yala Pro.";
 "conciliador.setup.account" = "Konto";
 "conciliador.setup.month" = "Miesiąc";
 "conciliador.setup.change" = "Zmień";
@@ -10627,8 +10627,9 @@
 "conciliador.done.adjustNote" = "Nie musi się zgadzać co do grosza: to, co zostało, sam tak zostawiłeś. Jeśli chcesz, wyrównam saldo o różnicę.";
 "conciliador.done.adjust" = "Wyrównaj %@";
 "conciliador.done.adjusted" = "Wyrównałem saldo: teraz zgadza się z bankiem.";
-"conciliador.done.gift" = "To było Twoje darmowe uzgodnienie. Następne jest częścią Yala Pro.";
-"conciliador.pro.title" = "Uzgadnianie z bankiem jest częścią Yala Pro";
+"conciliador.done.gift" = "To było Twoje darmowe uzgodnienie w tym miesiącu. Następne będzie dostępne %@.";
+"conciliador.pro.title" = "Darmowe uzgodnienie w tym miesiącu zostało już wykorzystane";
+"conciliador.pro.next" = "Kolejne darmowe uzgodnienie będzie dostępne %@.";
 "conciliador.pro.example" = "Przesyłasz wyciąg z miesiąca, a Yala mówi Ci, jakich transakcji brakuje.";
 "conciliador.inbox.source" = "Wyciąg bankowy";
 

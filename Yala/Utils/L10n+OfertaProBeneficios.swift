@@ -56,6 +56,8 @@ enum OfertaProBeneficiosText {
         static var free: String { string("page.free") }
         static var pro: String { string("page.pro") }
         static var unlimited: String { string("page.unlimited") }
+        /// «5 de prueba».
+        static func trial(_ uses: Int) -> String { format("page.trial", uses) }
         static var footer: String { string("page.footer") }
 
         static var groupCapture: String { string("group.capture") }

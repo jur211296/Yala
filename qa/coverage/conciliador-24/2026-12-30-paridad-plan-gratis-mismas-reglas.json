@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "2026-12-30-paridad-plan-gratis-mismas-reglas"
+  ],
+  "coverage": "unit:YalaTests/Paridad2PlanGratis/Paridad2PlanGratisTests + gateway/test/paridad2-plan-gratis + XCUITest:YalaUITests/ConciliadorUITests — 2026-12-30 (YAL-860, AJU-08): sin Pro se concilia una vez al mes, contada en la cuenta y con la misma regla que la web: el mes lo da la zona horaria, el mismo período de la misma cuenta se repite sin gastar otra y, con la del mes usada, la fila dice «Pro» y la oferta dice qué día vuelve. Sin conexión o sin cuenta de Yala cuenta el teléfono.",
+  "lastVerified": "2026-12-30",
+  "codeGlobs": [
+    "Yala/App/Services/PlanGratis/CupoGratis.swift"
+  ]
+}

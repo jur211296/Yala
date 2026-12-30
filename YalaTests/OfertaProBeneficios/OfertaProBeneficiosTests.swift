@@ -66,7 +66,11 @@ struct OfertaProBeneficiosLogicTests {
         for row in L.groups().flatMap(\.rows) {
             guard let feature = row.feature else { continue }
             switch feature {
-            case .voiceInput, .imageInput, .chatAssistant, .smartInsightsAI:
+            // Voz y foto se prueban gratis (YAL-860); el resto, solo Pro.
+            case .voiceInput, .imageInput:
+                #expect(row.free == .trial(5), "\(feature): Gratis no dice cuántas son de prueba")
+                #expect(row.pro == .included)
+            case .chatAssistant, .smartInsightsAI:
                 #expect(feature.isProOnly)
                 #expect(row.free == .notIncluded, "\(feature): Pro solo, y Gratis no dice «—»")
                 #expect(row.pro == .included)

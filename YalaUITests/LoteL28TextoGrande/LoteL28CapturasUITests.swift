@@ -235,7 +235,7 @@ enum LoteL28Navegacion {
 
     static func compraDesdeLaVoz(_ app: XCUIApplication, extra: [String] = []) {
         app.launchForUITest(aiConsent: true, fakePrices: true, fakePurchase: true,
-                            extraArguments: ["-uitest-voice-result", "one"] + extra)
+                            extraArguments: ["-uitest-voice-result", "one", "-uitest-free-trial-used"] + extra)
         XCTAssertTrue(app.waitForUITestReady(timeout: 90))
         app.openVoiceEntryFromFAB()
         let comprar = app.buttons["upgrade_prompt_cta"]

@@ -23,6 +23,12 @@ enum ProxyErrorMapper {
         gatewayType(from: error) == "yala_trial_exhausted"
     }
 
+    /// Si la prueba agotada es la de la cuenta (`param: "account"`) o la de este teléfono. Con la cuenta abierta y su sesión sin
+    /// poder leerse, el gateway cuenta en el teléfono: eso no dice nada de la cuenta (YAL-860).
+    static func isAccountTrial(_ error: Error) -> Bool {
+        (error as? APIErrorResponse)?.error.param == "account"
+    }
+
     /// ¿El gateway frenó la petición por RÁFAGA (429 `yala_quota_burst`)? Se cura sola en menos de un minuto. Hasta el
     /// arreglo del gateway del 2026-10-21 esa ráfaga la llenaba también el tráfico de sincronización del teléfono, y la
     /// primera foto tras instalar salía con el texto de «falló la lectura» (card vv0k del QA guiado del 19-oct).
@@ -59,8 +65,8 @@ enum ProxyErrorMapper {
     /// El error EXACTO que decodifica el SDK cuando el gateway contesta 403 `yala_trial_exhausted` (el sobre de
     /// `gateway/src/errors.ts`). `APIErrorResponse` no tiene init público, así que se construye decodificando.
     /// Lo usan los seams de UI test y los tests unitarios.
-    static func trialExhaustedResponse() -> Error {
-        let json = #"{"error":{"message":"Ya usaste tu prueba gratuita. Con Yala Pro puedes seguir.","type":"yala_trial_exhausted","param":null,"code":"yala_trial_exhausted"}}"#
+    static func trialExhaustedResponse(of bucket: String = "device") -> Error {
+        let json = #"{"error":{"message":"Ya usaste tu prueba gratuita. Con Yala Pro puedes seguir.","type":"yala_trial_exhausted","param":"\#(bucket)","code":"yala_trial_exhausted"}}"#
         do {
             return try JSONDecoder().decode(APIErrorResponse.self, from: Data(json.utf8))
         } catch {

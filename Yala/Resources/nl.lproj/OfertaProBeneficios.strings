@@ -21,6 +21,7 @@
 "ofertaProBeneficios.page.free" = "Gratis";
 "ofertaProBeneficios.page.pro" = "Pro";
 "ofertaProBeneficios.page.unlimited" = "Onbeperkt";
+"ofertaProBeneficios.page.trial" = "%lld om te proberen";
 "ofertaProBeneficios.page.footer" = "Je registraties, je statistieken en Groepen blijven gratis, zoals altijd.";
 "ofertaProBeneficios.group.capture" = "Noteren";
 "ofertaProBeneficios.group.ai" = "Yala AI";

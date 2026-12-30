@@ -87,13 +87,13 @@ final class ConciliadorUITests: XCTestCase {
 
     // MARK: - Casos
 
-    /// Sin Pro y sin usar el regalo: la fila dice «1 gratis»; la lectura del PDF da el resultado con lo que falta ya
+    /// Sin Pro y sin usar el regalo: la fila dice «1 gratis al mes»; la lectura del PDF da el resultado con lo que falta ya
     /// marcado, y «Registrar» guarda directo y gasta el regalo.
     func test_regalo_pdf_resultado_registrar() {
         let app = lanzar("datos")
         abrirCuenta(app)
         XCTAssertTrue(app.descendants(matching: .any)["account_detail_reconcile_gift"].firstMatch
-            .waitForExistence(timeout: 5), "Sin Pro, la fila tiene que decir que la primera es gratis.")
+            .waitForExistence(timeout: 5), "Sin Pro, la fila tiene que decir que hay una gratis al mes.")
         tocarConciliar(app)
         XCTAssertTrue(app.descendants(matching: .any)["conciliador_gift_note"].firstMatch.waitForExistence(timeout: 5),
                       "Falta el aviso del regalo.")
@@ -133,7 +133,7 @@ final class ConciliadorUITests: XCTestCase {
                       "La pantalla final tiene que decir que se usó la conciliación gratis.")
     }
 
-    /// Con el regalo ya usado y sin Pro, la fila dice «Pro» y tocarla abre la oferta, no el conciliador.
+    /// Con la gratis del mes ya usada en otra cuenta y sin Pro, la fila dice «Pro» y tocarla abre la oferta, no el conciliador.
     func test_regaloUsado_abreLaOfertaPro() {
         let app = lanzar("datos", regaloUsado: true)
         abrirCuenta(app)

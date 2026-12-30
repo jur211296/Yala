@@ -10522,12 +10522,12 @@
 /* Conciliador 2.4 */
 "conciliador.entry.title" = "Stimmt es nicht mit deiner Bank überein?";
 "conciliador.entry.subtitle" = "Lade den Kontoauszug hoch und Yala sagt dir, was fehlt";
-"conciliador.entry.badge.gift" = "1 gratis";
+"conciliador.entry.badge.gift" = "1 gratis pro Monat";
 "conciliador.entry.badge.pro" = "Pro";
 "conciliador.setup.title" = "Mit deiner Bank abgleichen";
 "conciliador.setup.body" = "Lade den Kontoauszug eines Monats hoch. Yala vergleicht ihn mit deinen Einträgen und sagt dir, was fehlt.";
 "conciliador.setup.gift.tag" = "Gratis";
-"conciliador.setup.gift.body" = "Dein erster Abgleich ist gratis. Danach gehört er zu Yala Pro.";
+"conciliador.setup.gift.body" = "Du hast einen Abgleich pro Monat gratis. Ab dem zweiten im Monat gehört er zu Yala Pro.";
 "conciliador.setup.account" = "Konto";
 "conciliador.setup.month" = "Monat";
 "conciliador.setup.change" = "Ändern";
@@ -10615,8 +10615,9 @@
 "conciliador.done.adjustNote" = "Es muss nicht ganz stimmen: Was bleibt, hast du so entschieden. Wenn du willst, passe ich den Saldo um die Differenz an.";
 "conciliador.done.adjust" = "%@ anpassen";
 "conciliador.done.adjusted" = "Ich habe den Saldo angepasst: Jetzt stimmt er mit deiner Bank.";
-"conciliador.done.gift" = "Das war dein Gratis-Abgleich. Der nächste gehört zu Yala Pro.";
-"conciliador.pro.title" = "Der Abgleich mit deiner Bank gehört zu Yala Pro";
+"conciliador.done.gift" = "Das war dein Gratis-Abgleich für diesen Monat. Der nächste kommt am %@.";
+"conciliador.pro.title" = "Deinen Gratis-Abgleich für diesen Monat hast du schon genutzt";
+"conciliador.pro.next" = "Dein nächster Gratis-Abgleich kommt am %@.";
 "conciliador.pro.example" = "Du lädst den Kontoauszug des Monats hoch und Yala sagt dir, welche Buchungen fehlen.";
 "conciliador.inbox.source" = "Kontoauszug";
 

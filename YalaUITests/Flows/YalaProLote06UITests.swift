@@ -62,7 +62,7 @@ final class YalaProLote06UITests: XCTestCase {
 
     /// Con la prueba disponible, la hoja de la voz dice lo que pasa, trae los dos planes y su botón promete la prueba.
     func test_voiceGate_titleSaysWhatHappens_plansInside_tryProFree() {
-        let app = launch { $0.launchForUITest(fakePrices: true) }
+        let app = launch { $0.launchForUITest(fakePrices: true, extraArguments: ["-uitest-free-trial-used"]) }
         tapVoice(app)
 
         let cta = app.buttons["upgrade_prompt_cta"]
@@ -77,7 +77,7 @@ final class YalaProLote06UITests: XCTestCase {
 
     /// Control de L17-4: a quien ya usó la prueba, el botón no la promete.
     func test_voiceGate_trialUsed_saysSwitchToPro() {
-        let app = launch { $0.launchForUITest(fakePricesTrialUsed: true) }
+        let app = launch { $0.launchForUITest(fakePricesTrialUsed: true, extraArguments: ["-uitest-free-trial-used"]) }
         tapVoice(app)
 
         let cta = app.buttons["upgrade_prompt_cta"]
@@ -91,7 +91,7 @@ final class YalaProLote06UITests: XCTestCase {
     func test_purchaseFromVoiceGate_comenzarOpensVoice() {
         let app = launch {
             $0.launchForUITest(aiConsent: true, fakePrices: true, fakePurchase: true,
-                               extraArguments: ["-uitest-voice-result", "one"])
+                               extraArguments: ["-uitest-voice-result", "one", "-uitest-free-trial-used"])
         }
         tapVoice(app)
         let cta = app.buttons["upgrade_prompt_cta"]
@@ -110,7 +110,7 @@ final class YalaProLote06UITests: XCTestCase {
 
     /// Control de L17-9: cerrar con «Ahora no», sin comprar, no abre la voz.
     func test_voiceGate_notNow_doesNotOpenVoice() {
-        let app = launch { $0.launchForUITest(aiConsent: true, fakePrices: true, fakePurchase: true) }
+        let app = launch { $0.launchForUITest(aiConsent: true, fakePrices: true, fakePurchase: true, extraArguments: ["-uitest-free-trial-used"]) }
         tapVoice(app)
         let notNow = app.buttons["upgrade_prompt_not_now"]
         XCTAssertTrue(notNow.waitForExistence(timeout: 10), "No salió «Función Pro».")
@@ -311,7 +311,7 @@ final class YalaProLote06UITests: XCTestCase {
 
     /// Control de L16-11: la hoja de la voz no trae vista previa.
     func test_voiceGate_hasNoPreview() {
-        let app = launch { $0.launchForUITest(fakePrices: true) }
+        let app = launch { $0.launchForUITest(fakePrices: true, extraArguments: ["-uitest-free-trial-used"]) }
         tapVoice(app)
         XCTAssertTrue(app.buttons["upgrade_prompt_cta"].waitForExistence(timeout: 10), "No salió «Función Pro».")
         XCTAssertFalse(app.descendants(matching: .any)["upgrade_prompt_preview"].exists,

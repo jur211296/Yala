@@ -87,6 +87,7 @@ enum ProxyClientFactory {
         extraHeaders: [String: String] = [:],
         timeout: TimeInterval = defaultTimeout
     ) async throws -> OpenAI {
+        let extraHeaders = await CupoGratis.shared.cabeceras(task).merging(extraHeaders) { _, propia in propia }
         #if DEBUG
         if let transport = testTransport {
             return OpenAI(

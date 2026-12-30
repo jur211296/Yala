@@ -287,11 +287,20 @@ enum ConciliadorTexto {
     static var notaAjuste: String { s("done.adjustNote") }
     static func ajustar(_ monto: String) -> String { format("done.adjust", monto) }
     static var ajustado: String { s("done.adjusted") }
-    static var notaRegalo: String { s("done.gift") }
+    static func notaRegalo(hoy: Date = .now) -> String { format("done.gift", diaDelMes(CupoGratisLogica.vuelve(hoy))) }
 
     // MARK: - La oferta y la Bandeja
 
     static var proTitulo: String { s("pro.title") }
     static var proEjemplo: String { s("pro.example") }
+    /// «Tu próxima conciliación gratis llega el 1 de febrero.»
+    static func proVuelve(hoy: Date = .now) -> String { format("pro.next", diaDelMes(CupoGratisLogica.vuelve(hoy))) }
+
+    private static func diaDelMes(_ fecha: Date) -> String {
+        let formato = DateFormatter()
+        formato.locale = LanguageManager.resolved.locale
+        formato.setLocalizedDateFormatFromTemplate("dMMMM")
+        return formato.string(from: fecha)
+    }
     static var origenBandeja: String { s("inbox.source") }
 }

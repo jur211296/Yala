@@ -21,6 +21,7 @@
 "ofertaProBeneficios.page.free" = "無料";
 "ofertaProBeneficios.page.pro" = "Pro";
 "ofertaProBeneficios.page.unlimited" = "無制限";
+"ofertaProBeneficios.page.trial" = "お試し%lld回";
 "ofertaProBeneficios.page.footer" = "記録、統計、グループはこれまでどおり無料です。";
 "ofertaProBeneficios.group.capture" = "記録";
 "ofertaProBeneficios.group.ai" = "Yala AI";

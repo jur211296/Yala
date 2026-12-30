@@ -78,7 +78,7 @@ struct ConciliadorListoView: View {
                             .accessibilityIdentifier("conciliador_adjusted")
                     }
                     if resumen.fueRegalo {
-                        Label(ConciliadorTexto.notaRegalo, systemImage: "gift")
+                        Label(ConciliadorTexto.notaRegalo(), systemImage: "gift")
                             .font(DS.Typography.caption)
                             .foregroundStyle(.thSecondaryText)
                             .fixedSize(horizontal: false, vertical: true)

@@ -578,6 +578,7 @@ final class TranscriptionParserService {
         } catch let error as ParserError {
             throw error
         } catch {
+            CupoGratis.shared.anotarSiSeAgoto(error, .voiceInput)
             throw ParserError.networkError(error)
         }
     }

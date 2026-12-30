@@ -10522,12 +10522,12 @@
 /* Conciliador 2.4 */
 "conciliador.entry.title" = "Não bate com o seu banco?";
 "conciliador.entry.subtitle" = "Envie o extrato e o Yala diz o que falta";
-"conciliador.entry.badge.gift" = "1 grátis";
+"conciliador.entry.badge.gift" = "1 grátis por mês";
 "conciliador.entry.badge.pro" = "Pro";
 "conciliador.setup.title" = "Conciliar com o seu banco";
 "conciliador.setup.body" = "Envie o extrato de um mês. O Yala compara com o que você tem e diz o que falta.";
 "conciliador.setup.gift.tag" = "Grátis";
-"conciliador.setup.gift.body" = "Sua primeira conciliação é grátis. Depois, faz parte do Yala Pro.";
+"conciliador.setup.gift.body" = "Você tem uma conciliação grátis por mês. A partir da segunda no mês, faz parte do Yala Pro.";
 "conciliador.setup.account" = "Conta";
 "conciliador.setup.month" = "Mês";
 "conciliador.setup.change" = "Trocar";
@@ -10615,8 +10615,9 @@
 "conciliador.done.adjustNote" = "Não precisa bater totalmente: o que sobra é o que você decidiu deixar. Se quiser, ajusto o saldo pela diferença.";
 "conciliador.done.adjust" = "Ajustar %@";
 "conciliador.done.adjusted" = "Ajustei o saldo: agora bate com o seu banco.";
-"conciliador.done.gift" = "Esta foi sua conciliação grátis. A próxima faz parte do Yala Pro.";
-"conciliador.pro.title" = "Conciliar com o seu banco faz parte do Yala Pro";
+"conciliador.done.gift" = "Esta foi sua conciliação grátis deste mês. A próxima chega em %@.";
+"conciliador.pro.title" = "Você já usou a conciliação grátis deste mês";
+"conciliador.pro.next" = "Sua próxima conciliação grátis chega em %@.";
 "conciliador.pro.example" = "Você envia o extrato do mês e o Yala diz quais movimentos faltam para bater.";
 "conciliador.inbox.source" = "Extrato bancário";
 
