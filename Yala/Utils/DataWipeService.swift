@@ -1617,6 +1617,7 @@ final class DataWipeService {
         // --- Orden de listas ---
         defaults.removeObject(forKey: "accountsSortOrderNames") // Default: ""
         defaults.removeObject(forKey: "tagsSortOrderNames")     // Default: ""
+        defaults.removeObject(forKey: TagOrderUpload.doneKey)   // El orden de este teléfono ya subió. Default: false
 
         // --- Configuración de widgets ---
         defaults.removeObject(forKey: "panel_widget_configs_v1") // Key real usada por WidgetConfigManager

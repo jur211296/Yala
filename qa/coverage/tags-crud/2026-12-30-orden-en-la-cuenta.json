@@ -1,0 +1,11 @@
+{
+  "scenarioIDs": [
+    "CTA-64"
+  ],
+  "coverage": "unit:YalaTests/OrdenDeEtiquetasEnLaCuentaTests (2026-12-30, YAL-871): el orden de las etiquetas viaja con las preferencias, el de la web se lee igual y el que ya tenía el teléfono sube una sola vez.",
+  "lastVerified": "2026-12-30",
+  "codeGlobs": [
+    "Yala/App/Logic/Helpers/TagOrderUpload.swift",
+    "Yala/App/Services/AppPreferences.swift"
+  ]
+}

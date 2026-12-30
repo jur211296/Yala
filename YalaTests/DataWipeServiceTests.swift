@@ -41,7 +41,7 @@ struct DataWipeServiceTests {
         // Chat
         "chatQuestionsToday", "chatLastQuestionDate", "chat_draft_saved_signal",
         // Orden de listas
-        "accountsSortOrderNames", "tagsSortOrderNames",
+        "accountsSortOrderNames", "tagsSortOrderNames", "tagsSortOrder.subido",
         // Widgets / Panel 2.0
         "panel_widget_configs_v1", "panelHeroAIMessage_v1",
         "panelTendenciasOrder", "panelTendenciasHidden", "panelDistribucionOrder",

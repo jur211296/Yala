@@ -441,3 +441,13 @@ una app con el correo del banco preparado.
   propio pide un caso nuevo en `DraftSourceType`.
 - **Cerrar sesión en el iPhone** no cierra las sesiones web (borrar la cuenta sí).
 - **Producción**: ver la sección de arriba.
+
+## Metas y categorías como en la app (YAL-871)
+
+- **Metas.** La fecha va de hoy en adelante; lo exige el Worker (`escrituraPlanificacion.ts`), salvo la que la meta ya tenía. «Te faltan S/ X al
+  mes» sale de `faltaAlMes` (`Metas.tsx`), con el mismo cálculo que el detalle; lo apartado en otra moneda se convierte con `en_usd` de
+  `/api/metas/disponible`. Sin cuentas propias, `/api/metas` trae `sin_cuentas` y el vacío pide crear una.
+- **Íconos.** `GRUPOS_DE_ICONOS` (`simbolos.ts`) es la lista de `IconColorPickerSheet.swift`; si la app suma uno, la prueba lo dice. «cart.fill» y
+  «cart» son el mismo dibujo en Lucide: en el selector, el primero va relleno.
+- **El orden de las etiquetas** (`tagsSortOrderNames`, nombres separados por «|»): lo sincroniza la app desde esta versión y la web lo cambia por
+  `web9_25`. **Sin ella aplicada** se lee igual y al cambiarlo contesta `escritura_apagada`.

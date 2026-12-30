@@ -1,0 +1,11 @@
+{
+  "scenarioIDs": [
+    "CTA-64"
+  ],
+  "coverage": "unit:YalaTests/PreferenceMergeLogicTests + YalaTests/OrdenDeEtiquetasEnLaCuentaTests (2026-12-30, YAL-871): `tagsSortOrderNames` es la clave 45 del canal de preferencias; una lista vacía de otro aparato no borra la local.",
+  "lastVerified": "2026-12-30",
+  "codeGlobs": [
+    "Yala/Services/CloudSync/PreferenceMergeLogic.swift",
+    "Yala/App/Services/PreferenceSyncService.swift"
+  ]
+}

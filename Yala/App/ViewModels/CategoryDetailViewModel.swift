@@ -24,6 +24,8 @@ final class CategoryDetailViewModel {
     let category: Category
     let isNewCategory: Bool
     private(set) var allSubcategories: [Subcategory] = []
+    /// Cómo se llaman las demás de su lado, para no repetir nombre.
+    private var otherNames: [String] = []
 
     // MARK: - Form State (editable)
 
@@ -77,7 +79,12 @@ final class CategoryDetailViewModel {
     }
 
     var canSave: Bool {
-        !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && hasUnsavedChanges
+        !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && hasUnsavedChanges && !isNameTaken
+    }
+
+    /// Ya hay otra con ese nombre: no se guarda, como en Yala web.
+    var isNameTaken: Bool {
+        CategoryNameLogic.isTaken(name, initial: initialName, others: otherNames)
     }
 
     var displayName: String {
@@ -125,6 +132,7 @@ final class CategoryDetailViewModel {
         self.deletionService = deletionService
         deletionService.setContext(context)
         loadSubcategories()
+        if readableCategory != nil { otherNames = CategoryNameLogic.names(besides: category, in: context) }
     }
 
     // MARK: - Data Loading
@@ -167,7 +175,7 @@ final class CategoryDetailViewModel {
         guard let context = modelContext else { return false }
 
         let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmedName.isEmpty else { return false }
+        guard !trimmedName.isEmpty, !isNameTaken else { return false }
 
         if isNewCategory && subcategories.isEmpty {
             return false

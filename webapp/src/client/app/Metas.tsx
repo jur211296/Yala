@@ -558,7 +558,21 @@ export function Metas({ dir, refresco, onCambio }: { dir: Direccion; refresco: n
       ) : null}
       {vacia ? (
         <section className="cd">
-          {data.sin_cuentas ? <Vacio estado="ayuda" titulo={tm.noAccountsTitle} texto={tm.noAccountsMessage} /> : <Vacio de="metas" accion={nueva} />}
+          {data.sin_cuentas ? (
+            // Con botón, a diferencia de la app: en la web, sin cuentas no hay otra entrada a Cuentas a la vista.
+            <Vacio
+              estado="ayuda"
+              titulo={tm.noAccountsTitle}
+              texto={tm.noAccountsMessage}
+              accion={
+                <button className="btn-p" type="button" onClick={() => nav().ir(escribirDireccion({ sec: "cuentas" }, "panel"))}>
+                  {tCuentas.cuentas}
+                </button>
+              }
+            />
+          ) : (
+            <Vacio de="metas" accion={nueva} />
+          )}
         </section>
       ) : (
         <Lista d={data} abierta={pedida?.id ?? null} abrir={abrir} agregar={(m) => setMoviendo({ m, tipo: "agregar" })} repartir={(cuenta) => setMoviendo({ m: paraRepartir(data, cuenta)[0]!, tipo: "agregar", cuenta })} salio={() => setSaliendo(true)} verCuenta={setCuentaVista} />
@@ -827,9 +841,10 @@ function HojaFormMeta({ id, hoy, lleva, onCerrar, onGuardado }: { id: string | n
                 if (v && !b.fecha) poner("fecha", enUnAno(hoy));
               }}
             />
+            {/* `min`: con una fecha ya pasada guardada, el navegador no dejaría cambiar nada más; lo decide `fechaVale`. */}
             {conFecha ? (
               <Campo etiqueta={tf.fecha} htmlFor={`${uid}-f`}>
-                <input id={`${uid}-f`} type="date" value={b.fecha} min={hoy} onChange={(e) => poner("fecha", e.target.value)} />
+                <input id={`${uid}-f`} type="date" value={b.fecha} min={antes?.fecha && antes.fecha < hoy ? antes.fecha : hoy} onChange={(e) => poner("fecha", e.target.value)} />
               </Campo>
             ) : null}
           </Campos>

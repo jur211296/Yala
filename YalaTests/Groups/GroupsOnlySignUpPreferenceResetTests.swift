@@ -231,6 +231,7 @@ struct AppPreferencesSyncedMirrorResetTests {
         .voiceLanguage: { $0.voiceLanguage },
         .autoFocusField: { $0.autoFocusField },
         .accountsSortOrderNames: { $0.accountsSortOrderNames },
+        .tagsSortOrderNames: { $0.tagsSortOrderNames },
         .insightsTone: { $0.insightsTone },
         .insightsFocus: { $0.insightsFocus },
         .panelTendenciasOrder: { $0.panelTendenciasOrder },
@@ -280,6 +281,7 @@ struct AppPreferencesSyncedMirrorResetTests {
         d.set(VoiceLanguage.allCases.first { $0 != .system }?.rawValue, forKey: AppPreferences.Keys.voiceLanguage)
         d.set(AutoFocusField.amount.rawValue, forKey: AppPreferences.Keys.autoFocusField)
         d.set("Ahorros|Corriente", forKey: AppPreferences.Keys.accountsSortOrderNames)
+        d.set("Viaje|Casa", forKey: AppPreferences.Keys.tagsSortOrderNames)
         d.set(InsightTone.allCases.first { $0 != .normal }?.rawValue, forKey: AppPreferences.Keys.insightsTone)
         d.set(InsightFocus.allCases.first { $0 != .balanced }?.rawValue, forKey: AppPreferences.Keys.insightsFocus)
         for key in [AppPreferences.Keys.panelTendenciasOrder, AppPreferences.Keys.panelTendenciasHidden,
