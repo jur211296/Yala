@@ -1,13 +1,14 @@
 import type { Tier } from "./attest/session";
 
 /** Categorías de uso (cada endpoint de IA mapea a una). `sync` = tráfico de Modo Nube. */
-export type Category = "chat" | "vision" | "voice" | "insights" | "suggestions" | "receipt" | "inbox" | "rates" | "sync" | "web_groups_write" | "groups_invite_email";
+export type Category = "chat" | "vision" | "voice" | "insights" | "suggestions" | "receipt" | "statement" | "inbox" | "rates" | "sync" | "web_groups_write" | "groups_invite_email";
 
 /**
  * Límites de un (tier × categoría). Exactamente uno de `daily` o `trial`:
  * - `daily`: cuota que se repone cada día UTC.
- * - `trial`: cupo de prueba EN TOTAL por instalación (keyId de App Attest), sin reinicio (sesión 2, decisión de
- *   Jürgen del 2026-10-07, opción B). Reinstalar la app da otra identidad y otro cupo (aceptado el mismo día).
+ * - `trial`: cupo de prueba EN TOTAL, sin reinicio. Con cuenta de Yala es de la CUENTA, el mismo en el iPhone y en la web
+ *   (decisión de Jürgen del 2026-12-29); sin cuenta, de la instalación (keyId de App Attest), que al reinstalar da otro
+ *   (aceptado el 2026-10-07). Quién decide el cubo: `ai/cuotaDeCuenta.ts`.
  */
 export interface Limits {
   daily?: number;
@@ -27,6 +28,9 @@ export interface Limits {
  * - `receipt` (repartir un recibo en un grupo, 2.3): cupo DIARIO propio para los dos planes, aparte de las fotos y notas
  *   de personal. Decisión de Jürgen del 2026-11-14: Grupos es el gancho, así que todo Free tiene 5 recibos al día (foto
  *   o voz, un contador), use o no personal; Pro, 50. Ninguno gasta la prueba de «Configura tu Yala».
+ * - `statement` (leer las páginas de un estado de cuenta sin Pro, YAL-860): cupo DIARIO propio, para que un PDF de cuatro
+ *   páginas no se coma la prueba de cinco fotos. Cuántas conciliaciones caben lo dice la gratis del mes, no esto; con Pro las
+ *   páginas siguen contando en `vision`.
  * - `inbox` (capa de IA liviana de la Bandeja, 2.3.1): ordena lo que llega por Apple Pay, el aviso o el correo del banco
  *   (nombre limpio, categoría, cuenta y con qué planificado se junta). Gratis para todos (criterio de precios del
  *   29-nov-2026): cupo DIARIO en los dos planes, holgado para un día normal de cargos. Ninguno gasta la prueba de
@@ -55,6 +59,7 @@ const TABLE: Record<Tier, Partial<Record<Category, Limits>>> = {
     vision: { trial: 5, burstPerMin: 5 },
     voice: { trial: 5, burstPerMin: 5 },
     receipt: { daily: 5, burstPerMin: 5 },
+    statement: { daily: 40, burstPerMin: 20 },
     inbox: { daily: 40, burstPerMin: 20 },
     rates: { daily: 2000, burstPerMin: 60 },
     // Modo Nube es GRATIS (decisión 4, §j.1) → sync abierto a cualquier device atestado, incl. free.

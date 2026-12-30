@@ -15,6 +15,7 @@ import { PASSTHROUGH_MAX_OUTPUT_TOKENS, routeFor } from "./routes";
 import { recordUsage, usageRecord, usageSink } from "./usage";
 import { TASKS, TASK_HEADER, type TaskId, type TaskInfo } from "./tasks";
 import { gateExplore, TIME_ZONE_HEADER, USER_TOKEN_HEADER, type ExploreGate } from "./explore";
+import { quotaFor } from "./cuotaDeCuenta";
 import { runExplore, type ExploreStats } from "./explore/loop";
 
 type Ctx = Context<{ Bindings: Env }>;
@@ -298,7 +299,8 @@ export async function runChatCompletion(env: Env, claims: SessionClaims, headers
       ? await gateExplore(env, { userToken: headers.get(USER_TOKEN_HEADER), timeZone: headers.get(TIME_ZONE_HEADER) })
       : null;
 
-  const gate = await gateAIRequest(env, claims, category, info.notePairing);
+  const quota = await quotaFor(env, claims, category, info, headers.get(USER_TOKEN_HEADER));
+  const gate = await gateAIRequest(env, quota.claims, quota.category, info.notePairing);
   if (gate.blocked) return gate.blocked;
   const started = Date.now();
 
@@ -310,7 +312,7 @@ export async function runChatCompletion(env: Env, claims: SessionClaims, headers
       timeZone: explore.timeZone,
     });
     const refunded = isProviderFailure(result.status);
-    if (refunded) await refundQuota(env, claims, category, gate.ticket);
+    if (refunded) await refundQuota(env, quota.claims, quota.category, gate.ticket);
     logRoute(env, {
       task: res.task,
       how: res.how,
@@ -334,14 +336,14 @@ export async function runChatCompletion(env: Env, claims: SessionClaims, headers
   if (route.mode === "passthrough") {
     const { resp, usage, model, finishReason } = await passthrough(env, headers, "/chat/completions", withPassthroughCap(bytes, body));
     const refunded = isProviderFailure(resp.status);
-    if (refunded) await refundQuota(env, claims, category, gate.ticket);
+    if (refunded) await refundQuota(env, quota.claims, quota.category, gate.ticket);
     logRoute(env, { task: res.task, how: res.how, headerUnknown: res.headerUnknown, category, quota: quotaLabel(gate.ticket, refunded), provider: "openai", requested, model, status: resp.status, ms: Date.now() - started, usage, finishReason, attempts: 1 });
     return resp;
   }
 
   const result = await ADAPTERS[route.provider].send(body as OpenAIChatBody, route, { keys: providerKeys(env) });
   const refunded = isProviderFailure(result.status);
-  if (refunded) await refundQuota(env, claims, category, gate.ticket);
+  if (refunded) await refundQuota(env, quota.claims, quota.category, gate.ticket);
   logRoute(env, {
     task: res.task,
     how: res.how,
@@ -392,14 +394,15 @@ export async function runAudioTranscription(env: Env, claims: SessionClaims, hea
     // Defensa: el adaptador de transcripción de hoy solo habla con OpenAI. Otro proveedor entra con el suyo.
     return jsonError("yala_unavailable", `La transcripción con ${route.provider} no está disponible en esta versión del gateway.`, 503);
   }
-  const gate = await gateAIRequest(env, claims, category, info.notePairing);
+  const quota = await quotaFor(env, claims, category, info, headers.get(USER_TOKEN_HEADER));
+  const gate = await gateAIRequest(env, quota.claims, quota.category, info.notePairing);
   if (gate.blocked) return gate.blocked;
   const started = Date.now();
 
   if (route.mode === "transcription") {
     const result = await sendTranscription(bytes, headers.get("content-type") ?? "", route, env.OPENAI_API_KEY);
     const refunded = isProviderFailure(result.status);
-    if (refunded) await refundQuota(env, claims, category, gate.ticket);
+    if (refunded) await refundQuota(env, quota.claims, quota.category, gate.ticket);
     logRoute(env, { task: res.task, how: res.how, headerUnknown: res.headerUnknown, category, quota: quotaLabel(gate.ticket, refunded), provider: route.provider, requested: model, model: route.model, status: result.status, ms: Date.now() - started, usage: null, finishReason: null, attempts: 1 });
     if (result.status >= 400) console.log(`[gw-ai] ${res.task} ${route.provider} ${result.status} ${upstreamErrorKind(result.body)}`);
     return new Response(result.body, { status: result.status, headers: { "content-type": "application/json" } });
@@ -407,7 +410,7 @@ export async function runAudioTranscription(env: Env, claims: SessionClaims, hea
 
   const { resp } = await passthrough(env, headers, "/audio/transcriptions", bytes);
   const refunded = isProviderFailure(resp.status);
-  if (refunded) await refundQuota(env, claims, category, gate.ticket);
+  if (refunded) await refundQuota(env, quota.claims, quota.category, gate.ticket);
   logRoute(env, { task: res.task, how: res.how, headerUnknown: res.headerUnknown, category, quota: quotaLabel(gate.ticket, refunded), provider: "openai", requested: model, model, status: resp.status, ms: Date.now() - started, usage: null, finishReason: null, attempts: 1 });
   return resp;
 }

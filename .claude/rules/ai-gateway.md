@@ -8,6 +8,7 @@ paths:
   - "gateway/bench/**"
   - "Yala/App/Services/ProxyClientFactory.swift"
   - "Yala/App/Services/ProxyErrorMapper.swift"
+  - "Yala/App/Services/PlanGratis/**"
   - "Yala/App/Services/ImageVision/**"
   - "Yala/Services/VoiceTranscriptionService.swift"
   - "Yala/Services/TranscriptionParserService.swift"
@@ -104,8 +105,18 @@ nombres en iCloud privado) y la hoja de la foto le vuelve a pedir el permiso UNA
 
 ## El cupo de prueba del plan free
 
-- **5 notas de voz y 5 fotos EN TOTAL por instalación** (keyId de App Attest; reinstalar da otro cupo, aceptado por
-  Jürgen). `policy.ts` lo declara con `trial`, el Durable Object lo cuenta sin ventana (`rate_limiter.ts`).
+- **5 notas de voz y 5 fotos EN TOTAL por CUENTA** (Jürgen, 2026-12-29: la misma regla en el iPhone y en la web). `policy.ts`
+  lo declara con `trial`, el Durable Object lo cuenta sin ventana (`rate_limiter.ts`) y `ai/cuotaDeCuenta.ts` elige el cubo:
+  `sub:<cuenta>` si la app manda la sesión en `X-Yala-User-Token` (`CupoGratis.cabeceras`, solo con los datos en la nube y en
+  `photo.read`, `voice.transcribe` y `text.parse`); si no, el de la instalación, como antes. Transcribir y leer van al mismo cubo.
+- **La app no tiene candado hasta que el gateway dice que se acabó** (`FeatureGateService.canAccess` + `CupoGratis`). Una
+  puerta Pro nueva de voz o foto pasa por `canAccess`, no por `isProUser`.
+- **El 403 `yala_trial_exhausted` dice en `param` qué cubo se acabó** (`account` o `device`). Con cuenta, la app solo guarda «se
+  acabó» si es el de la cuenta: con la sesión sin poder leerse el gateway cuenta en el teléfono, y guardarlo cerraría para
+  siempre una prueba que la persona no usó.
+- **Leer un estado de cuenta sin Pro no gasta fotos de prueba:** va al cupo diario `statement` (`freeQuota` de la tarea). Cuántas
+  conciliaciones caben lo dice la gratis del mes: una, la misma en la web (`shared-core/src/logic/conciliacionGratis.ts`, tabla
+  `conciliador_web_uso`), y la app la consulta y la gasta en `POST /account/conciliacion`. Con los datos en iCloud cuenta el teléfono.
 - **Una nota = un uso**: transcribir abre la nota (`notePairing: "grant"`) y leerla en los 10 minutos siguientes no gasta
   ni ocupa hueco de ráfaga (`"consume"`). Funciona igual para las versiones instaladas, que no mandan ninguna marca.
 - **Un fallo del proveedor (5xx, 429, 408, red) devuelve el uso** (`refundQuota`). Un 4xx del proveedor sí gasta.

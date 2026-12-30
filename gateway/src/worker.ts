@@ -4,6 +4,7 @@
  *
  * Va en un fichero aparte porque `cloudflare:workers` no existe en Node: los tests importan `index.ts` y siguen igual.
  */
+import { campanasPublicadas, type ProCampaign } from "./ofertasPro/campanas";
 import { WorkerEntrypoint } from "cloudflare:workers";
 import type { Env } from "./env";
 import { readGroupsForWeb, type WebGroupsResult } from "./web/groupsReader";
@@ -152,6 +153,11 @@ export class WebAIGateway extends WorkerEntrypoint<Env> {
 
   async runTranscriptionTask(token: string, input: WebTranscriptionInput): Promise<WebAIResult> {
     return runWebTranscriptionTask(this.env, token, input);
+  }
+
+  /** YAL-860: las campañas de Yala Pro, las mismas que `GET /config` enseña a cualquiera. Por eso no pide token. */
+  async proCampaigns(): Promise<ProCampaign[]> {
+    return campanasPublicadas(this.env.PRO_OFFER_CAMPAIGNS, Date.now());
   }
 }
 
