@@ -196,16 +196,27 @@ class Duenos {
   categorias = (esIngreso: boolean) => this.grupos.get(esIngreso) ?? new Map<string, string[]>();
 }
 
-/** Lo real de cada línea en cada mes (también lo fechado): de ahí salen sus promedios. */
-export function importesPorLinea(movs: readonly Movimiento[], lineas: readonly Linea[]): Map<string, Map<Day, number>> {
+/** Los movimientos de cada línea, en su orden. */
+export function repartir(movs: readonly Movimiento[], lineas: readonly Linea[]): Map<string, Movimiento[]> {
   const d = new Duenos(lineas);
-  const out = new Map<string, Map<Day, number>>();
+  const out = new Map<string, Movimiento[]>();
   for (const m of movs) {
     const dueno = d.de(m);
     if (!dueno.startsWith("l:")) continue;
-    const meses = out.get(dueno.slice(2)) ?? new Map<Day, number>();
-    meses.set(m.mes, (meses.get(m.mes) ?? 0) + m.importe);
-    out.set(dueno.slice(2), meses);
+    const suyos = out.get(dueno.slice(2));
+    if (suyos) suyos.push(m);
+    else out.set(dueno.slice(2), [m]);
+  }
+  return out;
+}
+
+/** Lo real de cada línea en cada mes (también lo fechado): de ahí salen sus promedios. */
+export function importesPorLinea(movs: readonly Movimiento[], lineas: readonly Linea[]): Map<string, Map<Day, number>> {
+  const out = new Map<string, Map<Day, number>>();
+  for (const [linea, suyos] of repartir(movs, lineas)) {
+    const meses = new Map<Day, number>();
+    for (const m of suyos) meses.set(m.mes, (meses.get(m.mes) ?? 0) + m.importe);
+    out.set(linea, meses);
   }
   return out;
 }
@@ -267,6 +278,8 @@ class Deteccion {
   fijosAFuturo: Fijo[] = [];
   variable = 0;
   mesTipico = 0;
+  /** Los que se salieron de lo normal en la ventana: no entran en lo de siempre. */
+  aislados: Movimiento[] = [];
   mayorPorGrupo = new Map<Base, number>();
   constructor(readonly esIngreso: boolean) {}
 
@@ -409,6 +422,7 @@ export function detectar(esIngreso: boolean, historia: readonly Movimiento[], pr
     fuera.add(m);
   }
 
+  out.aislados = [...fuera].filter((m) => m.importe > 0);
   const variables = restantes.filter((m) => !fuera.has(m));
   out.fijos.sort(porMonto);
   out.fijosAFuturo = esIngreso ? out.fijos : gastosFijos(variables.filter((m) => m.importe > 0), ventana, enCurso).sort(porMonto);
@@ -572,11 +586,18 @@ function ladoDe(
 
 // ─── El límite de una línea ────────────────────────────────────────────────────────────────────────────────────
 
+/** Cómo sale una estimación: el monto, los meses que cuentan y los que se dejaron fuera por aislados. */
+export interface Estimacion {
+  monto: number;
+  usados: Day[];
+  aislados: Day[];
+}
+
 /**
  * Lo que se espera de una línea según su historia, visto desde `mes` (`explainEstimate`): los promedios cuentan solo los
  * meses con algo y sin los aislados; el último mes, el último que no lo es; la tendencia, la recta de los últimos seis.
  */
-export function estimar(metodo: Metodo, mes: Day, totalDe: (mes: Day) => number): number {
+export function explicar(metodo: Metodo, mes: Day, totalDe: (mes: Day) => number): Estimacion {
   const atras = Array.from({ length: metodo === "average12m" ? 12 : 6 }, (_, i) => addMonths(mes, -1 - i));
   const totales = new Map(atras.map((m) => [m, totalDe(m)]));
   const aislados = mesesAislados(totales);
@@ -584,23 +605,28 @@ export function estimar(metodo: Metodo, mes: Day, totalDe: (mes: Day) => number)
     case "average3m":
     case "average6m":
     case "average12m": {
-      const usados = atras.slice(0, metodo === "average3m" ? 3 : undefined).filter((m) => !aislados.has(m) && totales.get(m)! > 0);
-      return usados.length ? usados.reduce((a, m) => a + totales.get(m)!, 0) / usados.length : 0;
+      const ventana = atras.slice(0, metodo === "average3m" ? 3 : undefined);
+      const usados = ventana.filter((m) => !aislados.has(m) && totales.get(m)! > 0);
+      return { monto: usados.length ? usados.reduce((a, m) => a + totales.get(m)!, 0) / usados.length : 0, usados, aislados: ventana.filter((m) => aislados.has(m)) };
     }
-    case "lastMonth":
-      return totales.get(atras.find((m) => !aislados.has(m)) ?? atras[0]!)!;
+    case "lastMonth": {
+      const elegido = atras.find((m) => !aislados.has(m)) ?? atras[0]!;
+      return { monto: totales.get(elegido)!, usados: [elegido], aislados: atras.slice(0, atras.indexOf(elegido)) };
+    }
     case "trend": {
       const p = atras.map((m, i) => ({ m, x: 5 - i, y: totales.get(m)! })).filter(({ m }) => !aislados.has(m));
-      if (p.length < 2) return 0;
+      const de = { usados: p.map((q) => q.m), aislados: atras.filter((m) => aislados.has(m)) };
+      if (p.length < 2) return { monto: 0, ...de };
       const s = (f: (q: { x: number; y: number }) => number) => p.reduce((a, q) => a + f(q), 0);
       const [n, sx, sy, sxy, sxx] = [p.length, s((q) => q.x), s((q) => q.y), s((q) => q.x * q.y), s((q) => q.x * q.x)];
       const pendiente = (n * sxy - sx * sy) / (n * sxx - sx * sx);
-      return Math.max(0, pendiente * 6 + (sy - pendiente * sx) / n);
+      return { monto: Math.max(0, pendiente * 6 + (sy - pendiente * sx) / n), ...de };
     }
     default:
-      return 0;
+      return { monto: 0, usados: [], aislados: [] };
   }
 }
+export const estimar = (metodo: Metodo, mes: Day, totalDe: (mes: Day) => number): number => explicar(metodo, mes, totalDe).monto;
 
 /** «2026-01=500,2026-04=650» → en qué mes cambió el monto y a cuánto (`CashFlowAmountChangeLogic.parse`). */
 export function cambiosDe(raw: string | null | undefined): { mes: string; monto: number }[] {

@@ -11,6 +11,9 @@
  * - `movio` es lo que movió el saldo sin ser ingreso ni gasto (transferencias, ajustes, grupos, ventas, tipo de cambio): con
  *   ella, empieza + entra − sale + movio = cierra.
  *
+ * Cada categoría trae sus líneas (`Fila.lineas`), y cada línea lo que la explica: sus pagos, su moneda y cómo cierra el mes.
+ * El detalle de una línea —sus registros, sus seis meses— se lee aparte (`flujoLinea.ts`).
+ *
  * Lo que NO entra: los préstamos con personas. La app guarda qué pago es un préstamo solo en el teléfono y no lo sube a la
  * nube (ver `shared-core/src/logic/groups.ts`), así que su devolución con fecha no está aquí.
  *
@@ -31,15 +34,19 @@ import {
   calcular,
   cambiosDe,
   esperado,
-  estimar,
+  explicar,
   importesPorLinea,
   metodoDe,
+  repartir,
+  type Estimacion,
   type Lado,
   type Linea,
-  type Metodo,
+  type LineaMes,
+  type MesCalculado,
   type Movimiento,
   type Pendiente,
 } from "./flujoCalculo";
+import { haySuficiente, predecir, type Prediccion, type SinHistoria } from "./flujoPrediccion";
 import { sinPermiso } from "./metas";
 import { calendarioDe } from "./registros";
 import { calendarioDeVenta, modoDe } from "./ventasCuotas";
@@ -61,6 +68,49 @@ export interface Fila {
   falta: number;
   /** Lo que se planeó, o `null` si no está en el plan. */
   plan: number | null;
+  /** Las líneas del plan que suma: en una categoría, las suyas; en una línea sin categoría, ella. Sin esto, no está en el plan. */
+  lineas?: FilaLinea[];
+  /** Lo anotado en la categoría sin subcategoría, cuando el plan la lleva por subcategorías: no es de ninguna línea. */
+  sin_sub?: number;
+}
+
+/** Una línea del plan en un mes (`CashFlowDetailLineRow`). */
+export interface FilaLinea {
+  /** `l:<línea>`. */
+  id: string;
+  nombre: string;
+  icono: string | null;
+  color: string | null;
+  real: number;
+  falta: number;
+  plan: number;
+  /** Lo planeado se convirtió con una tasa que no es la de sus días. */
+  plan_aproximado: boolean;
+  /** Lo real de cada subcategoría, en una línea por categoría con más de una. `null`: sin subcategoría. */
+  partes: { nombre: string | null; real: number }[];
+  /** Lo planeado en su moneda, si es otra. */
+  original: Importe | null;
+  /** Cuántos pagos planificados suma y si lleva un monto extra; `null` si es uno solo o no va por pagos. */
+  pagos: { cuantos: number; extra: boolean } | null;
+  /** Cómo cierra el mes en curso; solo en los gastos. */
+  cierre: Cierre | null;
+}
+
+export interface Importe {
+  importe: number;
+  divisa: string;
+}
+
+/** `pagos`: lo que suman sus pagos planificados. `ritmo`: lo que llevas más lo que sueles gastar de aquí a fin de mes. */
+export type Cierre = { tipo: "pagos"; cierre: number } | { tipo: "ritmo"; cierre: number; minimo: number; maximo: number; meses: number; poca_certeza: boolean };
+
+/** Los límites del mes que vienen de otra moneda (`convertedLimitsNote`). */
+export interface Convertidos {
+  cuantos: number;
+  /** La moneda y su tasa del mes, si es una sola. */
+  divisa: string | null;
+  tasa: number | null;
+  aproximada: boolean;
 }
 
 export interface FilaOtros extends Fila {
@@ -87,6 +137,7 @@ export interface MesDelFlujo {
   /** «Otros»: lo que no está en el plan. `null` si la persona lo ocultó en su plan. */
   otros_ingresos: FilaOtros | null;
   otros_gastos: FilaOtros | null;
+  convertidos: Convertidos | null;
 }
 
 export interface FlujoDeCaja {
@@ -99,6 +150,8 @@ export interface FlujoDeCaja {
   saldo_hoy: number | null;
   /** De lo que planeó gastar este mes, qué parte lleva, en %. */
   llevas: number | null;
+  /** Con menos de un mes completo de registros, desde qué día se dirá cómo cierra cada gasto. */
+  prediccion_desde: Day | null;
   /** Alguna cifra se convirtió sin la cotización exacta de su día. */
   aproximado: boolean;
   meses: MesDelFlujo[];
@@ -195,7 +248,7 @@ export interface Leido {
   excluidos: ReadonlySet<string>;
 }
 
-const id = (v: string | null | undefined) => v?.trim().toLowerCase() || null;
+export const id = (v: string | null | undefined) => v?.trim().toLowerCase() || null;
 const lista = (v: string[] | string | null | undefined) => (Array.isArray(v) ? v.map(String) : (v ?? "").split(",")).map((x) => x.trim()).filter(Boolean);
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
@@ -205,9 +258,10 @@ function pagosDe(l: LineaRow): string[] {
   return [...new Set(suyos.map(id).filter((x): x is string => x !== null && UUID.test(x)))];
 }
 
-interface Tasa {
+export interface Tasa {
   factor: number;
   aproximada: boolean;
+  estado: "cerrado" | "en_curso" | "estimado";
 }
 
 /**
@@ -218,8 +272,9 @@ function tasasPorMes({ rates, divisa, hoy, tz, ahora }: Pick<Leido, "rates" | "d
   const ultima = (codigo: string) => convertOn(1, codigo, divisa, utcDateKey(ahora)!, rates)?.value ?? 0;
   const hechas = new Map<string, Tasa>();
   const calcularTasa = (codigo: string, mes: Day): Tasa => {
-    if (codigo === divisa) return { factor: 1, aproximada: false };
-    if (mes > monthStart(hoy)) return { factor: ultima(codigo), aproximada: true };
+    const estado = mes > monthStart(hoy) ? "estimado" : mes === monthStart(hoy) ? "en_curso" : "cerrado";
+    if (codigo === divisa) return { factor: 1, aproximada: false, estado };
+    if (estado === "estimado") return { factor: ultima(codigo), aproximada: true, estado };
     const dias = mes === monthStart(hoy) ? Number(hoy.slice(8, 10)) : daysInclusive(mes, monthEnd(mes));
     const porCalidad = { exact: [] as number[], carried: [] as number[], static: [] as number[] };
     for (let i = 0; i < dias; i++) {
@@ -228,8 +283,8 @@ function tasasPorMes({ rates, divisa, hoy, tz, ahora }: Pick<Leido, "rates" | "d
       if (c && c.value > 0) porCalidad[c.quality].push(c.value);
     }
     const media = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length;
-    if (porCalidad.exact.length) return { factor: media(porCalidad.exact), aproximada: false };
-    return { factor: porCalidad.carried.length ? media(porCalidad.carried) : ultima(codigo), aproximada: true };
+    if (porCalidad.exact.length) return { factor: media(porCalidad.exact), aproximada: false, estado };
+    return { factor: porCalidad.carried.length ? media(porCalidad.carried) : ultima(codigo), aproximada: true, estado };
   };
   return (codigo, mes) => {
     const clave = `${codigo}|${mes}`;
@@ -239,8 +294,49 @@ function tasasPorMes({ rates, divisa, hoy, tz, ahora }: Pick<Leido, "rates" | "d
   };
 }
 
-/** Lo planeado de cada línea en cada mes, y si alguno lleva una tasa dudosa. */
-function limites(l: Leido, lineas: readonly LineaRow[], motor: readonly Linea[], historia: readonly Movimiento[], meses: readonly Day[]) {
+/** Un pago de una línea en un mes (`FlujoLimiteEnMoneda.PagoDelMes`). */
+export interface PagoDelMes {
+  id: string;
+  pago: PagoRow | null;
+  divisa: string;
+  /** El importe de cada vez, en su moneda. */
+  importe: number;
+  veces: number;
+  /** Lo que suma este mes, en la divisa del plan. */
+  convertido: number;
+  aproximado: boolean;
+  estado: "suma" | "pausado" | "terminado" | "no_cae" | "no_esta";
+}
+
+/** De qué se compone un límite que no sale de los registros: sus pagos y su extra, o un monto fijo en otra moneda. */
+export interface Desglose {
+  monto: number;
+  aproximado: boolean;
+  pagos: PagoDelMes[];
+  extra: number | null;
+  /** Lo que se enseña como original: el monto fijo, o los pagos que suman si van todos en la misma moneda y no hay extra. */
+  original: Importe | null;
+  /** Las monedas distintas de la del plan que entran este mes, y la tasa si es una sola. */
+  divisas: string[];
+  tasa: Tasa | null;
+}
+
+/** Lo planeado de una línea en un mes y de dónde sale (`resolvePlanned`). */
+export interface Planeado {
+  monto: number;
+  aproximado: boolean;
+  /** Un ajuste solo de ese mes. */
+  ajuste: boolean;
+  /** El monto se cambió «desde» este mes. */
+  desde: Day | null;
+  desglose: Desglose | null;
+  /** Los meses que miró, si sale de un método que mira la historia. */
+  estimacion: Estimacion | null;
+}
+const NADA: Planeado = { monto: 0, aproximado: false, ajuste: false, desde: null, desglose: null, estimacion: null };
+
+/** Lo planeado de cada línea en cada mes. */
+export function limites(l: Leido, lineas: readonly LineaRow[], motor: readonly Linea[], historia: readonly Movimiento[], meses: readonly Day[]) {
   const { divisa, hoy, tz, primerDia } = l;
   const tasa = tasasPorMes(l);
   const porLinea = importesPorLinea(historia, motor);
@@ -250,47 +346,71 @@ function limites(l: Leido, lineas: readonly LineaRow[], motor: readonly Linea[],
     const k = `${id(c.line_ref)}|${c.month_key}`;
     cambios.set(k, [...(cambios.get(k) ?? []), c]);
   }
-  let aproximado = false;
 
-  const porPagos = (r: LineaRow, ids: readonly string[], mes: Day): number | null => {
-    let [total, dudoso, hay] = [0, 0, false];
-    for (const p of ids.map((x) => pagoPorId.get(x))) {
-      if (!p) continue;
-      hay = true;
-      if (p.is_active === false || (p.end_date && dayInZone(p.end_date, tz) < mes)) continue;
-      const t = tasa(p.currency_code || divisa, mes);
-      const suyo = Math.abs(num(p.amount) ?? 0) * paymentDatesInMonth(p, mes, tz, primerDia, hoy).length * t.factor;
-      total += suyo;
-      if (t.aproximada) dudoso += suyo;
-    }
-    const extra = Math.max(num(r.limit_extra_amount) ?? 0, 0);
-    if (!hay && extra === 0) return null;
-    if (dudoso > 0 && marksApproximate(dudoso, total + extra)) aproximado = true;
-    return total + extra;
+  const unPago = (x: string, mes: Day): PagoDelMes => {
+    const p = pagoPorId.get(x);
+    if (!p) return { id: x, pago: null, divisa, importe: 0, veces: 0, convertido: 0, aproximado: false, estado: "no_esta" };
+    const codigo = p.currency_code || divisa;
+    const importe = Math.abs(num(p.amount) ?? 0);
+    const t = tasa(codigo, mes);
+    const base = { id: x, pago: p, divisa: codigo, importe, aproximado: t.aproximada };
+    if (p.is_active === false) return { ...base, veces: 0, convertido: 0, estado: "pausado" };
+    if (p.end_date && dayInZone(p.end_date, tz) < mes) return { ...base, veces: 0, convertido: 0, estado: "terminado" };
+    const veces = paymentDatesInMonth(p, mes, tz, primerDia, hoy).length;
+    return { ...base, veces, convertido: importe * veces * t.factor, estado: veces > 0 ? "suma" : "no_cae" };
   };
 
-  const estimado = (r: LineaRow, metodo: Metodo, mes: Day): number => {
-    const manual = num(r.manual_amount) ?? 0;
-    // Hacia atrás se mira desde el mes que se estima, y los que vienen, desde el de hoy.
-    const desde = mes < monthStart(hoy) ? mes : monthStart(hoy);
+  const porPagos = (r: LineaRow, mes: Day): Desglose | null => {
+    const pagos = pagosDe(r).map((x) => unPago(x, mes));
+    const extra = Math.max(num(r.limit_extra_amount) ?? 0, 0) || null;
+    if (extra === null && pagos.every((p) => p.estado === "no_esta")) return null;
+    const suman = pagos.filter((p) => p.estado === "suma");
+    const monto = suman.reduce((a, p) => a + p.convertido, 0) + (extra ?? 0);
+    const dudoso = suman.filter((p) => p.aproximado).reduce((a, p) => a + p.convertido, 0);
+    const divisas = [...new Set(suman.map((p) => p.divisa))].filter((d) => d !== divisa);
+    const unica = divisas.length === 1 ? divisas[0]! : null;
+    return {
+      monto,
+      aproximado: dudoso > 0 && marksApproximate(dudoso, monto),
+      pagos,
+      extra,
+      original: unica && extra === null && suman.every((p) => p.divisa === unica) ? { importe: suman.reduce((a, p) => a + p.importe * p.veces, 0), divisa: unica } : null,
+      divisas,
+      tasa: unica ? tasa(unica, mes) : null,
+    };
+  };
+
+  /** Lo de una línea por pagos o de monto fijo en otra moneda, sin mirar si ese mes se ajustó a mano. */
+  const desglose = (r: LineaRow, mes: Day): Desglose | null => {
+    const metodo = metodoDe(r.estimation_method);
+    if (metodo === "scheduled") return porPagos(r, mes);
+    const fijo = num(r.limit_foreign_amount);
+    if (metodo !== "manual" || !r.limit_currency_code || fijo === null || r.limit_currency_code === divisa) return null;
+    const t = tasa(r.limit_currency_code, mes);
+    return { monto: Math.abs(fijo) * t.factor, aproximado: t.aproximada, pagos: [], extra: null, original: { importe: Math.abs(fijo), divisa: r.limit_currency_code }, divisas: [r.limit_currency_code], tasa: t };
+  };
+
+  const porSuMetodo = (r: LineaRow, mes: Day): Planeado => {
+    const de = desglose(r, mes);
+    if (de) return { ...NADA, monto: de.monto, aproximado: de.aproximado, desglose: de };
+    const metodo = metodoDe(r.estimation_method);
+    // El monto fijo se escribió en la moneda que hoy es la del plan: vale tal cual.
+    if (metodo === "manual" && r.limit_currency_code && num(r.limit_foreign_amount) !== null) return { ...NADA, monto: Math.abs(num(r.limit_foreign_amount)!) };
+    if (metodo === "scheduled" || metodo === "manual") return { ...NADA, monto: num(r.manual_amount) ?? 0 };
+    if (!r.category_ref && !r.subcategory_ref) return NADA;
     const totalDe = (m: Day) => porLinea.get(r.sync_id.toLowerCase())?.get(m) ?? 0;
-    if (metodo === "scheduled") return porPagos(r, pagosDe(r), mes) ?? manual;
-    if (metodo === "manual") {
-      const monto = num(r.limit_foreign_amount);
-      if (!r.limit_currency_code || monto === null) return manual;
-      const t = tasa(r.limit_currency_code, mes);
-      if (t.aproximada) aproximado = true;
-      return Math.abs(monto) * t.factor;
-    }
-    if (!r.category_ref && !r.subcategory_ref) return 0;
     if (metodo === "custom") {
       const elegidos = lista(r.custom_months_raw).filter((m) => /^\d{4}-(0[1-9]|1[0-2])$/.test(m));
-      return elegidos.length ? elegidos.reduce((a, m) => a + totalDe(`${m}-01`), 0) / elegidos.length : 0;
+      const usados = elegidos.map((m): Day => `${m}-01`);
+      const monto = usados.length ? usados.reduce((a, m) => a + totalDe(m), 0) / usados.length : 0;
+      return { ...NADA, monto, estimacion: { monto, usados, aislados: [] } };
     }
-    return estimar(metodo, desde, totalDe);
+    // Hacia atrás se mira desde el mes que se estima, y los que vienen, desde el de hoy.
+    const estimacion = explicar(metodo, mes < monthStart(hoy) ? mes : monthStart(hoy), totalDe);
+    return { ...NADA, monto: estimacion.monto, estimacion };
   };
 
-  const out = new Map<string, number>();
+  const out = new Map<string, Planeado>();
   for (const r of lineas) {
     const linea = r.sync_id.toLowerCase();
     const desdeUnMes = cambiosDe(r.amount_changes_raw);
@@ -299,10 +419,15 @@ function limites(l: Leido, lineas: readonly LineaRow[], motor: readonly Linea[],
       // Dos ajustes del mismo mes: gana el de identificador menor, como en la app.
       const ajuste = (cambios.get(`${linea}|${clave}`) ?? []).sort((a, b) => (a.sync_id < b.sync_id ? -1 : 1))[0];
       const cambio = desdeUnMes.filter((c) => c.mes <= clave).at(-1);
-      out.set(`${linea}|${mes}`, ajuste ? (num(ajuste.amount) ?? 0) : cambio ? cambio.monto : estimado(r, metodoDe(r.estimation_method), mes));
+      out.set(`${linea}|${mes}`, ajuste ? { ...NADA, monto: num(ajuste.amount) ?? 0, ajuste: true } : cambio ? { ...NADA, monto: cambio.monto, desde: `${cambio.mes}-01` } : porSuMetodo(r, mes));
     }
   }
-  return { limite: (linea: string, mes: Day) => out.get(`${linea}|${mes}`) ?? 0, aproximado: () => aproximado };
+  return {
+    de: (linea: string, mes: Day) => out.get(`${linea}|${mes}`) ?? NADA,
+    desglose,
+    tasa,
+    aproximado: [...out.values()].some((p) => p.aproximado),
+  };
 }
 
 /** Los pagos planificados que faltan, y las cuotas por cobrar de las ventas. */
@@ -372,13 +497,35 @@ function porVenir(l: Leido, enSaldo: ReadonlySet<string> | null, ultimo: Day): {
   return { pendientes, devoluciones, aproximado };
 }
 
-export function calcularFlujo(l: Leido): Omit<FlujoDeCaja, "disponible" | "hay_plan" | "incompleto"> {
+/** Lo que comparten la pantalla y el detalle de una línea: el plan, los movimientos con su dueño y los meses calculados. */
+export interface Preparado {
+  meses: Day[];
+  /** Las encendidas del plan, en su orden: como fila de la nube y como las lee el motor. */
+  filas: LineaRow[];
+  lineas: Linea[];
+  /** Todos los movimientos, y los de las cuentas que suman en el saldo. */
+  historia: Movimiento[];
+  movimientos: Movimiento[];
+  registro: ReadonlyMap<Movimiento, TxRow>;
+  diaDe: ReadonlyMap<TxRow, Day>;
+  enSaldo: ReadonlySet<string> | null;
+  /** Los de cada línea, de las cuentas que suman en el saldo. */
+  porLinea: ReadonlyMap<string, Movimiento[]>;
+  /** El mes del primer movimiento de la persona, de cualquier tipo. */
+  primerMes: Day | null;
+  planeado: ReturnType<typeof limites>;
+  venir: ReturnType<typeof porVenir>;
+  calculado: MesCalculado[];
+  sinConvertir: number;
+  aproximado: boolean;
+}
+
+export function preparar(l: Leido): Preparado {
   const { hoy, tz, divisa, lookup, rates, grupos } = l;
   const mesDeHoy = monthStart(hoy);
   const entre = (v: number | null, deFabrica: number) => Math.min(Math.max(v ?? deFabrica, 0), TOPE_DE_MESES);
   const atras = entre(l.plan.default_months_back, MESES_ATRAS);
   const meses = Array.from({ length: atras + entre(l.plan.default_months_ahead, MESES_ADELANTE) + 1 }, (_, i) => addMonths(mesDeHoy, i - atras));
-  const primero = meses[0]!;
 
   // Las cuentas del saldo del Panel. Sin ninguna, todos los movimientos y sin saldo.
   const cuentas = [...lookup.accounts.values()].filter((a) => sumsInBalance(a) && (l.conGrupos || a.is_system_account !== true));
@@ -389,6 +536,7 @@ export function calcularFlujo(l: Leido): Omit<FlujoDeCaja, "disponible" | "hay_p
   const historia: Movimiento[] = [];
   const movimientos: Movimiento[] = [];
   const diaDe = new Map<TxRow, Day>();
+  const registro = new Map<Movimiento, TxRow>();
   for (const tx of l.txs) {
     if (!tx.date) continue;
     const dia = dayInZone(tx.date, tz);
@@ -416,6 +564,7 @@ export function calcularFlujo(l: Leido): Omit<FlujoDeCaja, "disponible" | "hay_p
     historia.push(m);
     if (!suya) continue;
     movimientos.push(m);
+    registro.set(m, tx);
     if (importe.approximate > 0) aproximado = true;
   }
 
@@ -441,18 +590,49 @@ export function calcularFlujo(l: Leido): Omit<FlujoDeCaja, "disponible" | "hay_p
     mesEnCurso: mesDeHoy,
     quedanDias: hoy < monthEnd(hoy),
     lineas,
-    limite: planeado.limite,
+    limite: (linea, mes) => planeado.de(linea, mes).monto,
     movimientos,
     historia,
     pendientes: venir.pendientes,
     excluidos: l.excluidos,
   });
+  const primerDiaConAlgo = [...diaDe.values()].reduce<Day | null>((a, d) => (a === null || d < a ? d : a), null);
+  return {
+    meses,
+    filas: encendidas,
+    lineas,
+    historia,
+    movimientos,
+    registro,
+    diaDe,
+    enSaldo,
+    porLinea: repartir(movimientos, lineas),
+    primerMes: primerDiaConAlgo && monthStart(primerDiaConAlgo),
+    planeado,
+    venir,
+    calculado,
+    sinConvertir,
+    aproximado,
+  };
+}
 
+/** Cómo cierra una línea de gasto el mes en curso (`PrediccionGastoEntrada.resultado`). */
+export function cierreDe(p: Preparado, linea: LineaRow, x: LineaMes, hoy: Day): { pagos: number } | Prediccion | SinHistoria {
+  if (metodoDe(linea.estimation_method) === "scheduled") return { pagos: esperado(x) };
+  return predecir(x.real, p.porLinea.get(linea.sync_id.toLowerCase()) ?? [], p.primerMes, hoy);
+}
+
+export function calcularFlujo(l: Leido): Omit<FlujoDeCaja, "disponible" | "hay_plan" | "incompleto"> {
+  const { hoy, divisa } = l;
+  const mesDeHoy = monthStart(hoy);
+  const p = preparar(l);
+  const { meses, enSaldo, diaDe, calculado, venir, planeado } = p;
+  const primero = meses[0]!;
   const saldo = saldos(l, enSaldo, diaDe);
   const explicado = loQueMovio(l, enSaldo, diaDe, primero);
   const saldoHoy = saldo && saldo(addDays(hoy, 1));
   let anterior = saldo && saldo(primero);
-  const plan = planPorMes(lineas, lookup, l.pagos, l.plan.show_other_expenses !== false);
+  const plan = planPorMes(l, p);
   const salida = calculado.map((m): MesDelFlujo => {
     const tipo = m.mes < mesDeHoy ? "real" : m.mes === mesDeHoy ? "hoy" : "estimado";
     const { ingresos: i, gastos: g } = m;
@@ -485,22 +665,25 @@ export function calcularFlujo(l: Leido): Omit<FlujoDeCaja, "disponible" | "hay_p
       falta_salir: round2(g.total - g.real),
       movio,
       cierra: cierre === null ? null : round2(cierre),
-      ...plan(i, "ingresos"),
-      ...plan(g, "gastos"),
+      ...plan(m.mes, i, "ingresos"),
+      ...plan(m.mes, g, "gastos"),
+      convertidos: convertidos(p, m.mes),
     } as MesDelFlujo;
   });
 
   const este = calculado.find((m) => m.mes === mesDeHoy)?.gastos.lineas;
   const planeadoHoy = [...(este?.values() ?? [])].reduce((a, x) => a + x.limite, 0);
   const llevado = [...(este?.values() ?? [])].reduce((a, x) => a + x.real, 0);
+  const prediccion = predecir(0, [], p.primerMes, hoy);
   return {
     divisa,
     hoy,
     saldo_hoy: saldoHoy === null ? null : round2(saldoHoy),
     llevas: planeadoHoy > 0 ? Math.trunc((llevado / planeadoHoy) * 100) : null,
-    aproximado: aproximado || planeado.aproximado() || venir.aproximado,
+    prediccion_desde: haySuficiente(prediccion) ? null : prediccion.desde,
+    aproximado: p.aproximado || planeado.aproximado || venir.aproximado,
     meses: salida,
-    sin_convertir: sinConvertir,
+    sin_convertir: p.sinConvertir,
   };
 }
 
@@ -546,8 +729,45 @@ function loQueMovio(l: Leido, enSaldo: ReadonlySet<string> | null, diaDe: Readon
   return out;
 }
 
-/** Las filas de un lado: una por categoría del plan, una por línea sin categoría y «Otros». */
-function planPorMes(lineas: readonly Linea[], lookup: Lookup, pagos: readonly PagoRow[], conOtros: boolean) {
+/** Los límites de otra moneda que lleva el mes, para la nota de debajo de sus categorías. */
+function convertidos(p: Preparado, mes: Day): Convertidos | null {
+  const de = p.lineas.map((x) => p.planeado.de(x.id, mes).desglose).filter((d) => d !== null && d.divisas.length > 0) as Desglose[];
+  if (!de.length) return null;
+  const divisas = new Set(de.flatMap((d) => d.divisas));
+  const tasa = divisas.size === 1 ? (de.find((d) => d.tasa)?.tasa ?? null) : null;
+  return { cuantos: de.length, divisa: divisas.size === 1 ? [...divisas][0]! : null, tasa: tasa && tasa.factor, aproximada: tasa?.aproximada ?? false };
+}
+
+/** El icono y el color de una línea: los de su subcategoría o, si no tiene, los de su categoría. */
+export function caraDeLinea(x: Linea, lookup: Lookup): { icono: string | null; color: string | null } {
+  type Aspecto = { icon_name?: unknown; color_hex?: unknown } | undefined;
+  const [s, c] = [lookup.subcategories.get(x.subcategoria ?? "") as Aspecto, lookup.categories.get(x.categoria ?? "") as Aspecto];
+  return { icono: sfSymbol(s?.icon_name) ?? sfSymbol(c?.icon_name), color: hexColor(s?.color_hex) ?? hexColor(c?.color_hex) };
+}
+
+/** Lo real de cada subcategoría de una línea por categoría, si hay más de una (`subcategoryBreakdown`). */
+function partesDe(x: Linea, mes: Day, p: Preparado, lookup: Lookup): FilaLinea["partes"] {
+  if (x.subcategoria || !x.categoria) return [];
+  const por = new Map<string | null, number>();
+  for (const m of p.porLinea.get(x.id) ?? []) {
+    if (m.mes !== mes || m.fechado) continue;
+    const sub = m.categoria === x.categoria ? m.subcategoria : null;
+    por.set(sub, (por.get(sub) ?? 0) + m.importe);
+  }
+  const orden = (s: string | null) => (s === null ? Infinity : (lookup.subcategories.get(s)?.sort_order ?? 0));
+  const partes = [...por]
+    .filter(([s, v]) => s !== null || Math.abs(v) > 0.0005)
+    .sort(([a], [b]) => orden(a) - orden(b))
+    .map(([s, v]) => ({ nombre: s === null ? null : (lookup.subcategories.get(s)?.name?.trim() ?? ""), real: round2(v) }));
+  return partes.length > 1 ? partes : [];
+}
+
+/** Las filas de un lado: una por categoría del plan con sus líneas, una por línea sin categoría y «Otros». */
+function planPorMes(l: Leido, p: Preparado) {
+  const { lookup, pagos, hoy } = l;
+  const { lineas } = p;
+  const conOtros = l.plan.show_other_expenses !== false;
+  const porId = new Map(p.filas.map((r) => [r.sync_id.toLowerCase(), r]));
   // Un registro con subcategoría y sin categoría cae en «Sin categoría», salvo que un pago planificado nombre esa
   // subcategoría. Es lo que hace la app.
   const nombradas = new Set(pagos.filter((p) => num(p.sale_total) === null).map((p) => id(p.subcategory_ref)));
@@ -556,17 +776,37 @@ function planPorMes(lineas: readonly Linea[], lookup: Lookup, pagos: readonly Pa
     return { nombre: c ? (c.name?.trim() ?? "") : null, icono: sfSymbol(c?.icon_name), color: hexColor(c?.color_hex) };
   };
   const suma = (v: readonly number[]) => v.reduce((a, b) => a + b, 0);
-  return (lado: Lado, cual: "ingresos" | "gastos") => {
+  const unaLinea = (linea: Linea, x: LineaMes, mes: Day): FilaLinea => {
+    const r = porId.get(linea.id)!;
+    const { aproximado, desglose } = p.planeado.de(linea.id, mes);
+    const cuantos = desglose?.pagos.filter((q) => q.estado !== "no_esta").length ?? 0;
+    const cierre = linea.esIngreso || mes !== monthStart(hoy) ? null : cierreDe(p, r, x, hoy);
+    return {
+      id: `l:${linea.id}`,
+      nombre: linea.nombre,
+      ...caraDeLinea(linea, lookup),
+      real: round2(x.real),
+      falta: round2(esperado(x) - x.real),
+      plan: round2(x.limite),
+      plan_aproximado: aproximado,
+      partes: mes > monthStart(hoy) ? [] : partesDe(linea, mes, p, lookup),
+      original: desglose?.original ?? null,
+      pagos: desglose && metodoDe(r.estimation_method) === "scheduled" && (cuantos > 1 || desglose.extra !== null) ? { cuantos, extra: desglose.extra !== null } : null,
+      cierre: cierre === null ? null : "pagos" in cierre ? { tipo: "pagos", cierre: round2(cierre.pagos) } : haySuficiente(cierre) ? { tipo: "ritmo", cierre: round2(cierre.cierre), minimo: round2(cierre.minimo), maximo: round2(cierre.maximo), meses: cierre.meses, poca_certeza: cierre.poca_certeza } : null,
+    };
+  };
+  const lineaPorId = new Map(lineas.map((x) => [x.id, x]));
+  return (mes: Day, lado: Lado, cual: "ingresos" | "gastos") => {
     const deGrupo = new Set(lado.grupos.flatMap((g) => g.lineas));
     const filas: Fila[] = lado.grupos.map((g) => {
       const suyas = g.lineas.map((x) => lado.lineas.get(x)!);
       const real = suma(suyas.map((x) => x.real)) + g.sinSub.real;
       const total = suma(suyas.map(esperado)) + esperado({ ...g.sinSub, falta: 0 });
-      return { id: `c:${g.categoria}`, ...cara(g.categoria), real: round2(real), falta: round2(total - real), plan: round2(suma(suyas.map((x) => x.limite))) };
+      return { id: `c:${g.categoria}`, ...cara(g.categoria), real: round2(real), falta: round2(total - real), plan: round2(suma(suyas.map((x) => x.limite))), lineas: g.lineas.map((x) => unaLinea(lineaPorId.get(x)!, lado.lineas.get(x)!, mes)), sin_sub: round2(esperado({ ...g.sinSub, falta: 0 })) };
     });
-    for (const l of lineas) {
-      const x = lado.lineas.get(l.id);
-      if (x && !deGrupo.has(l.id)) filas.push({ id: `l:${l.id}`, nombre: l.nombre, icono: null, color: null, real: round2(x.real), falta: round2(esperado(x) - x.real), plan: round2(x.limite) });
+    for (const linea of lineas) {
+      const x = lado.lineas.get(linea.id);
+      if (x && !deGrupo.has(linea.id)) filas.push({ id: `l:${linea.id}`, nombre: linea.nombre, icono: null, color: null, real: round2(x.real), falta: round2(esperado(x) - x.real), plan: round2(x.limite), lineas: [unaLinea(linea, x, mes)] });
     }
     const dentro = new Map<string | null, Fila>();
     for (const p of lado.otros.partidas) {
@@ -605,7 +845,8 @@ export function apagados(raw: string | null | undefined): Set<string> {
   }
 }
 
-export async function flujoDeCaja(ctx: ToolContext): Promise<FlujoDeCaja> {
+/** Lo que hace falta de la nube, o por qué no se puede: sin permiso para leer el plan, o sin plan. */
+export async function leerFlujo(ctx: ToolContext): Promise<{ vacio: FlujoDeCaja } | { leido: Leido; incompleto: boolean }> {
   const { reader } = ctx;
   const planP = Promise.all([
     reader.all<PlanRow>("cashflow_plans", [["select", COLS_PLAN], NOT_DELETED, POR_ID]),
@@ -621,6 +862,7 @@ export async function flujoDeCaja(ctx: ToolContext): Promise<FlujoDeCaja> {
     hoy: cal.hoy,
     saldo_hoy: null,
     llevas: null,
+    prediccion_desde: null,
     aproximado: false,
     meses: [],
     sin_convertir: 0,
@@ -630,13 +872,13 @@ export async function flujoDeCaja(ctx: ToolContext): Promise<FlujoDeCaja> {
   try {
     leido = await planP;
   } catch (e) {
-    if (sinPermiso(e)) return { ...vacio, disponible: false };
+    if (sinPermiso(e)) return { vacio: { ...vacio, disponible: false } };
     throw e;
   }
   const [planes, lineas, cambios] = leido;
   // La app usa uno solo. Con más de uno (dos teléfonos que crearon el suyo), el más antiguo.
   const plan = [...planes.rows].sort((a, b) => (a.created_at ?? "").localeCompare(b.created_at ?? ""))[0];
-  if (!plan) return vacio;
+  if (!plan) return { vacio };
 
   const [prefs, lookup, pagos, txs] = await Promise.all([
     reader.all<{ key: string; value: string | null }>("user_preferences", [["select", "key,value"], ["key", `in.(${PREF_APAGADOS},${PREF_GRUPOS})`], ["order", "key.asc"]]),
@@ -654,9 +896,7 @@ export async function flujoDeCaja(ctx: ToolContext): Promise<FlujoDeCaja> {
   const grupos = await loadGroupAdjustment(ctx, txs.rows, lookup, rates);
   const pref = new Map(prefs.rows.map((r) => [r.key, r.value]));
   return {
-    disponible: true,
-    hay_plan: true,
-    ...calcularFlujo({
+    leido: {
       ahora: ctx.now,
       ...cal,
       divisa,
@@ -670,7 +910,13 @@ export async function flujoDeCaja(ctx: ToolContext): Promise<FlujoDeCaja> {
       grupos,
       conGrupos: pref.get(PREF_GRUPOS) !== "false",
       excluidos: apagados(pref.get(PREF_APAGADOS)),
-    }),
+    },
     incompleto: txs.truncated || pagos.truncated || lineas.truncated || cambios.truncated,
   };
+}
+
+export async function flujoDeCaja(ctx: ToolContext): Promise<FlujoDeCaja> {
+  const r = await leerFlujo(ctx);
+  if ("vacio" in r) return r.vacio;
+  return { disponible: true, hay_plan: true, ...calcularFlujo(r.leido), incompleto: r.incompleto };
 }

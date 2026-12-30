@@ -1,0 +1,536 @@
+/* El Flujo de caja por líneas: las categorías que se abren, el detalle de una línea y las gráficas de ahorro y de gastos por
+   revisar. Lleno, lo real; a media tinta, lo que falta; rayado, lo que se prevé gastar. Ámbar, lo que se pasa; verde, lo que
+   queda por debajo: siempre con su texto. */
+
+/* ─── El mes, con sus flechas ─── */
+.flu-paso {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.flu-paso b {
+  font-size: 17px;
+  font-weight: 600;
+}
+.flu-paso .ib {
+  width: 36px;
+  height: 36px;
+}
+.flu-paso .ib:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.flu-frase .flu-paso {
+  margin-bottom: 10px;
+}
+.flu-col {
+  display: grid;
+  gap: 20px;
+  align-content: start;
+  min-width: 0;
+}
+/* En dos columnas, las gráficas van debajo de los ingresos, al lado de los gastos; en una, detrás de los gastos. */
+@media (max-width: 1120px) {
+  .flu-col {
+    display: contents;
+  }
+  .flu-graficas {
+    order: 1;
+  }
+}
+.flu-pista-t {
+  margin-bottom: 10px;
+  font-size: 13px;
+}
+.flu-kpi {
+  display: grid;
+  gap: 2px;
+  margin: 0 0 12px;
+  font-weight: 600;
+}
+.flu-kpi small {
+  color: var(--ink2);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+/* ─── Categorías y líneas ─── */
+.flu-rp,
+.flu-rp ul,
+.flu-dl-l {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.flu-cat {
+  border-top: 1px solid var(--line);
+}
+.flu-cat:first-child {
+  border-top: 0;
+}
+.flu-fila {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto 16px;
+  gap: 5px 10px;
+  align-items: center;
+  width: 100%;
+  padding: 11px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+button.flu-fila {
+  border-radius: 10px;
+  cursor: pointer;
+}
+button.flu-fila:hover b {
+  color: var(--acc);
+}
+:is(.flu-fila, .flu-dl-cv, .flu-dl-l button, .flu-dl-g6 button, .flu-aho button):focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}
+.flu-tx b {
+  display: block;
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.flu-tx small {
+  color: var(--ink2);
+  font-size: 13px;
+  line-height: 1.35;
+}
+.flu-tx .flu-datos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+}
+.flu-tx small:empty {
+  display: none;
+}
+.flu-tx .flu-orig {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.flu-tx small .paso,
+small.paso,
+.flu-cie .paso,
+.flu-dl .paso {
+  color: var(--ambt);
+  font-weight: 600;
+}
+.flu-cie .bien,
+.flu-dl .bien {
+  color: var(--ok);
+  font-weight: 600;
+}
+.flu-ch {
+  color: var(--ink2);
+}
+.flu-fila[aria-expanded="true"] .flu-ch,
+.flu-dl-cv[aria-expanded="true"] .flu-ch {
+  transform: rotate(180deg);
+}
+.flu-cat > ul {
+  margin: 0 0 8px 14px;
+  padding-left: 14px;
+  border-left: 2px solid var(--line);
+}
+.flu-lin .flu-fila {
+  padding: 8px 0;
+}
+.flu-lin .flu-tx b {
+  font-weight: 500;
+}
+.circ.flu-disco.chico {
+  width: 24px;
+  height: 24px;
+}
+.flu-sin,
+.flu-partes li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--ink2);
+  font-size: 13px;
+}
+.flu-sin {
+  padding: 8px 26px 8px 34px;
+}
+.flu-partes {
+  gap: 4px;
+  margin: 0 26px 10px 38px !important;
+}
+.flu-barra {
+  position: relative;
+  grid-column: 2 / -1;
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  margin: 2px 0;
+  border-radius: 4px;
+  background: var(--suave);
+}
+.flu-barra i {
+  border-radius: 4px;
+  background: var(--acc);
+}
+.flu-barra .f {
+  opacity: 0.35;
+}
+.flu-barra .r {
+  --raya: var(--ok);
+  background: repeating-linear-gradient(135deg, var(--raya) 0 2px, color-mix(in srgb, var(--raya) 22%, transparent) 2px 5px);
+}
+.flu-barra .r.paso {
+  --raya: var(--ambt);
+}
+.flu-barra s {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 3px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: var(--ink);
+  box-shadow: 0 0 0 2px var(--card);
+}
+.flu-cie {
+  grid-column: 2 / -1;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.flu-cie small {
+  display: block;
+  color: var(--ink2);
+  font-size: 13px;
+}
+.flu-aviso {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--suave);
+  color: var(--ink2);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.flu-aviso svg {
+  flex: none;
+  margin-top: 1px;
+}
+header + .flu-aviso {
+  margin: 0 0 12px;
+}
+
+/* ─── Ahorro mensual ─── */
+.flu-ley .ing::before {
+  background: var(--inb);
+}
+.flu-ley .l::before {
+  width: 14px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--ink);
+}
+.flu-ley .ais::before {
+  background: var(--ant);
+}
+.flu-aho {
+  display: grid;
+  gap: 4px;
+}
+.flu-aho button {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 26px 2px 6px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink2);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.flu-aho button:hover {
+  background: var(--suave);
+}
+.flu-aho button[aria-pressed="true"] {
+  background: var(--tinte);
+  color: var(--ink);
+}
+.flu-aho-b {
+  position: relative;
+  height: 130px;
+  margin-bottom: 12px;
+}
+.flu-aho-b :is(i, s, em, span) {
+  position: absolute;
+  left: 0;
+  right: 0;
+}
+.flu-aho-b em {
+  height: 1px;
+  background: var(--line);
+}
+.flu-aho-b i {
+  left: 18%;
+  right: 18%;
+  min-height: 2px;
+  border-radius: 4px;
+  background: var(--inb);
+}
+.flu-aho-b i.neg {
+  background: var(--amb);
+}
+.flu-aho-b i.plan {
+  background: var(--ant);
+  opacity: 0.45;
+}
+.flu-aho-b s {
+  left: 8%;
+  right: 8%;
+  height: 2px;
+  margin-top: -1px;
+  background: var(--ink);
+}
+.flu-aho-b span {
+  margin-top: -20px;
+  font-size: 12px;
+  text-align: center;
+  white-space: nowrap;
+}
+.flu-aho-b span.neg {
+  margin-top: 3px;
+}
+
+/* ─── El detalle de una línea ─── */
+.sheet.flu-dl {
+  width: min(560px, 100%);
+  gap: 16px;
+}
+.flu-dl h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.flu-dl h2 small {
+  display: block;
+  color: var(--ink2);
+  font-size: 13px;
+  font-weight: 400;
+}
+.flu-dl h3 {
+  margin: 0 0 4px;
+  font-size: 17px;
+  font-weight: 600;
+}
+.flu-dl h4 {
+  margin: 12px 0 0;
+  color: var(--ink2);
+  font-size: 13px;
+  font-weight: 500;
+}
+.flu-dl p {
+  margin: 0;
+  line-height: 1.4;
+}
+.flu-dl .flu-paso {
+  justify-content: space-between;
+}
+.flu-dl-a {
+  display: grid;
+  gap: 6px;
+}
+.flu-dl-a .cap,
+.flu-dl-g,
+.flu-dl-p {
+  color: var(--ink2);
+}
+.flu-dl-a .flu-barra {
+  margin: 4px 0;
+}
+.flu-dl-p {
+  display: flex;
+  gap: 8px;
+}
+.flu-dl-p svg {
+  flex: none;
+  margin-top: 3px;
+}
+.flu-dl-c {
+  display: grid;
+  gap: 6px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--suave);
+  font-size: 15px;
+}
+.flu-dl-c h3 {
+  margin: 0;
+}
+.flu-dl-c p {
+  color: var(--ink2);
+}
+.flu-dl-c p:empty {
+  display: none;
+}
+.flu-dl-cv {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--tinte);
+  color: var(--acc);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.flu-dl-cv svg {
+  flex: none;
+  color: inherit;
+}
+.flu-dl-cv + .flu-dl-c {
+  margin-top: 8px;
+}
+.flu-dl-h {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.flu-dl-h .fil-limpiar {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.flu-dl-l > li,
+.flu-dl-l button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.flu-dl-l > li {
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+.flu-dl-l > li:first-child {
+  border-top: 0;
+}
+.flu-dl-l > li:has(> button) {
+  padding: 0;
+}
+.flu-dl-l button {
+  width: 100%;
+  padding: 9px 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.flu-dl-l button:hover b {
+  color: var(--acc);
+}
+.flu-dl-l span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.flu-dl-l b {
+  font-weight: 500;
+}
+.flu-dl-l small {
+  display: block;
+  color: var(--ink2);
+  font-size: 13px;
+}
+.flu-dl-l small:empty {
+  display: none;
+}
+.flu-dl-l > li > span:last-child {
+  flex: none;
+  text-align: right;
+}
+.flu-dl-l .no {
+  color: var(--ink2);
+}
+.flu-dl-g6 {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+}
+.flu-dl-g6 button {
+  display: grid;
+  gap: 6px;
+  padding: 8px 4px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink2);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.flu-dl-g6 button:disabled {
+  cursor: default;
+}
+.flu-dl-g6 button:not(:disabled):hover {
+  background: var(--suave);
+}
+.flu-dl-g6 button[aria-pressed="true"] {
+  background: var(--tinte);
+  color: var(--ink);
+}
+.flu-dl-v {
+  font-size: 12px;
+}
+.flu-dl-b {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  height: 96px;
+}
+.flu-dl-b i {
+  width: 56%;
+  min-height: 2px;
+  margin: 0 auto;
+  border-radius: 4px 4px 2px 2px;
+  background: var(--acc);
+}
+.flu-dl-b i.ais {
+  background: var(--ant);
+}
+.flu-dl-b s {
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  height: 2px;
+  background: var(--ink);
+}
+.flu-dl .flu-ley {
+  margin: 8px 0;
+}
+
+@media (max-width: 760px) {
+  .flu-cat > ul {
+    margin-left: 8px;
+    padding-left: 10px;
+  }
+}

@@ -129,6 +129,12 @@ const SAME_AS_SPANISH = new Set([
   "proximo",
   "mesSaltado",
   "saltarMes",
+  // «Últimos 6 meses», «Registros de …» y «… · próximo: …» son iguales en portugués, y «Gastaste … de …», en el de Portugal (`flujoDetalleLinea.history.title`,
+  // `.records.title`, `.pay.next` y `.closed.expense`; YAL-862).
+  "seisMeses",
+  "registros",
+  "pago.proximo",
+  "cerrado.gasto",
 ]);
 
 const ALL: Lang[] = LANGS.map((l) => l.code);

@@ -3,35 +3,43 @@
  * que la persona hizo en su iPhone. Solo consulta: el plan se crea y se cambia en el teléfono.
  *
  * Las cifras las arma el servidor (`worker/lecturas/flujo.ts`) con las reglas de la app. Aquí se elige el mes, que va en la
- * dirección (Atrás y recargar lo conservan), y se pinta: la frase de arriba, la gráfica de cierres, el mes paso a paso, sus
- * categorías y la tabla mes a mes.
+ * dirección (Atrás y recargar lo conservan), y se pinta: con cuánto termina ese mes, la gráfica de cierres, el mes paso a
+ * paso, sus ingresos y sus gastos por líneas, las gráficas y la tabla mes a mes. Las piezas de las líneas, su detalle y las
+ * gráficas de ahorro y de gastos por revisar viven en `flujo/`.
  *
  * Lo real va lleno y lo que falta, a media tinta y con su texto: el color nunca lo dice solo. Ámbar: algo que se pasó o que
  * no alcanza.
  */
-import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { locale, localeNumeros, texts } from "../i18n";
 import { deArea, TEXTOS } from "../i18n/areas/comun";
 import { tFlujo as tf } from "../i18n/areas/flujo";
+import { conTexto, tLinea as tl } from "../i18n/areas/flujo-linea";
 import { tReportes as tr } from "../i18n/areas/reportes";
-import type { Fila, FlujoDeCaja as Datos, MesDelFlujo } from "../../worker/lecturas/flujo";
+import type { Fila, FilaLinea, FlujoDeCaja as Datos, MesDelFlujo } from "../../worker/lecturas/flujo";
 import { round2 } from "../../../../shared-core/src/logic/types";
 import { getJson } from "./api";
-import { money, moneyParts } from "./format";
+import { CifraPrincipal } from "./Cifra";
+import { DetalleLinea } from "./flujo/DetalleLinea";
+import { AhorroMensual, GastosPorRevisar } from "./flujo/Graficas";
+import { comoVa, filasDe, Lineas, nombreFila, NotaDeMonedas, SinHistoria, total } from "./flujo/Lineas";
+import { conHuecos, conMayuscula, Deslizable, Dinero, Disco, enEspanol, mesCorto, nombreDelMes, nombreMes, redondo, Redondo } from "./flujo/piezas";
+import { money } from "./format";
 import { GotaDice } from "./mascota/GotaDice";
 import { Vacio } from "./mascota/Vacio";
 import { Monto } from "./Monto";
-import { escribirDireccion, nav, type Direccion, type Sec } from "./navegacion";
+import { capaDe, escribirDireccion, nav, usePaso, type Direccion, type Sec } from "./navegacion";
 import { Desactualizado, NoCargo, ultimoPedido } from "./Shell";
-import { colorSeguro, iconoLucide } from "./simbolos";
 import "./flujo.css";
+
+export { comoVa };
 
 const t = texts();
 const tc = deArea(TEXTOS);
 
 // ─── Lo que se lee de los datos ────────────────────────────────────────────────────────────────────────────────
 
-const total = (f: Pick<Fila, "real" | "falta">) => round2(f.real + f.falta);
 export const entra = (m: MesDelFlujo) => round2(m.entro + m.falta_entrar);
 export const sale = (m: MesDelFlujo) => round2(m.salio + m.falta_salir);
 /** Lo que queda del mes: lo que entra menos lo que sale. */
@@ -47,16 +55,11 @@ export function masAjustado(meses: readonly MesDelFlujo[]): MesDelFlujo | null {
   return meses.filter((m) => m.tipo !== "real").reduce<MesDelFlujo | null>((a, m) => (a === null || queda(m) < queda(a) ? m : a), null);
 }
 
-/** Las filas de gastos de un mes, con «Gastos no considerados» al final si la persona los ve en su plan. */
-export function gastosDe(m: MesDelFlujo): Fila[] {
-  return m.otros_gastos ? [...m.gastos, m.otros_gastos] : m.gastos;
-}
-
 /** Las filas de la tabla: una por categoría con algo en algún mes, en el orden de lo que suman. */
-export function filasDeLaTabla(meses: readonly MesDelFlujo[]): Fila[] {
+export function filasDeLaTabla(meses: readonly MesDelFlujo[], lado: "ingresos" | "gastos" = "gastos"): Fila[] {
   const filas = new Map<string, { fila: Fila; suma: number; algo: boolean }>();
   for (const m of meses) {
-    for (const fila of gastosDe(m)) {
+    for (const fila of filasDe(m, lado)) {
       const f = filas.get(fila.id) ?? { fila, suma: 0, algo: false };
       filas.set(fila.id, { fila, suma: f.suma + total(fila), algo: f.algo || total(fila) !== 0 });
     }
@@ -95,75 +98,15 @@ export function cascada(m: MesDelFlujo): Paso[] {
   return [{ clave: "empieza", importe: m.empieza, de: 0, a: m.empieza }, ...pasos, { clave: "cierra", importe: m.cierra, de: 0, a: m.cierra }];
 }
 
-/** Cómo va una categoría este mes contra lo planeado. `null` si no está en el plan. */
-export function comoVa(f: Fila): { como: "pasaste" | "faltan" | "justo" | "quedan"; importe: number } | null {
-  if (f.plan === null) return null;
-  const dif = round2(total(f) - f.plan);
-  if (dif > 0.5) return { como: "pasaste", importe: dif };
-  if (f.falta > 0) return { como: "faltan", importe: f.falta };
-  return dif > -0.5 ? { como: "justo", importe: 0 } : { como: "quedan", importe: -dif };
-}
-
 // ─── Nombres ───────────────────────────────────────────────────────────────────────────────────────────────────
 
-const fecha = (mes: string) => new Date(Number(mes.slice(0, 4)), Number(mes.slice(5, 7)) - 1, 1);
-const conMayuscula = (s: string) => s.charAt(0).toLocaleUpperCase(locale()) + s.slice(1);
-const enEspanol = () => locale().startsWith("es");
-/** «mayo», o «mayo de 2027» si se pide el año. En español, siempre en minúscula: `Intl` escribe «Mayo» en es-PE. */
-function nombreMes(mes: string, conAnio = false): string {
-  const s = new Intl.DateTimeFormat(locale(), { month: "long", ...(conAnio ? { year: "numeric" } : {}) }).format(fecha(mes));
-  return enEspanol() ? s.toLocaleLowerCase(locale()) : s;
-}
 /** «soles» en español; en los demás idiomas el código, que no se declina dentro de la frase. */
 function nombreDivisa(divisa: string): string {
   if (!enEspanol()) return divisa;
   return new Intl.NumberFormat(locale(), { style: "currency", currency: divisa, currencyDisplay: "name" }).formatToParts(2).find((p) => p.type === "currency")?.value ?? divisa;
 }
-const mesCorto = (mes: string) => new Intl.DateTimeFormat(locale(), { month: "short", year: "2-digit" }).format(fecha(mes));
-const nombreFila = (f: Fila) => f.nombre ?? (f.id === "otros" ? tf.otros : tr.sinCategoria);
 
 // ─── Piezas ────────────────────────────────────────────────────────────────────────────────────────────────────
-
-/** Una plantilla («%1$@», «%2$@» o «%@») con piezas dentro. */
-function conHuecos(plantilla: string, ...piezas: ReactNode[]): ReactNode {
-  return plantilla.split(/(%\d\$@|%@)/).map((x, i) => <Fragment key={i}>{/^%(\d\$)?@$/.test(x) ? piezas[x === "%@" ? 0 : Number(x[1]) - 1] : x}</Fragment>);
-}
-
-/** Un importe sin decimales. `sinDivisa`: solo la cifra, para la tabla y las cápsulas, que ya dicen la divisa. */
-function redondo(importe: number, divisa: string, o: { signo?: boolean; sinDivisa?: boolean } = {}): string {
-  const p = moneyParts(Math.round(importe), divisa, { sign: o.signo });
-  if (!p) return "—";
-  return o.sinDivisa ? p.signo + p.entero : p.antes + p.signo + p.entero;
-}
-const Redondo = ({ importe, divisa }: { importe: number; divisa: string }) => <span className="amt-s flu-red">{redondo(importe, divisa)}</span>;
-
-function Disco({ fila }: { fila: Fila }) {
-  const Icono = iconoLucide(fila.icono);
-  return (
-    <span className="circ flu-disco" style={{ background: colorSeguro(fila.color, "var(--ant)") }} aria-hidden="true">
-      <Icono size={15} strokeWidth={2.2} aria-hidden={true} focusable={false} />
-    </span>
-  );
-}
-
-/** Lo que se desliza a lo ancho, con el mes elegido a la vista (`.sel`): con muchos meses, el de hoy quedaba fuera. */
-function Deslizable({ mes, children }: { mes: string; children: ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const caja = ref.current;
-    const sel = caja?.querySelector(".sel, [aria-pressed='true']");
-    if (!caja || !sel) return;
-    const [c, m] = [caja.getBoundingClientRect(), sel.getBoundingClientRect()];
-    // En la tabla, la columna de los nombres se queda fija y tapa lo que pasa por debajo.
-    const izquierda = caja.querySelector("th")?.getBoundingClientRect().right ?? c.left;
-    if (m.left < izquierda || m.right > c.right) caja.scrollLeft += (m.left + m.right) / 2 - (izquierda + c.right) / 2;
-  }, [mes]);
-  return (
-    <div className="flu-desl" ref={ref}>
-      {children}
-    </div>
-  );
-}
 
 const ALTO = 190;
 const ANCHO = 1000;
@@ -275,56 +218,6 @@ function PasoAPaso({ m, divisa }: { m: MesDelFlujo; divisa: string }) {
   );
 }
 
-function PorCategoria({ m, divisa }: { m: MesDelFlujo; divisa: string }) {
-  const esHoy = m.tipo === "hoy";
-  const filas = gastosDe(m)
-    .filter((f) => total(f) !== 0 || (esHoy && (f.plan ?? 0) > 0))
-    .sort((a, b) => total(b) - total(a));
-  const max = Math.max(1, ...filas.map((f) => Math.max(total(f), esHoy ? (f.plan ?? 0) : 0)));
-  const ancho = (v: number) => `${(Math.max(0, v) / max) * 100}%`;
-  if (filas.length === 0) return <p className="flu-nada">{tr.sinDatos}</p>;
-  return (
-    <>
-      <ul className="flu-rp">
-        {filas.map((f) => {
-          const va = esHoy ? comoVa(f) : null;
-          const dinero = va ? <span className="amt-s flu-red">{money(va.importe, divisa)}</span> : null;
-          return (
-            <li key={f.id}>
-              <Disco fila={f} />
-              <b>{nombreFila(f)}</b>
-              <small className={va?.como === "pasaste" ? "paso" : undefined}>
-                {m.tipo === "estimado"
-                  ? tf.estimado
-                  : va === null
-                    ? esHoy && f.falta > 0
-                      ? conHuecos(tf.faltan, <span className="amt-s flu-red">{money(f.falta, divisa)}</span>)
-                      : null
-                    : va.como === "justo"
-                      ? tf.justo
-                      : conHuecos(va.como === "pasaste" ? tf.tePasaste : va.como === "faltan" ? tf.faltan : tf.teQuedan, dinero)}
-              </small>
-              <Monto importe={esHoy ? f.real : total(f)} divisa={divisa} className="amt-s" />
-              <span className="flu-barra" aria-hidden="true">
-                <i style={{ width: ancho(f.real) }} />
-                {f.falta > 0 ? <i className="f" style={{ width: ancho(f.falta) }} /> : null}
-                {esHoy && f.plan ? <s style={{ left: ancho(f.plan) }} /> : null}
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-      {esHoy ? (
-        <p className="flu-ley">
-          <span>{tf.real}</span>
-          <span className="f">{tf.faltaSalir}</span>
-          <span className="p">{tf.planeaste}</span>
-        </p>
-      ) : null}
-    </>
-  );
-}
-
 function MesAMes({ meses, elegido, divisa, onElegir }: { meses: readonly MesDelFlujo[]; elegido: MesDelFlujo; divisa: string; onElegir: (m: MesDelFlujo) => void }) {
   const clase = (m: MesDelFlujo, v = 0) => [m.tipo === "estimado" ? "est" : "", m === elegido ? "sel" : "", v < -0.5 ? "neg" : ""].filter(Boolean).join(" ") || undefined;
   const fila = (clave: string, rotulo: ReactNode, de: (m: MesDelFlujo) => number | null, cls?: string) => (
@@ -340,6 +233,20 @@ function MesAMes({ meses, elegido, divisa, onElegir }: { meses: readonly MesDelF
       })}
     </tr>
   );
+  const porFila = (lado: "ingresos" | "gastos") =>
+    filasDeLaTabla(meses, lado).map((f) =>
+      fila(
+        `${lado}:${f.id}`,
+        <span className="flu-nom">
+          <Disco de={f} />
+          {nombreFila(f, lado)}
+        </span>,
+        (m) => {
+          const suya = filasDe(m, lado).find((x) => x.id === f.id);
+          return suya ? total(suya) : 0;
+        },
+      ),
+    );
   return (
     <table className="flu-tabla">
       <thead>
@@ -357,20 +264,9 @@ function MesAMes({ meses, elegido, divisa, onElegir }: { meses: readonly MesDelF
       </thead>
       <tbody>
         {fila("ingresos", tr.ingresos, entra, "gru")}
+        {porFila("ingresos")}
         {fila("gastos", tr.gastos, sale, "gru")}
-        {filasDeLaTabla(meses).map((f) =>
-          fila(
-            f.id,
-            <span className="flu-nom">
-              <Disco fila={f} />
-              {nombreFila(f)}
-            </span>,
-            (m) => {
-              const suya = gastosDe(m).find((x) => x.id === f.id);
-              return suya ? total(suya) : 0;
-            },
-          ),
-        )}
+        {porFila("gastos")}
         {fila("disponible", tf.disponible, queda, "gru")}
         {meses.some((m) => m.cierra !== null) ? fila("acumulado", tf.acumulado, (m) => m.cierra, "gru") : null}
       </tbody>
@@ -393,12 +289,56 @@ function Skeleton() {
 export const sinMeses = (d: Pick<Datos, "disponible">) =>
   d.disponible ? { titulo: tf.sinPlan, texto: tf.sinPlanTexto } : { titulo: tf.noDisponible, texto: tf.noDisponibleTexto };
 
+/** El rótulo de la cifra de arriba: con cuánto termina el mes; sin cuentas en el saldo, lo que queda o falta (`netLabel`). */
+export function rotuloDelMes(m: MesDelFlujo, hoy: string): string {
+  if (m.cierra !== null) return tf.termina[m.tipo];
+  const n = tl.neto;
+  const falta = queda(m) < 0;
+  if (m.tipo === "hoy") return falta ? n.hoyFalta : n.hoyQueda;
+  return conTexto(m.tipo === "real" ? (falta ? n.falto : n.quedo) : falta ? n.falta : n.queda, nombreDelMes(m.mes, hoy));
+}
+
+/** El mes elegido y con cuánto termina, como abre el iPhone. El «?» explica la cifra que se ve. */
+function CifraDelMes({ data, elegido, onElegir }: { data: Datos; elegido: MesDelFlujo; onElegir: (m: MesDelFlujo) => void }) {
+  const { meses, divisa, hoy } = data;
+  const i = meses.indexOf(elegido);
+  const [antes, despues] = [meses[i - 1], meses[i + 1]];
+  const ayuda = elegido.cierra === null ? tl.ayudaNeto : elegido.tipo === "hoy" ? tl.ayudaHoy : tl.ayudaMes;
+  return (
+    <div className="flu-frase">
+      <div className="flu-paso">
+        <button type="button" className="ib" disabled={!antes} aria-label={tl.mesAnterior} onClick={() => antes && onElegir(antes)}>
+          <ChevronLeft aria-hidden={true} focusable={false} />
+        </button>
+        <b aria-live="polite">{conMayuscula(nombreMes(elegido.mes, true))}</b>
+        <button type="button" className="ib" disabled={!despues} aria-label={tl.mesSiguiente} onClick={() => despues && onElegir(despues)}>
+          <ChevronRight aria-hidden={true} focusable={false} />
+        </button>
+        {elegido.tipo === "real" ? null : <span className={`flu-pil${elegido.tipo === "hoy" ? "" : " e"}`}>{elegido.tipo === "hoy" ? tf.esteMes : tf.estimado}</span>}
+      </div>
+      <CifraPrincipal
+        rotulo={rotuloDelMes(elegido, hoy)}
+        explica={[ayuda]}
+        debajo={
+          <p className="flu-sub">
+            {tf.sub} {data.saldo_hoy === null ? null : conHuecos(tf.hoyTienes, <Dinero importe={data.saldo_hoy} divisa={divisa} />)}
+          </p>
+        }
+      >
+        {elegido.tipo === "real" ? null : <span className="flu-aprox">≈</span>}
+        <Monto importe={elegido.cierra ?? Math.abs(queda(elegido))} divisa={divisa} tam="hero" className="amt-s" />
+      </CifraPrincipal>
+    </div>
+  );
+}
+
 // ─── La pantalla ───────────────────────────────────────────────────────────────────────────────────────────────
 
 export function FlujoDeCaja({ dir, home, refresco }: { dir: Direccion; home: Sec; refresco: number }) {
   const [data, setData] = useState<Datos | null>(null);
   const [error, setError] = useState(false);
   const [pedir] = useState(ultimoPedido);
+  const abierta = capaDe(usePaso(), "flujo-linea");
   const load = useCallback(() => {
     setError(false);
     return pedir(getJson<Datos>("/api/flujo-de-caja"), setData, () => setError(true));
@@ -420,26 +360,15 @@ export function FlujoDeCaja({ dir, home, refresco }: { dir: Direccion; home: Sec
 
   const { meses, divisa } = data;
   const elegir = (m: MesDelFlujo) => nav().ir(escribirDireccion({ sec: "reportes", q: { ...dir.q, mes: m.tipo === "hoy" ? undefined : m.mes.slice(0, 7) } }, home), { reemplazar: true });
+  const abrir = (l: FilaLinea) => nav().abrir({ tipo: "flujo-linea", id: l.id, mes: elegido.mes });
   const ultimo = meses[meses.length - 1]!;
   const ajustado = masAjustado(meses);
   const alcanza = ajustado !== null && queda(ajustado) >= 0;
   return (
     <>
       {error ? <Desactualizado onRetry={load} /> : null}
-      {ultimo.cierra === null ? (
-        <p className="flu-sub">{tf.sinSaldo}</p>
-      ) : (
-        <div className="flu-frase">
-          <span>{conHuecos(tf.enMes, nombreMes(ultimo.mes))}</span>
-          <p className="flu-hero">
-            <span className="flu-aprox">≈</span>
-            <Monto importe={ultimo.cierra} divisa={divisa} tam="hero" className="amt-s" />
-          </p>
-          <p className="flu-sub">
-            {tf.sub} {data.saldo_hoy === null ? null : conHuecos(tf.hoyTienes, <span className="amt-s flu-red">{money(data.saldo_hoy, divisa)}</span>)}
-          </p>
-        </div>
-      )}
+      <CifraDelMes data={data} elegido={elegido} onElegir={elegir} />
+      {ultimo.cierra === null ? <p className="flu-sub">{tf.sinSaldo}</p> : null}
       <section className="cd flu-cd">
         <header>
           <h2>{tf.cierres}</h2>
@@ -448,22 +377,54 @@ export function FlujoDeCaja({ dir, home, refresco }: { dir: Direccion; home: Sec
             <span className="e">{tf.estimado}</span>
           </p>
         </header>
+        {ultimo.cierra === null ? null : (
+          <p className="flu-kpi">
+            <small>{conTexto(tl.saldoAFin, nombreDelMes(ultimo.mes, data.hoy))}</small>
+            <span>
+              {ultimo.tipo === "real" ? "" : "≈ "}
+              <Monto importe={ultimo.cierra} divisa={divisa} tam="media" className="amt-s" />
+            </span>
+          </p>
+        )}
         <Cierres meses={meses} elegido={elegido} divisa={divisa} onElegir={elegir} />
       </section>
       <div className="flu-dos">
-        <section className="cd flu-cd" aria-live="polite">
-          <header>
-            <h2>{conMayuscula(nombreMes(elegido.mes, elegido.mes.slice(0, 4) !== data.hoy.slice(0, 4)))}</h2>
-            {elegido.tipo === "real" ? null : <span className={`flu-pil${elegido.tipo === "hoy" ? "" : " e"}`}>{elegido.tipo === "hoy" ? tf.esteMes : tf.estimado}</span>}
-          </header>
-          <PasoAPaso m={elegido} divisa={divisa} />
-          {elegido.tipo === "hoy" && data.llevas !== null ? <p className="flu-pie">{tf.llevas.replace("%d", new Intl.NumberFormat(localeNumeros()).format(data.llevas))}</p> : null}
-        </section>
+        <div className="flu-col">
+          <section className="cd flu-cd" aria-live="polite">
+            <header>
+              <h2>{conMayuscula(nombreDelMes(elegido.mes, data.hoy))}</h2>
+              {elegido.tipo === "real" ? null : <span className={`flu-pil${elegido.tipo === "hoy" ? "" : " e"}`}>{elegido.tipo === "hoy" ? tf.esteMes : tf.estimado}</span>}
+            </header>
+            <PasoAPaso m={elegido} divisa={divisa} />
+            {elegido.tipo === "hoy" && data.llevas !== null ? <p className="flu-pie">{tf.llevas.replace("%d", new Intl.NumberFormat(localeNumeros()).format(data.llevas))}</p> : null}
+          </section>
+          <section className="cd flu-cd">
+            <header>
+              <h2>{tl.ingresos}</h2>
+              <Monto importe={entra(elegido)} divisa={divisa} className="amt-s" />
+            </header>
+            <Lineas m={elegido} lado="ingresos" divisa={divisa} onAbrir={abrir} />
+          </section>
+          <AhorroMensual meses={meses} elegido={elegido} divisa={divisa} hoy={data.hoy} onElegir={elegir} />
+          <GastosPorRevisar meses={meses} divisa={divisa} hoy={data.hoy} onAbrir={abrir} />
+        </div>
         <section className="cd flu-cd">
           <header>
-            <h2>{elegido.tipo === "real" ? tf.enQueSalio : elegido.tipo === "hoy" ? tf.realYEstimado : tf.loQueSaldria}</h2>
+            <h2>{tl.gastos}</h2>
+            <small>{elegido.tipo === "real" ? tf.enQueSalio : elegido.tipo === "hoy" ? tf.realYEstimado : tf.loQueSaldria}</small>
+            <Monto importe={sale(elegido)} divisa={divisa} className="amt-s" />
           </header>
-          <PorCategoria m={elegido} divisa={divisa} />
+          {elegido.tipo === "hoy" && data.prediccion_desde ? <SinHistoria desde={data.prediccion_desde} /> : null}
+          <p className="flu-sub flu-pista-t">{tl.pista}</p>
+          <Lineas m={elegido} lado="gastos" divisa={divisa} onAbrir={abrir} />
+          {elegido.tipo === "hoy" ? (
+            <p className="flu-ley">
+              <span>{tf.real}</span>
+              <span className="f">{tf.faltaSalir}</span>
+              <span className="p">{tf.planeaste}</span>
+            </p>
+          ) : null}
+          {elegido.convertidos ? <NotaDeMonedas c={elegido.convertidos} m={elegido} /> : null}
         </section>
       </div>
       {ajustado ? (
@@ -485,6 +446,7 @@ export function FlujoDeCaja({ dir, home, refresco }: { dir: Direccion; home: Sec
       {data.aproximado ? <p className="note-y">{t.est.aproximado}</p> : null}
       {data.sin_convertir > 0 ? <p className="note-y">{tc.movSinConvertir(data.sin_convertir)}</p> : null}
       {data.incompleto ? <p className="note-y">{t.est.incompleto}</p> : null}
+      {abierta?.id && abierta.mes ? <DetalleLinea key={abierta.clave} linea={abierta.id} mes={abierta.mes} meses={meses.map((m) => m.mes)} refresco={refresco} onClose={() => nav().cerrar()} /> : null}
     </>
   );
 }
