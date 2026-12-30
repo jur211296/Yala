@@ -10,6 +10,8 @@ toca: Yala/App/Models/AppRouter.swift, Yala/App/Views/Shared/RouterConsumer.swif
 ---
 # Volver al Panel y abrir un grupo: pausas de 0,3-0,4 s y esqueleto encima de los gastos
 
+**Decidido por Jürgen (30-dic-2026).** Los seis arreglos de fluidez se hacen en dos sesiones. Este va en la segunda sesión, con los otros cuatro (lotes 3 a 6).
+
 **Qué ve la persona.** Cada vez que vuelve al Panel desde otra página hay una pausa corta. Al abrir un grupo, durante unos cuadros se ve el esqueleto gris encima de los gastos reales.
 
 La medición: `docs/rendimiento/2026-12-29-iphone14/` (iPhone 14, iOS 27.2, Yala Dev en Release-Dev, 3.100 movimientos de muestra, 29-dic-2026, todo por Wi-Fi). Las cifras son «peor congelamiento» del hilo principal.

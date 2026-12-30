@@ -10,6 +10,8 @@ toca: Yala/App/Views/Statistics/DetailContainerView.swift, Yala/App/Views/Statis
 ---
 # Estadísticas: el título parpadea al entrar y cambiar de período congela Distribución
 
+**Decidido por Jürgen (30-dic-2026).** Los seis arreglos de fluidez se hacen en dos sesiones. Este va en la primera sesión, con los dos de prioridad alta (lotes 1 y 2).
+
 **Qué ve la persona.** (1) La primera vez que entra, el título «Estadísticas» se borra y vuelve de golpe. (2) En Distribución, al cambiar de período la pantalla se queda parada antes de moverse.
 
 La medición: `docs/rendimiento/2026-12-29-iphone14/` (iPhone 14, iOS 27.2, Yala Dev en Release-Dev, 3.100 movimientos de muestra, 29-dic-2026, todo por Wi-Fi). Las cifras son «peor congelamiento» del hilo principal.

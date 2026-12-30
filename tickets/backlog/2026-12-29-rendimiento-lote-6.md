@@ -10,6 +10,8 @@ toca: Yala/App/DesignSystem/Mascota/MascotaGota.swift, Yala/App/Views/Shared/Got
 ---
 # La Gota se duerme cuando nadie toca la app
 
+**Decidido por Jürgen (30-dic-2026).** Los seis arreglos de fluidez se hacen en dos sesiones. Este va en la segunda sesión, con los otros cuatro (lotes 3 a 6).
+
 **Espera decisión de Jürgen:** cambia cómo se comporta la mascota. Sin su visto bueno, no se construye.
 
 **Qué cambiaría para la persona.** Tras un rato sin tocar la pantalla, la Gota del «+» se queda quieta con los ojos cerrados. Al primer toque se despierta.
