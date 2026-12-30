@@ -35,9 +35,8 @@
  *
  * Préstamos con personas (2.4, `PrestamosEnEstadisticas`): las filas de un préstamo o de su devolución no son gasto ni
  * ingreso. Valen cero y se suprimen (`personLoanLegIds`, como `personLoanLegIDs` del `build` de la app); el saldo no
- * cambia. De las dos fuentes de la app, aquí llega una: los cobros de una venta en cuotas en modo «Me están devolviendo»
- * (`saleRepaymentLegIds`). La otra, los pagos marcados como préstamo en un grupo con una persona, no se puede leer: la
- * app guarda esa marca (`SplitSettlement.isLoan`) solo en el teléfono y no la sube a la nube.
+ * cambia. Son dos fuentes: los cobros de una venta en cuotas en modo «Me están devolviendo» (`saleRepaymentLegIds`) y los
+ * pagos marcados como préstamo en un grupo con una persona (`ToolContext.personLoans`, solo en Yala web: YAL-857).
  *
  * Devoluciones de un gasto (propuesta E, 2.4; reglas en devoluciones.ts). La misma forma con otra unión, `refund_bag_id`: el
  * gasto pasa a valer «mi parte» en su fecha y cada devolución enlazada se suprime, venga del mes que venga. Va después del
@@ -88,6 +87,34 @@ export const LOAN_TO_GROUPS_NAMES: readonly string[] = Object.freeze([
   "préstamo a grupos",
   "グループへの貸付",
   "向群组借出",
+]);
+
+/** `subcategory.system.settlementSent` en todos los idiomas, en minúsculas: lo que pagas a alguien de un grupo. */
+export const SETTLEMENT_SENT_NAMES: readonly string[] = Object.freeze([
+  "abrechnung gesendet",
+  "afrekening verzonden",
+  "liquidación enviada",
+  "liquidazione inviata",
+  "liquidação enviada",
+  "rozliczenie wysłane",
+  "règlement envoyé",
+  "settlement sent",
+  "精算送信",
+  "结算已发送",
+]);
+
+/** `subcategory.system.settlementReceived` en todos los idiomas, en minúsculas: lo que te pagan. */
+export const SETTLEMENT_RECEIVED_NAMES: readonly string[] = Object.freeze([
+  "abrechnung erhalten",
+  "afrekening ontvangen",
+  "liquidación recibida",
+  "liquidazione ricevuta",
+  "liquidação recebida",
+  "rozliczenie otrzymane",
+  "règlement reçu",
+  "settlement received",
+  "精算受領",
+  "结算已收到",
 ]);
 
 type LegTx = Pick<

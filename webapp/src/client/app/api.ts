@@ -1200,7 +1200,8 @@ export interface ResumenRegistros {
 
 /** Lo que se puede elegir en los filtros (`/api/registros/filtros`): también lo archivado y lo oculto. */
 export interface OpcionesRegistros {
-  cuentas: { id: string; nombre: string; divisa: string | null; archivada: boolean; color: string | null }[];
+  /** `sistema`: la de «Grupos», que no es tuya para mover dinero. */
+  cuentas: { id: string; nombre: string; divisa: string | null; archivada: boolean; color: string | null; sistema?: boolean }[];
   categorias: Categoria[];
   etiquetas: { id: string; nombre: string }[];
   divisas: string[];
@@ -2294,6 +2295,32 @@ export interface DatosVenta {
 export function guardarVenta(id: string | null, datos: DatosVenta): Promise<{ id: string; creada?: boolean; sin_cambios?: boolean }> {
   return postJson("/api/ventas/guardar", id ? { id, ...datos } : datos);
 }
+
+// ─── Préstamos con personas (YAL-857) ──────────────────────────────────────────────────────────────────────────────
+
+/** Un pago entre tú y una persona, en el grupo de ustedes dos. `id` lo pone la hoja: reintentar no lo duplica. */
+export interface PagoAPersona {
+  grupo: string;
+  id: string;
+  de: string;
+  a: string;
+  importe: number;
+  divisa: string;
+  fecha: string;
+  nota?: string;
+}
+
+/** Apunta el pago (con `prestamo`, el préstamo y su fecha) y lo deja en `cuenta`. `false`: quedó apuntado, pero no en la cuenta. */
+export async function pagarAPersona(pago: PagoAPersona, prestamo: { para: string | null } | null, cuenta: string | null): Promise<boolean> {
+  await postJson(prestamo ? "/api/grupos/prestamo" : "/api/grupos/pago", { ...pago, ...prestamo });
+  if (!cuenta) return false;
+  return postJson("/api/personas/cuenta", { grupo: pago.grupo, pago: pago.id, cuenta }).then(
+    () => true,
+    () => false,
+  );
+}
+
+export const moverFechaDePrestamo = (grupo: string, id: string, para: string | null): Promise<unknown> => postJson("/api/grupos/prestamo-fecha", { grupo, id, para });
 
 /** Apunta lo que te pagaron: entra en la cuenta de la venta y llena sus cuotas en orden. */
 export function cobrarVenta(cobro: { id: string; monto: number; fecha: string; cobrado: number }): Promise<{ id: string; registro: string; terminada: boolean }> {

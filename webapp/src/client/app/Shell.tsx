@@ -877,7 +877,7 @@ export function Shell({ me }: { me: Me }) {
                 {link("grupos", "pseg", vista === "grupos", <>{ICON.grupos}{t.app.grupos}</>)}
                 {link("personas", "pseg", vista === "personas", <>{ICON.personas}{tPersonas.personas}</>)}
               </div>
-              {vista === "grupos" ? <Grupos dir={dir} home={home} refresco={refresco} lista={listaGrupos} /> : <Personas dir={dir} home={home} refresco={refresco} lista={listaGrupos} miNombre={me.nombre} onRegistrarParte={full ? registrarParte : undefined} />}
+              {vista === "grupos" ? <Grupos dir={dir} home={home} refresco={refresco} lista={listaGrupos} /> : <Personas dir={dir} home={home} refresco={refresco} lista={listaGrupos} miNombre={me.nombre} onCambio={full ? trasMoverDinero : undefined} onRegistrarParte={full ? registrarParte : undefined} />}
             </>
           ) : null}
           {full && vista === "panel" ? (

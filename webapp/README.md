@@ -296,6 +296,22 @@ un permiso propio de la web, por el gateway, solo en staging hasta una revisión
 - **SQL:** `supabase/web9_17_paridad_prestamos.sql`, después de web6_01 y web9_01. Prueba: `bash test/paridad2-prestamos-banco/sql/correr.sh`.
   Sin aplicarla, guardar y terminar dicen que no están disponibles; leer, pagar y eliminar funcionan.
 
+## Préstamos con personas (YAL-857)
+
+«Le presté», «Me prestó», abonar, mover la fecha y recordarle, en la ficha de una persona (`PrestamosPersona.tsx`), como en el iPhone.
+
+- **Qué es.** Un préstamo es un pago del grupo de ustedes dos con `is_loan` y, si la hay, `loan_due_date`; un abono, un pago normal al
+  revés, que paga primero el más viejo. El iPhone los sube desde la versión 6 del manifest de Grupos (`GroupsSyncCapability.loansSince`).
+- **Escribir** va en dos pasos, porque el pago va cifrado: `/api/grupos/prestamo`, `/api/grupos/pago` y `/api/grupos/prestamo-fecha` por
+  el gateway, y `/api/personas/cuenta` deja el dinero en tu cuenta con su marca aprobada (`escrituraPrestamosPersona.ts`). Si el segundo no se
+  puede, el préstamo queda y la cuenta la pregunta el iPhone.
+- **No es gasto ni ingreso.** `readCtx` da a `shared-core` los pagos que son un préstamo o lo devuelven enteros (`ToolContext.personLoans`,
+  `misPrestamos` en `groups.ts`), y `loadGroupAdjustment` los aparta en Estadísticas, Panel, Comparativa, Presupuestos y Flujo de caja.
+  Si Grupos no contesta, se aparta todo pago de grupo, como la app sin una lectura buena.
+- **El aviso** del día acordado es de cada teléfono: la web no lo programa, y la hoja lo dice.
+- **SQL:** `supabase/web9_16_prestamos_personas.sql`, después de `qa/cloud/prestamos_2_4_loan_columns.sql` y web9_13. Prueba:
+  `bash test/paridad2-prestamos-personas/sql/correr.sh`. Para mirarlo: `test/paridad2-prestamos-personas/servidor.ts`.
+
 ## Ventas en cuotas: crear, cobrar y borrar (YAL-855)
 
 - **Una venta** es un pago planificado de ingreso con las columnas `sale_*` (`/api/ventas/guardar`, `/cobrar` y `/borrar`,

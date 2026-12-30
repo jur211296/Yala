@@ -45,6 +45,7 @@ import { RUTAS_DE_TARJETAS } from "./escrituraTarjetas";
 import { BORRAR_VENTA, COBRAR_VENTA, GUARDAR_VENTA } from "./escrituraVentas";
 import { BORRAR_FAVORITO, GUARDAR_FAVORITO, LISTAR_FAVORITOS } from "./escrituraFavoritos";
 import { GUARDAR_PERMISO_IA } from "./escrituraPermisoIA";
+import { DINERO_DE_PERSONA } from "./escrituraPrestamosPersona";
 import { guardarPreferencias } from "./lecturas/preferencias";
 import { BORRAR_ALERTA, GUARDAR_ALERTA, LISTAR_ALERTAS } from "./escrituraAlertas";
 import { ACTIVAR_CORREO, ESTADO_CORREO, GUARDAR_REGLAS, type ClienteCorreo } from "./correoBanco";
@@ -123,6 +124,7 @@ export type MapaDeEscritura = ReadonlyMap<string, RutaDeEscritura>;
  * (YAL-606), por `web_adelantar_cuotas` de web8_02. YAL-916: pasar a cuotas un gasto ya guardado, con sus intereses, y una
  * parte del saldo inicial de una tarjeta, por la de web9_34 (`escrituraSaldoEnCuotas.ts`). YAL-855: vender en cuotas, cobrar y borrar la venta, por las de web9_14
  * (`escrituraVentas.ts`).
+ * YAL-857: el dinero de un préstamo con una persona, en tu cuenta, por la de web9_16 (`escrituraPrestamosPersona.ts`).
  * Paridad 7: guardar preferencias sincronizadas de la lista blanca (Panel, Personalización, tarjeta de perfil) por
  * `web_apply_pref` de web7_03 (`lecturas/preferencias.ts`, junto a su lectura).
  * YAL-859: cambiar la moneda principal, por `web_apply_pref`, y las secundarias, por la de web9_18 (`escrituraDivisas.ts`).
@@ -227,6 +229,7 @@ export const RUTAS_DE_ESCRITURA: MapaDeEscritura = new Map<string, RutaDeEscritu
   ["/api/prestamos/guardar", GUARDAR_PRESTAMO],
   ["/api/prestamos/terminar", TERMINAR_PRESTAMO],
   ["/api/prestamos/borrar", BORRAR_PRESTAMO],
+  ["/api/personas/cuenta", DINERO_DE_PERSONA],
   ["/api/preferencias/guardar", { escribir: (p) => guardarPreferencias(p) }],
   ["/api/divisas/guardar", GUARDAR_DIVISAS],
   ...RUTAS_DEL_FLUJO,
