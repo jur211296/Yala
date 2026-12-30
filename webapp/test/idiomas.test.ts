@@ -148,6 +148,8 @@ const SAME_AS_SPANISH = new Set([
   "registros",
   "pago.proximo",
   "cerrado.gasto",
+  // Una marca con su monto es igual en todos (`comoPedir24.anotar.good.4.text`; YAL-861).
+  "anotarBien.3.texto",
 ]);
 
 const ALL: Lang[] = LANGS.map((l) => l.code);

@@ -582,7 +582,7 @@ const AVISOS = [0, 1, 3, 5] as const;
 const f = tc.form;
 
 /** Lo que el formulario lleva: lo de la cuenta tal cual, en texto donde se escribe. */
-interface Borrador {
+export interface Borrador {
   nombre: string;
   tipo: string;
   divisa: string;
@@ -669,9 +669,9 @@ function monedaFija(m: ContenidoDeCuenta["moneda"]): string | null {
  * La hoja para crear (`id` null) o editar una cuenta. Al editar, primero lee lo editable (`/api/cuentas/editable`). Los días
  * y el límite de una tarjeta solo aparecen si el tipo es tarjeta de crédito y no es una línea en otra moneda.
  */
-export function HojaFormCuenta({ id, divisa, onCerrar, onGuardado, onEliminada }: { id: string | null; divisa: string; onCerrar: () => void; onGuardado: (id: string, mensaje: string) => void; onEliminada?: () => void }) {
+export function HojaFormCuenta({ id, divisa, inicial, onCerrar, onGuardado, onEliminada }: { id: string | null; divisa: string; /** Al crear, lo que llega escrito. */ inicial?: Partial<Borrador>; onCerrar: () => void; onGuardado: (id: string, mensaje: string) => void; onEliminada?: () => void }) {
   const [leida, setLeida] = useState<CuentaEditable | null | "error" | "cargando">(id ? "cargando" : null);
-  const [b, setB] = useState<Borrador>(() => borradorDe(null, divisa));
+  const [b, setB] = useState<Borrador>(() => ({ ...borradorDe(null, divisa), ...inicial }));
   const [antes, setAntes] = useState<Borrador | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);

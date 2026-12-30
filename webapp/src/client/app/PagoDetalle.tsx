@@ -342,7 +342,7 @@ const tcf = tCuentas.form;
 type Frecuencia = NonNullable<DatosPago["frecuencia"]>;
 const FRECUENCIAS: readonly Frecuencia[] = ["daily", "weekly", "monthly", "yearly"];
 
-interface BorradorPago {
+export interface BorradorPago {
   nombre: string;
   monto: string;
   divisa: string;
@@ -519,10 +519,10 @@ const nombreDelMes = (m: number) => new Intl.DateTimeFormat(locale(), { month: "
  * (monto con su moneda arriba, fecha y cuenta debajo), el «Se repite cada…» de Contra, y los días de la semana en fila de
  * Microsoft Teams y Bonsai. `hoy`: el de la persona, en la zona de su cuenta.
  */
-export function HojaFormPago({ id, divisa, hoy: hoyDado, desde, onCerrar, onGuardado }: { id: string | null; divisa: string; hoy?: string; /** Nace de un registro, que será su primer pago. */ desde?: { registro: string; inicial: PagoDesdeRegistro }; onCerrar: () => void; onGuardado: (id: string, mensaje: string) => void }) {
+export function HojaFormPago({ id, divisa, hoy: hoyDado, inicial, desde, onCerrar, onGuardado }: { id: string | null; divisa: string; hoy?: string; /** Al crear, lo que llega escrito. */ inicial?: Partial<BorradorPago>; /** Nace de un registro, que será su primer pago. */ desde?: { registro: string; inicial: PagoDesdeRegistro }; onCerrar: () => void; onGuardado: (id: string, mensaje: string) => void }) {
   const hoy = hoyDado ?? hoyLocal();
   const [estado, setEstado] = useState<"cargando" | "error" | "listo">(id ? "cargando" : "listo");
-  const [b, setB] = useState<BorradorPago>(() => (desde ? borradorDeRegistro(desde.inicial) : borradorDePago(null, divisa, hoy)));
+  const [b, setB] = useState<BorradorPago>(() => (desde ? borradorDeRegistro(desde.inicial) : { ...borradorDePago(null, divisa, hoy), ...inicial }));
   const [antes, setAntes] = useState<BorradorPago | null>(null);
   const [bloqueado, setBloqueado] = useState(false);
   const [error, setError] = useState<string | null>(null);

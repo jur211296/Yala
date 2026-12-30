@@ -400,7 +400,7 @@ async function montarIA(opts: { chat?: (i: WebChatInput) => WebAIResult; transcr
     },
   };
   const w = await world({ GATEWAY_WEB_AI: binding });
-  await w.socialLogin(w.supabase.addUser({ email: "ana@yala.test", kind: opts.kind ?? "complete" }));
+  await w.socialLogin(w.supabase.darPermisoIA(w.supabase.addUser({ email: "ana@yala.test", kind: opts.kind ?? "complete" })));
   return { browser: w.browser, llamadas };
 }
 

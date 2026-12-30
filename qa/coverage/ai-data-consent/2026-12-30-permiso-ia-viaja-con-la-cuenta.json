@@ -2,7 +2,7 @@
   "scenarioIDs": [
     "permiso-ia-viaja-con-la-cuenta"
   ],
-  "coverage": "unit:YalaTests/AIConsentAccountSyncTests (primera vez con la cuenta, quitar y dar en cada lado, choques, lo que falta no sube, valores raros, dueño) + unit:YalaTests/CloudSyncRuntimeTests (quitarlo en el iPhone sube en el mismo ciclo; quitarlo en la web lo apaga aquí sin devolverlo; lo de otra persona empieza de cero) — 2026-12-30 (YAL-861). La mitad web: webapp/test/paridad2-yala-ia. Con dos equipos de verdad no se probó: necesita el SQL web9_19 aplicado y la web desplegada.",
+  "coverage": "unit:YalaTests/AIConsentAccountSyncTests (primera vez con la cuenta, quitar y dar en cada lado, choques, lo que falta no sube, valores raros, dueño) + unit:YalaTests/CloudSyncRuntimeTests (quitarlo en el iPhone sube en el mismo ciclo; quitarlo en la web lo apaga aquí sin devolverlo; lo de otra persona empieza de cero) — 2026-12-30 (YAL-861). La mitad web: webapp/test/paridad2-yala-ia. Con dos equipos de verdad no se probó: necesita el SQL web9_20 aplicado y la web desplegada.",
   "lastVerified": "2026-12-30",
   "codeGlobs": [
     "Yala/Services/CloudSync/AIConsentAccountSync.swift"

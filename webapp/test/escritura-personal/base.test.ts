@@ -486,6 +486,8 @@ describe("app.ts · las rutas de escritura directa", () => {
       "/api/divisas/guardar",
       "/api/flujo-de-caja/crear", "/api/flujo-de-caja/linea/agregar", "/api/flujo-de-caja/linea/calculo", "/api/flujo-de-caja/linea/borrar",
       "/api/flujo-de-caja/meses", "/api/flujo-de-caja/considerar", "/api/flujo-de-caja/reiniciar",
+      // El permiso de Yala IA (YAL-861).
+      "/api/ia/permisos/guardar",
       "/api/correo/estado",
       "/api/correo/activar",
       "/api/correo/reglas",

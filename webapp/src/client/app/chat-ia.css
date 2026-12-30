@@ -167,26 +167,126 @@
   min-height: 36px;
   font-weight: 500;
 }
-.ia-sug.cargando span {
-  width: 210px;
-  height: 36px;
+/* Los tres caminos del inicio. */
+.ia-caminos {
+  display: grid;
+  gap: 10px;
+  width: min(460px, 100%);
+  margin-top: 14px;
+}
+.ia-caminos button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 64px;
+  padding: 12px 16px;
+  border: 1px solid var(--card-borde);
+  border-radius: 20px;
+  background: var(--card);
+  box-shadow: var(--sombra);
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.ia-caminos button:hover {
+  background: color-mix(in srgb, var(--ink) 4%, var(--card));
+}
+.ia-caminos button:focus-visible,
+.ia-ayuda:focus-visible,
+.ia-mic:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}
+.ia-caminos svg {
+  flex: none;
+  box-sizing: content-box;
+  width: 20px;
+  height: 20px;
+  padding: 10px;
+  border-radius: 50%;
+  background: var(--fill);
+  color: #fff;
+}
+.ia-caminos b {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+}
+.ia-caminos small {
+  color: var(--ink2);
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+/* Los botones dentro de una respuesta. */
+.ia-txt .ia-sug {
+  justify-content: flex-start;
+  margin-top: 10px;
+}
+.ia-txt .ia-chip {
+  background: var(--suave);
+  border-color: transparent;
+  text-align: start;
+}
+/* Las tarjetas para revisar ocupan todo el ancho de la conversación. */
+.ia-msg.yala.ia-tarjetas {
+  scroll-margin-top: 16px;
+  align-self: stretch;
+  max-width: 100%;
+}
+.ia-tarjetas .ia-txt {
+  flex: 1;
+}
+.ia-tarjetas .ia-txt ul {
+  padding-left: 0;
+}
+
+.ia-borrada {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 8px 8px 16px;
   border-radius: 18px;
   background: var(--suave);
-  animation: ia-latido 1.2s ease-in-out infinite;
 }
-@keyframes ia-latido {
-  0%,
-  100% {
-    opacity: 0.5;
-  }
-  50% {
-    opacity: 1;
-  }
+.ia-agotadas {
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 24px;
+  background: var(--suave);
+  text-align: center;
+  text-wrap: balance;
 }
-@media (prefers-reduced-motion: reduce) {
-  .ia-sug.cargando span {
-    animation: none;
-  }
+.ia-ayudas {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 8px;
+}
+.ia-ayuda {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 18px;
+  background: none;
+  color: var(--ink2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.ia-ayuda:hover {
+  background: var(--suave);
+  color: var(--ink);
+}
+.ia-ayuda svg {
+  width: 16px;
+  height: 16px;
 }
 .ia-caja {
   display: flex;
@@ -244,6 +344,58 @@
   opacity: 0.4;
   cursor: default;
 }
+.ia-mic {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 4px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--suave);
+  color: var(--ink);
+  cursor: pointer;
+}
+.ia-mic svg {
+  width: 20px;
+  height: 20px;
+}
+.ia-mic.on {
+  background: var(--bad);
+  color: var(--bg);
+}
+.ia-mic:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.ia-oyendo {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  margin: 0;
+  padding: 0 16px;
+  border: 1px solid var(--card-borde);
+  border-radius: 24px;
+  background: var(--card);
+  font-variant-numeric: tabular-nums;
+}
+.ia-oyendo > span:first-child {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--bad);
+}
+.ia-oyendo > span:last-child {
+  margin-left: auto;
+  color: var(--ink2);
+}
+.ia-quedan {
+  color: var(--ink);
+  font-weight: 500;
+}
 .ia-nota {
   margin: 0;
   color: var(--ink2);
@@ -272,9 +424,16 @@
     padding-right: 0;
   }
 }
-/* En el celular, la barra de pestañas flota abajo: lo pegado se queda encima. En plena conversación las preguntas van en una
-   línea que corre de lado, para dejar sitio a las respuestas. */
+/* En el celular, la barra de pestañas flota abajo: lo pegado se queda encima. */
 @media (max-width: 760px) {
+  /* Bajo la cabecera fija del móvil, y a todo el ancho: la tarjeta trae muchos campos. */
+  .ia-msg.yala.ia-tarjetas {
+    display: block;
+    scroll-margin-top: 72px;
+  }
+  .ia-tarjetas > :first-child:not(.ia-txt) {
+    display: none;
+  }
   .ia {
     --alrededor: calc(180px + env(safe-area-inset-bottom));
   }
@@ -294,18 +453,6 @@
   }
   .ia-fin {
     scroll-margin-bottom: calc(96px + env(safe-area-inset-bottom));
-  }
-  .ia:not(.vacia) .ia-sug {
-    flex-wrap: nowrap;
-    justify-content: flex-start;
-    margin-inline: -16px;
-    padding-inline: 16px;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .ia:not(.vacia) .ia-chip {
-    flex: none;
-    white-space: nowrap;
   }
 }
 

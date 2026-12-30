@@ -48,6 +48,7 @@ import { moneyCompleto, todayKey } from "../format";
 import { usePreferencias } from "../preferencias";
 import { propuestaALaVista } from "../soloGastos";
 import { importeDeLaCuenta } from "../importe";
+import { usePermiso } from "../yala-ia/Permiso";
 import { recordarCuenta } from "./cuentas";
 import { esNecesidad, SelectorEtiquetas, SelectorNecesidad } from "./edicion";
 import { alCerrar, borradorDe, cuerpoDeBandeja, recordarEn, sinGuardar, type Borrador } from "./propuestas";
@@ -108,7 +109,7 @@ export function zonaDelNavegador(): string | null {
 }
 
 /** «1:05» */
-function reloj(s: number): string {
+export function reloj(s: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
@@ -164,6 +165,7 @@ export function CapturaIA({
   onEnBandeja,
   onDividir,
   cierre,
+  chat,
 }: {
   modo: ModoCaptura;
   onModo: (m: ModoCaptura) => void;
@@ -184,7 +186,12 @@ export function CapturaIA({
   /** Abrir «Dividir una boleta» en vez de leer la foto como un gasto. */
   onDividir?: () => void;
   /** Lo que la hoja llama para cerrarse (la X, Esc o tocar fuera): antes se pone a salvo lo pendiente. */
-  cierre: RefObject<(() => void) | null>;
+  cierre?: RefObject<(() => void) | null>;
+  /**
+   * Dentro del chat de Yala IA: solo las tarjetas, con lo que ya leyó la IA. Las guarda la conversación, así que irse no manda
+   * nada a la Bandeja: al volver siguen ahí.
+   */
+  chat?: { borradores: readonly Borrador[]; repetidos: RespuestaDeCaptura["repetidos"]; onBorradores: (bs: Borrador[]) => void };
 }) {
   const { soloGastos } = usePreferencias();
   const [texto, setTexto] = useState("");
@@ -196,8 +203,12 @@ export function CapturaIA({
   const [aviso, setAviso] = useState<string | null>(null);
   /** El aviso es el de Yala Pro: debajo va el camino al iPhone (QR o botón). */
   const [avisoPro, setAvisoPro] = useState(false);
-  const [respuesta, setRespuesta] = useState<RespuestaDeCaptura | null>(null);
-  const [borradores, setBorradores] = useState<Borrador[]>([]);
+  const [respuesta, setRespuesta] = useState<Pick<RespuestaDeCaptura, "transcripcion" | "repetidos"> | null>(() => (chat ? { repetidos: chat.repetidos } : null));
+  const [borradores, setBorradores] = useState<Borrador[]>(() => [...(chat?.borradores ?? [])]);
+  const { hoja: hojaPermiso, ...permiso } = usePermiso("captura");
+  const avisarAlChat = useRef(chat?.onBorradores);
+  avisarAlChat.current = chat?.onBorradores;
+  useEffect(() => avisarAlChat.current?.(borradores), [borradores]);
   const grabadora = useRef<MediaRecorder | null>(null);
   const trozos = useRef<Blob[]>([]);
   const temporizador = useRef<number | null>(null);
@@ -268,6 +279,7 @@ export function CapturaIA({
       setRespuesta(r);
       setBorradores(r.propuestas.map((p, i) => borradorDe(propuestaALaVista(p, soloGastos), i, { cuentas: cuentasVisibles, subcategorias: subVisibles })));
     } catch (err) {
+      if (permiso.falta(err, () => void leer())) return;
       const e = estadoDeCaptura(err);
       setAviso(textoDeEstadoCaptura(e));
       setAvisoPro(e === "pro" || e === "prueba");
@@ -477,13 +489,13 @@ export function CapturaIA({
       despues();
     })();
   };
-  cierre.current = () => ponerASalvo(onCerrar);
+  if (cierre) cierre.current = () => ponerASalvo(onCerrar);
 
   // Atrás del navegador quita la hoja sin preguntar: lo pendiente se manda igual, y si falla lo dice el aviso general.
   const alIrse = useRef<() => void>(() => {});
   alIrse.current = () => {
     const { aBandeja } = alCerrar(borradores);
-    if (guardandoTodo || aBandeja.length === 0) return;
+    if (chat || guardandoTodo || aBandeja.length === 0) return;
     const faltan = [...aBandeja];
     void enviarDesdeHoja({
       viva: { current: false },
@@ -502,7 +514,7 @@ export function CapturaIA({
   };
   useEffect(
     () => () => {
-      cierre.current = null;
+      if (cierre) cierre.current = null;
       alIrse.current();
     },
     [],
@@ -537,14 +549,15 @@ export function CapturaIA({
 
   return (
     <div className="ia-cap">
-      <div className="nr-dias ia-modos" role="group" aria-label={tCaptura.conIA}>
+      {hojaPermiso}
+      {chat ? null : <div className="nr-dias ia-modos" role="group" aria-label={tCaptura.conIA}>
         {modos.map(({ m, nombre, Icono }) => (
           <button key={m} type="button" className="nr-dia-b" aria-pressed={modo === m} onClick={() => cambiarModo(m)} disabled={leyendo}>
             <Icono aria-hidden={true} focusable={false} />
             {nombre}
           </button>
         ))}
-      </div>
+      </div>}
 
       {respuesta === null ? (
         <div className="ia-entrada">
@@ -557,7 +570,7 @@ export function CapturaIA({
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && !e.shiftKey) {
                     e.preventDefault();
-                    void leer();
+                    void permiso.con(() => void leer());
                   }
                 }}
                 placeholder={tCaptura.textoPlaceholder}
@@ -631,7 +644,7 @@ export function CapturaIA({
               {audio && !grabando ? <p className="ia-listo">✓ {tCaptura.audioListo}</p> : <small>{tCaptura.vozPista}</small>}
             </div>
           )}
-          <button type="button" className="btn-p ia-leer" onClick={() => void leer()} disabled={!listo || leyendo}>
+          <button type="button" className="btn-p ia-leer" onClick={() => void permiso.con(() => void leer())} disabled={!listo || leyendo}>
             <Sparkles aria-hidden={true} focusable={false} />
             {leyendo ? tCaptura.leyendo : tCaptura.leer}
           </button>
@@ -646,7 +659,7 @@ export function CapturaIA({
           {respuesta.repetidos.lectura > 0 ? <p className="ia-pista">{tCaptura.repetidos(respuesta.repetidos.lectura)}</p> : null}
           {respuesta.repetidos.bandeja > 0 ? <p className="ia-pista">{tCaptura.repetidosBandeja(respuesta.repetidos.bandeja)}</p> : null}
           {borradores.length === 0 ? (
-            respuesta.repetidos.bandeja > 0 ? null : <p className="ia-pista">{tCaptura.nada}</p>
+            chat || respuesta.repetidos.bandeja > 0 ? null : <p className="ia-pista">{tCaptura.nada}</p>
           ) : (
             <>
               <div className="ia-cabecera">
@@ -683,7 +696,7 @@ export function CapturaIA({
                   />
                 ))}
               </ul>
-              {pendientes.length > 0 ? (
+              {pendientes.length > 0 && !chat ? (
                 <p className="ia-aviso">
                   <Inbox aria-hidden={true} focusable={false} />
                   {tCaptura.siCierras}
@@ -691,10 +704,12 @@ export function CapturaIA({
               ) : null}
             </>
           )}
-          <button type="button" className="btn-s ia-otra" onClick={() => ponerASalvo(reiniciar)} disabled={ocupado}>
-            <RotateCcw aria-hidden={true} focusable={false} />
-            {tCaptura.otraVez}
-          </button>
+          {chat ? null : (
+            <button type="button" className="btn-s ia-otra" onClick={() => ponerASalvo(reiniciar)} disabled={ocupado}>
+              <RotateCcw aria-hidden={true} focusable={false} />
+              {tCaptura.otraVez}
+            </button>
+          )}
         </div>
       )}
 
@@ -705,9 +720,11 @@ export function CapturaIA({
       ) : null}
       {aviso && avisoPro ? <CandadoProIPhone /> : null}
 
-      <button type="button" className="ia-amano" onClick={() => ponerASalvo(onAMano)} disabled={ocupado}>
-        {tCaptura.aMano}
-      </button>
+      {chat ? null : (
+        <button type="button" className="ia-amano" onClick={() => ponerASalvo(onAMano)} disabled={ocupado}>
+          {tCaptura.aMano}
+        </button>
+      )}
     </div>
   );
 }

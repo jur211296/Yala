@@ -165,7 +165,7 @@ async function montar(respuesta: unknown) {
   supabase.now = () => clock.now;
   const app = createApp({ fetcher: supabase.fetcher, verify: makeReaderVerifier(env, supabase.jwks), appVerify: makeAppVerifier(env, supabase.jwks), nowSec: () => clock.now });
   const browser = new Browser((req: Request) => app.fetch(req, env));
-  const ana = supabase.addUser({ email: "ana@yala.test", kind: "complete" });
+  const ana = supabase.darPermisoIA(supabase.addUser({ email: "ana@yala.test", kind: "complete" }));
   supabase.seed("user_preferences", ana, [
     { key: "defaultCurrencyCode", value: "PEN" },
     { key: "timeZoneIdentifier", value: "America/Lima" },

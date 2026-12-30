@@ -101,7 +101,7 @@ async function montar(opts: Opciones = {}) {
     runTranscriptionTask: async () => ({ ok: false, error: "invalid" }),
   };
   const w = await world({ GATEWAY_WEB_AI: binding });
-  const ana = w.supabase.addUser({ email: "ana@yala.test", kind: "complete" });
+  const ana = w.supabase.darPermisoIA(w.supabase.addUser({ email: "ana@yala.test", kind: "complete" }));
   if (opts.sinDatos) {
     w.supabase.seed("user_preferences", ana, [{ key: "defaultCurrencyCode", value: "PEN" }, { key: "timeZoneIdentifier", value: "America/Lima" }]);
   } else {

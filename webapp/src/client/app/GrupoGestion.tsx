@@ -170,9 +170,9 @@ function SelectorDeMoneda({ valor, onChange, extra }: { valor: string; onChange:
 
 // ─── Nuevo grupo ─────────────────────────────────────────────────────────────────────────────────────────────────
 
-export function NuevoGrupoHoja({ miNombre, onClose, onDone }: { miNombre: string | null; onClose: () => void; onDone: (id: string, msg: string) => void }) {
+export function NuevoGrupoHoja({ miNombre, inicial = "", onClose, onDone }: { miNombre: string | null; /** El nombre que llega escrito. */ inicial?: string; onClose: () => void; onDone: (id: string, msg: string) => void }) {
   const [id] = useState(() => idDeGrupoNuevo());
-  const [nombre, setNombre] = useState("");
+  const [nombre, setNombre] = useState(inicial);
   const [yo, setYo] = useState(miNombre ?? "");
   const [divisa, setDivisa] = useState("PEN");
   const [icono, setIcono] = useState<string>(ICONO_NUEVO);

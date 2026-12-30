@@ -35,6 +35,7 @@ import { flujoDeCaja } from "./lecturas/flujo";
 import { lineaDelFlujo } from "./lecturas/flujoLinea";
 import { calculo as calculoDeLinea, opciones as opcionesDelFlujo, propuesta as propuestaDelFlujo } from "./lecturas/flujoPlan";
 import type { LectorDePrestamos } from "./lecturas/flujoPrestamos";
+import { permisosDeIA } from "./lecturas/permisosIA";
 import { preferencias } from "./lecturas/preferencias";
 import { gastoDelMes } from "./lecturas/panel";
 import { detalleDePresupuesto } from "./lecturas/presupuestos";
@@ -107,6 +108,7 @@ const RUTAS = new Map<string, RutaDeLectura>([
   ["/api/cuentas/editable", completa((l) => cuentaEditable(l.lector, l.q))],
   ["/api/planificacion/editable", completa((l) => planificacionEditable(l.lector, l.q))],
   ["/api/preferencias", completa((l) => preferencias(l.lector))],
+  ["/api/ia/permisos", completa((l) => permisosDeIA(l.lector))],
   ["/api/estadisticas/tendencias", completa((l) => tendencias(l.lector, l.q))],
   ["/api/estadisticas/flujo", completa((l) => flujo(l.lector, l.q))],
   ["/api/bandeja/repetidos", completa((l) => repetidosDeGrupo(l.lector))],

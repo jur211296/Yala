@@ -923,9 +923,9 @@ export function datosDePresupuesto(b: BorradorP, antes: BorradorP | null): Datos
  * fija el límite: «Add Planned Expense» de Quicken (una opción de varias, arriba del monto) y el control de Mercury con su
  * explicación debajo.
  */
-export function HojaFormPresupuesto({ id, divisa, limitePropuesto, onCerrar, onGuardado }: { id: string | null; divisa: string; /** Al editar, el límite que llega escrito. */ limitePropuesto?: number; onCerrar: () => void; onGuardado: (id: string, mensaje: string) => void }) {
+export function HojaFormPresupuesto({ id, divisa, inicial, limitePropuesto, onCerrar, onGuardado }: { id: string | null; divisa: string; /** Al crear, lo que llega escrito. */ inicial?: Partial<BorradorP>; /** Al editar, el límite que llega escrito. */ limitePropuesto?: number; onCerrar: () => void; onGuardado: (id: string, mensaje: string) => void }) {
   const [estado, setEstado] = useState<"cargando" | "error" | "listo">(id ? "cargando" : "listo");
-  const [b, setB] = useState<BorradorP>(() => borradorDeP(null, divisa));
+  const [b, setB] = useState<BorradorP>(() => ({ ...borradorDeP(null, divisa), ...inicial }));
   const [antes, setAntes] = useState<BorradorP | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);

@@ -38,6 +38,7 @@ import {
 } from "../api";
 import { money, named } from "../format";
 import { textoDeFallo } from "../formulario";
+import { usePermiso } from "../yala-ia/Permiso";
 
 const t = texts();
 
@@ -67,21 +68,28 @@ function useInsightsIA<T>(ruta: RutaDeInsights, consulta: string) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clave]);
   const e = estado.clave === clave ? estado.e : desdeCache();
-  const pedir = () => {
+  const { hoja, ...permiso } = usePermiso("estadisticas");
+  const leer = () => {
     setEstado({ clave, e: { fase: "cargando" } });
     pedirInsightsIA<T>(ruta, consulta, idioma).then(
       (datos) => setEstado((s) => (s.clave === clave ? { clave, e: { fase: "listo", datos } } : s)),
-      (err) => setEstado((s) => (s.clave === clave ? { clave, e: { fase: "error", error: estadoDeErrorIA(err) } } : s)),
+      (err) => {
+        const falta = permiso.falta(err, leer);
+        setEstado((s) => (s.clave !== clave ? s : { clave, e: falta ? { fase: "inicial" } : { fase: "error", error: estadoDeErrorIA(err) } }));
+      },
     );
   };
-  return { e, pedir };
+  /** Pide el permiso la primera vez y, con él, el análisis. */
+  const pedir = () => void permiso.con(leer);
+  return { e, pedir, hoja };
 }
 
 /** El marco de cada bloque: título con el destello, la entrada (texto y botón) y el resultado. */
-function Marco({ titulo, intro, boton, estado, onPedir, children }: { titulo: string; intro: string; boton: string; estado: Estado<unknown>; onPedir: () => void; children?: ReactNode }) {
+function Marco({ titulo, intro, boton, estado, onPedir, hoja, children }: { hoja: ReactNode; titulo: string; intro: string; boton: string; estado: Estado<unknown>; onPedir: () => void; children?: ReactNode }) {
   const cargando = estado.fase === "cargando";
   return (
     <section className="cd iai" aria-label={titulo} aria-busy={cargando}>
+      {hoja}
       <div className="iai-h">
         <span className="iai-logo" aria-hidden="true">
           <Sparkles focusable={false} />
@@ -143,11 +151,11 @@ function Punto({ tono, children }: { tono: string; children: ReactNode }) {
 
 /** `consulta`: la de Estadísticas con el período y los filtros del Panel (`consultaDe` de `Tarjetas.tsx`). */
 export function InsightsIA({ consulta }: { consulta: string }) {
-  const { e, pedir } = useInsightsIA<RespuestaDeInsights>("insights", consulta);
+  const { e, pedir, hoja } = useInsightsIA<RespuestaDeInsights>("insights", consulta);
   const d = e.fase === "listo" ? e.datos : null;
   const vacio = d && !d.tarjetas && !d.flujo && !d.desviaciones;
   return (
-    <Marco titulo={ti.titulo} intro={ti.introPanel} boton={ti.analizar} estado={e} onPedir={pedir}>
+    <Marco titulo={ti.titulo} intro={ti.introPanel} boton={ti.analizar} estado={e} onPedir={pedir} hoja={hoja}>
       {vacio ? <p className="iai-vacio">{ti.sinNada}</p> : null}
       {d?.tarjetas ? (
         <>
@@ -207,10 +215,10 @@ export function InsightsIA({ consulta }: { consulta: string }) {
 // ─── Tendencias ───────────────────────────────────────────────────────────────────────────────────────────────
 
 export function ResumenTendenciasIA({ consulta }: { consulta: string }) {
-  const { e, pedir } = useInsightsIA<RespuestaDeTendencias>("tendencias", consulta);
+  const { e, pedir, hoja } = useInsightsIA<RespuestaDeTendencias>("tendencias", consulta);
   const d = e.fase === "listo" ? e.datos : null;
   return (
-    <Marco titulo={ti.titulo} intro={ti.introTendencias} boton={ti.analizar} estado={e} onPedir={pedir}>
+    <Marco titulo={ti.titulo} intro={ti.introTendencias} boton={ti.analizar} estado={e} onPedir={pedir} hoja={hoja}>
       {d && d.puntos.length === 0 ? <p className="iai-vacio">{ti.sinNada}</p> : null}
       {d && d.puntos.length > 0 ? (
         <ul className="iai-lista">
@@ -228,10 +236,10 @@ export function ResumenTendenciasIA({ consulta }: { consulta: string }) {
 // ─── Gastos hormiga ───────────────────────────────────────────────────────────────────────────────────────────
 
 export function HormigaIA({ consulta, divisa }: { consulta: string; divisa: string }) {
-  const { e, pedir } = useInsightsIA<RespuestaDeHormiga>("hormiga", consulta);
+  const { e, pedir, hoja } = useInsightsIA<RespuestaDeHormiga>("hormiga", consulta);
   const d = e.fase === "listo" ? e.datos : null;
   return (
-    <Marco titulo={ti.titulo} intro={ti.introHormiga} boton={ti.analizar} estado={e} onPedir={pedir}>
+    <Marco titulo={ti.titulo} intro={ti.introHormiga} boton={ti.analizar} estado={e} onPedir={pedir} hoja={hoja}>
       {d && !d.consejo && d.uniones.length === 0 ? <p className="iai-vacio">{ti.sinNada}</p> : null}
       {d?.consejo ? (
         <p className="iai-titular">
@@ -254,7 +262,7 @@ export function HormigaIA({ consulta, divisa }: { consulta: string; divisa: stri
 // ─── Presupuestos sugeridos ───────────────────────────────────────────────────────────────────────────────────
 
 export function PresupuestosSugeridosIA({ onAplicado }: { onAplicado: () => void }) {
-  const { e, pedir } = useInsightsIA<RespuestaDePresupuestosSugeridos>("presupuestos-sugeridos", "");
+  const { e, pedir, hoja } = useInsightsIA<RespuestaDePresupuestosSugeridos>("presupuestos-sugeridos", "");
   const [hechos, setHechos] = useState<Record<string, boolean>>({});
   const [guardando, setGuardando] = useState<string | null>(null);
   const [fallo, setFallo] = useState<{ id: string; texto: string; limite: boolean } | null>(null);
@@ -279,7 +287,7 @@ export function PresupuestosSugeridosIA({ onAplicado }: { onAplicado: () => void
   };
 
   return (
-    <Marco titulo={ti.presTitulo} intro={ti.presIntro} boton={ti.presVer} estado={e} onPedir={pedir}>
+    <Marco titulo={ti.presTitulo} intro={ti.presIntro} boton={ti.presVer} estado={e} onPedir={pedir} hoja={hoja}>
       {d && d.sugerencias.length === 0 ? <p className="iai-vacio">{d.vacio === "poca_historia" ? ti.pocaHistoria : ti.nadaQueProponer}</p> : null}
       {d?.consejo ? (
         <p className="iai-titular">

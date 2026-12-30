@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Smartphone } from "lucide-react";
 import { lang, texts, privacyUrl, turnstileLang } from "./i18n";
+import { olvidarLoDeLaPersona } from "./app/api";
 import { Shell } from "./app/Shell";
 import { Onboarding } from "./app/Onboarding";
 import { Gota } from "./app/mascota/Gota";
@@ -16,6 +17,7 @@ import { temaEsOscuro } from "./tema";
 interface Me {
   nombre: string;
   correo: string | null;
+  persona: string;
   equipoCompartido: boolean;
   soloGrupos?: boolean;
   /** Paridad 9/9: la cuenta aún no termina de crearse desde la web. La página enseña el alta, no la app. */
@@ -56,6 +58,8 @@ async function load(): Promise<State> {
     const me = await fetch("/api/me", { credentials: "same-origin", cache: "no-store" });
     if (me.ok) return { kind: "dentro", me: (await me.json()) as Me };
     if (me.status !== 401) return { kind: "no-disponible" };
+    // Sin sesión no queda en el navegador nada de quien entró antes.
+    olvidarLoDeLaPersona();
     const cfg = await fetch("/api/config", { cache: "no-store" });
     if (!cfg.ok) return { kind: "no-disponible" };
     const { turnstileSiteKey } = (await cfg.json()) as { turnstileSiteKey: string };

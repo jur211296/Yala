@@ -70,6 +70,7 @@ import { HojaFavoritos } from "./Favoritos";
 import { HojaAlertas, HojaCorreo } from "./ajustes/CorreoYAlertas";
 import { tCorreo } from "../i18n/areas/correoAlertas";
 import { useCategorias } from "./categorias";
+import { SeccionIA } from "./yala-ia/AjustesIA";
 import { capaDe, nav, usePaso } from "./navegacion";
 import type { TipoPeriodo } from "../../worker/lecturas/periodos";
 import { PERFIL_DE_FABRICA } from "../../worker/lecturas/preferencias";
@@ -519,6 +520,8 @@ export function Configurar({ me, onToast, refresco, onCambio }: { me: Me; onToas
           </p>
         </section>
       )}
+      {/* El tono, el permiso y los datos de la IA (YAL-861). */}
+      <SeccionIA soloGrupos={me.soloGrupos === true} />
       {/* «Moneda y tipo de cambio»: las secundarias pasaron aquí desde Personalización, como en la app. */}
       {me.soloGrupos ? null : <SeccionMonedas onCambio={onCambio} />}
 

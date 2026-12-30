@@ -303,6 +303,18 @@ export class FakeSupabase {
     this.tables.set(table, list);
   }
 
+  /** Los tres permisos de Yala IA dados en la cuenta (YAL-861): sin ellos el Worker no llama a la IA. Devuelve la misma persona. */
+  darPermisoIA(user: TestUser): TestUser {
+    this.seed("user_preferences", user, [
+      { key: "aiDataConsentAccepted", value: "true" },
+      { key: "aiChatConsentAccepted", value: "true" },
+      { key: "aiCloudExploreConsent", value: "accepted" },
+      { key: "aiInsightsConsentAccepted", value: "true" },
+      { key: "aiInsightsConsentVersion", value: "2" },
+    ]);
+    return user;
+  }
+
   /** Sesiones abiertas de un usuario, por tipo. */
   openSessions(userId: string): { normal: number; web: number } {
     const all = [...this.sessions.values()].filter((s) => s.userId === userId);

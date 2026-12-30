@@ -409,7 +409,7 @@ const totalesDe = (s: Serie): Totales => ({ ingresos: s.ingresos, gastos: s.gast
  * Los movimientos de esos días con lo que hace falta para sumarlos. Es la lectura de `estadisticas.ts` (`preparar`), que
  * no se exporta: si cambia allí, cámbiala aquí.
  */
-async function preparar(ctx: ToolContext, lim: Limites, cal: Awaited<ReturnType<typeof calendarioDe>>) {
+export async function preparar(ctx: ToolContext, lim: Limites, cal: Awaited<ReturnType<typeof calendarioDe>>) {
   const [lookup, txs] = await Promise.all([loadLookup(ctx), loadTxInRange(ctx, lim.desde, lim.hasta, cal.tz)]);
   const { code } = resolvePreferredCurrency(cal.prefs, txs.rows.map((t) => t.preferred_currency_code));
   const dias = txs.rows
