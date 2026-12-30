@@ -67,6 +67,18 @@ struct AccountDetailSheet: View {
     @State private var conciliador: ConciliadorModelo?
     @State private var conciliadorAbierto: ConciliadorModelo?
     @State private var muestraProConciliador = false
+    /// El período de la hoja: el del Panel hasta que la persona elige otro aquí (CTA-39).
+    @State private var periodo = PeriodoDeLaCuenta()
+    /// Lo gastado con cada cuenta de la tarjeta en ese período, para «Solo gastos»: el del Panel solo sabe el suyo.
+    @State private var gastadoEnElPeriodo: [PersistentIdentifier: Double] = [:]
+
+    private var periodoVigente: PeriodoDeLaCuenta.Eleccion {
+        periodo.vigente(panel: sessionState.selectedPeriod, rangoDelPanel: sessionState.customDateRange)
+    }
+
+    private func gastado(_ cuenta: Account) -> Double {
+        gastadoEnElPeriodo[cuenta.persistentModelID] ?? viewModel.accountPeriodExpenses[cuenta.persistentModelID] ?? 0
+    }
 
     /// Las cuentas de la tarjeta, la principal primero. Una sola = cuenta de una divisa.
     private var cardMembers: [Account] {
@@ -123,6 +135,9 @@ struct AccountDetailSheet: View {
                     hero
                     statementBlock
                     linePicker
+                    SelectorPeriodoDeLaCuenta(vigente: periodoVigente, fechas: viewModel.transactionDateRange) {
+                        periodo.elegir($0, rango: $1)
+                    }
                     balanceEquation
                     entradaConciliador
                     filterButton
@@ -130,9 +145,9 @@ struct AccountDetailSheet: View {
                         AccountAnalysisCharts(
                             analysis: analysis,
                             currencyCode: currencyCode,
-                            period: sessionState.selectedPeriod,
-                            customRange: sessionState.customDateRange,
-                            interval: viewModel.panelDateInterval,
+                            period: periodoVigente.periodo,
+                            customRange: periodoVigente.rango,
+                            interval: periodoVigente.intervalo,
                             isExpensesOnlyMode: isExpensesOnlyMode
                         )
                     }
@@ -224,11 +239,11 @@ struct AccountDetailSheet: View {
 
     private var currencyCode: String { normalizeCurrencyCode(shown.currencyCode) }
 
-    private var periodName: String { sessionState.selectedPeriod.displayName }
+    private var periodName: String { periodoVigente.periodo.displayName }
 
     private var cardValue: Double {
         isExpensesOnlyMode
-            ? viewModel.accountPeriodExpenses[shown.persistentModelID] ?? 0
+            ? gastado(shown)
             : viewModel.accountBalances[shown.persistentModelID] ?? 0
     }
 
@@ -320,7 +335,7 @@ struct AccountDetailSheet: View {
 
     private func memberValue(_ member: Account) -> Double {
         isExpensesOnlyMode
-            ? viewModel.accountPeriodExpenses[member.persistentModelID] ?? 0
+            ? gastado(member)
             : viewModel.accountBalances[member.persistentModelID] ?? 0
     }
 
@@ -457,12 +472,12 @@ struct AccountDetailSheet: View {
     /// El día en que empieza la cuenta: el primero del período, o el del primer movimiento si la cuenta es posterior
     /// (como la curva).
     private var openingDay: Date {
-        summary?.series.first?.day ?? viewModel.panelDateInterval.start
+        summary?.series.first?.day ?? periodoVigente.intervalo.start
     }
 
     /// «Saldo hoy» si el período llega a hoy; si ya terminó, «Saldo al 30 sep».
     private var closingLabel: String {
-        let interval = viewModel.panelDateInterval
+        let interval = periodoVigente.intervalo
         // Llega a hoy si acaba hoy o después (los períodos en curso cierran a las 23:59:59).
         return interval.end >= Calendar.current.startOfDay(for: .now) ? L10n.AccountDetail.balanceToday : L10n.AccountDetail.balanceOn(dayLabel(interval.end))
     }
@@ -553,8 +568,8 @@ struct AccountDetailSheet: View {
     private var refreshKey: RefreshKey {
         RefreshKey(
             dataVersion: sessionState.dataVersion,
-            period: sessionState.selectedPeriod,
-            customRange: sessionState.customDateRange,
+            period: periodoVigente.periodo,
+            customRange: periodoVigente.rango,
             balance: viewModel.accountBalances[shown.persistentModelID] ?? 0,
             lineID: selectedLineID
         )
@@ -583,11 +598,15 @@ struct AccountDetailSheet: View {
                 title: Self.title(for: tx)
             )
         }
-        let interval = viewModel.panelDateInterval
+        let interval = periodoVigente.intervalo
         let calendar = Calendar.current
         let now = Date.now
         var result = AccountDetailCalculator.summary(entries: entries, interval: interval, now: now, calendar: calendar)
         if isExpensesOnlyMode {
+            let miembros = cardMembers
+            gastadoEnElPeriodo = AccountSpendingLogic.spentByAccount(
+                miembros.flatMap { RecordPendingDeletion.shared.visible($0.transactions ?? []) },
+                accounts: miembros.map(\.persistentModelID), in: interval, key: \.persistentModelID)
             result = AccountDetailCalculator.Summary(
                 moneyIn: result.moneyIn,
                 moneyOut: result.moneyOut,
@@ -603,8 +622,8 @@ struct AccountDetailSheet: View {
             transactions: transactions,
             entries: entries,
             series: result.series,
-            period: sessionState.selectedPeriod,
-            customRange: sessionState.customDateRange,
+            period: periodoVigente.periodo,
+            customRange: periodoVigente.rango,
             interval: interval,
             currencyCode: currencyCode,
             isExpensesOnlyMode: isExpensesOnlyMode,

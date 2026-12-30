@@ -1446,7 +1446,10 @@ final class AccountFormViewModel {
         account.name = trimmedName
         account.currencyCode = normalizeCurrencyCode(selectedCurrency.rawValue)
         account.colorHex = selectedColorHex
-        account.iconName = iconName(for: selectedType)
+        // El ícono sale del tipo y solo cambia con él: el que la persona eligió en Yala web se conserva (CTA-34).
+        if account.iconName.isEmpty || account.type != selectedType.rawValue {
+            account.iconName = iconName(for: selectedType)
+        }
         account.type = selectedType.rawValue
         account.accountNumber = trimmedAccountNumber.isEmpty ? nil : trimmedAccountNumber
         account.adjustmentMode = selectedAdjustmentMode.rawValue
