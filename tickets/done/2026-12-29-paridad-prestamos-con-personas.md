@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-prestamos-con-personas
-status: backlog
+status: done
 priority: high
 area: "web, app, scheduled-payments, statistics"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - Yala/Models/SplitSettlement.swift
@@ -56,3 +56,15 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-30, YAL-857)
+
+- **EST-04.** La marca y la fecha del préstamo suben del iPhone (manifest de Grupos v6) y la web aparta el préstamo, el abono que lo
+  devuelve entero y el registro apuntado desde la Bandeja. Prestar S/ 500 ya no cambia los gastos ni los ingresos del mes, tampoco en
+  el Panel, la Comparativa, los presupuestos y el Flujo de caja.
+- **PAGO-15.** «Le presté» y «Me prestó» en la ficha de la persona, con cuenta, fecha, para cuándo y nota. El aviso del día acordado se
+  enciende en el iPhone, que es quien lo da.
+- **PAGO-16.** Abono (todo o una parte, con cuenta), fecha para devolver y «Recordarle» con texto para compartir o copiar.
+
+Pruebas: `webapp/test/paridad2-prestamos-personas/` (con su SQL), `gateway/test/paridad2-prestamos-personas/` y
+`YalaTests/Paridad2PrestamosPersonas/`. Falta desplegar: `webapp/supabase/web9_16_prestamos_personas.sql`, el gateway y la web.
