@@ -35,3 +35,8 @@ Versión para las piezas del rediseño (28-dic, Mini): `~/Claude/entregas/Yala--
 <puerto> <dir>` saca doce pantallas en claro y oscuro a 1440, 900 y 390 px (~2,5 min, en segundo plano) y dice el ancho de
 desborde de cada una; `extra.mjs`, las hojas y las pestañas. En la Mini pide `CHROME=` con el `chrome-headless-shell` de la
 caché de Playwright. Las capturas «después» de la pieza 1 son el «antes» de las piezas 2 a 14.
+
+**Con lo escrito guardado de verdad (29-dic-2026, YAL-849, Max):** `~/Claude/entregas/Yala--paridad2-registros/arnes/`. Su
+`servidor.mts` usa `webapp/test/paridad2-registros/nube.ts`, que imita las funciones de registros sobre las tablas del fake: editar,
+deshacer y borrar se ven en la lista y en las cifras. `node plan.mjs p` recorre un flujo entero y lee el resultado del DOM. Los
+arneses anteriores contestan «upsert» sin guardar, así que ahí un guardado roto pasa por bueno. Solo funciona desde `webapp/`.

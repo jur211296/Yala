@@ -1,6 +1,6 @@
 ---
 id: 2026-12-29-paridad-registros-elegir-varios-2
-status: backlog
+status: done
 priority: medium
 area: "web, records"
 created: 2026-12-29
@@ -40,3 +40,12 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-29, YAL-849)
+
+- **REG-10.** «Identificar duplicados» junta los posibles repetidos de lo que se está viendo, deja elegir en qué coinciden y «Quitar
+  repetidos» se queda con uno de cada grupo, con las reglas de `RecordsDuplicateLogic`. Los dos «Uber S/ 26.00» salen juntos y se quita
+  el que se apuntó después. Al confirmar vuelve a medir.
+- **REG-11.** Todo borrado espera 5 segundos con «Deshacer». Mientras, no sale en la lista ni suma arriba. Si se cierra la pestaña antes,
+  no se borra, como en la app.
+- Pruebas: `webapp/test/paridad2-registros/varios.test.ts` y `seleccion.test.ts`.
