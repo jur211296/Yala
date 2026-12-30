@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-personas
-status: backlog
+status: done
 priority: medium
 area: "web, groups"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - gateway/src/web/groupsWriter.ts
@@ -59,3 +59,14 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución
+
+Hecho el 30-dic-2026 (YAL-880), en Yala web:
+
+- **GRU-45:** cada gasto de la persona se abre con la hoja de detalle del grupo, con editar y eliminar, y «Nuevo gasto» nace en lo de ustedes dos o en el grupo elegido.
+- **GRU-46:** «Añadir persona» pide el nombre y ofrece invitarla. Necesita `webapp/supabase/web9_28_paridad_personas.sql`.
+- **GRU-49:** «Saldar todo» apunta un pago por grupo y moneda, todos o ninguno, y se puede deshacer.
+- **GRU-50:** pestaña Estadísticas con el total juntos, categorías, quién puso más, tendencia y «Por grupo».
+
+Pruebas: `webapp/test/paridad3-personas-grupos/`. Capturas: `capturas/2026-12-30-paridad3-personas-grupos/`.

@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-grupos-apuntar-con-ayuda
-status: backlog
+status: in-progress
 priority: medium
 area: "web, app, groups"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - Yala/App/Views/Groups/GroupDetailView.swift
@@ -64,3 +64,12 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Avance
+
+30-dic-2026 (YAL-880), en Yala web:
+
+- **GRU-54, hecho:** el pendiente de un pago que se comparte se aprueba desde la Bandeja con «Apuntar en el grupo».
+- **GRU-29, hecho:** la regla es la del iPhone. Un grupo archivado no admite nada nuevo, pero deja corregir y borrar gastos, y borrar y confirmar pagos. Necesita `webapp/supabase/web9_28_paridad_personas.sql`.
+- **GRU-44, hecho:** el archivo va de antiguo a reciente y «Descargar todos los grupos» los junta en uno.
+- **GRU-52, pendiente:** apuntar por voz, foto o texto desde el grupo y crear el grupo con el asistente. Va en un encargo de continuación.

@@ -12,7 +12,7 @@
  *   (`textoDelResumen`) y la imagen se arman en el navegador. Habla del grupo en tercera persona: ningún «Tú», «Yo» ni
  *   «Me deben», porque la imagen se manda al chat del grupo.
  *
- * Y `csvDeGrupo`, el CSV de grupos de la app (`GroupsExportBuilder`), para un solo grupo.
+ * Y `csvDeGrupos`, el CSV de grupos de la app (`GroupsExportBuilder`), con uno o con todos.
  *
  * En «Todas» las divisas, las categorías van convertidas a la divisa PRINCIPAL de la persona, como en la app (`destino`,
  * GRU-11). Una cuenta «solo Grupos» no la tiene: se usa la del grupo, el mismo respaldo de la app.
@@ -435,6 +435,10 @@ export interface TextosDelCsv {
   nombre: (n: string) => string;
 }
 
+/** Del más antiguo al más reciente, como `GroupsExportBuilder` (GRU-44). */
+export const antiguosPrimero = (a: { fecha: string | null; id: string }, b: { fecha: string | null; id: string }) =>
+  (a.fecha ?? "") < (b.fecha ?? "") ? -1 : (a.fecha ?? "") > (b.fecha ?? "") ? 1 : a.id < b.id ? -1 : 1;
+
 /** `TransactionsExportService.csvEscaped`. */
 function celda(v: string): string {
   if (!v) return "";
@@ -446,26 +450,30 @@ const dos = (v: number) => {
   return s === "-0.00" ? "0.00" : s;
 };
 
+/** Lo de un grupo para el CSV, ya ordenado. */
+export interface GrupoDelCsv {
+  grupo: string;
+  gastos: readonly { dia: string | null; descripcion: string; pagadoPor: string; importe: number; miParte: number | null; divisa: string }[];
+  pagos: readonly { dia: string | null; de: string; a: string; importe: number; divisa: string }[];
+  miBalance: readonly { divisa: string; neto: number }[];
+  esMiembro: boolean;
+}
+
 /**
- * Los gastos, los pagos y mi balance por divisa de UN grupo, con las columnas, el orden y el formato del CSV de grupos de
- * la app (fechas `AAAA-MM-DD`, importes con punto y dos decimales). El BOM lo pone quien guarda el archivo.
+ * Los gastos, los pagos y mi balance por divisa de cada grupo, uno detrás de otro y con una sola cabecera: las columnas, el orden y el
+ * formato del CSV de grupos de la app (fechas `AAAA-MM-DD`, importes con punto y dos decimales). El BOM lo pone quien guarda el archivo.
  */
-export function csvDeGrupo(
-  grupo: string,
-  gastos: readonly { dia: string | null; descripcion: string; pagadoPor: string; importe: number; miParte: number | null; divisa: string }[],
-  pagos: readonly { dia: string | null; de: string; a: string; importe: number; divisa: string }[],
-  miBalance: readonly { divisa: string; neto: number }[],
-  esMiembro: boolean,
-  t: TextosDelCsv,
-): string {
+export function csvDeGrupos(grupos: readonly GrupoDelCsv[], t: TextosDelCsv): string {
   const fila = (v: string[]) => v.map(celda).join(",");
   const lineas = [fila([...t.cabeceras])];
-  for (const g of gastos) {
-    lineas.push(fila([grupo, t.gasto, g.dia ?? "", g.descripcion, "", "", t.nombre(g.pagadoPor), dos(g.importe), esMiembro ? dos(g.miParte ?? 0) : "", g.divisa]));
-  }
-  for (const p of pagos) lineas.push(fila([grupo, t.pago, p.dia ?? "", "", t.nombre(p.de), t.nombre(p.a), "", dos(p.importe), "", p.divisa]));
-  if (esMiembro) {
-    for (const b of [...miBalance].sort((x, y) => (x.divisa < y.divisa ? -1 : 1))) lineas.push(fila([grupo, t.miBalance, "", "", "", "", "", dos(b.neto), "", b.divisa]));
+  for (const { grupo, gastos, pagos, miBalance, esMiembro } of grupos) {
+    for (const g of gastos) {
+      lineas.push(fila([grupo, t.gasto, g.dia ?? "", g.descripcion, "", "", t.nombre(g.pagadoPor), dos(g.importe), esMiembro ? dos(g.miParte ?? 0) : "", g.divisa]));
+    }
+    for (const p of pagos) lineas.push(fila([grupo, t.pago, p.dia ?? "", "", t.nombre(p.de), t.nombre(p.a), "", dos(p.importe), "", p.divisa]));
+    if (esMiembro) {
+      for (const b of [...miBalance].sort((x, y) => (x.divisa < y.divisa ? -1 : 1))) lineas.push(fila([grupo, t.miBalance, "", "", "", "", "", dos(b.neto), "", b.divisa]));
+    }
   }
   return lineas.join("\n");
 }

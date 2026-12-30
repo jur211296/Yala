@@ -8,22 +8,26 @@
  * La tarjeta del presupuesto va arriba de «Gastos», como en la app (`GroupRecordsView.budgetCard`); su cálculo es del
  * servidor. Las gráficas son SVG propio, con su tabla para lectores de pantalla.
  */
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Download, Share2, TriangleAlert } from "lucide-react";
 import { locale, localeNumeros, texts } from "../i18n";
 import { tGrupoEst as te } from "../i18n/areas/grupo-estadisticas";
 import {
   conversorDeTasas,
-  csvDeGrupo,
+  antiguosPrimero,
+  csvDeGrupos,
   estadisticasDeGrupo,
   PERIODOS_GRUPO,
   type CategoriaDeGrupo,
   type EstadisticasDeGrupo,
+  type GastoParaEstadisticas,
+  type TextosDelCsv,
   type PeriodoGrupo,
   type PresupuestoDeGrupo,
   type QuienPuso,
   type SeleccionDivisa,
 } from "../../worker/lecturas/grupoEstadisticas";
+import type { LatestConverter } from "../../../../shared-core/src/logic/groupBalances";
 import { diaDe, type GrupoDetalle } from "./api";
 import { simboloPorNombre, useCategorias } from "./categorias";
 import { money, moneyCompleto, todayKey } from "./format";
@@ -91,23 +95,29 @@ export function PresupuestoDelGrupo({ p }: { p: PresupuestoDeGrupo }) {
 
 // ─── CSV ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** El CSV de grupos de la app, solo de este grupo. Se arma aquí, sin pasar por el servidor. */
-export function csvDelGrupo(data: GrupoDetalle): string {
-  return csvDeGrupo(
-    data.nombre,
-    data.gastos.map((g) => ({ dia: diaDe(g.fecha), descripcion: g.descripcion, pagadoPor: g.pagadoPor, importe: g.importe, miParte: g.miParte ?? null, divisa: g.divisa })),
-    data.pagos.map((p) => ({ dia: diaDe(p.fecha), de: p.de, a: p.a, importe: p.importe, divisa: p.divisa })),
-    data.miBalance,
-    !!data.yo,
-    {
-      cabeceras: [te.csvGrupo, te.csvTipo, te.csvFecha, te.csvDescripcion, te.csvDe, te.csvPara, te.csvPagoPor, te.csvMonto, te.csvMiParte, te.csvDivisa],
-      gasto: te.csvGasto,
-      pago: te.csvPago,
-      miBalance: te.csvMiBalance,
-      nombre: nombreDe,
-    },
+const TEXTOS_CSV: TextosDelCsv = {
+  cabeceras: [te.csvGrupo, te.csvTipo, te.csvFecha, te.csvDescripcion, te.csvDe, te.csvPara, te.csvPagoPor, te.csvMonto, te.csvMiParte, te.csvDivisa],
+  gasto: te.csvGasto,
+  pago: te.csvPago,
+  miBalance: te.csvMiBalance,
+  nombre: nombreDe,
+};
+
+/** El CSV de grupos de la app, con uno o con todos. Se arma aquí, sin pasar por el servidor. */
+export function csvDeVarios(grupos: readonly Pick<GrupoDetalle, "nombre" | "yo" | "gastos" | "pagos" | "miBalance">[]): string {
+  return csvDeGrupos(
+    grupos.map((g) => ({
+      grupo: g.nombre,
+      gastos: [...g.gastos].sort(antiguosPrimero).map((x) => ({ dia: diaDe(x.fecha), descripcion: x.descripcion, pagadoPor: x.pagadoPor, importe: x.importe, miParte: x.miParte ?? null, divisa: x.divisa })),
+      pagos: [...g.pagos].sort(antiguosPrimero).map((p) => ({ dia: diaDe(p.fecha), de: p.de, a: p.a, importe: p.importe, divisa: p.divisa })),
+      miBalance: g.miBalance,
+      esMiembro: !!g.yo,
+    })),
+    TEXTOS_CSV,
   );
 }
+
+export const csvDelGrupo = (data: GrupoDetalle): string => csvDeVarios([data]);
 
 /** El nombre del archivo: el del grupo sin lo que un sistema de archivos no acepta, y el día. */
 export function archivoDelGrupo(nombre: string, extension: string): string {
@@ -263,20 +273,12 @@ export function gastosParaEstadisticas(data: GrupoDetalle) {
   }));
 }
 
+/** Las estadísticas de un grupo, con sus acciones encima. */
 export function EstadisticasDelGrupo({ data, onResumen }: { data: GrupoDetalle; onResumen: () => void }) {
-  const [periodo, setPeriodo] = useState<PeriodoGrupo>("allTime");
-  const [pedida, setPedida] = useState<SeleccionDivisa | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const divisaGrupo = data.divisa ?? data.gastos[0]?.divisa ?? "";
   const gastos = useMemo(() => gastosParaEstadisticas(data), [data]);
-  const est: EstadisticasDeGrupo = useMemo(
-    () =>
-      estadisticasDeGrupo(
-        { gastos, divisaGrupo, yo: data.yo || null, destino: data.divisaPrincipal ?? undefined },
-        { periodo, seleccion: pedida, hoy: todayKey(), convertir: conversorDeTasas(data.tasas ?? {}, divisaGrupo) },
-      ),
-    [gastos, divisaGrupo, data.yo, data.divisaPrincipal, data.tasas, periodo, pedida],
-  );
+  const convertir = useMemo(() => conversorDeTasas(data.tasas ?? {}, divisaGrupo), [data.tasas, divisaGrupo]);
   // «Tú» para ti, como el resto de Grupos (`GroupStatsViewModel.memberDisplayName`); el nombre para los demás.
   const nombres = useMemo(() => {
     const m = new Map<string, string>();
@@ -287,14 +289,12 @@ export function EstadisticasDelGrupo({ data, onResumen }: { data: GrupoDetalle; 
     return m;
   }, [data.gastos]);
   const nombre = (clave: string) => (clave === data.yo ? t.grp.tu : nombreDe(nombres.get(clave) ?? ""));
-  const sel = est.seleccion;
   const exportar = () => {
     descargarArchivo(archivoDelGrupo(data.nombre, "csv"), `\uFEFF${csvDelGrupo(data)}`, "text/csv;charset=utf-8");
     setAviso(t.csv.listo(data.gastos.length + data.pagos.length));
   };
-
   return (
-    <div className="gest">
+    <PanelDeEstadisticas gastos={gastos} divisaGrupo={divisaGrupo} yo={data.yo || null} destino={data.divisaPrincipal ?? undefined} convertir={convertir} nombre={nombre}>
       <div className="gest-acc">
         {!data.resumen.vacio ? (
           <button className="btn-s" type="button" onClick={onResumen}>
@@ -314,6 +314,35 @@ export function EstadisticasDelGrupo({ data, onResumen }: { data: GrupoDetalle; 
           </span>
         ) : null}
       </div>
+    </PanelDeEstadisticas>
+  );
+}
+
+/** Período, divisa, totales, quién puso más, categorías y tendencia de unos gastos: los de un grupo o los que tienes con una persona. */
+export function PanelDeEstadisticas({ gastos, divisaGrupo, yo, destino, convertir, nombre, rotuloTotal = te.totalGastado, extra, children }: {
+  gastos: GastoParaEstadisticas[];
+  divisaGrupo: string;
+  yo: string | null;
+  destino?: string;
+  convertir: LatestConverter;
+  nombre: (clave: string) => string;
+  rotuloTotal?: string;
+  /** Otra sección, debajo de los totales. */
+  extra?: ReactNode;
+  /** Las acciones, encima de todo. */
+  children?: ReactNode;
+}) {
+  const [periodo, setPeriodo] = useState<PeriodoGrupo>("allTime");
+  const [pedida, setPedida] = useState<SeleccionDivisa | null>(null);
+  const est: EstadisticasDeGrupo = useMemo(
+    () => estadisticasDeGrupo({ gastos, divisaGrupo, yo, destino }, { periodo, seleccion: pedida, hoy: todayKey(), convertir }),
+    [gastos, divisaGrupo, yo, destino, convertir, periodo, pedida],
+  );
+  const sel = est.seleccion;
+
+  return (
+    <div className="gest">
+      {children}
 
       <div className="psegs gest-per" role="group" aria-label={te.periodo}>
         {PERIODOS_GRUPO.map((p) => (
@@ -342,8 +371,8 @@ export function EstadisticasDelGrupo({ data, onResumen }: { data: GrupoDetalle; 
       ) : (
         <>
           <div className="gest-tarjetas">
-            <section className="cd gest-kpi" aria-label={te.totalGastado}>
-              <span>{te.totalGastado}</span>
+            <section className="cd gest-kpi" aria-label={rotuloTotal}>
+              <span>{rotuloTotal}</span>
               {est.totales.map((x) => (
                 <b key={x.divisa} className="amt">
                   {moneyCompleto(x.total, x.divisa)}
@@ -351,7 +380,7 @@ export function EstadisticasDelGrupo({ data, onResumen }: { data: GrupoDetalle; 
               ))}
               <small>{NOMBRE_PERIODO[periodo]}</small>
             </section>
-            {data.yo ? (
+            {yo ? (
               <section className="cd gest-kpi" aria-label={te.miParte}>
                 <span>{te.miParte}</span>
                 {est.misPartes.length === 0 ? <b className="amt">{money(0, sel.todas ? divisaGrupo : sel.divisa)}</b> : null}
@@ -364,6 +393,7 @@ export function EstadisticasDelGrupo({ data, onResumen }: { data: GrupoDetalle; 
               </section>
             ) : null}
           </div>
+          {extra}
 
           {sel.todas ? (
             <>
