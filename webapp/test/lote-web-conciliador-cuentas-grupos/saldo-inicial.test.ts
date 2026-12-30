@@ -91,7 +91,7 @@ describe("crear una cuenta con saldo inicial", () => {
     expect(await r.json()).toMatchObject({ creada: true, saldo: "no_guardado" });
   });
 
-  it("lo que no vale: más de dos decimales, no número, y un saldo al editar (cambiarlo es del iPhone)", async () => {
+  it("lo que no vale: más de dos decimales, no número, y un saldo al editar (se corrige por `/api/cuentas/saldo`)", async () => {
     const m = await montar({ ahoraMs: ENERO, sembrar: sembrar(true) });
     for (const saldo of [10.555, "10", 1e16]) {
       const r = await post(m.browser, "/api/cuentas/guardar", { nombre: "X", divisa: "PEN", saldo });
@@ -104,7 +104,7 @@ describe("crear una cuenta con saldo inicial", () => {
   });
 
   it("la función está en la lista cerrada de salida", () => {
-    expect([...WEB_RPCS_SALDO]).toEqual(["web_set_initial_balance"]);
+    expect(WEB_RPCS_SALDO).toContain("web_set_initial_balance");
     expect(WEB_RPCS_TODAS).toContain("web_set_initial_balance");
   });
 });
@@ -114,11 +114,11 @@ describe("la hoja de Nueva cuenta", () => {
   // el del alta) se prueba directo.
   const hoja = readFileSync(new URL("../../src/client/app/CuentaDetalle.tsx", import.meta.url), "utf8");
   it("el campo solo sale al crear y fuera de «Solo gastos», y el saldo se manda solo al crear y si no es cero", () => {
-    expect(hoja).toMatch(/\{id \|\| soloGastos \? null : \(\s*<>\s*<Campos>\s*<Campo etiqueta=\{`\$\{f\.saldoInicial\} · \$\{b\.divisa\}`\}/);
-    expect(hoja).toMatch(/if \(!antes\) \{\s*todo\.divisa = b\.divisa;[\s\S]*?const saldo = leerSaldo\(b\.saldo\);[\s\S]*?if \(saldo !== 0\) \{\s*todo\.saldo = saldo;/);
-    expect(hoja).toContain('r.saldo === "no_guardado" ? f.creadaSinSaldo : f.creada');
+    expect(hoja).toMatch(/\{id \|\| soloGastos \? null : \(\s*<>\s*<Campos>\s*<Campo etiqueta=\{`\$\{deTarjeta \? f\.debesHoy : f\.saldoInicial\} · \$\{b\.divisa\}`\}/);
+    expect(hoja).toMatch(/if \(!antes\) \{\s*todo\.divisa = b\.divisa;[\s\S]*?leerDeuda\(b\.saldo\) : leerSaldo\(b\.saldo\);[\s\S]*?if \(saldo !== 0\) \{\s*todo\.saldo = saldo;/);
+    expect(hoja).toContain('guardada.saldo === "no_guardado" ? f.creadaSinSaldo : f.creada');
   });
-  it("lee el saldo con su signo y coma decimal, y rechaza más de dos decimales", async () => {
+  it("lee el saldo con su signo y coma decimal, y rechaza lo que se lee de dos maneras", async () => {
     const { leerSaldo } = await import("../../src/client/app/alta");
     expect(leerSaldo("1250,50")).toBe(1250.5);
     expect(leerSaldo("-300")).toBe(-300);

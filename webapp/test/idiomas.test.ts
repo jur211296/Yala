@@ -107,6 +107,11 @@ const SAME_AS_SPANISH = new Set([
   "porEtiqueta",
   // «Una parte» es igual en italiano (`groups.saldar23.scopePart` de la app).
   "unaParte",
+  // «Ajuste de saldo», «Saldo de partida» y «registros» son iguales en portugués (`account.adjustmentNote`, `account.balanceEdit.initialChange` y
+  // `account.removal.recordCount` de pt-BR; YAL-847).
+  "corregir.notaDelAjuste",
+  "corregir.partidaCambio",
+  "eliminar.registros",
 ]);
 
 const ALL: Lang[] = LANGS.map((l) => l.code);

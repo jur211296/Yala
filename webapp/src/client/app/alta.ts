@@ -5,6 +5,7 @@
 import { STATIC_RATES_PER_USD } from "../../../../shared-core/src/logic/fx-static";
 import { lang } from "../i18n";
 import { tCuentas } from "../i18n/areas/cuentas";
+import { leerMagnitud } from "./cuentaLogica";
 
 const tc = tCuentas;
 
@@ -47,12 +48,15 @@ export function nombreDivisa(codigo: string): string {
   }
 }
 
-/** «12,50» o «12.50» → 12.5; vacío → 0; lo demás → `null`. */
+/**
+ * El saldo con el que empieza una cuenta, con su signo: «12,50» → 12.5, «1,500» → 1500, vacío → 0. Un monto que no se entiende
+ * de una sola manera, o con más de dos decimales, → `null` (`parseAmount`).
+ */
 export function leerSaldo(texto: string): number | null {
-  const s = texto.trim().replace(/\s/g, "");
+  const s = texto.trim().replace(/^−/, "-");
   if (s === "" || s === "-") return 0;
-  const normal = s.includes(",") && !s.includes(".") ? s.replace(",", ".") : s.replace(/,/g, "");
-  if (!/^-?\d{1,13}(\.\d{1,2})?$/.test(normal)) return null;
-  return Number(normal);
+  const negativo = s.startsWith("-");
+  const n = leerMagnitud(negativo ? s.slice(1) : s);
+  if (n === null || n >= 1e13) return null;
+  return negativo && n !== 0 ? -n : n;
 }
-

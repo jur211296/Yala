@@ -20,6 +20,7 @@ import type { EscrituraError, EscrituraResult, RelojHlc, WebRpc } from "./escrit
 import { APROBAR_BORRADOR, DESCARTAR_BORRADOR, EDITAR_BORRADOR } from "./escrituraBandeja";
 import { DEVOLVER_BORRADOR, ELIMINAR_BORRADOR, ES_ESE_PAGO, SEPARAR_BORRADOR, UNIR_BORRADORES } from "./escrituraBandejaUnion";
 import { ARCHIVAR_CUENTA, GUARDAR_CATEGORIA, GUARDAR_CUENTA, GUARDAR_ETIQUETA, GUARDAR_SUBCATEGORIA } from "./escrituraCatalogos";
+import { CAMBIAR_MONEDA, CONTENIDO_DE_CUENTA, CORREGIR_SALDO, ELIMINAR_CUENTA, VER_CAMBIO_DE_MONEDA, VER_ELIMINACION } from "./escrituraCuentas";
 import { BORRAR_MOVIMIENTO, CREAR_MOVIMIENTO, EDITAR_MOVIMIENTO } from "./escrituraMovimientos";
 import { CONFIRMAR_IMPORTACION, PREVISUALIZAR_IMPORTACION } from "./importar";
 import { ANALIZAR_CONCILIACION, APLICAR_CONCILIACION, USAR_CONCILIACION } from "./conciliador";
@@ -81,6 +82,8 @@ export type MapaDeEscritura = ReadonlyMap<string, RutaDeEscritura>;
  * Paridad 8: el correo del banco (ver y activar la dirección, la confirmación de Gmail) por la entrada `WebMailSettings`
  * del gateway, las reglas de captura de cada cuenta por `web_upsert_account` (`correoBanco.ts`), y las alertas y
  * recordatorios por las funciones de web7_04 (`escrituraAlertas.ts`).
+ * YAL-847: corregir el saldo de una cuenta, eliminarla y cambiar su moneda, por las funciones de web9_07
+ * (`escrituraCuentas.ts`). Las que terminan en `/ver` y `/api/cuentas/contenido` solo leen, por una función cerrada.
  */
 export const RUTAS_DE_ESCRITURA: MapaDeEscritura = new Map<string, RutaDeEscritura>([
   ["/api/movimientos/crear", CREAR_MOVIMIENTO],
@@ -96,6 +99,12 @@ export const RUTAS_DE_ESCRITURA: MapaDeEscritura = new Map<string, RutaDeEscritu
   ["/api/bandeja/separar", SEPARAR_BORRADOR],
   ["/api/cuentas/guardar", GUARDAR_CUENTA],
   ["/api/cuentas/archivar", ARCHIVAR_CUENTA],
+  ["/api/cuentas/contenido", CONTENIDO_DE_CUENTA],
+  ["/api/cuentas/saldo", CORREGIR_SALDO],
+  ["/api/cuentas/eliminar/ver", VER_ELIMINACION],
+  ["/api/cuentas/eliminar", ELIMINAR_CUENTA],
+  ["/api/cuentas/moneda/ver", VER_CAMBIO_DE_MONEDA],
+  ["/api/cuentas/moneda", CAMBIAR_MONEDA],
   ["/api/categorias/guardar", GUARDAR_CATEGORIA],
   ["/api/subcategorias/guardar", GUARDAR_SUBCATEGORIA],
   ["/api/etiquetas/guardar", GUARDAR_ETIQUETA],
