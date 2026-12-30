@@ -244,12 +244,12 @@ describe("WebGroupsWriter · añadir un gasto", () => {
     expect(alerts[GID]?.locArgs.slice(0, 2)).toEqual(["Ana", "Cena"]);
   });
 
-  it("rechaza lo que el iPhone no dejaría: miembro que salió, divisa que el grupo no usa, céntimos de más, concepto vacío", async () => {
+  it("rechaza lo que el iPhone no dejaría: miembro que salió, divisa que Yala no tiene, céntimos de más, concepto vacío", async () => {
     const cases: [Record<string, unknown>, string][] = [
       [{ participants: ["m-ana", "m-dani"] }, "participants"],
       [{ participants: ["m-ana", "m-ana"] }, "participants"],
       [{ paidBy: "m-dani" }, "paidBy"],
-      [{ currency: "EUR" }, "currency"],
+      [{ currency: "XXX" }, "currency"],
       [{ amount: 10.005 }, "amount"],
       [{ amount: 0 }, "amount"],
       [{ description: "   " }, "description"],
@@ -367,7 +367,7 @@ describe("WebGroupsWriter · añadir un gasto con partes exactas (YAL-597)", () 
     expect(await addWebExpense(baseEnv(), WEB, exacto(BOLETA), defer, NOW)).toEqual({ ok: false, error: "not_allowed", detail: "archived" });
     expect(applies(calls)).toHaveLength(0);
     calls = stub(world());
-    expect(await addWebExpense(baseEnv(), WEB, exacto(BOLETA, { currency: "EUR" }), defer, NOW)).toEqual({ ok: false, error: "invalid", detail: "currency" });
+    expect(await addWebExpense(baseEnv(), WEB, exacto(BOLETA, { currency: "XXX" }), defer, NOW)).toEqual({ ok: false, error: "invalid", detail: "currency" });
     expect(await addWebExpense(baseEnv(), WEB, exacto(BOLETA, { amount: 0 }), defer, NOW)).toEqual({ ok: false, error: "invalid", detail: "amount" });
     expect(applies(calls)).toHaveLength(0);
   });

@@ -275,11 +275,11 @@ describe("editar un gasto", () => {
     expect(calls).toHaveLength(0);
   });
 
-  it("ni el saldo inicial, ni un gasto que no está, ni una divisa que el grupo no usa", async () => {
+  it("ni el saldo inicial, ni un gasto que no está, ni una divisa que Yala no tiene", async () => {
     const w = await world();
     const calls = stub(w);
     expect(await W.editWebExpense(env(), WEB, edit({ id: PAY }), defer, NOW)).toEqual({ ok: false, error: "not_found" });
-    expect(await W.editWebExpense(env(), WEB, edit({ currency: "JPY" }), defer, NOW)).toMatchObject({ error: "invalid", detail: "currency" });
+    expect(await W.editWebExpense(env(), WEB, edit({ currency: "XXX" }), defer, NOW)).toMatchObject({ error: "invalid", detail: "currency" });
     expect(await W.editWebExpense(env(), WEB, edit({ paidBy: "m-dani" }), defer, NOW)).toMatchObject({ error: "invalid", detail: "paidBy" });
     w.expenses[0]!.is_opening_balance = true;
     expect(await W.editWebExpense(env(), WEB, edit(), defer, NOW)).toEqual({ ok: false, error: "not_allowed", detail: "opening" });
