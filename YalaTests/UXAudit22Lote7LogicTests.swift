@@ -420,11 +420,13 @@ struct UXAudit22Lote7LogicTests {
             L10n.UXL7.ImportReview.failuresHeader(1), L10n.UXL7.ImportReview.notImported(2),
             L10n.UXL7.ImportReview.futureIgnored(1), L10n.UXL7.ImportReview.more(2),
         ]
+        // Una clave lleva una letra pegada al punto; el final de una frase («…without a category. We tell…»), no.
+        let rawKey = #"(account|import|category|currencyPicker|favorites|tag|records|need)\.[A-Za-z]"#
+        // Control: el detector sigue viendo una clave de verdad.
+        #expect("import.createCategories.off".range(of: rawKey, options: .regularExpression) != nil)
         for text in texts {
             #expect(!text.isEmpty)
-            #expect(!text.contains("account.") && !text.contains("import.") && !text.contains("category.")
-                && !text.contains("currencyPicker.") && !text.contains("favorites.") && !text.contains("tag.")
-                && !text.contains("records.count") && !text.contains("need."), "Clave cruda: \(text)")
+            #expect(text.range(of: rawKey, options: .regularExpression) == nil, "Clave cruda: \(text)")
         }
         #expect(L10n.UXL7.recordsCount(1) != L10n.UXL7.recordsCount(2), "El recuento no tiene plural.")
     }
