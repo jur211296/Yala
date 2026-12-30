@@ -1,6 +1,6 @@
 /**
- * Reportes › Flujo de caja (rediseño de la web, pieza 12): con cuánto cierra cada mes, real y estimado, con el plan que la
- * persona hizo en su iPhone. Solo lectura.
+ * Reportes › Flujo de caja (rediseño de la web, pieza 12): con cuánto cierra cada mes, real y estimado, con el plan de la
+ * persona. Aquí solo se lee; el plan se crea y se cambia en `../escrituraFlujo.ts`.
  *
  * Port de `CashFlowPlanViewModel.recalculate` y de `CashFlowProjectionCalculator.calculate`; el motor del mes está en
  * `flujoCalculo.ts`. `test/flujo.test.ts` compara mes a mes con lo que calcula la app (`mcp/test/golden/flujo-parity.json`).
@@ -14,8 +14,8 @@
  * Cada categoría trae sus líneas (`Fila.lineas`), y cada línea lo que la explica: sus pagos, su moneda y cómo cierra el mes.
  * El detalle de una línea —sus registros, sus seis meses— se lee aparte (`flujoLinea.ts`).
  *
- * Lo que NO entra: los préstamos con personas. La app guarda qué pago es un préstamo solo en el teléfono y no lo sube a la
- * nube (ver `shared-core/src/logic/groups.ts`), así que su devolución con fecha no está aquí.
+ * Aparte van la devolución de los préstamos con personas (`flujoPrestamos.ts`), que suma o resta en su mes si tiene fecha, y lo
+ * que solo informa: el aporte a las metas y el pago de las tarjetas (`flujoExtras.ts`).
  *
  * SIN PERMISO de lectura sobre `cashflow_plans`, `cashflow_lines` y `cashflow_overrides`, `disponible: false`, como Metas.
  */
@@ -33,6 +33,7 @@ import { hexColor, loadGroupAdjustment, loadLookup, loadRates, resolvePreferredC
 import {
   calcular,
   cambiosDe,
+  claveEstable,
   esperado,
   explicar,
   importesPorLinea,
@@ -46,6 +47,8 @@ import {
   type Movimiento,
   type Pendiente,
 } from "./flujoCalculo";
+import { metasDelFlujo, tarjetasDelFlujo, type MetasDelMes, type TarjetaDelMes } from "./flujoExtras";
+import { leerPrestamos, prestamosEnFlujo, type FilaPrestamo, type LectorDePrestamos, type PrestamosLeidos } from "./flujoPrestamos";
 import { haySuficiente, predecir, type Prediccion, type SinHistoria } from "./flujoPrediccion";
 import { sinPermiso } from "./metas";
 import { calendarioDe } from "./registros";
@@ -54,7 +57,7 @@ import { centimos } from "./cuotasCalculo";
 
 // ─── La respuesta ──────────────────────────────────────────────────────────────────────────────────────────────
 
-export type Motivo = "ajustes" | "transferencias" | "grupos" | "ventas" | "cambio";
+export type Motivo = "ajustes" | "transferencias" | "grupos" | "ventas" | "prestamos" | "cambio";
 
 /** Lo de una categoría, o de una línea sin categoría, en un mes. */
 export interface Fila {
@@ -118,6 +121,42 @@ export interface FilaOtros extends Fila {
   dentro: Fila[];
   /** De `falta`, lo que se suele gastar sin repetirse: no es de ninguna categoría. */
   variable: number;
+  /** Lo mismo que `dentro`, por subcategoría: lo que se agrega al plan y lo que se considera a futuro. */
+  partidas: PartidaDeOtros[];
+  /** Con menos de tres meses completos de registros todavía no se distingue lo que se repite. */
+  detecta: boolean;
+}
+
+/** Una fila de «Gastos no considerados» (`OtherSubcategoryItem`). */
+export interface PartidaDeOtros {
+  id: string;
+  /** `madre`: lo anotado en una categoría con subcategorías, sin decir cuál. Solo las dos primeras se agregan al plan. */
+  tipo: "subcategoria" | "categoria" | "madre" | "sin_categoria";
+  /** La subcategoría o la categoría que se agrega. */
+  ref: string | null;
+  nombre: string | null;
+  categoria: string | null;
+  icono: string | null;
+  color: string | null;
+  real: number;
+  /** Lo fechado por delante y los pagos planificados que faltan. */
+  programado: number;
+  proyectado: number;
+  aislado: number;
+  fijos: FijoDeOtros[];
+}
+
+export interface FijoDeOtros {
+  /** La de «Considerar a futuro». */
+  clave: string;
+  /** El comercio, si es de uno. */
+  comercio: string | null;
+  monto: number;
+  /** `null`: llega varias veces al mes. */
+  dia: number | null;
+  vistos: number;
+  de: number;
+  considerado: boolean;
 }
 
 export interface MesDelFlujo {
@@ -138,13 +177,21 @@ export interface MesDelFlujo {
   otros_ingresos: FilaOtros | null;
   otros_gastos: FilaOtros | null;
   convertidos: Convertidos | null;
+  /** Lo que falta devolver de cada préstamo. Con fecha, ya está en `falta_entrar` o `falta_salir`; sin fecha, solo se enseña. */
+  prestamos: FilaPrestamo[];
+  metas: MetasDelMes | null;
+  tarjetas: TarjetaDelMes[];
 }
 
 export interface FlujoDeCaja {
   /** Falso si la nube no deja leer el plan. */
   disponible: boolean;
-  /** Falso si la persona todavía no hizo su plan en el iPhone. */
+  /** Falso si la persona todavía no hizo su plan. */
   hay_plan: boolean;
+  /** Cuántos meses enseña el plan. */
+  horizonte: { adelante: number; atras: number };
+  /** Falso si no se pudieron leer los préstamos con personas: el cierre puede ser otro. */
+  prestamos_leidos: boolean;
   divisa: string;
   hoy: Day;
   saldo_hoy: number | null;
@@ -220,9 +267,13 @@ const MESES_ADELANTE = 6;
 const MESES_ATRAS = 3;
 /** Un plan ilegible no pide mil meses. La app ofrece hasta 12. */
 const TOPE_DE_MESES = 24;
+const entreMeses = (v: number | null, deFabrica: number) => Math.min(Math.max(v ?? deFabrica, 0), TOPE_DE_MESES);
 
 const PREF_APAGADOS = "cashFlowFutureExcludedFixed";
 const PREF_GRUPOS = "includeGroupsInPanelTotal";
+
+/** Un plan que aún no existe. */
+const SIN_PLAN: PlanRow = { sync_id: "", default_months_ahead: null, default_months_back: null, show_other_expenses: true, created_at: null };
 
 // ─── El cálculo ────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -246,6 +297,8 @@ export interface Leido {
   /** «Grupos en el total» del Panel. */
   conGrupos: boolean;
   excluidos: ReadonlySet<string>;
+  /** Los préstamos con personas. Sin leer, `null`. */
+  prestamos?: PrestamosLeidos | null;
 }
 
 export const id = (v: string | null | undefined) => v?.trim().toLowerCase() || null;
@@ -253,7 +306,7 @@ const lista = (v: string[] | string | null | undefined) => (Array.isArray(v) ? v
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
 /** Los pagos de una línea «por pagos»: su lista y, sin ella, el de antes (`CashFlowLine.scheduledPaymentIDs`). */
-function pagosDe(l: LineaRow): string[] {
+export function pagosDe(l: Pick<LineaRow, "scheduled_payment_ids_raw" | "scheduled_payment_ref">): string[] {
   const suyos = l.scheduled_payment_ids_raw === null || l.scheduled_payment_ids_raw === undefined ? [l.scheduled_payment_ref] : l.scheduled_payment_ids_raw.split(",");
   return [...new Set(suyos.map(id).filter((x): x is string => x !== null && UUID.test(x)))];
 }
@@ -523,9 +576,8 @@ export interface Preparado {
 export function preparar(l: Leido): Preparado {
   const { hoy, tz, divisa, lookup, rates, grupos } = l;
   const mesDeHoy = monthStart(hoy);
-  const entre = (v: number | null, deFabrica: number) => Math.min(Math.max(v ?? deFabrica, 0), TOPE_DE_MESES);
-  const atras = entre(l.plan.default_months_back, MESES_ATRAS);
-  const meses = Array.from({ length: atras + entre(l.plan.default_months_ahead, MESES_ADELANTE) + 1 }, (_, i) => addMonths(mesDeHoy, i - atras));
+  const atras = entreMeses(l.plan.default_months_back, MESES_ATRAS);
+  const meses = Array.from({ length: atras + entreMeses(l.plan.default_months_ahead, MESES_ADELANTE) + 1 }, (_, i) => addMonths(mesDeHoy, i - atras));
 
   // Las cuentas del saldo del Panel. Sin ninguna, todos los movimientos y sin saldo.
   const cuentas = [...lookup.accounts.values()].filter((a) => sumsInBalance(a) && (l.conGrupos || a.is_system_account !== true));
@@ -627,6 +679,7 @@ export function calcularFlujo(l: Leido): Omit<FlujoDeCaja, "disponible" | "hay_p
   const mesDeHoy = monthStart(hoy);
   const p = preparar(l);
   const { meses, enSaldo, diaDe, calculado, venir, planeado } = p;
+  const prestamos = prestamosEnFlujo(l, enSaldo, meses.at(-1)!);
   const primero = meses[0]!;
   const saldo = saldos(l, enSaldo, diaDe);
   const explicado = loQueMovio(l, enSaldo, diaDe, primero);
@@ -636,21 +689,31 @@ export function calcularFlujo(l: Leido): Omit<FlujoDeCaja, "disponible" | "hay_p
   const salida = calculado.map((m): MesDelFlujo => {
     const tipo = m.mes < mesDeHoy ? "real" : m.mes === mesDeHoy ? "hoy" : "estimado";
     const { ingresos: i, gastos: g } = m;
+    const suyos = tipo === "real" ? [] : prestamos.filas.filter((f) => f.mes === m.mes);
+    const conFecha = suyos.filter((f) => f.fecha !== null);
+    const suma = (v: readonly { importe: number }[]) => v.reduce((a, x) => a + x.importe, 0);
+    const vuelve = suma(conFecha.filter((f) => f.sentido === "lePreste"));
+    const devuelves = suma(conFecha.filter((f) => f.sentido === "mePresto"));
+    const yaEnElSaldo = suma(conFecha.filter((f) => f.ya_en_el_saldo).map((f) => ({ importe: f.sentido === "lePreste" ? f.importe : -f.importe })));
+    // Lo que un préstamo o un abono con fecha por delante mueve en tus cuentas: ni ingreso ni gasto.
+    const fechado = tipo === "real" ? 0 : suma(prestamos.fechados.filter((f) => f.mes === m.mes));
+    const mueve = vuelve - devuelves - yaEnElSaldo + fechado;
     const devuelto = tipo === "real" ? 0 : venir.devoluciones.filter((d) => d.mes === m.mes).reduce((a, d) => a + d.importe, 0);
     const empieza = tipo === "hoy" ? saldo && saldo(mesDeHoy) : anterior;
     const cierra =
       tipo === "real"
         ? saldo && saldo(addMonths(m.mes, 1))
         : tipo === "hoy"
-          ? saldoHoy !== null && saldoHoy + (i.total - i.real) - (g.total - g.real) + devuelto
-          : anterior !== null && anterior + i.total - g.total + devuelto;
+          ? saldoHoy !== null && saldoHoy + (i.total - i.real) - (g.total - g.real) + devuelto + mueve
+          : anterior !== null && anterior + i.total - g.total + devuelto + mueve;
     const cierre = cierra === false ? null : cierra;
     anterior = cierre;
     let movio: MesDelFlujo["movio"] = [];
     if (empieza !== null && cierre !== null) {
-      const x = { ...(explicado.get(m.mes) ?? { ajustes: 0, transferencias: 0, grupos: 0, ventas: 0 }) };
+      const x = { ...(explicado.get(m.mes) ?? { ajustes: 0, transferencias: 0, grupos: 0, ventas: 0 }), prestamos: -yaEnElSaldo };
       x.ventas += devuelto;
-      const cambio = cierre - (empieza + i.total - g.total) - (x.ajustes + x.transferencias + x.grupos + x.ventas);
+      x.grupos += fechado;
+      const cambio = cierre - (empieza + i.total + vuelve - g.total - devuelves) - (x.ajustes + x.transferencias + x.grupos + x.ventas + x.prestamos);
       movio = Object.entries({ ...x, cambio })
         .map(([motivo, importe]) => ({ motivo: motivo as Motivo, importe: round2(importe) }))
         .filter((f) => f.importe !== 0);
@@ -660,14 +723,17 @@ export function calcularFlujo(l: Leido): Omit<FlujoDeCaja, "disponible" | "hay_p
       tipo,
       empieza: empieza === null ? null : round2(empieza),
       entro: round2(i.real),
-      falta_entrar: round2(i.total - i.real),
+      falta_entrar: round2(i.total - i.real + vuelve),
       salio: round2(g.real),
-      falta_salir: round2(g.total - g.real),
+      falta_salir: round2(g.total - g.real + devuelves),
       movio,
       cierra: cierre === null ? null : round2(cierre),
       ...plan(m.mes, i, "ingresos"),
       ...plan(m.mes, g, "gastos"),
       convertidos: convertidos(p, m.mes),
+      prestamos: suyos.map((f) => ({ ...f, importe: round2(f.importe) })),
+      metas: null,
+      tarjetas: [],
     } as MesDelFlujo;
   });
 
@@ -681,7 +747,9 @@ export function calcularFlujo(l: Leido): Omit<FlujoDeCaja, "disponible" | "hay_p
     saldo_hoy: saldoHoy === null ? null : round2(saldoHoy),
     llevas: planeadoHoy > 0 ? Math.trunc((llevado / planeadoHoy) * 100) : null,
     prediccion_desde: haySuficiente(prediccion) ? null : prediccion.desde,
-    aproximado: p.aproximado || planeado.aproximado || venir.aproximado,
+    aproximado: p.aproximado || planeado.aproximado || venir.aproximado || prestamos.aproximado,
+    horizonte: { adelante: entreMeses(l.plan.default_months_ahead, MESES_ADELANTE), atras: entreMeses(l.plan.default_months_back, MESES_ATRAS) },
+    prestamos_leidos: !!l.prestamos,
     meses: salida,
     sin_convertir: p.sinConvertir,
   };
@@ -710,7 +778,7 @@ function saldos(l: Leido, enSaldo: ReadonlySet<string> | null, diaDe: ReadonlyMa
 
 /** Lo que movió el saldo hasta hoy sin ser ingreso ni gasto (`FlujoPartidaDeSaldo.explicadoPorMes`). */
 function loQueMovio(l: Leido, enSaldo: ReadonlySet<string> | null, diaDe: ReadonlyMap<TxRow, Day>, desde: Day) {
-  const out = new Map<Day, Record<Exclude<Motivo, "cambio">, number>>();
+  const out = new Map<Day, Record<Exclude<Motivo, "cambio" | "prestamos">, number>>();
   const deVentas = saleRepaymentLegIds(l.txs, l.pagos.map((p) => ({ sync_id: p.sync_id, sale_total: p.sale_total, sale_counts_as: p.sale_counts_as })));
   for (const tx of l.txs) {
     const dia = diaDe.get(tx);
@@ -762,6 +830,8 @@ function partesDe(x: Linea, mes: Day, p: Preparado, lookup: Lookup): FilaLinea["
   return partes.length > 1 ? partes : [];
 }
 
+const totalDePartida = (p: PartidaDeOtros) => p.real + p.programado + p.proyectado;
+
 /** Las filas de un lado: una por categoría del plan con sus líneas, una por línea sin categoría y «Otros». */
 function planPorMes(l: Leido, p: Preparado) {
   const { lookup, pagos, hoy } = l;
@@ -775,6 +845,7 @@ function planPorMes(l: Leido, p: Preparado) {
     const c = (categoria ? lookup.categories.get(categoria) : undefined) as { name: string | null; icon_name?: unknown; color_hex?: unknown } | undefined;
     return { nombre: c ? (c.name?.trim() ?? "") : null, icono: sfSymbol(c?.icon_name), color: hexColor(c?.color_hex) };
   };
+  const conSubcategorias = new Set([...lookup.subcategories.values()].filter((s) => (s as { is_visible?: boolean | null }).is_visible !== false).map((s) => s.category_ref));
   const suma = (v: readonly number[]) => v.reduce((a, b) => a + b, 0);
   const unaLinea = (linea: Linea, x: LineaMes, mes: Day): FilaLinea => {
     const r = porId.get(linea.id)!;
@@ -812,12 +883,36 @@ function planPorMes(l: Leido, p: Preparado) {
     for (const p of lado.otros.partidas) {
       const sub = p.base.startsWith("s:") ? p.base.slice(2) : null;
       const c = p.categoria ?? (sub && nombradas.has(sub) ? (lookup.subcategories.get(sub)?.category_ref ?? null) : null);
+      if (Math.abs(p.real + p.programado + p.proyectado) <= 0.0005) continue;
       const f = dentro.get(c) ?? { id: `o:${c ?? "n"}`, ...cara(c), real: 0, falta: 0, plan: null };
       f.real += p.real;
       f.falta += p.programado + p.proyectado;
       dentro.set(c, f);
     }
     const o = lado.otros;
+    const partidas = o.partidas
+      .map((q): PartidaDeOtros => {
+        const sub = q.base.startsWith("s:") ? q.base.slice(2) : null;
+        const c = q.categoria ?? (sub ? (lookup.subcategories.get(sub)?.category_ref ?? null) : null);
+        const s = lookup.subcategories.get(sub ?? "") as { name: string | null; icon_name?: unknown; color_hex?: unknown } | undefined;
+        const madre = !sub && c !== null && conSubcategorias.has(c);
+        const deLaCategoria = cara(c);
+        return {
+          id: q.base,
+          tipo: sub ? "subcategoria" : c === null ? "sin_categoria" : madre ? "madre" : "categoria",
+          ref: sub ?? (madre ? null : c),
+          nombre: s?.name?.trim() ?? deLaCategoria.nombre,
+          categoria: deLaCategoria.nombre,
+          icono: sfSymbol(s?.icon_name) ?? deLaCategoria.icono,
+          color: hexColor(s?.color_hex) ?? deLaCategoria.color,
+          real: round2(q.real),
+          programado: round2(q.programado),
+          proyectado: round2(q.proyectado),
+          aislado: round2(q.aislado),
+          fijos: q.fijos.map(({ fijo, considerado }) => ({ clave: claveEstable(fijo), comercio: fijo.visible, monto: round2(fijo.monto), dia: fijo.unaVezAlMes ? fijo.dia : null, vistos: fijo.vistos, de: fijo.ventana, considerado })),
+        };
+      })
+      .sort((a, b) => totalDePartida(b) - totalDePartida(a) || (a.id < b.id ? -1 : 1));
     const otros: FilaOtros = {
       id: "otros",
       nombre: null,
@@ -827,9 +922,11 @@ function planPorMes(l: Leido, p: Preparado) {
       falta: round2(esperado(o) - o.real),
       plan: null,
       variable: round2(o.faltaVariable),
+      partidas,
+      detecta: o.detecta || o.historia === 0,
       dentro: [...dentro.values()].map((f) => ({ ...f, real: round2(f.real), falta: round2(f.falta) })).sort((a, b) => b.real + b.falta - a.real - a.falta),
     };
-    return { [cual]: filas, [`otros_${cual}`]: conOtros ? otros : null };
+    return { [cual]: filas, [`otros_${cual}`]: conOtros ? otros : null } as Partial<Pick<MesDelFlujo, "ingresos" | "gastos" | "otros_ingresos" | "otros_gastos">>;
   };
 }
 
@@ -845,8 +942,17 @@ export function apagados(raw: string | null | undefined): Set<string> {
   }
 }
 
+export interface OpcionesDeLectura {
+  /** Sin plan, lee igual lo demás con uno vacío (`plan.sync_id` en blanco): de ahí sale la propuesta para crearlo. */
+  sinPlan?: boolean;
+  /** Las tasas, al menos desde este día. */
+  tasasDesde?: Day;
+  /** De dónde salen los préstamos con personas. Sin él no se leen. */
+  prestamos?: LectorDePrestamos;
+}
+
 /** Lo que hace falta de la nube, o por qué no se puede: sin permiso para leer el plan, o sin plan. */
-export async function leerFlujo(ctx: ToolContext): Promise<{ vacio: FlujoDeCaja } | { leido: Leido; incompleto: boolean }> {
+export async function leerFlujo(ctx: ToolContext, o: OpcionesDeLectura = {}): Promise<{ vacio: FlujoDeCaja } | { leido: Leido; incompleto: boolean }> {
   const { reader } = ctx;
   const planP = Promise.all([
     reader.all<PlanRow>("cashflow_plans", [["select", COLS_PLAN], NOT_DELETED, POR_ID]),
@@ -858,6 +964,8 @@ export async function leerFlujo(ctx: ToolContext): Promise<{ vacio: FlujoDeCaja 
   const vacio: FlujoDeCaja = {
     disponible: true,
     hay_plan: false,
+    horizonte: { adelante: MESES_ADELANTE, atras: MESES_ATRAS },
+    prestamos_leidos: true,
     divisa: resolvePreferredCurrency(cal.prefs, []).code,
     hoy: cal.hoy,
     saldo_hoy: null,
@@ -877,22 +985,25 @@ export async function leerFlujo(ctx: ToolContext): Promise<{ vacio: FlujoDeCaja 
   }
   const [planes, lineas, cambios] = leido;
   // La app usa uno solo. Con más de uno (dos teléfonos que crearon el suyo), el más antiguo.
-  const plan = [...planes.rows].sort((a, b) => (a.created_at ?? "").localeCompare(b.created_at ?? ""))[0];
+  const plan = [...planes.rows].sort((a, b) => (a.created_at ?? "").localeCompare(b.created_at ?? ""))[0] ?? (o.sinPlan ? SIN_PLAN : null);
   if (!plan) return { vacio };
 
-  const [prefs, lookup, pagos, txs] = await Promise.all([
+  const [prefs, lookup, pagos, txs, prestamos] = await Promise.all([
     reader.all<{ key: string; value: string | null }>("user_preferences", [["select", "key,value"], ["key", `in.(${PREF_APAGADOS},${PREF_GRUPOS})`], ["order", "key.asc"]]),
     loadLookup(ctx),
     reader.all<PagoRow>("scheduled_payments", [["select", COLS_PAGO], NOT_DELETED, POR_ID]),
     reader.all<TxRow>("tx_items", [["select", COLUMNS.tx], NOT_DELETED, ["order", "date.desc,sync_id.desc"]]),
+    o.prestamos ? leerPrestamos(ctx, o.prestamos) : null,
   ]);
   const divisa = resolvePreferredCurrency(cal.prefs, [...lookup.accounts.values()].map((a) => a.currency_code)).code;
   const primera = txs.rows.reduce((a, t) => (t.date && t.date.slice(0, 10) < a ? t.date.slice(0, 10) : a), todayUtcKey(ctx));
   const hayOtra =
     txs.rows.some((t) => (t.currency_code ?? "USD") !== divisa || (t.preferred_currency_code ?? "PEN") !== divisa) ||
     pagos.rows.some((p) => p.currency_code !== divisa) ||
-    lineas.rows.some((r) => r.limit_currency_code && r.limit_currency_code !== divisa);
-  const rates = await loadRates(ctx, hayOtra ? addDays(primera, -1) : todayUtcKey(ctx), todayUtcKey(ctx));
+    lineas.rows.some((r) => r.limit_currency_code && r.limit_currency_code !== divisa) ||
+    prestamos?.personas.some((x) => x.pagos.some((q) => q.divisa !== divisa));
+  const desde = [todayUtcKey(ctx), ...(hayOtra ? [addDays(primera, -1)] : []), ...(o.tasasDesde ? [o.tasasDesde] : [])].sort()[0]!;
+  const rates = await loadRates(ctx, desde, todayUtcKey(ctx));
   const grupos = await loadGroupAdjustment(ctx, txs.rows, lookup, rates);
   const pref = new Map(prefs.rows.map((r) => [r.key, r.value]));
   return {
@@ -910,13 +1021,22 @@ export async function leerFlujo(ctx: ToolContext): Promise<{ vacio: FlujoDeCaja 
       grupos,
       conGrupos: pref.get(PREF_GRUPOS) !== "false",
       excluidos: apagados(pref.get(PREF_APAGADOS)),
+      prestamos,
     },
     incompleto: txs.truncated || pagos.truncated || lineas.truncated || cambios.truncated,
   };
 }
 
-export async function flujoDeCaja(ctx: ToolContext): Promise<FlujoDeCaja> {
-  const r = await leerFlujo(ctx);
+export async function flujoDeCaja(ctx: ToolContext, prestamos?: LectorDePrestamos): Promise<FlujoDeCaja> {
+  const r = await leerFlujo(ctx, { prestamos });
   if ("vacio" in r) return r.vacio;
-  return { disponible: true, hay_plan: true, ...calcularFlujo(r.leido), incompleto: r.incompleto };
+  const f = calcularFlujo(r.leido);
+  // Solo informan: si no se pueden leer, el flujo sale igual.
+  const queda = (m: MesDelFlujo) => round2(m.entro + m.falta_entrar - m.salio - m.falta_salir);
+  const [metas, tarjetas] = await Promise.all([
+    metasDelFlujo(ctx, r.leido, f.meses.map((m) => ({ mes: m.mes, queda: queda(m) }))).catch(() => null),
+    tarjetasDelFlujo(ctx, r.leido.lookup).catch(() => []),
+  ]);
+  const meses = f.meses.map((m, i) => ({ ...m, metas: metas?.[i] ?? null, tarjetas: tarjetas.filter((t) => monthStart(t.fecha) === m.mes) }));
+  return { disponible: true, hay_plan: true, ...f, meses, incompleto: r.incompleto };
 }

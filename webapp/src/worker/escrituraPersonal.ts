@@ -133,8 +133,11 @@ export const WEB_RPCS_PRESTAMOS = ["web_save_loan", "web_finish_loan"] as const;
 /** La de web9_18 (YAL-859): las monedas secundarias. Sin ella aplicada, se leen y se eligen en el iPhone. */
 export const WEB_RPCS_DIVISAS = ["web_set_secondary_currencies"] as const;
 
+/** Las tres de web9_19 (YAL-863): el plan del flujo de caja, reiniciarlo y qué contar a futuro. Sin ella aplicada, solo se lee. */
+export const WEB_RPCS_FLUJO = ["web_write_cashflow", "web_reset_cashflow", "web_cashflow_excluded"] as const;
+
 /** Todas las funciones a las que la web puede llamar para escribir en la nube personal. */
-export const WEB_RPCS_TODAS = [...WEB_RPCS, ...WEB_RPCS_FAVORITOS, ...WEB_RPCS_PREFERENCIAS, ...WEB_RPCS_ALERTAS, ...WEB_RPCS_ALTA, ...WEB_RPCS_SALDO, ...WEB_RPCS_CUOTAS, ...WEB_RPCS_BANDEJA, ...WEB_RPCS_REGISTROS, ...WEB_RPCS_IMPORTAR_CONCILIAR, ...WEB_RPCS_PARTIR, ...WEB_RPCS_BANDEJA_GRUPOS, ...WEB_RPCS_PAGOS, ...WEB_RPCS_VENTAS, ...WEB_RPCS_PRESTAMOS, ...WEB_RPCS_DIVISAS] as const;
+export const WEB_RPCS_TODAS = [...WEB_RPCS, ...WEB_RPCS_FAVORITOS, ...WEB_RPCS_PREFERENCIAS, ...WEB_RPCS_ALERTAS, ...WEB_RPCS_ALTA, ...WEB_RPCS_SALDO, ...WEB_RPCS_CUOTAS, ...WEB_RPCS_BANDEJA, ...WEB_RPCS_REGISTROS, ...WEB_RPCS_IMPORTAR_CONCILIAR, ...WEB_RPCS_PARTIR, ...WEB_RPCS_BANDEJA_GRUPOS, ...WEB_RPCS_PAGOS, ...WEB_RPCS_VENTAS, ...WEB_RPCS_PRESTAMOS, ...WEB_RPCS_DIVISAS, ...WEB_RPCS_FLUJO] as const;
 export type WebRpc = (typeof WEB_RPCS_TODAS)[number];
 
 /** Las tablas personales que la web escribe (las mismas que `web_personal_entities()` en la base). */
@@ -153,7 +156,9 @@ export const ENTIDADES_ESCRIBIBLES = [
 export const ENTIDADES_CON_FAVORITOS = [...ENTIDADES_ESCRIBIBLES, "favorite_payments"] as const;
 /** Con web7_04 aplicada: además, las alertas y recordatorios. */
 export const ENTIDADES_CON_ALERTAS = [...ENTIDADES_CON_FAVORITOS, "notification_items"] as const;
-export type EntidadEscribible = (typeof ENTIDADES_CON_ALERTAS)[number];
+/** Con web9_19 aplicada: además, el plan del flujo de caja. */
+export const ENTIDADES_CON_FLUJO = [...ENTIDADES_CON_ALERTAS, "cashflow_plans", "cashflow_lines", "cashflow_overrides"] as const;
+export type EntidadEscribible = (typeof ENTIDADES_CON_FLUJO)[number];
 
 // ─── El reloj ──────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -250,7 +255,7 @@ const DECIMAL = /^-?\d{1,13}(\.\d{1,8})?$/;
  * (`0.1 + 0.2` llegaría como `0.30000000000000004`, que la columna no guarda).
  */
 export function empaquetar(entidad: string, plano: Record<string, unknown>): Empaquetado {
-  if (!(ENTIDADES_CON_ALERTAS as readonly string[]).includes(entidad)) return { ok: false, campo: entidad, motivo: "entidad" };
+  if (!(ENTIDADES_CON_FLUJO as readonly string[]).includes(entidad)) return { ok: false, campo: entidad, motivo: "entidad" };
   const columnas = manifest.entities[entidad]?.columns ?? {};
   const prohibidas = new Set([...manifest.server_only_columns, ...manifest.identity_columns]);
   const campos: Record<string, Record<string, unknown>> = {};

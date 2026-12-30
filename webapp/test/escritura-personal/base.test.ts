@@ -484,6 +484,8 @@ describe("app.ts · las rutas de escritura directa", () => {
       "/api/ventas/guardar", "/api/ventas/cobrar", "/api/ventas/borrar", "/api/prestamos/guardar", "/api/prestamos/terminar", "/api/prestamos/borrar",
       "/api/preferencias/guardar",
       "/api/divisas/guardar",
+      "/api/flujo-de-caja/crear", "/api/flujo-de-caja/linea/agregar", "/api/flujo-de-caja/linea/calculo", "/api/flujo-de-caja/linea/borrar",
+      "/api/flujo-de-caja/meses", "/api/flujo-de-caja/considerar", "/api/flujo-de-caja/reiniciar",
       "/api/correo/estado",
       "/api/correo/activar",
       "/api/correo/reglas",

@@ -225,6 +225,20 @@ un permiso propio de la web, por el gateway, solo en staging hasta una revisión
   `bash test/paridad2-pagos-metas/sql/correr.sh`. Sin aplicarla lo demás funciona igual, y ese pendiente lo crea el iPhone al abrirse.
 - **Queda en el iPhone:** los pagos de Grupos y los registros de un grupo, que la base no deja enlazar desde la web.
 
+## El plan del flujo de caja: crearlo, cambiarlo y reiniciarlo (YAL-863)
+
+- **Crear** (`/api/flujo-de-caja/propuesta` y `/crear`): propone tus ingresos y gastos de los últimos seis meses. Al guardar, el servidor
+  vuelve a armar la propuesta y de la página solo toma qué se eligió, cómo se calcula y los montos fijos.
+- **Líneas** (`/linea/agregar`, `/linea/calculo`, `/linea/borrar`; `src/worker/escrituraFlujo.ts`): se escribe lo mismo que escribe la app.
+  Un monto a mano vale solo un mes, desde un mes o todos; en otra moneda, todos. Un pago planificado cuenta en una sola línea.
+- **Lo no considerado** se abre por subcategoría. «Considerar a futuro» es la preferencia sincronizada `cashFlowFutureExcludedFixed`.
+- **Préstamos con personas** (`src/worker/prestamosDelFlujo.ts`, `lecturas/flujoPrestamos.ts`): los importes los da el gateway de Grupos.
+  Si no contesta, el flujo sale sin ellos y lo dice. Solo cuentan los que el iPhone ya subió con su marca (YAL-857).
+- **Metas y tarjetas** (`lecturas/flujoExtras.ts`) informan: no cambian el cierre.
+- **Textos:** `i18n/areas/flujo-plan.ts`, copiados de los `.strings` del iPhone.
+- **SQL:** `supabase/web9_19_paridad_flujo.sql`, después de web6_01, web7_03 y web8_04. Prueba:
+  `bash test/paridad2-flujo-editar/sql/correr.sh`. Sin aplicarla, el flujo se lee y guardar dice que aún no está activado.
+
 ## Tu moneda y tu cuenta, en Ajustes (YAL-859)
 
 - **Moneda principal y secundarias** (`/api/divisas/guardar`, `src/worker/escrituraDivisas.ts`; hojas en `ElegirMoneda.tsx`): solo

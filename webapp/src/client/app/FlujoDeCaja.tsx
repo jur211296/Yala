@@ -1,31 +1,38 @@
 /**
- * Reportes › Flujo de caja (rediseño del 28-dic-2026, pieza 12): con cuánto cierra cada mes, real y estimado, con el plan
- * que la persona hizo en su iPhone. Solo consulta: el plan se crea y se cambia en el teléfono.
+ * Reportes › Flujo de caja (rediseño del 28-dic-2026, pieza 12): con cuánto cierra cada mes, real y estimado, con el plan de la
+ * persona. Sin plan, se crea aquí (`flujo/CrearPlan.tsx`); con él, se agregan, cambian y quitan sus líneas.
  *
  * Las cifras las arma el servidor (`worker/lecturas/flujo.ts`) con las reglas de la app. Aquí se elige el mes, que va en la
  * dirección (Atrás y recargar lo conservan), y se pinta: con cuánto termina ese mes, la gráfica de cierres, el mes paso a
  * paso, sus ingresos y sus gastos por líneas, las gráficas y la tabla mes a mes. Las piezas de las líneas, su detalle y las
- * gráficas de ahorro y de gastos por revisar viven en `flujo/`.
+ * gráficas de ahorro y de gastos por revisar viven en `flujo/`, igual que las hojas que cambian el plan.
  *
  * Lo real va lleno y lo que falta, a media tinta y con su texto: el color nunca lo dice solo. Ámbar: algo que se pasó o que
  * no alcanza.
  */
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { CalendarRange, ChevronLeft, ChevronRight, Plus, RotateCcw } from "lucide-react";
 import { locale, localeNumeros, texts } from "../i18n";
 import { deArea, TEXTOS } from "../i18n/areas/comun";
 import { tFlujo as tf } from "../i18n/areas/flujo";
 import { conTexto, tLinea as tl } from "../i18n/areas/flujo-linea";
+import { tPlan as tp } from "../i18n/areas/flujo-plan";
 import { tReportes as tr } from "../i18n/areas/reportes";
 import type { Fila, FilaLinea, FlujoDeCaja as Datos, MesDelFlujo } from "../../worker/lecturas/flujo";
 import { round2 } from "../../../../shared-core/src/logic/types";
 import { getJson } from "./api";
 import { CifraPrincipal } from "./Cifra";
+import { HojaAgregarLinea } from "./flujo/AgregarLinea";
+import { HojaConfirmar, HojaMeses } from "./flujo/AjustesDelPlan";
+import { HojaDeCalculo } from "./flujo/CalculoLinea";
+import { CrearPlan } from "./flujo/CrearPlan";
 import { DetalleLinea } from "./flujo/DetalleLinea";
+import { MetasYTarjetas, PrestamosDelMes } from "./flujo/ExtrasDelMes";
 import { AhorroMensual, GastosPorRevisar } from "./flujo/Graficas";
 import { comoVa, filasDe, Lineas, nombreFila, NotaDeMonedas, SinHistoria, total } from "./flujo/Lineas";
+import { HojaOtros } from "./flujo/OtrosDelMes";
 import { conHuecos, conMayuscula, Deslizable, Dinero, Disco, enEspanol, mesCorto, nombreDelMes, nombreMes, redondo, Redondo } from "./flujo/piezas";
-import { money } from "./format";
+import { money, named } from "./format";
 import { GotaDice } from "./mascota/GotaDice";
 import { Vacio } from "./mascota/Vacio";
 import { Monto } from "./Monto";
@@ -247,6 +254,11 @@ function MesAMes({ meses, elegido, divisa, onElegir }: { meses: readonly MesDelF
         },
       ),
     );
+  /** Una fila por préstamo con fecha: sin ella, sus filas no sumarían el total. */
+  const dePrestamos = (sentido: "lePreste" | "mePresto") =>
+    [...new Map(meses.flatMap((m) => m.prestamos.filter((p) => p.sentido === sentido && p.fecha !== null)).map((p) => [p.id, p])).values()].map((p) =>
+      fila(`prestamo:${p.id}`, conTexto(sentido === "lePreste" ? tp.prestamo.teDevuelve : tp.prestamo.aPersona, named(p.persona)), (m) => m.prestamos.find((x) => x.id === p.id && x.fecha !== null)?.importe ?? 0),
+    );
   return (
     <table className="flu-tabla">
       <thead>
@@ -265,8 +277,10 @@ function MesAMes({ meses, elegido, divisa, onElegir }: { meses: readonly MesDelF
       <tbody>
         {fila("ingresos", tr.ingresos, entra, "gru")}
         {porFila("ingresos")}
+        {dePrestamos("lePreste")}
         {fila("gastos", tr.gastos, sale, "gru")}
         {porFila("gastos")}
+        {dePrestamos("mePresto")}
         {fila("disponible", tf.disponible, queda, "gru")}
         {meses.some((m) => m.cierra !== null) ? fila("acumulado", tf.acumulado, (m) => m.cierra, "gru") : null}
       </tbody>
@@ -285,9 +299,8 @@ function Skeleton() {
   );
 }
 
-/** Lo que se dice cuando no hay meses que enseñar: sin permiso para leer el plan no es un error, y tampoco «no hay plan». */
-export const sinMeses = (d: Pick<Datos, "disponible">) =>
-  d.disponible ? { titulo: tf.sinPlan, texto: tf.sinPlanTexto } : { titulo: tf.noDisponible, texto: tf.noDisponibleTexto };
+/** Lo que se dice cuando la nube no deja leer el plan: no es un error, y tampoco «no hay plan», que se crea aquí mismo. */
+export const SIN_PERMISO = { titulo: tf.noDisponible, texto: tf.noDisponibleTexto };
 
 /** El rótulo de la cifra de arriba: con cuánto termina el mes; sin cuentas en el saldo, lo que queda o falta (`netLabel`). */
 export function rotuloDelMes(m: MesDelFlujo, hoy: string): string {
@@ -338,12 +351,20 @@ export function FlujoDeCaja({ dir, home, refresco }: { dir: Direccion; home: Sec
   const [data, setData] = useState<Datos | null>(null);
   const [error, setError] = useState(false);
   const [pedir] = useState(ultimoPedido);
-  const abierta = capaDe(usePaso(), "flujo-linea");
+  const paso = usePaso();
+  const [abierta, calculo, quitando, agregando, otros, viendoMeses, reiniciando] = ["flujo-linea", "flujo-calculo", "flujo-quitar", "flujo-agregar", "flujo-otros", "flujo-meses", "flujo-reiniciar"].map((x) => capaDe(paso, x));
+  /** Sube con cada cambio del plan: el detalle abierto vuelve a pedir lo suyo. */
+  const [version, setVersion] = useState(0);
   const load = useCallback(() => {
     setError(false);
     return pedir(getJson<Datos>("/api/flujo-de-caja"), setData, () => setError(true));
   }, [pedir]);
-  useEffect(() => load(), [refresco, load]);
+  useEffect(() => load(), [refresco, version, load]);
+  const cambio = () => setVersion((n) => n + 1);
+  const listo = () => {
+    cambio();
+    nav().cerrar();
+  };
 
   if (!data) return error ? <NoCargo onRetry={load} /> : <Skeleton />;
   const elegido = data.hay_plan ? mesElegido(data.meses, dir.q.mes) : undefined;
@@ -351,9 +372,13 @@ export function FlujoDeCaja({ dir, home, refresco }: { dir: Direccion; home: Sec
     return (
       <>
         {error ? <Desactualizado onRetry={load} /> : null}
-        <section className="cd">
-          <Vacio estado="ayuda" {...sinMeses(data)} />
-        </section>
+        {data.disponible ? (
+          <CrearPlan refresco={refresco} onCreado={cambio} />
+        ) : (
+          <section className="cd">
+            <Vacio estado="ayuda" {...SIN_PERMISO} />
+          </section>
+        )}
       </>
     );
   }
@@ -361,6 +386,15 @@ export function FlujoDeCaja({ dir, home, refresco }: { dir: Direccion; home: Sec
   const { meses, divisa } = data;
   const elegir = (m: MesDelFlujo) => nav().ir(escribirDireccion({ sec: "reportes", q: { ...dir.q, mes: m.tipo === "hoy" ? undefined : m.mes.slice(0, 7) } }, home), { reemplazar: true });
   const abrir = (l: FilaLinea) => nav().abrir({ tipo: "flujo-linea", id: l.id, mes: elegido.mes });
+  const agregar = (lado: "ingresos" | "gastos") => (
+    <button type="button" className="flu-mas" onClick={() => nav().abrir({ tipo: "flujo-agregar", lado })}>
+      <Plus size={18} aria-hidden={true} focusable={false} />
+      {tp.agregar.titulo}
+    </button>
+  );
+  // Atrás puede traer el detalle de una línea que se quitó.
+  const enElPlan = new Set(meses.flatMap((m) => [...m.ingresos, ...m.gastos]).flatMap((f) => (f.lineas ?? []).map((l) => l.id)));
+  const verOtros = (lado: "ingresos" | "gastos") => () => nav().abrir({ tipo: "flujo-otros", lado });
   const ultimo = meses[meses.length - 1]!;
   const ajustado = masAjustado(meses);
   const alcanza = ajustado !== null && queda(ajustado) >= 0;
@@ -403,7 +437,9 @@ export function FlujoDeCaja({ dir, home, refresco }: { dir: Direccion; home: Sec
               <h2>{tl.ingresos}</h2>
               <Monto importe={entra(elegido)} divisa={divisa} className="amt-s" />
             </header>
-            <Lineas m={elegido} lado="ingresos" divisa={divisa} onAbrir={abrir} />
+            <Lineas m={elegido} lado="ingresos" divisa={divisa} onAbrir={abrir} onOtros={verOtros("ingresos")} />
+            <PrestamosDelMes m={elegido} lado="ingresos" divisa={divisa} />
+            {agregar("ingresos")}
           </section>
           <AhorroMensual meses={meses} elegido={elegido} divisa={divisa} hoy={data.hoy} onElegir={elegir} />
           <GastosPorRevisar meses={meses} divisa={divisa} hoy={data.hoy} onAbrir={abrir} />
@@ -416,7 +452,9 @@ export function FlujoDeCaja({ dir, home, refresco }: { dir: Direccion; home: Sec
           </header>
           {elegido.tipo === "hoy" && data.prediccion_desde ? <SinHistoria desde={data.prediccion_desde} /> : null}
           <p className="flu-sub flu-pista-t">{tl.pista}</p>
-          <Lineas m={elegido} lado="gastos" divisa={divisa} onAbrir={abrir} />
+          <Lineas m={elegido} lado="gastos" divisa={divisa} onAbrir={abrir} onOtros={verOtros("gastos")} />
+          <PrestamosDelMes m={elegido} lado="gastos" divisa={divisa} />
+          {agregar("gastos")}
           {elegido.tipo === "hoy" ? (
             <p className="flu-ley">
               <span>{tf.real}</span>
@@ -425,6 +463,7 @@ export function FlujoDeCaja({ dir, home, refresco }: { dir: Direccion; home: Sec
             </p>
           ) : null}
           {elegido.convertidos ? <NotaDeMonedas c={elegido.convertidos} m={elegido} /> : null}
+          <MetasYTarjetas m={elegido} divisa={divisa} />
         </section>
       </div>
       {ajustado ? (
@@ -442,11 +481,41 @@ export function FlujoDeCaja({ dir, home, refresco }: { dir: Direccion; home: Sec
           <MesAMes meses={meses} elegido={elegido} divisa={divisa} onElegir={elegir} />
         </Deslizable>
       </section>
-      {ultimo.cierra === null ? null : <p className="flu-sub flu-prestamos">{tf.prestamos}</p>}
+      <div className="flu-ajustes">
+        <button type="button" className="btn-s" onClick={() => nav().abrir({ tipo: "flujo-meses" })}>
+          <CalendarRange aria-hidden={true} focusable={false} />
+          {tp.meses.titulo}
+        </button>
+        <button type="button" className="btn-s" onClick={() => nav().abrir({ tipo: "flujo-reiniciar" })}>
+          <RotateCcw aria-hidden={true} focusable={false} />
+          {tp.reiniciar.boton}
+        </button>
+      </div>
+      {ultimo.cierra === null || data.prestamos_leidos ? null : <p className="flu-sub flu-prestamos">{tf.prestamos}</p>}
       {data.aproximado ? <p className="note-y">{t.est.aproximado}</p> : null}
       {data.sin_convertir > 0 ? <p className="note-y">{tc.movSinConvertir(data.sin_convertir)}</p> : null}
       {data.incompleto ? <p className="note-y">{t.est.incompleto}</p> : null}
-      {abierta?.id && abierta.mes ? <DetalleLinea key={abierta.clave} linea={abierta.id} mes={abierta.mes} meses={meses.map((m) => m.mes)} refresco={refresco} onClose={() => nav().cerrar()} /> : null}
+      {abierta?.id && abierta.mes && enElPlan.has(abierta.id) ? <DetalleLinea key={abierta.clave} linea={abierta.id} mes={abierta.mes} meses={meses.map((m) => m.mes)} refresco={`${refresco}-${version}`} onClose={() => nav().cerrar()} /> : null}
+      {calculo?.id && calculo.mes ? <HojaDeCalculo key={calculo.clave} linea={calculo.id} mes={calculo.mes} onListo={listo} onCerrar={() => nav().cerrar()} /> : null}
+      {quitando?.id ? (
+        <HojaConfirmar
+          titulo={tp.quitar.boton}
+          pregunta={tp.quitar.pregunta}
+          si={tp.quitar.si}
+          ruta="/api/flujo-de-caja/linea/borrar"
+          cuerpo={{ linea: quitando.id.replace(/^l:/, "") }}
+          onCerrar={() => nav().cerrar()}
+          onListo={() => {
+            // Se cierran las dos: la pregunta y el detalle de la línea que ya no está.
+            cambio();
+            nav().ir(paso.url, { reemplazar: true });
+          }}
+        />
+      ) : null}
+      {agregando ? <HojaAgregarLinea key={agregando.clave} ingreso={agregando.lado === "ingresos"} onListo={listo} onCerrar={() => nav().cerrar()} /> : null}
+      {otros ? <HojaOtros m={elegido} lado={otros.lado === "ingresos" ? "ingresos" : "gastos"} divisa={divisa} hoy={data.hoy} onCambio={cambio} onCerrar={() => nav().cerrar()} /> : null}
+      {viendoMeses ? <HojaMeses {...data.horizonte} onListo={listo} onCerrar={() => nav().cerrar()} /> : null}
+      {reiniciando ? <HojaConfirmar titulo={tp.reiniciar.boton} pregunta={tp.reiniciar.pregunta} si={tp.reiniciar.boton} ruta="/api/flujo-de-caja/reiniciar" cuerpo={{}} onListo={listo} onCerrar={() => nav().cerrar()} /> : null}
     </>
   );
 }

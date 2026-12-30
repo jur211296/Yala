@@ -45,6 +45,7 @@ import { loginReturnUrl, isStaging, publicOrigin, type Env } from "./env";
 import { configProblems } from "./config";
 import { defaultFetch, guardEgress, type Fetcher } from "./egress";
 import { withHeaders } from "./headers";
+import { lectorDePrestamos } from "./prestamosDelFlujo";
 import { allow, clientIp } from "./ratelimit";
 import { cloudKind } from "./cloud";
 import {
@@ -275,9 +276,11 @@ async function route(request: Request, url: URL, ctx: Ctx): Promise<Response> {
       // El resto de lecturas (Panel, Registros, Estadísticas…) están en `rutas.ts`.
       const ruta = rutaDeLectura(path);
       if (ruta)
-        return (ruta.alcance === "viva" ? withLive : withFull)(request, ctx, async (live) =>
-          json(await ruta.leer({ lector: readCtx(ctx, live), q: url.searchParams, env, sub: live.session.sub, nowMs: ctx.now * 1000 })),
-        );
+        return (ruta.alcance === "viva" ? withLive : withFull)(request, ctx, async (live) => {
+          const lector = readCtx(ctx, live);
+          const prestamos = lectorDePrestamos(lector, env.GATEWAY_GROUPS, live.session.access);
+          return json(await ruta.leer({ lector, q: url.searchParams, env, sub: live.session.sub, nowMs: ctx.now * 1000, prestamos }));
+        });
       return json({ error: "no_existe" }, 404);
     }
     if (method !== "POST") return json({ error: "metodo" }, 405);

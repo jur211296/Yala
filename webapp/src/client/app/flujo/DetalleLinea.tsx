@@ -1,12 +1,12 @@
 /**
- * El detalle de una línea del Flujo de caja (`CashFlowCellDetailSheet` del iPhone), solo para consultar: cuánto lleva contra su
- * límite, cómo cierra, de dónde sale el límite, sus pagos, su moneda, sus últimos seis meses y sus registros del mes. El plan
- * se cambia en el teléfono.
+ * El detalle de una línea del Flujo de caja (`CashFlowCellDetailSheet` del iPhone): cuánto lleva contra su límite, cómo cierra, de
+ * dónde sale el límite, sus pagos, su moneda, sus últimos seis meses y sus registros del mes. Desde aquí se cambia y se elimina.
  */
 import { useEffect, useId, useState, type ReactNode } from "react";
-import { ArrowLeftRight, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, X } from "lucide-react";
+import { ArrowLeftRight, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Pencil, X } from "lucide-react";
 import { texts } from "../../i18n";
 import { conTexto, tLinea as tl } from "../../i18n/areas/flujo-linea";
+import { tPlan as tp } from "../../i18n/areas/flujo-plan";
 import { tReportes as tr } from "../../i18n/areas/reportes";
 import type { DetalleDeLinea as Datos, PagoDeLinea, TasaDelMes } from "../../../worker/lecturas/flujoLinea";
 import { getJson } from "../api";
@@ -315,17 +315,23 @@ function RegistrosDelMes({ d }: { d: Datos }) {
   );
 }
 
-function Contenido({ d, meses, onMes }: { d: Datos; meses: readonly string[]; onMes: (mes: string) => void }) {
+function Contenido({ d, meses, onMes, onCambiar, onQuitar }: { d: Datos; meses: readonly string[]; onMes: (mes: string) => void; onCambiar: () => void; onQuitar: () => void }) {
   const lado: Lado = d.ingreso ? "ingreso" : "gasto";
   const como = comoSeCalcula(d);
   return (
     <>
       <section className="flu-dl-a">
         <p className="cap">{conTexto(tl.limite[lado], nombreDelMes(d.mes, d.hoy))}</p>
-        <p className="big">
-          {d.limite_aproximado ? "≈ " : ""}
-          <Monto importe={d.limite} divisa={d.divisa} tam="grande" />
-        </p>
+        <div className="flu-dl-lim">
+          <p className="big">
+            {d.limite_aproximado ? "≈ " : ""}
+            <Monto importe={d.limite} divisa={d.divisa} tam="grande" />
+          </p>
+          <button type="button" className="btn-s" onClick={onCambiar}>
+            <Pencil aria-hidden={true} focusable={false} />
+            {tp.calculo.cambiar}
+          </button>
+        </div>
         <Avance d={d} lado={lado} />
         {d.en_la_categoria !== null && d.categoria ? <p className="flu-dl-g">{conHuecos(tl.enLaCategoria, <Dinero importe={d.en_la_categoria} divisa={d.divisa} />, d.categoria)}</p> : null}
       </section>
@@ -339,11 +345,14 @@ function Contenido({ d, meses, onMes }: { d: Datos; meses: readonly string[]; on
       </section>
       <SeisMeses d={d} lado={lado} meses={meses} onMes={onMes} />
       <RegistrosDelMes d={d} />
+      <button type="button" className="btn-s danger" onClick={onQuitar}>
+        {tp.quitar.boton}
+      </button>
     </>
   );
 }
 
-export function DetalleLinea({ linea, mes: alAbrir, meses, refresco, onClose }: { linea: string; mes: string; meses: readonly string[]; refresco: number; onClose: () => void }) {
+export function DetalleLinea({ linea, mes: alAbrir, meses, refresco, onClose }: { linea: string; mes: string; meses: readonly string[]; refresco: number | string; onClose: () => void }) {
   const [mes, setMes] = useState(alAbrir);
   const [d, setD] = useState<Datos | null>(null);
   const [fallo, setFallo] = useState(false);
@@ -391,7 +400,7 @@ export function DetalleLinea({ linea, mes: alAbrir, meses, refresco, onClose }: 
           <div className="skel" />
         </div>
       ) : (
-        <Contenido d={suyo} meses={meses} onMes={setMes} />
+        <Contenido d={suyo} meses={meses} onMes={setMes} onCambiar={() => nav().abrir({ tipo: "flujo-calculo", id: linea, mes })} onQuitar={() => nav().abrir({ tipo: "flujo-quitar", id: linea })} />
       )}
     </Hoja>
   );

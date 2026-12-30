@@ -1,6 +1,6 @@
 /**
  * Los ingresos y los gastos de un mes, con las líneas del plan dentro de cada categoría (`CashFlowMonthDetailView` y
- * `FlujoDetalleMesGrupoView`). Una categoría se pliega; una línea abre su detalle. Solo consulta.
+ * `FlujoDetalleMesGrupoView`). Una categoría se pliega; una línea abre su detalle; lo no considerado, su hoja.
  *
  * Lo real va lleno; lo que falta, a media tinta; lo que se prevé gastar de aquí a fin de mes, rayado. Ámbar si pasa lo
  * planeado y verde si queda por debajo, siempre con su texto.
@@ -145,11 +145,13 @@ function FilaDeLinea({ l, m, lado, divisa, suelta, onAbrir }: { l: FilaLinea; m:
 }
 
 /** Los ingresos o los gastos de un mes. `plegadas`: las categorías que la persona cerró; vive mientras se ve la pantalla. */
-export function Lineas({ m, lado, divisa, onAbrir }: { m: MesDelFlujo; lado: Lado; divisa: string; onAbrir: (l: FilaLinea) => void }) {
+export function Lineas({ m, lado, divisa, onAbrir, onOtros }: { m: MesDelFlujo; lado: Lado; divisa: string; onAbrir: (l: FilaLinea) => void; onOtros?: () => void }) {
   const [plegadas, setPlegadas] = useState<ReadonlySet<string>>(new Set());
   const conAlgo = (f: Pick<Fila, "real" | "falta" | "plan">) => total(f) !== 0 || f.real !== 0 || (m.tipo !== "estimado" && (f.plan ?? 0) > 0);
+  // Lo no considerado sale también en cero si hay algo dentro: un gasto fijo que se apagó se vuelve a encender ahí.
+  const dentro = m[`otros_${lado}`]?.partidas?.length ?? 0;
   const filas = filasDe(m, lado)
-    .filter(conAlgo)
+    .filter((f) => conAlgo(f) || (f.id === "otros" && dentro > 0))
     .sort((a, b) => Number(a.id === "otros") - Number(b.id === "otros") || total(b) - total(a));
   if (filas.length === 0) return <p className="flu-nada">{tr.sinDatos}</p>;
   const plegar = (id: string) => setPlegadas((v) => new Set(v.has(id) ? [...v].filter((x) => x !== id) : [...v, id]));
@@ -158,6 +160,7 @@ export function Lineas({ m, lado, divisa, onAbrir }: { m: MesDelFlujo; lado: Lad
       {filas.map((f) => {
         const una = lineaUnica(f);
         if (una) return <FilaDeLinea key={f.id} l={una} m={m} lado={lado} divisa={divisa} suelta onAbrir={onAbrir} />;
+        const otros = f.id === "otros" && dentro > 0 ? onOtros : undefined;
         const lineas = (f.lineas ?? []).filter(conAlgo).sort((a, b) => total(b) - total(a));
         const abre = lineas.length > 0;
         const abierta = abre && !plegadas.has(f.id);
@@ -171,7 +174,7 @@ export function Lineas({ m, lado, divisa, onAbrir }: { m: MesDelFlujo; lado: Lad
               </small>
             </span>
             <Monto importe={m.tipo === "hoy" ? f.real : total(f)} divisa={divisa} className="amt-s" />
-            {abre ? <ChevronDown className="flu-ch" size={16} aria-hidden={true} focusable={false} /> : <span className="flu-ch" />}
+            {abre ? <ChevronDown className="flu-ch" size={16} aria-hidden={true} focusable={false} /> : otros ? <ChevronRight className="flu-ch" size={16} aria-hidden={true} focusable={false} /> : <span className="flu-ch" />}
             {abierta || m.tipo === "estimado" || f.plan === null ? null : <BarraDeLinea real={f.real} falta={f.falta} plan={f.plan} cierre={null} />}
           </>
         );
@@ -179,6 +182,10 @@ export function Lineas({ m, lado, divisa, onAbrir }: { m: MesDelFlujo; lado: Lad
           <li key={f.id} className="flu-cat">
             {abre ? (
               <button type="button" className="flu-fila" aria-expanded={abierta} onClick={() => plegar(f.id)}>
+                {cabeza}
+              </button>
+            ) : otros ? (
+              <button type="button" className="flu-fila" onClick={otros}>
                 {cabeza}
               </button>
             ) : (
