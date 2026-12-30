@@ -143,6 +143,12 @@ export interface AvisoUnico {
 export interface BankMailNoticeOptions {
   callado?: boolean;
   unico?: AvisoUnico;
+  /**
+   * Solo a estos teléfonos, o a todos menos a estos (YAL-819, Live Activities apagadas en uno de ellos), por su token de
+   * notificaciones. Filtran los que la cuenta ya registró: un token que no esté entre ellos no recibe nada.
+   */
+  solo?: string[];
+  excepto?: string[];
 }
 
 /** El identificador de la notificación de respaldo del teléfono para esa referencia (`identificador(referencia:)`). */
@@ -346,8 +352,10 @@ export async function sendBankMailNotice(
     const k = t.deviceToken.toLowerCase();
     if (seen.has(k)) return false;
     seen.add(k);
-    return true;
+    return (!opciones.solo || opciones.solo.includes(k)) && !opciones.excepto?.includes(k);
   });
+  // El filtro no dejó a nadie: no es una cuenta sin teléfonos.
+  if (tokens.length === 0) return { delivered: 0, transient: false };
   const body = bankMailPushPayload(draftId, payload, opciones);
   const collapseId = opciones.unico ? avisoUnicoIdentificador(opciones.unico.referencia) : await bankMailCollapseId(payload);
   let delivered = 0;

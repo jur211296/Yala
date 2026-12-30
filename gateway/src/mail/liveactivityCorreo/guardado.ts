@@ -26,6 +26,10 @@ interface MetaToken {
   en?: number;
   /** El silencio de noche de ese teléfono (YAL-654). Sin él, el teléfono no tiene silencio para el servidor: como antes. */
   s?: SilencioTelefono;
+  /** Live Activities apagadas en ese teléfono (YAL-819): no se le abre tarjeta. Sin él, como antes: encendidas. */
+  off?: true;
+  /** El token de notificaciones de ese teléfono, para saber que dos entradas son del mismo y avisarle solo a él (YAL-819). */
+  a?: string;
 }
 
 // --- El silencio de noche de cada teléfono (YAL-654) ---------------------------------------------------------------------
@@ -86,12 +90,25 @@ export function enSilencio(s: SilencioTelefono | undefined | null, now: number):
   return s.d < s.h ? minuto >= s.d && minuto < s.h : minuto >= s.d || minuto < s.h;
 }
 
-/** Un token de inicio con el silencio de su teléfono, si lo mandó. */
-export type TokenInicioConSilencio = TokenInicio & { silencio?: SilencioTelefono };
+/**
+ * Un token de inicio con lo que mandó su teléfono: su silencio, si tiene las Live Activities apagadas y su token de
+ * notificaciones. Con `apagadas`, `token` puede no ser un token de inicio: no se le manda nunca una tarjeta.
+ */
+export type TokenInicioConSilencio = TokenInicio & { silencio?: SilencioTelefono; apagadas?: true; tokenAviso?: string };
+
+/** Lo que un teléfono dice de sí mismo con `inicio-token` (YAL-819). Una app anterior no lo manda: `{ activas: true }`. */
+export interface EstadoTelefono {
+  activas: boolean;
+  tokenAviso?: string;
+}
 
 /**
  * Guarda el token con su plantilla y deja como mucho `TOKEN_INICIO_MAX` por cuenta, los más recientes: iOS rota el token
  * y uno viejo no puede dejar fuera al que vale.
+ *
+ * Con las Live Activities apagadas (YAL-819) el teléfono queda en una sola entrada marcada `off`, y se van todas las suyas:
+ * un token viejo que APNs aún aceptara volvería a aplazar el aviso. Se marca en vez de borrarse porque su silencio de noche
+ * y sus textos siguen haciendo falta. Al encenderlas, el token nuevo quita la marca.
  */
 export async function guardarTokenInicio(
   env: Env,
@@ -101,14 +118,26 @@ export async function guardarTokenInicio(
   plantilla: Plantilla,
   now = Date.now(),
   silencio: SilencioTelefono | null = null,
+  telefono: EstadoTelefono = { activas: true },
 ): Promise<void> {
-  const clave = `${prefijo(userId)}${token.toLowerCase()}`;
-  const metadata: MetaToken = silencio ? { sandbox, en: now, s: silencio } : { sandbox, en: now };
+  const tokenAviso = telefono.tokenAviso?.toLowerCase();
+  const claveToken = `${prefijo(userId)}${token.toLowerCase()}`;
+  const clave = !telefono.activas && tokenAviso ? `${prefijo(userId)}${tokenAviso}` : claveToken;
+  const metadata: MetaToken = { sandbox, en: now };
+  if (silencio) metadata.s = silencio;
+  if (!telefono.activas) metadata.off = true;
+  if (tokenAviso) metadata.a = tokenAviso;
   await env.KV.put(clave, JSON.stringify(plantilla), {
     expirationTtl: TOKEN_INICIO_TTL_SECONDS,
     metadata,
   });
-  const otros = (await env.KV.list<MetaToken>({ prefix: prefijo(userId) })).keys.filter((k) => k.name !== clave);
+  const otros: { name: string; metadata?: MetaToken }[] = [];
+  for (const k of (await env.KV.list<MetaToken>({ prefix: prefijo(userId) })).keys) {
+    if (k.name === clave) continue;
+    const delMismo = tokenAviso !== undefined && k.metadata?.a === tokenAviso;
+    if (telefono.activas ? delMismo && k.metadata?.off : delMismo || k.name === claveToken) await env.KV.delete(k.name);
+    else otros.push(k);
+  }
   const sobran = otros.sort((a, b) => (b.metadata?.en ?? 0) - (a.metadata?.en ?? 0)).slice(TOKEN_INICIO_MAX - 1);
   for (const k of sobran) await env.KV.delete(k.name);
 }
@@ -134,6 +163,8 @@ export async function listarTokensInicio(env: Env, userId: string): Promise<Toke
     // Se vuelve a validar: lo guardado antes, o a mano, no puede romper la apertura.
     const silencio = parseSilencio(k.metadata?.s ? { encendido: true, desde: k.metadata.s.d, hasta: k.metadata.s.h, huso: k.metadata.s.z } : null);
     if (silencio) t.silencio = silencio;
+    if (k.metadata?.off) t.apagadas = true;
+    if (k.metadata?.a) t.tokenAviso = k.metadata.a;
     out.push(t);
   }
   return out;
@@ -333,6 +364,21 @@ export async function reclamar(env: Env, userId: string, draftId: string, paso: 
 export async function soltar(env: Env, userId: string, draftId: string, paso: Paso): Promise<void> {
   await d1("soltar", () =>
     env.DB.prepare(`UPDATE correo_tarjeta SET ${paso} = NULL WHERE user_id = ? AND draft_id = ?`).bind(userId, draftId).run(),
+  );
+}
+
+/**
+ * Apunta en el aviso los teléfonos que ya lo recibieron en el acto (sus tokens de notificaciones), para que el de los 5
+ * minutos no se lo repita (YAL-819). `json_set` no pisa lo que otra petición haya apuntado en el mismo aviso.
+ */
+export async function apuntarAvisados(env: Env, userId: string, draftId: string, avisados: string[]): Promise<void> {
+  await d1("avisados", () =>
+    env.DB.prepare(
+      `UPDATE correo_tarjeta SET aviso = json_set(aviso, '$.avisados', json(?))
+        WHERE user_id = ? AND draft_id = ? AND aviso IS NOT NULL AND aviso_en IS NULL`,
+    )
+      .bind(JSON.stringify(avisados), userId, draftId)
+      .run(),
   );
 }
 

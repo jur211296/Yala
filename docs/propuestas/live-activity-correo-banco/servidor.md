@@ -25,6 +25,10 @@ Las tres rutas exigen sesión y App Attest (`requireUserAndAttest`), como las de
   su aviso o la bandera está apagada). **No se reintenta.** Un cuerpo inválido da 400; uno de más de 16 KB, 413.
 - `token` es hexadecimal y `sandbox` es obligatorio. `draftId` vale en mayúsculas o en minúsculas.
 - `inicio-token` guarda aunque la bandera esté apagada. Vive 60 días; como mucho 10 por cuenta, los más recientes.
+- `inicio-token` admite además `activas` y `tokenAviso`, opcionales (YAL-819, 29-dic-2026). `activas: false` = Live
+  Activities apagadas en Ajustes de iOS: ese teléfono no recibe la tarjeta y su aviso sale en el acto. `tokenAviso` es su
+  token de notificaciones; con él y `activas: false`, `token` puede faltar. Solo elige entre los teléfonos que
+  `/push/register` ya guardó: uno desconocido no recibe nada. Sin estos campos, como antes.
 
 **Plantilla:** los once textos son obligatorios, de 1 a 300 caracteres, y `mascota` es un booleano.
 
