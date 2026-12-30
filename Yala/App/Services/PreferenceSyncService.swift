@@ -268,6 +268,11 @@ final class PreferenceSyncService {
         }
     }
 
+    /// ¿Llegaría ahora una preferencia a su destino? En la nube el encolado necesita el `userID` de la sesión.
+    var canPublish: Bool {
+        behavior == .icloudKeyValue || cloudUserIDProvider() != nil
+    }
+
     // MARK: - Zona horaria del teléfono (para el conector de Claude)
 
     /// Sube la zona del teléfono como `PrefSyncKey.timeZoneIdentifier` si cambió o si aún no llegó a este destino
@@ -444,6 +449,9 @@ final class PreferenceSyncService {
 
         let decision = PreferenceMergeLogic.decide(key: key, remote: remote, local: localValue)
 
+        // Antes de escribir: con el día nuevo, un ciclo del de antes ya no se reconoce.
+        if key == .payCycleDay, decision.write != .skip { SessionState.shared.forgetPastPayCycle() }
+
         switch decision.write {
         case .skip:
             break
@@ -465,6 +473,8 @@ final class PreferenceSyncService {
             case .weekday: weekdayChanged = true
             case .language: NotificationCenter.default.post(name: .languageDidChange, object: nil)
             case .cashFlowPlan: SessionState.shared.incrementDataVersion()
+            case .payCycle:
+                if CicloDeCobroStore.shared.adoptRemoteValues() { SessionState.shared.paydayDidChange() }
             }
         }
     }

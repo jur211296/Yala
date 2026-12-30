@@ -533,6 +533,10 @@ private struct PayCycleVisit: ViewModifier {
             .onChange(of: CicloDeCobroStore.shared.day) { _, _ in
                 if viewModel.applyPayCycleChoice() { onPeriodReset() }
             }
+            // Lo elegido en otro aparato o en la web (YAL-858).
+            .onChange(of: CicloDeCobroStore.shared.budgetsUsePayCycle) { _, _ in
+                if viewModel.applyPayCycleChoice() { onPeriodReset() }
+            }
     }
 
     private func openPendingIfAny() {

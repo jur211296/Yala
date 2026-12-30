@@ -61,6 +61,9 @@ nonisolated enum PrefSideSignal {
     /// Cambió lo apagado en «Considerar a futuro» del flujo de caja → `dataVersion` (Panel, flujo de caja, Tendencias y
     /// widget recalculan con la cifra nueva).
     case cashFlowPlan
+    /// Cambió el día en que te pagan, o si Presupuestos va por «Mi mes» → `CicloDeCobroStore` vuelve a leer y, con «Mi mes»
+    /// puesto, las pantallas recalculan.
+    case payCycle
 }
 
 // MARK: - PrefSyncKey (SSOT de la taxonomía)
@@ -68,11 +71,12 @@ nonisolated enum PrefSideSignal {
 /// Las keys sincronizadas cross-device (SSOT único: el service itera `allCases`). `rawValue` = la key
 /// EXACTA de UserDefaults / iKV / backend (no renombrar: rompería la persistencia y el matching).
 ///
-/// El orden de los cases NO importa para el merge (cada key es independiente). El conteo actual es **41**
+/// El orden de los cases NO importa para el merge (cada key es independiente). El conteo actual es **44**
 /// (+1 el 2026-11-05: `timeZoneIdentifier`, la zona del teléfono para el conector de Claude; +1 el 2026-11-16:
 /// `panelMoneyAccountOverrides`, qué cuentas suman en «Tu dinero hoy»; +1 el 2026-11-16: `accountCardDesigns`, el diseño
 /// de la tarjeta de cada cuenta; +1 el 2026-11-18: `userProfileStyle`, la personalización del perfil; +1 el 2026-11-19:
-/// `cashFlowFutureExcludedFixed`, lo apagado en «Considerar a futuro» del flujo de caja)
+/// `cashFlowFutureExcludedFixed`, lo apagado en «Considerar a futuro» del flujo de caja; +3 el 2026-12-30: las de «Mi mes»,
+/// que también se cambian en la web)
 /// (34 hasta I13; I14 P5 añadió `cloudConsentAcceptedAt` + `cloudConsentTextVersion`; C1 SACÓ las dos del
 /// consent de Grupos — ver el bloque de abajo; y el barrido del 2026-09-13 se llevó las dos del modelo
 /// viejo de sesiones, que describían el dispositivo y no a la persona).
@@ -118,6 +122,9 @@ nonisolated enum PrefSyncKey: String, CaseIterable {
     // Lo apagado en «Considerar a futuro» del flujo de caja (2026-11-19): lista JSON de claves estables de fijos
     // (`FlujoFijosAFuturo`). "" es válido: todo encendido, y volver a encenderlo todo tiene que viajar.
     case cashFlowFutureExcludedFixed
+    // «Mi mes» como período predeterminado (YAL-858): «payCycle», «lastPayCycle» o "", que es «ya no». `defaultPeriod` lleva el
+    // período parecido que leen las versiones que no lo conocen (`DefaultPeriodStorage`).
+    case payCycleDefaultPeriod = "cicloDeCobro.periodoPredeterminado"
     // Bools por presencia (10)
     case budgetAlertsEnabled
     case expensesOnlyMode
@@ -129,10 +136,14 @@ nonisolated enum PrefSyncKey: String, CaseIterable {
     case includeGroupTransactionsInStats
     case bridgeGroupExpensesToPersonalAccounts
     case groupSettlementRemindersEnabled
+    // Presupuestos enseña los mensuales por «Mi mes» (YAL-858).
+    case payCycleBudgets = "cicloDeCobro.presupuestos"
     // Ints por presencia (5 — +2 en I14 P5)
     case firstWeekday
     case decimalPlaces
     case averageLineMode
+    // El día en que te pagan, de 1 a 31 (YAL-858). Fuera de ahí es «sin elegir» (`CicloDeCobroLogic.savedDay`).
+    case payCycleDay = "cicloDeCobro.dia"
     // Consent del Modo Nube (§2.8/§e.6, I14 P5): epoch de aceptación + versión del texto aceptado.
     // Sincronizadas para trazabilidad GDPR — en `.icloud` van a iKV y el drenaje del cutover las lleva
     // al backend; en `.cloud` (adopt) van directo al outbox de prefs. rawValue = key de UserDefaults.
@@ -161,14 +172,14 @@ nonisolated enum PrefSyncKey: String, CaseIterable {
              .panelDistribucionOrder, .panelDistribucionHidden,
              .panelPlanificacionOrder, .panelPlanificacionHidden,
              .panelSectionsHidden, .panelSectionsOrder, .panelMoneyAccountOverrides, .accountCardDesigns,
-             .userProfileStyle, .cashFlowFutureExcludedFixed:
+             .userProfileStyle, .cashFlowFutureExcludedFixed, .payCycleDefaultPeriod:
             return .panelPresenceEmptyValid
         case .budgetAlertsEnabled, .expensesOnlyMode, .colorfulIcons, .showVariations,
              .panelAccountsCollapsed, .includeGroupTransactionsInFeed, .includeGroupsInPanelTotal,
              .includeGroupTransactionsInStats, .bridgeGroupExpensesToPersonalAccounts,
-             .groupSettlementRemindersEnabled:
+             .groupSettlementRemindersEnabled, .payCycleBudgets:
             return .boolPresence
-        case .firstWeekday, .decimalPlaces, .averageLineMode,
+        case .firstWeekday, .decimalPlaces, .averageLineMode, .payCycleDay,
              .cloudConsentAcceptedAt, .cloudConsentTextVersion:
             return .intPresence
         }
@@ -193,6 +204,7 @@ nonisolated enum PrefSyncKey: String, CaseIterable {
         case .firstWeekday: return .weekday
         case .appLanguageOverride: return .language
         case .cashFlowFutureExcludedFixed: return .cashFlowPlan
+        case .payCycleDay, .payCycleBudgets: return .payCycle
         default: return nil
         }
     }

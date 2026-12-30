@@ -179,10 +179,20 @@ class SessionState {
     /// intervalo y las pantallas vuelven a calcular. Un ciclo del día de antes, al que llevaron las flechas, se olvida: con
     /// el día nuevo sería un rango personalizado que la persona no eligió.
     func savePayday(_ day: Int) {
+        forgetPastPayCycle()
+        CicloDeCobroStore.shared.save(day: day)
+        paydayDidChange()
+    }
+
+    /// Olvida un ciclo del día de cobro de ahora, antes de cambiarlo.
+    func forgetPastPayCycle() {
         if let range = customDateRange, CicloDeCobroLogic.isCycle(range, calendar: userConfiguredCalendar()) {
             customDateRange = nil
         }
-        CicloDeCobroStore.shared.save(day: day)
+    }
+
+    /// El día cambió, aquí o en otro aparato: con «Mi mes» puesto, su intervalo es otro.
+    func paydayDidChange() {
         guard selectedPeriod.isPayCycle else { return }
         globalFilters.dateInterval = selectedPeriod.dateInterval(customRange: customDateRange)
         incrementDataVersion()

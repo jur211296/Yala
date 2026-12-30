@@ -179,7 +179,7 @@ final class AppPreferences {
     var defaultPeriod: DetailPeriod = .thisMonth {
         didSet {
             guard oldValue != defaultPeriod else { return }
-            if !isLoadingFromDefaults { DefaultPeriodStorage.writePayCycle(defaultPeriod, to: defaults) }
+            if !isLoadingFromDefaults { DefaultPeriodStorage.writePayCycle(defaultPeriod, to: defaults, synced: publishesToSync) }
             persistString(DefaultPeriodStorage.compatible(defaultPeriod).rawValue, forKey: Keys.defaultPeriod, synced: true)
         }
     }

@@ -1,0 +1,12 @@
+{
+  "scenarioIDs": [
+    "YAL-858-MI-MES-EN-LA-CUENTA"
+  ],
+  "coverage": "2026-12-30 (card YAL-858): el día en que te pagan, «Mi mes» predeterminado y Presupuestos por «Mi mes» viajan con la cuenta y se aplican al momento; lo elegido antes se sube una vez. El ejemplo del 25 (25 dic – 24 ene) da lo mismo que en la web. unit:YalaTests/Paridad2MiMes/MiMesEnLaCuentaTests + YalaTests/CloudSync/PreferenceMergeLogicTests. Web: webapp/test/paridad2-mi-mes.",
+  "lastVerified": "2026-12-30",
+  "codeGlobs": [
+    "Yala/App/Logic/CicloDeCobro/**",
+    "Yala/Services/CloudSync/PreferenceMergeLogic.swift",
+    "Yala/App/Services/PreferenceSyncService.swift"
+  ]
+}

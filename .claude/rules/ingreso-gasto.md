@@ -106,7 +106,8 @@ con ese período. Las alertas, la tarjeta del Panel, la nota de salud, Yala IA y
 lleve de una de esas cifras a Presupuestos abre el mismo mes**, o las dos pantallas dan cifras distintas:
 `SceneNavigation.navigateToBudgets(byPayCycle:)`, que por defecto pide el calendario. La visita dura hasta salir de
 Presupuestos y no cambia lo que la persona eligió. Con el ciclo, `selectedMonth` es su inicio: súmale ciclos con `offset:`,
-nunca meses. Pin: `YalaTests/CicloDeCobroResto/`.
+nunca meses. La elección viaja con la cuenta y la web cuenta igual (`budgetPeriod(…, payday)` de `shared-core`, YAL-858). Pin:
+`YalaTests/CicloDeCobroResto/`, `webapp/test/paridad2-mi-mes/`.
 
 ## Cuatro cifras que tienen que cuadrar (lote 02 de mejoras necesarias de 2.3, 2026-11-10)
 

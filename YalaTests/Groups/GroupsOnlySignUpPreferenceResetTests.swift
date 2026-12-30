@@ -265,6 +265,8 @@ struct AppPreferencesSyncedMirrorResetTests {
     private static let mirroredElsewhere: Set<PrefSyncKey> = [
         .financialMindset, .appLanguageOverride, .cloudConsentAcceptedAt, .cloudConsentTextVersion, .timeZoneIdentifier,
         .cashFlowFutureExcludedFixed,
+        // «Mi mes»: el día y Presupuestos, en `CicloDeCobroStore` (relee en `resetLive`); el predeterminado, en `defaultPeriod`.
+        .payCycleDay, .payCycleBudgets, .payCycleDefaultPeriod,
     ]
 
     /// Un valor de dueño por key, válido para su tipo y distinto del de fábrica.
@@ -508,6 +510,7 @@ struct GroupsOnlySignUpPreferenceResetWiringTests {
             "let removed = removeLocal(from: .live)",
             "AppBootstrapper.shared.appPreferences.resetSyncedMirrorToFactoryDefaults()",
             "session.formattingVersion += 1",
+            "CicloDeCobroStore.shared.reloadFromDisk()",
             "if removed.contains(.appLanguageOverride) {",
             "NotificationCenter.default.post(name: .languageDidChange, object: nil)",
             "}",
