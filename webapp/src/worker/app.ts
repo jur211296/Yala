@@ -85,7 +85,9 @@ import { conRenovacion, llamarRpc, nodoWeb, RelojHlc, respuestaDeError } from ".
 import { clienteCorreo } from "./correoBanco";
 import { clienteIA, leerCuerpoDeIA, respuestaDeErrorIA, rutaDeIA, RUTAS_DE_IA, type MapaDeIA, type RutaDeIA } from "./ia";
 import { diaDelCupo, discardWebDraft, editWebDraft, insertWebDraft, parseWebDraft, WEB_DRAFTS_PER_DAY } from "./drafts";
-import { converterFor, groupDetail, groupsList, GroupsUnavailableError, unGrupo } from "./groups";
+import { converterFor, groupDetail, groupsList, GroupsUnavailableError, unGrupo, type CorteDePersona } from "./groups";
+import { soloVentas } from "./lecturas/cuotas";
+import type { VentaALaPersona } from "./lecturas/personas";
 import {
   escribirGastoExacto,
   parseExactExpense,
@@ -633,11 +635,23 @@ async function listGroups(ctx: Ctx, live: Live): Promise<Response> {
   );
 }
 
+/**
+ * Lo que falta cobrar de las ventas en cuotas a una persona, para su ficha (YAL-855). Viven en la nube personal, en el grupo de
+ * ustedes dos sin archivar. Una cuenta «solo Grupos» o con el alta a medias no tiene; si no se pueden leer, la ficha sale sin ellas.
+ */
+async function ventasALaPersona(ctx: Ctx, live: Live, cortes: readonly CorteDePersona[]): Promise<VentaALaPersona[]> {
+  const suyos = new Set(cortes.filter((c) => c.esPersona && !c.archivado).map((c) => c.grupo));
+  if (live.session.soloGrupos || live.session.alta || suyos.size === 0) return [];
+  const ventas = (await soloVentas(readCtx(ctx, live)))?.por_cobrar ?? [];
+  return ventas.filter((v) => v.persona !== null && suyos.has(v.persona)).map(({ id, titulo, divisa, faltan }) => ({ id, titulo, divisa, faltan }));
+}
+
 async function oneGroup(ctx: Ctx, live: Live, id: string | null): Promise<Response> {
   if (!id || !GROUP_ID_RE.test(id)) return json({ error: "entrada" }, 400);
   return groupsGuard(async () => {
     const detail = await groupDetail(ctx.env.GATEWAY_GROUPS, live.session.access, id, await groupsConverter(ctx, live), !!ctx.env.GATEWAY_GROUPS_WRITER);
-    return detail ? json(detail) : json({ error: "no_existe" }, 404);
+    if (!detail) return json({ error: "no_existe" }, 404);
+    return json("cortes" in detail ? { ...detail, ventas: await ventasALaPersona(ctx, live, detail.cortes) } : detail);
   });
 }
 

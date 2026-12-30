@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-cuotas-ventas-cobrar
-status: backlog
+status: done
 priority: high
 area: "web, scheduled-payments"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - webapp/src/client/app/Cuotas.tsx
@@ -83,3 +83,14 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-30, YAL-855)
+
+Los seis arreglos están en la web. La venta dice quién te compró y suma en la ficha de esa persona (Diego: S/ 100 de la cena y
+S/ 1,500 de la venta son S/ 1,600). «Cobré» y «Una parte» piden monto y fecha: el dinero entra en la cuenta, llena la cuota y
+retira o ajusta su pendiente de la Bandeja. Planificados abre con «Por cobrar · ventas» y «Recordarle» comparte o copia el texto.
+
+- Cobrar necesita `webapp/supabase/web9_14_paridad_ventas.sql`. Sin aplicarla, la web dice que no está disponible y no escribe nada.
+- La suma va en la ficha, con «Todos» o «Sin grupo»; la lista de personas no la incluye, igual que en el iPhone.
+
+Pruebas: `webapp/test/paridad2-cuotas/` (`personas`, `ventas` y `pantallas`) y `sql/correr.sh`.

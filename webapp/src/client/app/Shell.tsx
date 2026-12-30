@@ -812,7 +812,7 @@ export function Shell({ me }: { me: Me }) {
                 {link("metas", "pseg", segment === "metas", <>{Icons.metas}{tMetas.chip}</>)}
               </div>
               {segment === "cuotas" ? (
-                <Cuotas dir={dir} refresco={refresco} />
+                <Cuotas dir={dir} refresco={refresco} onCambio={trasMoverDinero} />
               ) : segment === "metas" ? (
                 <Metas dir={dir} refresco={refresco} onCambio={trasMoverDinero} />
               ) : (

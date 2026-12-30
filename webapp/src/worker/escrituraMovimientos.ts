@@ -281,7 +281,7 @@ async function leerCuentas(ctx: ToolContext, ids: string[]): Promise<Map<string,
 }
 
 /** La subcategoría y si su categoría es de ingresos. `null`: no está. */
-async function leerSubcategoria(ctx: ToolContext, id: string): Promise<{ categoria: string; esIngreso: boolean } | null> {
+export async function leerSubcategoria(ctx: ToolContext, id: string): Promise<{ categoria: string; esIngreso: boolean } | null> {
   const [sub] = await ctx.reader.one<SubFila>("subcategories", [["select", COLS_SUB], NOT_DELETED, ["sync_id", `eq.${id}`]], 1);
   if (!sub?.category_ref) return null;
   const [cat] = await ctx.reader.one<CatFila>("categories", [["select", "sync_id,is_income"], NOT_DELETED, ["sync_id", `eq.${sub.category_ref}`]], 1);

@@ -218,9 +218,26 @@ export interface Cifra {
   debes: { divisa: string; importe: number }[];
 }
 
-/** La cifra grande: lo que te debe y lo que le debes, en positivo y por divisa. */
-export function cifra(cortes: readonly Corte[], filtro: string): Cifra {
-  const total = porDivisa(neto(cortes, filtro));
+/** Lo que te falta cobrar de una venta en cuotas a esta persona. */
+export interface VentaALaPersona {
+  id: string;
+  titulo: string;
+  divisa: string;
+  faltan: number;
+}
+
+/**
+ * Las ventas que enseña un filtro (`VentasEnFicha`): viven en el grupo de ustedes dos, así que salen en «Todos» y en «Sin grupo».
+ * Una venta no es un gasto de grupo ni un préstamo: no entra en los saldos de los grupos ni en lo que se salda.
+ */
+export const ventasEnFiltro = <V extends VentaALaPersona>(ventas: readonly V[] | undefined, filtro: string): V[] =>
+  filtro === TODOS || filtro === SIN_GRUPO ? (ventas ?? []).filter((v) => centimos(v.faltan) > 0) : [];
+
+/** La cifra grande: lo que te debe y lo que le debes, en positivo y por divisa. Con lo que falta cobrar de sus ventas. */
+export function cifra(cortes: readonly Corte[], filtro: string, ventas: readonly VentaALaPersona[] = []): Cifra {
+  const suma = neto(cortes, filtro);
+  for (const v of ventasEnFiltro(ventas, filtro)) suma[v.divisa] = (suma[v.divisa] ?? 0) + centimos(v.faltan);
+  const total = porDivisa(sinCeros(suma));
   const lado = (signo: 1 | -1) => total.filter(([, v]) => v * signo > 0).map(([divisa, v]) => ({ divisa, importe: (v * signo) / 100 }));
   return { teDebe: lado(1), debes: lado(-1) };
 }

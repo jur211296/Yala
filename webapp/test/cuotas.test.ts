@@ -202,7 +202,7 @@ describe("un préstamo del banco (`PrestamoBancoLogic`)", () => {
 describe("las ventas (`VentaCuotasLogic`)", () => {
   const hoy = "2026-12-10";
   const venta = (v: Partial<VentaLeida> = {}): VentaLeida => ({
-    id: v.titulo ?? "iphone", titulo: "iPhone 13 de 128 GB", divisa: "PEN", total: 1800, cuotas: 6, primera: "2026-10-15", cobrado: 0, modo: "ingreso", persona: null, cuenta: null, vendida: null, ...v,
+    id: v.titulo ?? "iphone", titulo: "iPhone 13 de 128 GB", divisa: "PEN", total: 1800, cuotas: 6, primera: "2026-10-15", cobrado: 0, modo: "ingreso", persona: null, cuenta: null, cuenta_id: null, subcategoria: null, vendida: null, ...v,
   });
   const iphone = venta({ cobrado: 600 });
   const bicicleta = venta({ titulo: "Bicicleta", total: 1200, cuotas: 4, primera: "2026-11-05", cobrado: 300 });

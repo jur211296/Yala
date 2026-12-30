@@ -52,6 +52,7 @@ import {
   type Miembro,
   type PagoConElla,
   type Persona,
+  type VentaALaPersona,
 } from "./lecturas/personas";
 import { presupuestoDeGrupo, resumenDeGrupo } from "./lecturas/grupoEstadisticas";
 
@@ -306,6 +307,21 @@ async function tarjetaDePersona(p: Persona, contadas: readonly Contada[]) {
 }
 export type PersonaTarjeta = Awaited<ReturnType<typeof tarjetaDePersona>>;
 
+/**
+ * A quién le puedes vender en cuotas (`VentaCuotasService.personas`): tus grupos de dos sin archivar, por nombre. `grupo` es lo que
+ * guarda la venta; `miNombre`, cómo te ve esa persona, que firma el recordatorio.
+ */
+function compradoresDe(groups: readonly WebGroupRows[]) {
+  return groups
+    .filter((g) => bool(g.group?.is_person) && !bool(g.group?.is_archived))
+    .map((g) => {
+      const nombreDe = (yo: boolean) => str(g.members.find((m) => (str(m.member_key) === g.me) === yo)?.display_name).trim();
+      return { grupo: g.group_id, nombre: nombreDelGrupo(g) || nombreDe(false), miNombre: nombreDe(true) };
+    })
+    .filter((x) => x.nombre)
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, "es", { numeric: true }));
+}
+
 /** Un grupo de la persona: sus deudas contigo, y lo que hace falta para saldarlas. */
 function corteDe({ g, debts, convertido }: Contada, suyos: string[], canWrite: boolean) {
   const corte: Corte = {
@@ -366,7 +382,8 @@ async function detalleDePersona(groups: WebGroupRows[], truncated: boolean, id: 
   }
   return null;
 }
-export type PersonaDetalle = NonNullable<Awaited<ReturnType<typeof detalleDePersona>>>;
+/** `ventas`: lo que falta cobrar de lo que le vendiste; lo pone la ruta, porque vive en la nube personal. */
+export type PersonaDetalle = NonNullable<Awaited<ReturnType<typeof detalleDePersona>>> & { ventas?: VentaALaPersona[] };
 
 // ─── Los grupos ────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -416,6 +433,7 @@ export async function groupsList(binding: GroupsReaderBinding | undefined, token
       liquidadas: await Promise.all(liquidadas.map((p) => tarjetaDePersona(p, all))),
       /** Un grupo archivado tiene deuda contigo: cuenta en las personas y no en el resumen. */
       conArchivados: all.some(({ g, debts }) => bool(g.group?.is_archived) && debts.some((d) => d.from === g.me || d.to === g.me)),
+      compradores: compradoresDe(groups),
     },
     incompleto: truncated,
   };

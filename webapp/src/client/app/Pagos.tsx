@@ -10,6 +10,8 @@
  * Las fechas, los estados y los totales los calcula el servidor (`worker/lecturas/pagos.ts`) con las reglas de la app. El mes
  * y el filtro no van en la dirección: se recuerdan mientras la página siga abierta.
  *
+ * Encima de la lista, las ventas en cuotas por cobrar (`VentasPorCobrar`, YAL-855), que abren su detalle en Cuotas.
+ *
  * Con «Solo gastos» el servidor no manda los ingresos: no salen en las listas, ni «Por cobrar», ni su filtro.
  *
  * Escritura directa, parte 5: «Nuevo pago», arriba, abre la hoja del pago (`HojaFormPago`); al crearlo se vuelve a pedir
@@ -37,6 +39,7 @@ import { Monto, MontoCompleto } from "./Monto";
 import { leerDireccion, nav, usePaso } from "./navegacion";
 import { HojaFormPago, PagoDetalle } from "./PagoDetalle";
 import type { Hecho } from "./PagoFechas";
+import { VentasPorCobrar } from "./Ventas";
 import "./formulario.css";
 import { fechaLarga, PagosCalendario, textoEstado } from "./PagosCalendario";
 import { useAncho } from "./Registros";
@@ -328,10 +331,12 @@ export function Pagos({ onCambio }: { onCambio: () => void }) {
     );
   }
 
+  const ventas = <VentasPorCobrar refresco={intento} />;
   if (!data.hay_pagos) {
     return (
       <>
         {avisoBorrado}
+        {ventas}
         <div className="cd">
           <Vacio de="pagos" accion={crear("btn-p")} />
         </div>
@@ -522,6 +527,7 @@ export function Pagos({ onCambio }: { onCambio: () => void }) {
           <>
             <div className="plan-col">
               {cifra}
+              {ventas}
               {lista}
             </div>
             {ancho && abierto ? (
@@ -536,6 +542,7 @@ export function Pagos({ onCambio }: { onCambio: () => void }) {
         ) : (
           <>
             {cifra}
+            {ventas}
             {calendario}
             {lista}
             {resueltas}
