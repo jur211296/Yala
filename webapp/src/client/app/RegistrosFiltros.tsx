@@ -183,23 +183,8 @@ function nombreDe(clave: ConLados, v: string, o: OpcionesRegistros | null, cuent
   return lista?.find((x) => x.id === v)?.nombre ?? "…";
 }
 
-export function ChipsFiltros({
-  filtros,
-  opciones,
-  cuentas,
-  sinTipo,
-  onChange,
-  onLimpiar,
-}: {
-  filtros: Filtros;
-  opciones: OpcionesRegistros | null;
-  /** Las del Panel: dan el nombre mientras llegan las opciones. */
-  cuentas: readonly Cuenta[];
-  /** El tipo ya se ve elegido en otro sitio (`SelectorTipo`): no se repite en un chip. */
-  sinTipo?: boolean;
-  onChange: (f: Filtros) => void;
-  onLimpiar: () => void;
-}) {
+/** Cada filtro puesto, con su nombre y los filtros sin él. */
+function chipsDe(filtros: Filtros, opciones: OpcionesRegistros | null, cuentas: readonly Cuenta[], sinTipo?: boolean): { key: string; texto: string; sin: Filtros; oculto?: boolean }[] {
   const chips: { key: string; texto: string; sin: Filtros; oculto?: boolean }[] = [];
   for (const clave of CON_LADOS) {
     for (const oculto of [false, true]) {
@@ -218,6 +203,30 @@ export function ChipsFiltros({
   }
   if (filtros.nota) chips.push({ key: "nota", texto: `“${filtros.nota}”`, sin: poner(filtros, "nota", "") });
   if (filtros.hormiga) chips.push({ key: "hormiga", texto: unicoHormiga(filtros.hormiga) ?? te.hormiga, sin: poner(filtros, "hormiga", "") });
+  return chips;
+}
+
+/** Los nombres de los filtros puestos, para decir en «Exportar» qué se aplica. */
+export const nombresDeFiltros = (filtros: Filtros, opciones: OpcionesRegistros | null, cuentas: readonly Cuenta[]): string[] => chipsDe(filtros, opciones, cuentas).map((c) => c.texto);
+
+export function ChipsFiltros({
+  filtros,
+  opciones,
+  cuentas,
+  sinTipo,
+  onChange,
+  onLimpiar,
+}: {
+  filtros: Filtros;
+  opciones: OpcionesRegistros | null;
+  /** Las del Panel: dan el nombre mientras llegan las opciones. */
+  cuentas: readonly Cuenta[];
+  /** El tipo ya se ve elegido en otro sitio (`SelectorTipo`): no se repite en un chip. */
+  sinTipo?: boolean;
+  onChange: (f: Filtros) => void;
+  onLimpiar: () => void;
+}) {
+  const chips = chipsDe(filtros, opciones, cuentas, sinTipo);
   if (chips.length === 0) return null;
   return (
     <div className="fil-chips" role="group" aria-label={tr.filtros}>

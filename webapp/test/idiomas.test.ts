@@ -156,6 +156,10 @@ const SAME_AS_SPANISH = new Set([
   "cerrado.gasto",
   // Una marca con su monto es igual en todos (`comoPedir24.anotar.good.4.text`; YAL-861).
   "anotarBien.3.texto",
+  // «Exportar 7 registros» es igual en portugués de Brasil (`l20d.export.exportCount`; YAL-865).
+  "exportarN",
+  // «Excel o CSV» es igual en italiano (`importar24.choose.table`; YAL-865).
+  "tabla",
 ]);
 
 const ALL: Lang[] = LANGS.map((l) => l.code);

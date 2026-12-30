@@ -1,0 +1,73 @@
+/* La hoja «Exportar» (YAL-865): el período en fichas y, abajo, cuántos registros salen. La base está en calendario.css. */
+.exp-fichas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.exp-ficha {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--suave);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.exp-ficha[aria-pressed="true"] {
+  background: var(--acc);
+  color: #fff;
+}
+.exp-ficha:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}
+.exp-rango {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.exp-rango label {
+  display: flex;
+  flex: 1 1 150px;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--ink2);
+  font-size: 13px;
+}
+.exp-rango input {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card, transparent);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+}
+.exp-cuantos {
+  margin: 0;
+  min-height: 20px;
+  color: var(--ink2);
+  font-size: 14px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.exp-cuantos.ninguno {
+  color: var(--bad);
+  font-weight: 600;
+}
+/* El recuento y el botón, siempre a la vista: en un celular las columnas pasan por debajo. */
+.exp-pie {
+  position: sticky;
+  z-index: 1;
+  bottom: -18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 -18px -18px;
+  padding: 10px 18px max(18px, env(safe-area-inset-bottom));
+  background: var(--sheet);
+}
