@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-prestamos-del-banco
-status: backlog
+status: done
 priority: high
 area: "web, scheduled-payments"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - webapp/src/client/app/Cuotas.tsx
@@ -50,3 +50,11 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-30, YAL-856)
+
+- **PAGO-13:** en Cuotas se crea, se edita y se elimina un préstamo, con el desembolso como ingreso si se pide. Eliminar pregunta antes y los registros de las cuotas pagadas se quedan. El detalle de Planificados ya no ofrece «Borrar» en un préstamo ni en una venta: lleva a Cuotas.
+- **PAGO-14:** «Terminar el préstamo» registra hoy un gasto por lo que debes, lo apaga y dice el interés que te ahorras.
+- **PAGO-68:** la fila de Planificados dice «Cuota 9 de 24 · Debes S/ 6,200.00», con etiqueta y barra, y abre el préstamo en Cuotas.
+- **Pruebas:** `webapp/test/paridad2-prestamos-banco/` (pantallas, Worker y SQL), con el ejemplo de `PrestamoFilaLogicTests` de la app.
+- **Para que funcione en producción:** Dan aplica `webapp/supabase/web9_17_paridad_prestamos.sql` antes de desplegar la web.

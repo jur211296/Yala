@@ -27,6 +27,7 @@
  *
  * - Lo de arriba del detalle (`arriba`, YAL-851): la etiqueta de `ScheduledPaymentDetailView.topStatus`, si el mes en curso ya
  *   está hecho (`currentMonthSettled`, `settledMonth`) y a qué fecha apuntan «Ya lo pagué» y «Saltar» (`actionTarget`).
+ * - Un préstamo del banco (`prestamo`, YAL-856): qué cuota es, cuánto debes y su avance; se abre en Cuotas.
  * - Los registros que se ofrecen para una fecha (`candidatosDePago`), `fetchCandidateTransactions`.
  *
  * Marcar pagado, saltar y deshacerlo se escriben en `escrituraPagos.ts`. Nota, aviso y «Estimado» se leen aparte: si a la nube
@@ -44,6 +45,7 @@ import { num, round2 } from "../../../../shared-core/src/logic/types";
 import { firstWeekday, loadLookup, loadPrefs, loadRates, resolvePreferredCurrency, todayUtcKey, zoneOf, type ToolContext } from "../../../../shared-core/src/toolCore";
 import { chargeKey, paidChargeTxs, type LinkedTx } from "../paid";
 import { porParecido, ventana } from "../pagosFechas";
+import { avanceDePrestamo, datosDePrestamo, numeroDeCuota } from "./cuotasCalculo";
 import { soloGastosDe } from "./soloGastos";
 
 // ─── Lo que viaja ────────────────────────────────────────────────────────────────────────────────────────────────
@@ -53,6 +55,17 @@ export const FILTROS: readonly Filtro[] = ["todos", "recurrentes", "suscripcione
 
 /** El estado de una fecha, como la píldora de la app. */
 export type Estado = "pagado" | "saltado" | "pausado" | "vencido" | "hoy" | "proximo";
+
+/** Lo que dice la fila de un préstamo del banco (`PrestamoFilaLogic`): la cuota de SU fecha, y lo que debes y el avance de HOY. */
+export interface AvanceEnFila {
+  /** `null` si la fecha cae fuera del préstamo. */
+  cuota: number | null;
+  cuotas: number;
+  debes: number;
+  /** Las pagadas sobre el total (0…1). */
+  fraccion: number;
+  terminado: boolean;
+}
 
 /** Lo común de un pago en cualquier lista. */
 export interface PagoBase {
@@ -68,6 +81,8 @@ export interface PagoBase {
   categoria: string | null;
   /** En qué filtros sale (siempre «todos»). */
   filtros: Filtro[];
+  /** Solo en un préstamo del banco: se abre en Cuotas (YAL-856). */
+  prestamo?: AvanceEnFila;
 }
 
 export interface FechaDePago extends PagoBase {
@@ -456,8 +471,10 @@ export interface ArribaDelDetalle {
 
 export interface DetalleDePago extends PagoBase {
   arriba: ArribaDelDetalle;
-  /** De un grupo: se cambia en el iPhone. */
+  /** De un grupo o una venta en cuotas: sus fechas no se tocan aquí. */
   de_grupo: boolean;
+  /** Una venta en cuotas: se corrige y se elimina en Cuotas, como un préstamo (YAL-856). */
+  venta: boolean;
   /** Lo que un registro pide y el pago no tiene (o su cuenta se archivó). */
   sin_cuenta: boolean;
   sin_subcategoria: boolean;
@@ -606,6 +623,7 @@ export function calcularDetalle(leido: ScheduleRow, enlazados: Enlazado[], refs:
     ...b,
     arriba,
     de_grupo: false,
+    venta: false,
     sin_cuenta: !p.account_ref || (refs.accounts.get(p.account_ref)?.is_archived ?? true) === true,
     sin_subcategoria: !p.subcategory_ref || !refs.subcategories.has(p.subcategory_ref),
     activo,
@@ -650,6 +668,49 @@ async function contexto(ctx: ToolContext) {
   return { prefs, tz, hoy: dayInZone(ctx.now, tz), hoyUtc: todayUtcKey(ctx), fw: firstWeekday(prefs, {}) };
 }
 
+interface FilaPrestamo {
+  sync_id: string;
+  amount: number | string | null;
+  next_due_date: string | null;
+  loan_principal: number | string | null;
+  loan_annual_rate: number | string | null;
+  loan_installment_count: number | null;
+  loan_first_due_date: string | null;
+}
+export type Prestamos = ReadonlyMap<string, (dia: Day | null) => AvanceEnFila>;
+
+/** El avance de cada préstamo. Aparte y sin fallar: sin esas columnas, el préstamo sale como un pago más. */
+async function leerPrestamos(ctx: ToolContext, tz: string, id?: string): Promise<Prestamos> {
+  const filas = await ctx.reader
+    .all<FilaPrestamo>("scheduled_payments", [
+      ["select", "sync_id,amount,next_due_date,loan_principal,loan_annual_rate,loan_installment_count,loan_first_due_date"],
+      NOT_DELETED,
+      ["loan_principal", "not.is.null"],
+      ...(id ? [["sync_id", `eq.${id}`] as [string, string]] : []),
+      ["order", "sync_id.asc"],
+    ])
+    .then(
+      (r) => r.rows,
+      () => [] as FilaPrestamo[],
+    );
+  return new Map(
+    filas.flatMap((f) => {
+      const d = datosDePrestamo(num(f.loan_principal), num(f.loan_annual_rate), f.loan_installment_count, f.loan_first_due_date ? dayInZone(f.loan_first_due_date, tz) : null, num(f.amount) ?? 0);
+      const a = d && f.next_due_date ? avanceDePrestamo(d, dayInZone(f.next_due_date, tz)) : null;
+      if (!d || !a) return [];
+      const comun = { cuotas: d.cuotas, debes: a.debes, fraccion: a.pagadas / d.cuotas, terminado: a.actual === null };
+      return [[f.sync_id.toLowerCase(), (dia: Day | null) => ({ cuota: dia ? numeroDeCuota({ primerPago: d.primerVencimiento, cuotas: d.cuotas }, dia) : a.actual, ...comun })] as const];
+    }),
+  );
+}
+
+/** Cada fila de un préstamo, con su avance; la de otro pago, igual. */
+export const conPrestamo = <T extends PagoBase & { dia?: Day }>(filas: T[], prestamos: Prestamos): T[] =>
+  filas.map((f) => {
+    const de = prestamos.get(f.id.toLowerCase());
+    return de ? { ...f, prestamo: de(f.dia ?? null) } : f;
+  });
+
 /** `GET /api/pagos/mes?mes=AAAA-MM&sin=<id>`. `sin`: el pago que espera su borrado, que no sale ni cuenta en los totales. */
 export async function pagosDelMes(ctx: ToolContext, q: URLSearchParams): Promise<MesDePagos> {
   const { prefs, tz, hoy, hoyUtc, fw } = await contexto(ctx);
@@ -662,7 +723,7 @@ export async function pagosDelMes(ctx: ToolContext, q: URLSearchParams): Promise
   const from = zonedDayStartUtc(addDays(desdeMes, -1), tz).toISOString();
   const to = zonedDayStartUtc(addDays(monthEnd(hastaMes), 2), tz).toISOString();
   const sin = q.get("sin")?.toLowerCase();
-  const [leidos, linked, lookup, tasas, variables] = await Promise.all([
+  const [leidos, linked, lookup, tasas, variables, prestamos] = await Promise.all([
     ctx.reader.all<ScheduleRow>("scheduled_payments", [["select", COLUMNS.scheduledCalendar], NOT_DELETED, ["order", "sync_id.asc"]]),
     ctx.reader.all<Enlazado>("tx_items", [
       ["select", "sync_id,scheduled_payment_ref,date,local_day,amount,currency_code"],
@@ -678,13 +739,16 @@ export async function pagosDelMes(ctx: ToolContext, q: URLSearchParams): Promise
       (r) => new Set(r.rows.map((x) => x.sync_id.toLowerCase())),
       () => new Set<string>(),
     ),
+    leerPrestamos(ctx, tz),
   ]);
   const payments = { ...leidos, rows: leidos.rows.filter((p) => p.sync_id.toLowerCase() !== sin) };
   const divisa = resolvePreferredCurrency(prefs, payments.rows.map((p) => p.currency_code)).code;
   const soloGastos = await soloGastosP;
   const pagos = soloGastos ? payments.rows.filter((p) => p.transaction_type !== "income") : payments.rows;
   const r = calcularMes(pagos, linked.rows, lookup, mes, { hoy, hoyUtc, tz, fw, divisa, tasas }, variables);
-  return { zona_horaria: tz, ...r, solo_gastos: soloGastos, hay_pagos: pagos.length > 0, incompleto: payments.truncated || linked.truncated };
+  const con = <T extends PagoBase & { dia?: Day }>(filas: T[]) => conPrestamo(filas, prestamos);
+  const suyos = { fechas: con(r.fechas), siguientes: con(r.siguientes), pausados: con(r.pausados), terminados: con(r.terminados) };
+  return { zona_horaria: tz, ...r, ...suyos, solo_gastos: soloGastos, hay_pagos: pagos.length > 0, incompleto: payments.truncated || linked.truncated };
 }
 
 /** `GET /api/pagos/detalle?id=[&mes=AAAA-MM]`. `null` si el pago no está (la pantalla dice «Pago no encontrado»). `mes`: el elegido en la lista. */
@@ -696,7 +760,7 @@ export async function detalleDePago(ctx: ToolContext, q: URLSearchParams): Promi
   const delHistorial = addDays(addMonths(mes < monthStart(hoy) ? mes : monthStart(hoy), -3), -1);
   const hace4 = addMonths(hoy, -4);
   const desde = zonedDayStartUtc(delHistorial < hace4 ? delHistorial : hace4, tz).toISOString();
-  const [payments, linked, lookup, extras, deGrupo] = await Promise.all([
+  const [payments, linked, lookup, extras, deGrupo, venta, prestamos] = await Promise.all([
     ctx.reader.all<ScheduleRow>("scheduled_payments", [["select", COLUMNS.scheduledCalendar], NOT_DELETED, ["sync_id", `eq.${id}`]]),
     ctx.reader.all<Enlazado>("tx_items", [
       ["select", "sync_id,scheduled_payment_ref,date,local_day,amount,currency_code,note,account_ref"],
@@ -716,10 +780,16 @@ export async function detalleDePago(ctx: ToolContext, q: URLSearchParams): Promi
       (r) => r.rows.some((f) => !!f.group_zone_id || !!f.sale_person_zone_id),
       () => false,
     ),
+    ctx.reader.all<{ sync_id: string }>("scheduled_payments", [["select", "sync_id"], NOT_DELETED, ["sync_id", `eq.${id}`], ["sale_total", "not.is.null"]]).then(
+      (r) => r.rows.length > 0,
+      () => false,
+    ),
+    leerPrestamos(ctx, tz, id),
   ]);
   const p = payments.rows[0];
   if (!p) return { pago: null, incompleto: false };
-  return { pago: { ...calcularDetalle(p, linked.rows, lookup, extras, { hoy, tz, fw }, mes), de_grupo: deGrupo }, incompleto: linked.truncated };
+  const [pago] = conPrestamo([calcularDetalle(p, linked.rows, lookup, extras, { hoy, tz, fw }, mes)], prestamos);
+  return { pago: { ...pago!, de_grupo: deGrupo, venta }, incompleto: linked.truncated };
 }
 
 // ─── «Ya lo apunté»: qué registro lo pagó ─────────────────────────────────────────────────────────────────────────

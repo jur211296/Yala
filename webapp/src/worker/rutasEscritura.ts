@@ -33,6 +33,7 @@ import { CONFIRMAR_IMPORTACION, PREVISUALIZAR_IMPORTACION } from "./importar";
 import { ANALIZAR_CONCILIACION, APLICAR_CONCILIACION, USAR_CONCILIACION } from "./conciliador";
 import { ASOCIAR_PAGO, DESHACER_PAGO, PAGAR, SALTAR_FECHA, SOLTAR_PAGO } from "./escrituraPagos";
 import { ADELANTAR_CUOTAS, CERRAR_CUOTAS, GUARDAR_CUOTAS } from "./escrituraCuotas";
+import { BORRAR_PRESTAMO, GUARDAR_PRESTAMO, TERMINAR_PRESTAMO } from "./escrituraPrestamos";
 import { BORRAR_VENTA, COBRAR_VENTA, GUARDAR_VENTA } from "./escrituraVentas";
 import { BORRAR_FAVORITO, GUARDAR_FAVORITO, LISTAR_FAVORITOS } from "./escrituraFavoritos";
 import { guardarPreferencias } from "./lecturas/preferencias";
@@ -177,6 +178,9 @@ export const RUTAS_DE_ESCRITURA: MapaDeEscritura = new Map<string, RutaDeEscritu
   ["/api/ventas/guardar", GUARDAR_VENTA],
   ["/api/ventas/cobrar", COBRAR_VENTA],
   ["/api/ventas/borrar", BORRAR_VENTA],
+  ["/api/prestamos/guardar", GUARDAR_PRESTAMO],
+  ["/api/prestamos/terminar", TERMINAR_PRESTAMO],
+  ["/api/prestamos/borrar", BORRAR_PRESTAMO],
   ["/api/preferencias/guardar", { escribir: (p) => guardarPreferencias(p) }],
   ["/api/correo/estado", ESTADO_CORREO],
   ["/api/correo/activar", ACTIVAR_CORREO],

@@ -119,6 +119,48 @@
   color: var(--ink2);
   font-size: 13px;
 }
+.pgo-nom {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 8px;
+}
+.pgo-nom b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pgo .pest {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: 99px;
+  background: var(--suave);
+  color: var(--ink2);
+  font-size: 13px;
+}
+/* Lo que debes se lee entero también en el teléfono. */
+.pgo-t .amt-s {
+  white-space: normal;
+  text-wrap: balance;
+}
+.pgo-t .bar {
+  height: 5px;
+  margin-top: 5px;
+}
+.pdet-cuotas {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  margin: 14px 0;
+}
+.pdet-cuotas .bar {
+  width: 100%;
+}
+.pdet-cuotas a.btn-s {
+  text-decoration: none;
+}
+.pdet-cuotas p {
+  margin: 0;
+}
 .pgo-a {
   display: grid;
   flex: none;

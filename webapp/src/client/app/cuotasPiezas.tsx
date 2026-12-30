@@ -4,7 +4,9 @@
  */
 import type { ReactNode } from "react";
 import { HandCoins, Landmark, ShoppingBag } from "lucide-react";
+import type { AvanceEnFila } from "../../worker/lecturas/pagos";
 import { locale } from "../i18n";
+import { tCuotas as tq, tPrestar as tr } from "../i18n/areas/cuotas";
 import { moneyCompleto, moneyParts } from "./format";
 import "./cuotas.css";
 
@@ -103,6 +105,12 @@ export function FilaCuota({ tipo, titulo, nota, rotulo, cifra, tramos, va, queda
 }
 
 export const nota = (...partes: (string | null)[]) => partes.filter(Boolean).join(" · ");
+
+/** «Cuota 9 de 24 · Debes S/ 6,200», o «Terminado» (`ScheduledPaymentRowView.prestamoLineText`). */
+export function textoDePrestamo(p: AvanceEnFila, divisa: string): string {
+  if (p.terminado) return tq.terminado;
+  return [p.cuota === null ? null : tq.cuotaDe(p.cuota, p.cuotas), tr.debes(moneyCompleto(p.debes, divisa))].filter(Boolean).join(" · ");
+}
 
 export function Datos({ filas }: { filas: (readonly [rotulo: string, valor: ReactNode, dinero?: boolean] | null)[] }) {
   return (

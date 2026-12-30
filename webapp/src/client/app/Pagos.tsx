@@ -10,6 +10,8 @@
  * Las fechas, los estados y los totales los calcula el servidor (`worker/lecturas/pagos.ts`) con las reglas de la app. El mes
  * y el filtro no van en la dirección: se recuerdan mientras la página siga abierta.
  *
+ * Un préstamo del banco dice en su fila qué cuota es, cuánto debes y su avance, y se abre en Cuotas (YAL-856).
+ *
  * Encima de la lista, las ventas en cuotas por cobrar (`VentasPorCobrar`, YAL-855), que abren su detalle en Cuotas.
  *
  * Con «Solo gastos» el servidor no manda los ingresos: no salen en las listas, ni «Por cobrar», ni su filtro.
@@ -25,18 +27,20 @@ import "./pagos.css";
 import { useEffect, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { locale, texts } from "../i18n";
+import { tPrestar as tr } from "../i18n/areas/cuotas";
 import { tPagos as tp } from "../i18n/areas/pagos";
-import type { FechaDePago, Filtro, MesDePagos, PagoFuera, Suscripcion, Totales } from "../../worker/lecturas/pagos";
+import type { AvanceEnFila, FechaDePago, Filtro, MesDePagos, PagoFuera, Suscripcion, Totales } from "../../worker/lecturas/pagos";
 import { borrarPlanificacion, getJson } from "./api";
 import { borradoAplazado } from "./borradoAplazado";
 import { simboloPorNombre, useCategorias, type Simbolo } from "./categorias";
 import { CifraPrincipal } from "./Cifra";
 import { alNavegar } from "./CuentaDetalle";
+import { textoDePrestamo } from "./cuotasPiezas";
 import { textoDeFallo } from "./formulario";
 import { money, moneyCompleto, named } from "./format";
 import { Vacio } from "./mascota/Vacio";
 import { Monto, MontoCompleto } from "./Monto";
-import { leerDireccion, nav, usePaso } from "./navegacion";
+import { escribirDireccion, leerDireccion, nav, usePaso } from "./navegacion";
 import { HojaFormPago, PagoDetalle } from "./PagoDetalle";
 import type { Hecho } from "./PagoFechas";
 import { VentasPorCobrar } from "./Ventas";
@@ -108,18 +112,34 @@ interface Abrir {
   ir: (id: string) => void;
 }
 
-function Fila({ id, abrir, dia, categoria, nombre, linea, clase, children }: { id: string; abrir: Abrir; dia?: string | null; categoria: string | null; nombre: string; linea: string; clase?: string; children: ReactNode }) {
-  const url = urlPago(id);
+function Fila({ id, abrir, dia, categoria, nombre, linea, clase, prestamo, divisa, children }: { id: string; abrir: Abrir; dia?: string | null; categoria: string | null; nombre: string; linea: string; clase?: string; prestamo?: AvanceEnFila; divisa?: string; children: ReactNode }) {
+  // Un préstamo del banco se abre en Cuotas, con su calendario (YAL-856).
+  const url = prestamo ? escribirDireccion({ sec: "cuotas", id }, "panel") : urlPago(id);
   const sim = simboloPorNombre(abrir.cats, categoria, { primero: "subcategoria" });
   return (
-    <a className={`pgo${clase ? ` ${clase}` : ""}`} href={url} aria-current={abrir.abierto === id || undefined} onClick={alNavegar(url, () => abrir.ir(id))}>
+    <a className={`pgo${clase ? ` ${clase}` : ""}`} href={url} aria-current={abrir.abierto === id || undefined} onClick={alNavegar(url, () => (prestamo ? nav().ir(url) : abrir.ir(id)))}>
       {dia ? <Fecha dia={dia} /> : null}
       <span className="circ" style={{ background: sim.color }} aria-hidden="true">
         <sim.Icono size={20} strokeWidth={2.2} aria-hidden={true} focusable={false} />
       </span>
       <span className="pgo-t">
-        <b>{named(nombre)}</b>
-        <small>{linea}</small>
+        {prestamo ? (
+          <>
+            <span className="pgo-nom">
+              <b>{named(nombre)}</b>
+              <span className="pest">{tr.etiqueta}</span>
+            </span>
+            <small className="amt-s">{textoDePrestamo(prestamo, divisa ?? "")}</small>
+            <span className="bar" aria-hidden="true">
+              <i style={{ width: `${prestamo.fraccion * 100}%` }} />
+            </span>
+          </>
+        ) : (
+          <>
+            <b>{named(nombre)}</b>
+            <small>{linea}</small>
+          </>
+        )}
       </span>
       <span className="pgo-a">{children}</span>
     </a>
@@ -148,7 +168,7 @@ function FilaFecha({ f, abrir }: { f: FechaDePago; abrir: Abrir }) {
   const hecha = f.estado === "pagado" || f.estado === "saltado" || f.estado === "pausado";
   const { importe, divisa } = f.pagado_con ?? f;
   return (
-    <Fila id={f.id} abrir={abrir} dia={f.dia} categoria={f.categoria} nombre={f.nombre} linea={[freq(f.frecuencia, f.cada), f.categoria].filter(Boolean).join(" · ")} clase={hecha ? `hecha e-${f.estado}` : `e-${f.estado}`}>
+    <Fila id={f.id} prestamo={f.prestamo} divisa={f.divisa} abrir={abrir} dia={f.dia} categoria={f.categoria} nombre={f.nombre} linea={[freq(f.frecuencia, f.cada), f.categoria].filter(Boolean).join(" · ")} clase={hecha ? `hecha e-${f.estado}` : `e-${f.estado}`}>
       <span className={`amt${ingreso ? " in" : ""}`}>
         {f.estimado ? "≈ " : ""}
         <MontoCompleto importe={conSigno({ importe, movimiento: f.movimiento })} divisa={divisa} signo={ingreso} />
@@ -161,7 +181,7 @@ function FilaFecha({ f, abrir }: { f: FechaDePago; abrir: Abrir }) {
 function FilaFuera({ p, abrir }: { p: PagoFuera; abrir: Abrir }) {
   const ingreso = p.movimiento === "ingreso";
   return (
-    <Fila id={p.id} abrir={abrir} categoria={p.categoria} nombre={p.nombre} linea={[freq(p.frecuencia, p.cada), p.categoria].filter(Boolean).join(" · ")} clase="hecha">
+    <Fila id={p.id} prestamo={p.prestamo} divisa={p.divisa} abrir={abrir} categoria={p.categoria} nombre={p.nombre} linea={[freq(p.frecuencia, p.cada), p.categoria].filter(Boolean).join(" · ")} clase="hecha">
       <MontoCompleto importe={conSigno(p)} divisa={p.divisa} signo={ingreso} className="amt" />
     </Fila>
   );

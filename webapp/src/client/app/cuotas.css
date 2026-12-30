@@ -477,3 +477,27 @@
 .det-row .lnk:hover {
   text-decoration: underline;
 }
+
+/* Un préstamo del banco (YAL-856): lo que se paga cada mes, mientras se escribe, y «Terminar el préstamo» al pie. */
+.cuo-resumen {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  text-align: center;
+}
+.cuo-resumen .det-amt {
+  font-size: 28px;
+  margin: 0;
+}
+.cuo-terminar {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  margin-top: 22px;
+}
+.cuo-terminar p {
+  margin: 0;
+}
+.cuo-acc a.btn-s {
+  text-decoration: none;
+}
