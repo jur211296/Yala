@@ -28,6 +28,8 @@ export interface CategoryRow {
   is_income: boolean | null;
   is_visible: boolean | null;
   sort_order: number | null;
+  /** Una de las que Yala crea para el puente de Grupos. Solo la pide Yala web. */
+  is_system?: boolean | null;
 }
 
 export interface SubcategoryRow {

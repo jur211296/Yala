@@ -518,6 +518,8 @@ export interface DatosCategoria {
   icono?: string;
   /** Solo al crear. */
   ingreso?: boolean;
+  /** Solo al crear, y obligatoria: una categoría nace con su primera subcategoría. */
+  subcategoria?: { nombre: string };
   oculta?: boolean;
 }
 
@@ -557,6 +559,43 @@ export interface DatosEtiqueta {
 export function guardarEtiqueta(id: string | null, datos: DatosEtiqueta): Promise<Guardado> {
   return postJson("/api/etiquetas/guardar", id ? { id, ...datos } : datos);
 }
+
+// ─── Eliminar categorías y etiquetas (YAL-848, `worker/escrituraEliminarCatalogos.ts`) ────────────────────────────
+
+export interface DestinoDeCategoria {
+  id: string;
+  nombre: string;
+  subcategorias: { id: string; nombre: string }[];
+}
+
+/** `/api/categorias/eliminar/ver`: lo que cuelga de una categoría o subcategoría y a dónde se puede mover. */
+export interface EliminacionDeCategoria {
+  nombre: string;
+  /** De sistema, o guarda los ajustes de saldo o las transferencias: no se elimina. */
+  protegida: boolean;
+  registros: number;
+  /** Tiene registros de Grupos o transferencias: no se borran desde aquí. */
+  solo_mover: boolean;
+  pagos: number;
+  favoritos: number;
+  pendientes: number;
+  presupuestos: number;
+  /** Presupuestos que solo contaban esto. */
+  presupuestos_solo: number;
+  /** Los registros que la persona vio: si cambian antes de borrarlos, no se toca nada. */
+  huella: string;
+  /** Solo una subcategoría: se puede mover a «Sin asignar», que se crea si no existe. */
+  sin_asignar: boolean;
+  destinos: DestinoDeCategoria[];
+}
+
+export type QueSeElimina = { tipo: "categoria" | "subcategoria"; id: string };
+export const verEliminacionDeCategoria = (q: QueSeElimina, idioma: string): Promise<EliminacionDeCategoria> => postJson("/api/categorias/eliminar/ver", { ...q, idioma });
+/** `a`: el id de una subcategoría o `sin_asignar`. */
+export const eliminarCategoria = (q: QueSeElimina, como: { modo: "vacia" } | { modo: "mover"; a: string; idioma: string } | { modo: "borrar"; huella: string }): Promise<{ id: string }> =>
+  postJson("/api/categorias/eliminar", { ...q, ...como });
+export const verEliminacionDeEtiqueta = (id: string): Promise<{ registros: number }> => postJson("/api/etiquetas/eliminar/ver", { id });
+export const eliminarEtiqueta = (id: string): Promise<{ id: string }> => postJson("/api/etiquetas/eliminar", { id });
 
 /** Mueve el elemento `i` una posición arriba (`-1`) o abajo (`1`). Fuera de la lista, la misma. */
 export function mover<T>(lista: readonly T[], i: number, paso: -1 | 1): T[] {

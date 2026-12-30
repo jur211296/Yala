@@ -67,12 +67,11 @@ enum CategoryRecordsMoveService {
         let grouped = Dictionary(grouping: candidates) { $0.category?.persistentModelID }
         return grouped.compactMap { _, subs -> Destination? in
             guard let parent = subs.first?.category else { return nil }
-            let sorted = subs.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
-            return Destination(category: parent, subcategories: sorted)
+            return Destination(category: parent, subcategories: CategoryOrderLogic.sorted(subs))
         }
-        .sorted { lhs, rhs in
-            if lhs.category.sortOrder != rhs.category.sortOrder { return lhs.category.sortOrder < rhs.category.sortOrder }
-            return lhs.category.name.localizedCaseInsensitiveCompare(rhs.category.name) == .orderedAscending
+        .sorted {
+            CategoryOrderLogic.goesBefore(
+                ($0.category.sortOrder, $0.category.name), ($1.category.sortOrder, $1.category.name))
         }
     }
 

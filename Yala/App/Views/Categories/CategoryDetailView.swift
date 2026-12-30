@@ -328,46 +328,8 @@ struct CategoryDetailView: View {
                             .frame(maxWidth: .infinity)
                             .padding()
                     } else if !visibles.isEmpty {
-                        VStack(spacing: DS.Spacing.none) {
-                            ForEach(Array(visibles.enumerated()), id: \.element.id) { index, subcategory in
-                                HStack(spacing: DS.Spacing.none) {
-                                    if isEditingSubcategories && !subcategory.isAnySystem {
-                                        Button {
-                                            handleSubcategoryDelete(subcategory)
-                                        } label: {
-                                            Image(systemName: "minus.circle.fill")
-                                                .font(DS.Typography.title)
-                                                .foregroundStyle(DS.Semantic.errorForeground)
-                                        }
-                                        .accessibilityLabel(L10n.Accessibility.deleteSubcategory)
-                                        .padding(.leading, DS.Spacing.lg)
-                                        .padding(.trailing, DS.Spacing.sm)
-                                    }
-
-                                    NavigationLink {
-                                        SubcategoryDetailView(
-                                            parentCategory: viewModel.category, subcategoryToEdit: subcategory)
-                                    } label: {
-                                        HStack {
-                                            subcategoryRow(subcategory)
-                                            Image(systemName: "chevron.right")
-                                                .font(DS.Typography.labelSmall)
-                                                .foregroundStyle(.tertiary)
-                                                .accessibilityHidden(true)
-                                        }
-                                    }
-                                    .buttonStyle(.plain)
-                                    .padding(.horizontal, isEditingSubcategories && !subcategory.isAnySystem ? DS.Spacing.sm : DS.Spacing.lg)
-                                    .padding(.vertical, DS.Spacing.sm)
-                                }
-
-                                if index < visibles.count - 1 {
-                                    Divider()
-                                        .padding(.leading, isEditingSubcategories && !subcategory.isAnySystem ? DS.Spacing.xxxxl + DS.Spacing.sm : DS.Spacing.lg)
-                                }
-                            }
-                        }
-                        .padding(.vertical, DS.Spacing.xs)
+                        subcategoryList(visibles, inHidden: false)
+                            .padding(.vertical, DS.Spacing.xs)
                     }
 
                     Divider()
@@ -408,45 +370,7 @@ struct CategoryDetailView: View {
                         .foregroundStyle(Color.primary.opacity(0.6))
                         .padding(.leading, DS.Spacing.xs)
 
-                    VStack(spacing: DS.Spacing.none) {
-                        ForEach(Array(ocultas.enumerated()), id: \.element.id) { index, subcategory in
-                            HStack(spacing: DS.Spacing.none) {
-                                if isEditingSubcategories && !subcategory.isAnySystem {
-                                    Button {
-                                        handleSubcategoryDelete(subcategory)
-                                    } label: {
-                                        Image(systemName: "minus.circle.fill")
-                                            .font(DS.Typography.title)
-                                            .foregroundStyle(DS.Semantic.errorForeground)
-                                    }
-                                    .accessibilityLabel(L10n.Accessibility.deleteSubcategory)
-                                    .padding(.leading, DS.Spacing.lg)
-                                    .padding(.trailing, DS.Spacing.sm)
-                                }
-
-                                NavigationLink {
-                                    SubcategoryDetailView(
-                                        parentCategory: viewModel.category, subcategoryToEdit: subcategory)
-                                } label: {
-                                    HStack {
-                                        subcategoryRow(subcategory)
-                                        Image(systemName: "chevron.right")
-                                            .font(DS.Typography.labelSmall)
-                                            .foregroundStyle(.tertiary)
-                                            .accessibilityHidden(true)
-                                    }
-                                }
-                                .buttonStyle(.plain)
-                                .padding(.horizontal, isEditingSubcategories && !subcategory.isAnySystem ? DS.Spacing.sm : DS.Spacing.lg)
-                                .padding(.vertical, DS.Spacing.sm)
-                            }
-
-                            if index < ocultas.count - 1 {
-                                Divider()
-                                    .padding(.leading, isEditingSubcategories && !subcategory.isAnySystem ? DS.Spacing.xxxxl + DS.Spacing.sm : DS.Spacing.lg)
-                            }
-                        }
-                    }
+                    subcategoryList(ocultas, inHidden: true)
                     .padding(.vertical, DS.Spacing.xs)
                     .background(
                         RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous)
@@ -458,6 +382,46 @@ struct CategoryDetailView: View {
                             .stroke(DS.Colors.borderDark, lineWidth: 0.8)
                     )
                     .dsSubtleShadow()
+                }
+            }
+        }
+    }
+
+    /// Un bloque de subcategorías. En «Editar», «−» para eliminar y arrastrar para ordenar.
+    @ViewBuilder
+    private func subcategoryList(_ subcategories: [Subcategory], inHidden: Bool) -> some View {
+        if isEditingSubcategories {
+            CategoryReorderList(
+                items: subcategories,
+                deleteLabel: L10n.Accessibility.deleteSubcategory,
+                deleteIdentifier: { "category_subcategory_delete_\($0.name)" },
+                canDelete: { !$0.isAnySystem },
+                onDelete: { handleSubcategoryDelete($0) },
+                onMove: { viewModel.moveSubcategory(from: $0, to: $1, inHidden: inHidden) },
+                row: { subcategoryRow($0) }
+            )
+        } else {
+            VStack(spacing: DS.Spacing.none) {
+                ForEach(Array(subcategories.enumerated()), id: \.element.id) { index, subcategory in
+                    NavigationLink {
+                        SubcategoryDetailView(parentCategory: viewModel.category, subcategoryToEdit: subcategory)
+                    } label: {
+                        HStack {
+                            subcategoryRow(subcategory)
+                            Image(systemName: "chevron.right")
+                                .font(DS.Typography.labelSmall)
+                                .foregroundStyle(.tertiary)
+                                .accessibilityHidden(true)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.horizontal, DS.Spacing.lg)
+                    .padding(.vertical, DS.Spacing.sm)
+
+                    if index < subcategories.count - 1 {
+                        Divider()
+                            .padding(.leading, DS.Spacing.lg)
+                    }
                 }
             }
         }

@@ -120,6 +120,8 @@ const SAME_AS_SPANISH = new Set([
   "corregir.notaDelAjuste",
   "corregir.partidaCambio",
   "eliminar.registros",
+  // «Eliminar etiqueta» es igual en portugués de Portugal (`tag.delete` de pt-PT; YAL-848).
+  "eliminar.etiqueta.titulo",
 ]);
 
 const ALL: Lang[] = LANGS.map((l) => l.code);

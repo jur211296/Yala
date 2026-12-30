@@ -91,7 +91,7 @@ struct ManualSubcategoryPickerLogicTests {
         #expect(!vm.groupedSubcategories.flatMap(\.subcategories).contains { $0.name == "Ajustes de saldo" })
     }
 
-    /// Dos categorías con el mismo nombre son dos grupos; mandan el orden de la categoría y, dentro, el alfabético.
+    /// Dos categorías con el mismo nombre son dos grupos; mandan el orden guardado y, a igualdad, el nombre (YAL-848).
     @MainActor @Test func groupsFollowCategoryOrderAndSortSubcategoriesByName() throws {
         let context = try makeTestContext()
         let second = YalaCategory(name: "Comida", colorHex: "#00AA00", isIncome: false, sortOrder: 2)

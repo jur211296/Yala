@@ -121,15 +121,47 @@ final class CategoriesCrudUITests: XCTestCase {
 
         let alert = app.alerts.firstMatch
         XCTAssertTrue(alert.waitForExistence(timeout: 5), "El «−» borró la categoría sin preguntar.")
-        XCTAssertTrue(row.exists, "La categoría desapareció antes de confirmar.")
+        // En Editar las filas no abren el detalle: la categoría se reconoce por su «−».
+        XCTAssertTrue(minus.exists, "La categoría desapareció antes de confirmar.")
         // Por etiqueta y no por posición: esta alerta apila sus botones (ver AccountsCrudUITests).
         alert.buttons["Cancelar"].tap()
         XCTAssertTrue(alert.waitForNonExistence(timeout: 5), "Cancelar no cerró la alerta.")
-        XCTAssertTrue(row.exists, "Cancelar borró la categoría.")
+        XCTAssertTrue(minus.exists, "Cancelar borró la categoría.")
 
         minus.tap()
         XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 5), "El segundo «−» no preguntó.")
         app.alerts.firstMatch.buttons["Eliminar categoría"].tap()
-        XCTAssertTrue(row.waitForNonExistence(timeout: 5), "Confirmar no borró la categoría.")
+        XCTAssertTrue(minus.waitForNonExistence(timeout: 5), "Confirmar no borró la categoría.")
+        edit.tap()
+        XCTAssertFalse(row.waitForExistence(timeout: 2), "La categoría borrada sigue en la lista.")
+    }
+
+    /// En Editar, arrastrar una categoría la cambia de lugar (YAL-848).
+    func test_draggingACategory_keepsItsPlace() {
+        let app = XCUIApplication()
+        app.launchForUITest()
+        XCTAssertTrue(app.waitForUITestReady(), "uitest_ready ausente — bootstrap/seed no completó.")
+
+        app.openProfile()
+        app.openSettingsSection("profile_categories")
+        let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'categories_row_'"))
+        XCTAssertTrue(rows.element(boundBy: 1).waitForExistence(timeout: 5), "No hay dos categorías que ordenar.")
+        let first = rows.element(boundBy: 0).identifier
+        let second = rows.element(boundBy: 1).identifier
+
+        app.buttons["categories_edit_button"].tap()
+        func minus(_ row: String) -> XCUIElement {
+            app.buttons[row.replacingOccurrences(of: "categories_row_", with: "categories_delete_")]
+        }
+        func cell(_ row: String) -> XCUIElement { app.cells.containing(.button, identifier: minus(row).identifier).firstMatch }
+        XCTAssertTrue(cell(second).waitForExistence(timeout: 5), "Editar no enseñó la lista para ordenar.")
+        // El asa está al borde derecho de la fila.
+        let handle = CGVector(dx: 0.95, dy: 0.5)
+        cell(second).coordinate(withNormalizedOffset: handle).press(
+            forDuration: 0.6, thenDragTo: cell(first).coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.1)))
+        app.buttons["categories_edit_button"].tap()
+        XCTAssertTrue(rows.element(boundBy: 0).waitForExistence(timeout: 5), "No volvió la lista.")
+        XCTAssertEqual(rows.element(boundBy: 0).identifier, second, "Arrastrar no cambió el orden.")
+        XCTAssertEqual(rows.element(boundBy: 1).identifier, first)
     }
 }

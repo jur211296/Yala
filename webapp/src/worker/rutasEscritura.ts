@@ -21,6 +21,7 @@ import { APROBAR_BORRADOR, DESCARTAR_BORRADOR, EDITAR_BORRADOR } from "./escritu
 import { DEVOLVER_BORRADOR, ELIMINAR_BORRADOR, ES_ESE_PAGO, SEPARAR_BORRADOR, UNIR_BORRADORES } from "./escrituraBandejaUnion";
 import { ARCHIVAR_CUENTA, GUARDAR_CATEGORIA, GUARDAR_CUENTA, GUARDAR_ETIQUETA, GUARDAR_SUBCATEGORIA } from "./escrituraCatalogos";
 import { CAMBIAR_MONEDA, CONTENIDO_DE_CUENTA, CORREGIR_SALDO, ELIMINAR_CUENTA, VER_CAMBIO_DE_MONEDA, VER_ELIMINACION } from "./escrituraCuentas";
+import { ELIMINAR_CATEGORIA, ELIMINAR_ETIQUETA, VER_ELIMINACION_CATEGORIA, VER_ELIMINACION_ETIQUETA } from "./escrituraEliminarCatalogos";
 import { BORRAR_MOVIMIENTO, CREAR_MOVIMIENTO, EDITAR_MOVIMIENTO } from "./escrituraMovimientos";
 import { BORRAR_VARIOS, DESHACER_VARIOS, EDITAR_VARIOS, VER_VARIOS } from "./escrituraVarios";
 import { CONFIRMAR_IMPORTACION, PREVISUALIZAR_IMPORTACION } from "./importar";
@@ -87,7 +88,8 @@ export type MapaDeEscritura = ReadonlyMap<string, RutaDeEscritura>;
  * del gateway, las reglas de captura de cada cuenta por `web_upsert_account` (`correoBanco.ts`), y las alertas y
  * recordatorios por las funciones de web7_04 (`escrituraAlertas.ts`).
  * YAL-847: corregir el saldo de una cuenta, eliminarla y cambiar su moneda, por las funciones de web9_07
- * (`escrituraCuentas.ts`). Las que terminan en `/ver` y `/api/cuentas/contenido` solo leen, por una función cerrada.
+ * (`escrituraCuentas.ts`). YAL-848: eliminar categorías, subcategorías y etiquetas, por las de web9_08
+ * (`escrituraEliminarCatalogos.ts`). Las que terminan en `/ver` y `/api/cuentas/contenido` solo leen, por una función cerrada.
  */
 export const RUTAS_DE_ESCRITURA: MapaDeEscritura = new Map<string, RutaDeEscritura>([
   ["/api/movimientos/crear", CREAR_MOVIMIENTO],
@@ -116,6 +118,10 @@ export const RUTAS_DE_ESCRITURA: MapaDeEscritura = new Map<string, RutaDeEscritu
   ["/api/categorias/guardar", GUARDAR_CATEGORIA],
   ["/api/subcategorias/guardar", GUARDAR_SUBCATEGORIA],
   ["/api/etiquetas/guardar", GUARDAR_ETIQUETA],
+  ["/api/categorias/eliminar/ver", VER_ELIMINACION_CATEGORIA],
+  ["/api/categorias/eliminar", ELIMINAR_CATEGORIA],
+  ["/api/etiquetas/eliminar/ver", VER_ELIMINACION_ETIQUETA],
+  ["/api/etiquetas/eliminar", ELIMINAR_ETIQUETA],
   ["/api/presupuestos/guardar", GUARDAR_PRESUPUESTO],
   ["/api/presupuestos/borrar", BORRAR_PRESUPUESTO],
   ["/api/metas/guardar", GUARDAR_META],

@@ -8,7 +8,8 @@
  *   persona (`enlacesDeAyuda`, en `i18n/areas/ajustes.ts`).
  *
  * Escritura directa, parte 4: las categorías, sus subcategorías y las etiquetas se crean, se editan, se ocultan y se
- * ordenan aquí, directo en la nube (`HojaCatalogo` y sus hojas de edición). El plan sigue en el iPhone.
+ * ordenan aquí, directo en la nube (`HojaCatalogo` y sus hojas de edición). El plan sigue en el iPhone. YAL-848: también se
+ * eliminan (`EliminarCatalogo.tsx`), y las que Yala usa para los grupos van aparte, solo para ver.
  */
 import { CandadoProIPhone } from "../CandadoProIPhone/CandadoProIPhone";
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
@@ -39,8 +40,10 @@ import { Campo, Campos, ICONOS_CATEGORIA, Interruptor, SelectorColor, SelectorIc
 import { Hoja } from "../Hoja";
 import { capaDe, nav, usePaso } from "../navegacion";
 import { usePreferencias } from "../preferencias";
+import { ETIQUETA_AVISO, ETIQUETA_MAX, letras, recortar } from "../letras";
 import { urlRegistros } from "../Registros";
 import { colorSeguro, COLOR_POR_DEFECTO, iconoLucide } from "../simbolos";
+import { BotonEliminar, HojaEliminarCategoria, HojaEliminarEtiqueta, useEliminable, useEtiquetaEliminable } from "./EliminarCatalogo";
 import "./ajustes.css";
 
 const t = texts();
@@ -215,6 +218,25 @@ type Edicion =
   | { que: "subcategoria"; c: CategoriaDeCatalogo; s: SubcategoriaDeCatalogo | null }
   | { que: "etiqueta"; e: EtiquetaDeCatalogo | null };
 
+/** Una de sistema, y sus subcategorías: solo para ver, con el enlace a sus registros. */
+function CategoriaDeSistema({ c }: { c: CategoriaDeCatalogo }) {
+  const color = colorSeguro(c.color, COLOR_POR_DEFECTO);
+  return (
+    <li>
+      <Enlace nombre={c.nombre} color={color} icono={c.icono} ir={aRegistros(poner({}, "categoria", [c.id]), c.id)} />
+      {c.subcategorias.length > 0 ? (
+        <ul className="cat-subs">
+          {c.subcategorias.map((s) => (
+            <li key={s.id}>
+              <Enlace sub nombre={s.nombre} color={colorSeguro(s.color, color)} icono={s.icono ?? c.icono} ir={aRegistros(poner({}, "categoria", [s.id]), s.id)} />
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </li>
+  );
+}
+
 function Categoria({ c, ordenando, i, total, onMover, onMoverSub, onEditar }: {
   c: CategoriaDeCatalogo;
   ordenando: boolean;
@@ -278,11 +300,12 @@ function Etiqueta({ e, onEditar }: { e: EtiquetaDeCatalogo; onEditar: (x: Edicio
   );
 }
 
-function Bloque({ titulo, children }: { titulo: string; children: ReactNode }) {
+function Bloque({ titulo, nota, children }: { titulo: string; nota?: string; children: ReactNode }) {
   return (
     <section className="cat-bloque">
       <h3 className="aj-h">{titulo}</h3>
       <ul className="aj-grupo cat-lista">{children}</ul>
+      {nota ? <p className="aj-pie">{nota}</p> : null}
     </section>
   );
 }
@@ -326,13 +349,14 @@ export function HojaCatalogo({ que, datos, reintentar }: { que: "categorias" | "
   };
 
   const cats = datos && datos !== "error" ? conOrden(datos.categorias, orden) : [];
-  const activas = cats.filter((c) => !c.oculta);
-  const ocultas = cats.filter((c) => c.oculta);
+  const deSistema = cats.filter((c) => c.de_sistema);
+  const activas = cats.filter((c) => !c.oculta && !c.de_sistema);
+  const ocultas = cats.filter((c) => c.oculta && !c.de_sistema);
   /** Mueve una categoría dentro de su bloque; se guarda el orden de todas (las activas y luego las ocultas). */
   const moverCategoria = (bloque: CategoriaDeCatalogo[], i: number, paso: -1 | 1) => {
     const movido = mover(bloque, i, paso);
     const todas = (bloque === activas ? [...movido, ...ocultas] : [...activas, ...movido]).map((c) => c.id);
-    setOrden((o) => ({ ...o, "": todas }));
+    setOrden((o) => ({ ...o, "": [...todas, ...deSistema.map((c) => c.id)] }));
     ordenarCategorias(todas).then(() => setAviso({ texto: ed.ordenGuardado }), fallo);
   };
   const moverSub = (c: CategoriaDeCatalogo, j: number, paso: -1 | 1) => {
@@ -377,6 +401,13 @@ export function HojaCatalogo({ que, datos, reintentar }: { que: "categorias" | "
         <>
           {activas.length > 0 ? <Bloque titulo={ta.activas}>{fila(activas)}</Bloque> : null}
           {ocultas.length > 0 ? <Bloque titulo={ta.ocultas}>{fila(ocultas)}</Bloque> : null}
+          {deSistema.length > 0 ? (
+            <Bloque titulo={ta.eliminar.sistema} nota={ta.eliminar.sistemaNota}>
+              {deSistema.map((c) => (
+                <CategoriaDeSistema key={c.id} c={c} />
+              ))}
+            </Bloque>
+          ) : null}
         </>
       );
   } else {
@@ -403,7 +434,7 @@ export function HojaCatalogo({ que, datos, reintentar }: { que: "categorias" | "
         </button>
       </div>
       <div className="cat-barra">
-        {que === "categorias" && cats.length > 1 ? (
+        {que === "categorias" && cats.length - deSistema.length > 1 ? (
           <button className="btn-s" type="button" aria-pressed={ordenando} onClick={() => setOrdenando((v) => !v)}>
             {ordenando ? <Check {...I} /> : <ArrowUpDown {...I} />}
             {ordenando ? ed.listo : ed.ordenar}
@@ -444,10 +475,10 @@ export function HojaCatalogo({ que, datos, reintentar }: { que: "categorias" | "
 
 // ─── Las hojas de edición (escritura directa, parte 4) ─────────────────────────────────────────────────────────
 
-const ERRORES_DE_NOMBRE = { nombre: ed.errores.nombre, nombre_repetido: ed.errores.nombre_repetido };
+const ERRORES_DE_NOMBRE = { nombre: ed.errores.nombre, nombre_repetido: ed.errores.nombre_repetido, subcategoria: ta.eliminar.faltaSub };
 
 /** Lo común de las tres hojas: título, ✕, el formulario, el error y Cancelar / Guardar. */
-function HojaDeEdicion({ titulo, nuevo, ocupado, error, onCerrar, onEnviar, inicial, extra, children }: {
+function HojaDeEdicion({ titulo, nuevo, ocupado, error, onCerrar, onEnviar, inicial, extra, eliminar, children }: {
   titulo: string;
   nuevo: boolean;
   ocupado: boolean;
@@ -456,6 +487,8 @@ function HojaDeEdicion({ titulo, nuevo, ocupado, error, onCerrar, onEnviar, inic
   onEnviar: () => void;
   inicial: RefObject<HTMLInputElement | null>;
   extra?: ReactNode;
+  /** «Eliminar…», encima de Cancelar y Guardar. */
+  eliminar?: ReactNode;
   children: ReactNode;
 }) {
   const uid = useId();
@@ -474,6 +507,7 @@ function HojaDeEdicion({ titulo, nuevo, ocupado, error, onCerrar, onEnviar, inic
             {error}
           </p>
         ) : null}
+        {eliminar ? <div className="cta-quitar">{eliminar}</div> : null}
         <div className="fm-acciones">
           {extra ? <span className="fm-izq">{extra}</span> : null}
           <button className="btn-s" type="button" onClick={onCerrar}>
@@ -520,15 +554,22 @@ function HojaFormCategoria({ c, onCerrar, onGuardado, onNuevaSub }: { c: Categor
   const inicio = { nombre: c?.nombre ?? "", color: colorSeguro(c?.color, COLOR_POR_DEFECTO).toUpperCase(), icono: c?.icono || "tag.fill", oculta: c?.oculta ?? false };
   const [v, setV] = useState(inicio);
   const [ingreso, setIngreso] = useState(c?.es_ingreso ?? false);
+  const [primera, setPrimera] = useState("");
+  const [eliminando, setEliminando] = useState(false);
+  const eliminable = useEliminable(c ? { tipo: "categoria", id: c.id } : null);
   const ref = useRef<HTMLInputElement | null>(null);
   const uid = useId();
   const envio = useEnvio(onGuardado);
   const enviar = () => {
     if (!v.nombre.trim()) return envio.setError(ed.errores.nombre);
+    if (!c && !primera.trim()) return envio.setError(ta.eliminar.faltaSub);
     const datos: DatosCategoria = cambios(c ? inicio : null, { ...v, nombre: v.nombre.trim() });
-    if (!c) datos.ingreso = ingreso;
+    if (!c) Object.assign(datos, { ingreso, subcategoria: { nombre: primera.trim() } } satisfies DatosCategoria);
     void envio.correr(() => guardarCategoria(c?.id ?? null, datos));
   };
+  if (c && eliminando && eliminable) {
+    return <HojaEliminarCategoria que={{ tipo: "categoria", id: c.id }} inicial={eliminable} oculta={c.oculta} onCerrar={() => setEliminando(false)} onHecho={onGuardado} />;
+  }
   return (
     <HojaDeEdicion
       titulo={c ? ed.editarCategoria : ed.nuevaCategoria}
@@ -538,6 +579,7 @@ function HojaFormCategoria({ c, onCerrar, onGuardado, onNuevaSub }: { c: Categor
       onCerrar={onCerrar}
       onEnviar={enviar}
       inicial={ref}
+      eliminar={eliminable ? <BotonEliminar texto={ta.eliminar.categoria.titulo} onClick={() => setEliminando(true)} /> : undefined}
       extra={
         onNuevaSub ? (
           <button className="btn-s" type="button" onClick={onNuevaSub}>
@@ -555,6 +597,11 @@ function HojaFormCategoria({ c, onCerrar, onGuardado, onNuevaSub }: { c: Categor
         <Campo etiqueta={ed.nombre} htmlFor={`${uid}-n`}>
           <input id={`${uid}-n`} ref={ref} value={v.nombre} maxLength={80} autoComplete="off" onChange={(e) => setV({ ...v, nombre: e.target.value })} />
         </Campo>
+        {c ? null : (
+          <Campo etiqueta={ta.eliminar.primeraSub} htmlFor={`${uid}-s`}>
+            <input id={`${uid}-s`} value={primera} placeholder={ed.nombre} maxLength={80} autoComplete="off" onChange={(e) => setPrimera(e.target.value)} />
+          </Campo>
+        )}
         <Campo etiqueta={ed.gasto + " / " + ed.ingreso}>
           <div className="seg" role="group" aria-label={`${ed.gasto} / ${ed.ingreso}`}>
             <button type="button" aria-pressed={!ingreso} disabled={!!c} onClick={() => setIngreso(false)}>
@@ -585,6 +632,8 @@ function HojaFormSubcategoria({ c, s, onCerrar, onGuardado }: { c: CategoriaDeCa
   const nat = (NECESIDADES as readonly string[]).includes(s?.naturaleza ?? "") ? (s!.naturaleza as Necesidad) : "sin_clasificacion";
   const inicio = { nombre: s?.nombre ?? "", icono: s?.icono || c.icono || "tag.fill", necesidad: nat, oculta: s?.oculta ?? false };
   const [v, setV] = useState(inicio);
+  const [eliminando, setEliminando] = useState(false);
+  const eliminable = useEliminable(s ? { tipo: "subcategoria", id: s.id } : null);
   const ref = useRef<HTMLInputElement | null>(null);
   const uid = useId();
   const envio = useEnvio(onGuardado);
@@ -595,8 +644,20 @@ function HojaFormSubcategoria({ c, s, onCerrar, onGuardado }: { c: CategoriaDeCa
     if (!s) datos.categoria = c.id;
     void envio.correr(() => guardarSubcategoria(s?.id ?? null, datos));
   };
+  if (s && eliminando && eliminable) {
+    return <HojaEliminarCategoria que={{ tipo: "subcategoria", id: s.id }} inicial={eliminable} oculta={s.oculta} onCerrar={() => setEliminando(false)} onHecho={onGuardado} />;
+  }
   return (
-    <HojaDeEdicion titulo={s ? ed.editarSubcategoria : ed.nuevaSubcategoria} nuevo={!s} ocupado={envio.ocupado} error={envio.error} onCerrar={onCerrar} onEnviar={enviar} inicial={ref}>
+    <HojaDeEdicion
+      titulo={s ? ed.editarSubcategoria : ed.nuevaSubcategoria}
+      nuevo={!s}
+      ocupado={envio.ocupado}
+      error={envio.error}
+      onCerrar={onCerrar}
+      onEnviar={enviar}
+      inicial={ref}
+      eliminar={eliminable ? <BotonEliminar texto={ta.eliminar.subcategoria.titulo} onClick={() => setEliminando(true)} /> : undefined}
+    >
       <div className="fm-cab">
         <Vista icono={v.icono} color={color} />
         <span>
@@ -633,6 +694,10 @@ function HojaFormSubcategoria({ c, s, onCerrar, onGuardado }: { c: CategoriaDeCa
 function HojaFormEtiqueta({ e, onCerrar, onGuardado }: { e: EtiquetaDeCatalogo | null; onCerrar: () => void; onGuardado: (m: string) => void }) {
   const inicio = { nombre: e?.nombre ?? "", color: colorSeguro(e?.color, "#AF52DE").toUpperCase(), icono: e?.icono || "tag.fill", activa: e?.activa ?? true };
   const [v, setV] = useState(inicio);
+  const [eliminando, setEliminando] = useState(false);
+  const registros = useEtiquetaEliminable(e?.id ?? null);
+  // El contador, desde las 15 letras, como en la app. Un nombre largo de antes se deja como está mientras no se toque.
+  const largo = letras(v.nombre);
   const ref = useRef<HTMLInputElement | null>(null);
   const uid = useId();
   const envio = useEnvio(onGuardado);
@@ -641,17 +706,32 @@ function HojaFormEtiqueta({ e, onCerrar, onGuardado }: { e: EtiquetaDeCatalogo |
     const datos: DatosEtiqueta = cambios(e ? inicio : null, { ...v, nombre: v.nombre.trim() });
     void envio.correr(() => guardarEtiqueta(e?.id ?? null, datos));
   };
+  if (e && eliminando && registros !== null) {
+    return <HojaEliminarEtiqueta id={e.id} nombre={e.nombre} registros={registros} onCerrar={() => setEliminando(false)} onHecho={onGuardado} />;
+  }
   return (
-    <HojaDeEdicion titulo={e ? ed.editarEtiqueta : ed.nuevaEtiqueta} nuevo={!e} ocupado={envio.ocupado} error={envio.error} onCerrar={onCerrar} onEnviar={enviar} inicial={ref}>
+    <HojaDeEdicion
+      titulo={e ? ed.editarEtiqueta : ed.nuevaEtiqueta}
+      nuevo={!e}
+      ocupado={envio.ocupado}
+      error={envio.error}
+      onCerrar={onCerrar}
+      onEnviar={enviar}
+      inicial={ref}
+      eliminar={registros !== null ? <BotonEliminar texto={ta.eliminar.etiqueta.titulo} onClick={() => setEliminando(true)} /> : undefined}
+    >
       <div className="fm-cab">
         <Vista icono={v.icono} color={v.color} />
         <b>{v.nombre.trim() || ed.nuevaEtiqueta}</b>
       </div>
       <Campos>
         <Campo etiqueta={ed.nombre} htmlFor={`${uid}-n`}>
-          <input id={`${uid}-n`} ref={ref} value={v.nombre} maxLength={60} autoComplete="off" onChange={(x) => setV({ ...v, nombre: x.target.value })} />
+          <input id={`${uid}-n`} ref={ref} value={v.nombre} autoComplete="off" aria-describedby={`${uid}-l`} onChange={(x) => setV({ ...v, nombre: recortar(x.target.value, ETIQUETA_MAX) })} />
         </Campo>
       </Campos>
+      <p className="fm-nota" id={`${uid}-l`} aria-live="polite">
+        {largo >= ETIQUETA_MAX ? ta.eliminar.letrasTope(largo, ETIQUETA_MAX) : largo >= ETIQUETA_AVISO ? ta.eliminar.letras(largo, ETIQUETA_MAX) : null}
+      </p>
       <Campos>
         <SelectorColor etiqueta={ed.color} valor={v.color} onChange={(x) => setV({ ...v, color: x })} />
         <SelectorIcono etiqueta={ed.icono} valor={v.icono} opciones={ICONOS_CATEGORIA} color={v.color} onChange={(x) => setV({ ...v, icono: x })} />

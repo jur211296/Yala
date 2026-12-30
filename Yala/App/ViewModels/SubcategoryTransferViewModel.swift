@@ -84,12 +84,8 @@ final class SubcategoryTransferViewModel {
 
         return
             grouped
-            .sorted { $0.key.sortOrder < $1.key.sortOrder }
-            .map {
-                (category: $0.key, subcategories: $0.value.sorted {
-                    $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
-                })
-            }
+            .sorted { CategoryOrderLogic.goesBefore(($0.key.sortOrder, $0.key.name), ($1.key.sortOrder, $1.key.name)) }
+            .map { (category: $0.key, subcategories: CategoryOrderLogic.sorted($0.value)) }
     }
 
     // MARK: - Transfer Operations

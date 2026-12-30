@@ -11,10 +11,10 @@
  *   `CreditCardStatementLogic`), el aviso del pago con sus días de antelación (0, 1, 3 o 5) y el límite (positivo o sin
  *   límite, `LimiteTarjetaLogica`). El límite y los días solo los lleva la principal, nunca una línea en otra divisa.
  * - categoría: nombre (80), color, ícono, gasto o ingreso (solo al crear: sus registros cambiarían de lado), oculta y su
- *   lugar (`sort_order`). Una nueva va al final.
+ *   lugar (`sort_order`). Una nueva va al final, y nace con su primera subcategoría. Las de sistema («Grupos») no se tocan.
  * - subcategoría: nombre (80), su categoría (solo al crear), necesidad (`SubcategoryNeed`), ícono, oculta y su lugar
- *   entre sus hermanas.
- * - etiqueta: nombre (60), color, ícono y activa. Las etiquetas no tienen orden en la nube (el manifest no trae columna):
+ *   entre sus hermanas. Su color es siempre el de su categoría.
+ * - etiqueta: nombre (20 letras, `TagNameLimit`), color, ícono y activa. Las etiquetas no tienen orden en la nube (el manifest no trae columna):
  *   la app las lista por nombre.
  *
  * El saldo inicial, solo al crear (YAL-596): en la app es un registro de ajuste (`balanceAdjustmentType =
@@ -35,10 +35,12 @@ import { STATIC_RATES_PER_USD } from "../../../shared-core/src/logic/fx-static";
 import { num } from "../../../shared-core/src/logic/types";
 import { loadRates, type ToolContext } from "../../../shared-core/src/toolCore";
 import type { CuentaEditable } from "../client/app/api";
+import { ETIQUETA_MAX, letras } from "../client/app/letras";
 import { empaquetar, type WebRpc } from "./escrituraPersonal";
 import { claveDe, contexto, grupoMoney } from "./escrituraMovimientos";
 import { NOMBRES_SEMILLA } from "./semillaCategorias";
 import type { PeticionDeEscritura, RespuestaDeEscritura, RutaDeEscritura } from "./rutasEscritura";
+import { deSistema } from "./subcategoriasDeSistema";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const COLOR_RE = /^#[0-9a-f]{6}$/i;
@@ -53,7 +55,7 @@ export const TARJETA = "Tarjeta de crédito";
 export const NECESIDADES = ["esencial", "prioritaria", "opcional", "sin_clasificacion"] as const;
 /** `CreditCardStatementLogic.reminderLeadOptions`. */
 export const DIAS_DE_AVISO = [0, 1, 3, 5] as const;
-export const NOMBRE_MAX = { cuenta: 120, categoria: 80, subcategoria: 80, etiqueta: 60 } as const;
+export const NOMBRE_MAX = { cuenta: 120, categoria: 80, subcategoria: 80, etiqueta: ETIQUETA_MAX } as const;
 const LIMITE_MAX = 1_000_000_000;
 /** El del alta de la web (`onboarding.ts`). */
 const SALDO_MAX = 1_000_000_000_000;
@@ -70,10 +72,10 @@ function uuid(v: unknown): string | null {
 const objeto = (v: unknown): Record<string, unknown> | null => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null);
 
 /** Sin caracteres de control ni de dirección, sin espacios repetidos. `null` si queda vacío o pasa del tope. */
-export function nombreLimpio(v: unknown, max: number): string | null {
+export function nombreLimpio(v: unknown, max: number, contar: (s: string) => number = (s) => [...s].length): string | null {
   if (typeof v !== "string") return null;
   const s = v.replace(UNSAFE_CHARS, "").replace(/\s+/g, " ").trim();
-  return s.length > 0 && [...s].length <= max ? s : null;
+  return s.length > 0 && contar(s) <= max ? s : null;
 }
 
 const clave = (s: string | null | undefined) => (s ?? "").trim().toLocaleLowerCase("es");
@@ -87,6 +89,7 @@ function opcional<T>(o: Record<string, unknown>, k: string, leer: (v: unknown) =
 
 const leerColor = (v: unknown) => (typeof v === "string" && COLOR_RE.test(v) ? v.toUpperCase() : null);
 const leerIcono = (v: unknown) => (typeof v === "string" && v.length <= 60 && ICONO_RE.test(v) ? v : null);
+const leerNecesidad = (v: unknown) => ((NECESIDADES as readonly unknown[]).includes(v) ? (v as string) : null);
 const leerBool = (v: unknown) => (typeof v === "boolean" ? v : null);
 
 /** El id de una fila que existe (editar) o `null` (crear). Un id que no es uuid es un fallo. */
@@ -362,7 +365,7 @@ async function archivarCuenta(p: PeticionDeEscritura): Promise<RespuestaDeEscrit
 
 // ─── Categorías y subcategorías ────────────────────────────────────────────────────────────────────────────────
 
-interface FilaCategoria {
+export interface FilaCategoria {
   sync_id: string;
   name: string | null;
   is_income: boolean | null;
@@ -370,9 +373,10 @@ interface FilaCategoria {
   sort_order: number | null;
   color_hex?: string | null;
   icon_name?: string | null;
+  is_system?: boolean | null;
 }
 
-interface FilaSub {
+export interface FilaSub {
   sync_id: string;
   name: string | null;
   category_ref: string | null;
@@ -380,16 +384,23 @@ interface FilaSub {
   sort_order: number | null;
   nature_raw_value?: string | null;
   icon_name?: string | null;
+  color_hex?: string | null;
+  is_system?: boolean | null;
+  is_default_seed?: boolean | null;
 }
 
-const COLS_CAT = "sync_id,name,is_income,is_visible,sort_order,color_hex,icon_name";
-const COLS_SUB = "sync_id,name,category_ref,is_visible,sort_order,nature_raw_value,icon_name";
+const COLS_CAT = "sync_id,name,is_income,is_visible,sort_order,color_hex,icon_name,is_system";
+const COLS_SUB = "sync_id,name,category_ref,is_visible,sort_order,nature_raw_value,icon_name,color_hex,is_system,is_default_seed";
+const COLOR_DE_CATEGORIA = "#6366F1";
 
 async function leerTabla<T>(ctx: ToolContext, tabla: string, cols: string): Promise<T[]> {
   return (await ctx.reader.all<T>(tabla, [["select", cols], NOT_DELETED])).rows;
 }
 
-const alFinal = (filas: { sort_order: number | null }[]) => filas.reduce((m, f) => Math.max(m, f.sort_order ?? 0), -1) + 1;
+export const leerCategorias = (ctx: ToolContext): Promise<FilaCategoria[]> => leerTabla<FilaCategoria>(ctx, "categories", COLS_CAT);
+export const leerSubcategorias = (ctx: ToolContext): Promise<FilaSub[]> => leerTabla<FilaSub>(ctx, "subcategories", COLS_SUB);
+
+export const alFinal = (filas: { sort_order: number | null }[]) => filas.reduce((m, f) => Math.max(m, f.sort_order ?? 0), -1) + 1;
 
 /**
  * Reordenar: `orden` trae los ids de UNA lista (las categorías, o las subcategorías de una) en el orden nuevo. Se escribe
@@ -422,7 +433,7 @@ async function guardarCategoria(p: PeticionDeEscritura): Promise<RespuestaDeEscr
   if ("orden" in o) {
     const orden = leerOrden(o.orden);
     if (!orden) return entrada("orden");
-    return reordenar(p, "web_upsert_category", "categories", await leerTabla<FilaCategoria>(ctx, "categories", COLS_CAT), orden);
+    return reordenar(p, "web_upsert_category", "categories", (await leerCategorias(ctx)).filter((c) => c.is_system !== true), orden);
   }
   const idLeido = leerId(o);
   if (!idLeido.ok) return idLeido;
@@ -438,9 +449,14 @@ async function guardarCategoria(p: PeticionDeEscritura): Promise<RespuestaDeEscr
   const ingreso = opcional(o, "ingreso", leerBool);
   if (!ingreso.ok) return ingreso;
 
-  const todas = await leerTabla<FilaCategoria>(ctx, "categories", COLS_CAT);
+  // La primera subcategoría, solo al crear: la app no guarda una categoría vacía (`CategoryDetailViewModel.saveCategory`).
+  const primera = nueva ? leerPrimera(o.subcategoria) : null;
+  if (primera && !primera.ok) return primera;
+
+  const todas = await leerCategorias(ctx);
   const fila = nueva ? null : (todas.find((c) => c.sync_id.toLowerCase() === idLeido.v) ?? null);
   if (!nueva && !fila) return { ok: false, error: "not_found" };
+  if (fila?.is_system === true) return { ok: false, error: "not_allowed" };
   // Gasto o ingreso solo al crear: sus registros cambiarían de lado.
   if (fila && ingreso.v !== undefined && ingreso.v !== (fila.is_income === true)) return entrada("ingreso");
   const id = idLeido.v ?? crypto.randomUUID();
@@ -458,24 +474,73 @@ async function guardarCategoria(p: PeticionDeEscritura): Promise<RespuestaDeEscr
       is_income: esIngreso,
       is_visible: !(oculta.v ?? false),
       sort_order: alFinal(todas),
-      color_hex: color.v ?? "#6366F1",
+      color_hex: color.v ?? COLOR_DE_CATEGORIA,
       icon_name: icono.v ?? "tag.fill",
     });
+    return crearCategoria(p, id, deseado, primera!.v);
+  }
+  // El color, a sus subcategorías también (`CategoryDetailViewModel.saveCategory`). Ellas primero: si una falla, la categoría
+  // sigue con el color de antes y guardar otra vez lo termina.
+  if (color.v !== undefined) {
+    const subs = (await leerSubcategorias(ctx)).filter((s) => s.category_ref?.toLowerCase() === id && s.is_system !== true && s.color_hex?.toUpperCase() !== color.v);
+    for (const s of subs) {
+      const fallo = await escribir(p, "web_upsert_subcategory", "subcategories", s.sync_id.toLowerCase(), { color_hex: color.v });
+      if (fallo) return fallo;
+    }
   }
   return guardar(p, "web_upsert_category", "categories", id, fila, deseado);
+}
+
+type Primera = { nombre: string; icono?: string; necesidad: string };
+
+function leerPrimera(v: unknown): Leido<Primera> {
+  const s = objeto(v);
+  const nombre = nombreLimpio(s?.nombre, NOMBRE_MAX.subcategoria);
+  if (!s || nombre === null) return entrada("subcategoria");
+  const icono = opcional(s, "icono", leerIcono);
+  if (!icono.ok) return icono;
+  const necesidad = opcional(s, "necesidad", leerNecesidad);
+  if (!necesidad.ok) return necesidad;
+  return { ok: true, v: { nombre, icono: icono.v, necesidad: necesidad.v ?? "sin_clasificacion" } };
+}
+
+/** La categoría y su primera subcategoría, juntas (`web_create_category` de web9_08). Sin ella aplicada, una detrás de otra. */
+export async function crearCategoria(p: PeticionDeEscritura, id: string, categoria: Record<string, unknown>, sub: Primera): Promise<RespuestaDeEscritura> {
+  const idSub = crypto.randomUUID();
+  const cat = empaquetar("categories", categoria);
+  const s = empaquetar("subcategories", {
+    name: sub.nombre,
+    category_ref: id,
+    color_hex: categoria.color_hex,
+    icon_name: sub.icono ?? categoria.icon_name,
+    nature_raw_value: categoria.is_income === true ? "sin_clasificacion" : sub.necesidad,
+    is_visible: true,
+    sort_order: 0,
+  });
+  if (!cat.ok) return entrada(cat.campo);
+  if (!s.ok) return entrada(s.campo);
+  const r = await p.rpc("web_create_category", { p_id: id, p_fields: cat.campos, p_sub_id: idSub, p_sub_fields: s.campos, p_row_hlc: p.reloj.siguiente() });
+  if (!r.ok && r.error !== "disabled") return r;
+  if (!r.ok) {
+    for (const [fn, fila, campos] of [["web_upsert_category", id, cat.campos], ["web_upsert_subcategory", idSub, s.campos]] as const) {
+      const uno = await p.rpc(fn, { p_sync_id: fila, p_fields: campos, p_row_hlc: p.reloj.siguiente() });
+      if (!uno.ok) return uno;
+    }
+  }
+  return { ok: true, status: 201, body: { id, creada: true, subcategoria: idSub } };
 }
 
 async function guardarSubcategoria(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
   const o = objeto(p.cuerpo);
   if (!o) return entrada("cuerpo");
   const ctx = p.lector;
-  const subs = () => leerTabla<FilaSub>(ctx, "subcategories", COLS_SUB);
+  const subs = () => leerSubcategorias(ctx);
   if ("orden" in o) {
     const categoria = uuid(o.categoria);
     if (!categoria) return entrada("categoria");
     const orden = leerOrden(o.orden);
     if (!orden) return entrada("orden");
-    const hermanas = (await subs()).filter((s) => s.category_ref?.toLowerCase() === categoria);
+    const hermanas = (await subs()).filter((s) => s.category_ref?.toLowerCase() === categoria && s.is_system !== true);
     return reordenar(p, "web_upsert_subcategory", "subcategories", hermanas, orden);
   }
   const idLeido = leerId(o);
@@ -487,7 +552,7 @@ async function guardarSubcategoria(p: PeticionDeEscritura): Promise<RespuestaDeE
   if (!icono.ok) return icono;
   const oculta = opcional(o, "oculta", leerBool);
   if (!oculta.ok) return oculta;
-  const necesidad = opcional(o, "necesidad", (v) => ((NECESIDADES as readonly unknown[]).includes(v) ? (v as string) : null));
+  const necesidad = opcional(o, "necesidad", leerNecesidad);
   if (!necesidad.ok) return necesidad;
   const catDada = opcional(o, "categoria", uuid);
   if (!catDada.ok) return catDada;
@@ -499,10 +564,11 @@ async function guardarSubcategoria(p: PeticionDeEscritura): Promise<RespuestaDeE
   if (fila && catDada.v !== undefined && catDada.v !== fila.category_ref?.toLowerCase()) return entrada("categoria");
   const categoria = catDada.v ?? fila?.category_ref?.toLowerCase() ?? null;
   if (!categoria) return entrada("categoria");
-  if (nueva) {
-    const [cat] = await ctx.reader.one<{ sync_id: string }>("categories", [["select", "sync_id"], NOT_DELETED, ["sync_id", `eq.${categoria}`]], 1);
-    if (!cat) return entrada("categoria");
-  }
+  const [cat] = await ctx.reader.one<{ sync_id: string; color_hex: string | null; is_system: boolean | null }>("categories", [["select", "sync_id,color_hex,is_system"], NOT_DELETED, ["sync_id", `eq.${categoria}`]], 1);
+  if (nueva && !cat) return entrada("categoria");
+  if (fila?.is_system === true || cat?.is_system === true) return { ok: false, error: "not_allowed" };
+  // «Ajustes de saldo» y la de las transferencias se reconocen por su nombre: con otro perderían su protección.
+  if (fila && nombre !== undefined && nombre !== fila.name && deSistema(fila)) return { ok: false, error: "not_allowed" };
   const id = idLeido.v ?? crypto.randomUUID();
   const hermanas = todas.filter((s) => s.category_ref?.toLowerCase() === categoria);
   const nombreFinal = nombre ?? fila?.name ?? "";
@@ -513,6 +579,8 @@ async function guardarSubcategoria(p: PeticionDeEscritura): Promise<RespuestaDeE
   if (icono.v !== undefined) deseado.icon_name = icono.v;
   if (oculta.v !== undefined) deseado.is_visible = !oculta.v;
   if (necesidad.v !== undefined) deseado.nature_raw_value = necesidad.v;
+  // El color de una subcategoría es el de su categoría, como al guardarla en la app.
+  if (cat?.color_hex) deseado.color_hex = cat.color_hex;
   if (nueva) {
     Object.assign(deseado, {
       category_ref: categoria,
@@ -540,7 +608,7 @@ async function guardarEtiqueta(p: PeticionDeEscritura): Promise<RespuestaDeEscri
   const idLeido = leerId(o);
   if (!idLeido.ok) return idLeido;
   const nueva = idLeido.v === null;
-  const nombre = nueva || "nombre" in o ? nombreLimpio(o.nombre, NOMBRE_MAX.etiqueta) : undefined;
+  const nombre = nueva || "nombre" in o ? nombreLimpio(o.nombre, NOMBRE_MAX.etiqueta, letras) : undefined;
   if (nombre === null) return entrada("nombre");
   const color = opcional(o, "color", leerColor);
   if (!color.ok) return color;

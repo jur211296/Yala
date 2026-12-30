@@ -372,13 +372,13 @@ struct SubcategoryDetailView: View {
             sub.colorHex = parentCategory.colorHex  // Enforce parent color
             sub.iconName = selectedIconName
         } else {
-            // Creación - sortOrder will be recalculated after save
+            // Creación
             let newSubcategory = Subcategory(
                 name: finalName,
                 colorHex: parentCategory.colorHex,  // Enforce parent color
                 isDefaultSeed: false,
                 isVisible: isVisible,
-                sortOrder: 0,  // Temporary, will be recalculated
+                sortOrder: nextSortOrder(),
                 natureRawValue: finalNeed.rawValue,
                 iconName: selectedIconName,
                 category: parentCategory
@@ -386,9 +386,6 @@ struct SubcategoryDetailView: View {
 
             modelContext.insert(newSubcategory)
         }
-
-        // Reorder all subcategories in this category alphabetically
-        reorderSubcategoriesAlphabetically()
 
         do {
             try modelContext.save()
@@ -401,22 +398,16 @@ struct SubcategoryDetailView: View {
         dismiss()
     }
 
-    /// Reorders all subcategories in the parent category alphabetically by name
-    private func reorderSubcategoriesAlphabetically() {
+    /// El lugar de una subcategoría nueva: detrás de sus hermanas, que conservan el orden que les dio la persona.
+    private func nextSortOrder() -> Int {
         do {
-            let descriptor = FetchDescriptor<Subcategory>()
-            let allSubcategories = try modelContext.fetch(descriptor)
-            let categorySubcategories = allSubcategories
-                .filter { $0.category == parentCategory }
-                .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
-
-            for (index, subcategory) in categorySubcategories.enumerated() {
-                subcategory.sortOrder = index
-            }
+            let siblings = try modelContext.fetch(FetchDescriptor<Subcategory>()).filter { $0.category == parentCategory }
+            return CategoryOrderLogic.next(after: siblings.map(\.sortOrder))
         } catch {
             #if DEBUG
-            print("Subcategory: Error reordering subcategories: \(error)")
+            print("Subcategory: Error reading the siblings: \(error)")
             #endif
+            return CategoryOrderLogic.next(after: (parentCategory.subcategories ?? []).map(\.sortOrder))
         }
     }
 }

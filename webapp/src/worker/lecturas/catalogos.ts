@@ -26,6 +26,8 @@ export interface CategoriaDeCatalogo {
   nombre: string;
   es_ingreso: boolean;
   oculta: boolean;
+  /** La usa Yala para tus grupos (`is_system`): va aparte y no se edita. */
+  de_sistema?: boolean;
   icono?: string | null;
   color?: string | null;
   subcategorias: SubcategoriaDeCatalogo[];

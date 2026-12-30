@@ -65,16 +65,16 @@ final class SubcategorySelectorViewModel {
             $0.safeCategory.persistentModelID
         }
 
-        // Sort by category sortOrder, subcategories alphabetically A-Z
+        // Las categorías y sus subcategorías, en el orden guardado.
         var groups: [(category: Category, subcategories: [Subcategory])] = []
         for subcategories in subcategoriesByCategoryID.values {
             guard let category = subcategories.first?.safeCategory else { continue }
-            let sortedSubcategories: [Subcategory] = subcategories.sorted {
-                $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
-            }
-            groups.append((category: category, subcategories: sortedSubcategories))
+            groups.append((category: category, subcategories: CategoryOrderLogic.sorted(subcategories)))
         }
-        return groups.sorted { $0.category.sortOrder < $1.category.sortOrder }
+        return groups.sorted {
+            CategoryOrderLogic.goesBefore(
+                ($0.category.sortOrder, $0.category.name), ($1.category.sortOrder, $1.category.name))
+        }
     }
 
     var isEmpty: Bool {
