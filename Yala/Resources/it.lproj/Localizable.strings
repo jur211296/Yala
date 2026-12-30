@@ -7211,9 +7211,9 @@
 "favorites.delete" = "Elimina preferito";
 "favorites.deleteConfirm.title" = "Eliminare questo preferito?";
 "favorites.deleteConfirm.message" = "Le registrazioni già fatte con esso non cambiano. Non si può annullare.";
-"import.columns.title" = "Il tuo file ha bisogno di queste colonne";
-"import.columns.hint" = "La prima riga ha questi nomi, in qualsiasi ordine. Le spese vanno con il segno meno. Puoi aggiungere le colonne account (il conto di ogni riga), tags e note; le altre vengono ignorate.";
-"import.columns.accessibility" = "Colonne necessarie: %@";
+"import.columns.title" = "Bastano la data e l'importo";
+"import.columns.hint" = "Va bene il file Excel della tua banca. La prima riga ha i nomi delle colonne, qualunque siano: poi ti chiediamo a quale dato corrisponde ognuna. Le spese vanno con il segno meno.";
+"import.columns.accessibility" = "Esempio di colonne: %@";
 "import.columns.exampleCategory" = "Cibo";
 "import.columns.exampleSubcategory" = "Ristorante";
 "import.createCategories.on" = "Se il file ha categorie che non hai, le creiamo durante l'importazione.";

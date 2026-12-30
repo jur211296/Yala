@@ -6450,9 +6450,9 @@
 "favorites.delete" = "Eliminar favorito";
 "favorites.deleteConfirm.title" = "Eliminar este favorito?";
 "favorites.deleteConfirm.message" = "Os registos que já fez com ele não mudam. Não é possível anular.";
-"import.columns.title" = "O teu ficheiro precisa destas colunas";
-"import.columns.hint" = "A primeira linha leva estes nomes, por qualquer ordem. As despesas levam sinal de menos. Podes acrescentar as colunas account (a conta de cada linha), tags e note; as outras são ignoradas.";
-"import.columns.accessibility" = "Colunas necessárias: %@";
+"import.columns.title" = "Bastam a data e o valor";
+"import.columns.hint" = "O Excel do teu banco serve. A primeira linha leva os nomes das colunas, sejam quais forem: depois perguntamos-te qual é cada dado. As despesas levam sinal de menos.";
+"import.columns.accessibility" = "Exemplo de colunas: %@";
 "import.columns.exampleCategory" = "Comida";
 "import.columns.exampleSubcategory" = "Restaurante";
 "import.createCategories.on" = "Se o ficheiro tiver categorias que não tem, criamo-las ao importar.";

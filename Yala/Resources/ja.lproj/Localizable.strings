@@ -7213,9 +7213,9 @@
 "favorites.delete" = "お気に入りを削除";
 "favorites.deleteConfirm.title" = "このお気に入りを削除しますか？";
 "favorites.deleteConfirm.message" = "これまでに作成した記録はそのままです。元に戻せません。";
-"import.columns.title" = "ファイルに必要な列";
-"import.columns.hint" = "1行目にこれらの名前を入れます（順不同）。支出はマイナス記号を付けます。account（各行の口座）、tags、note の列も追加できます。それ以外の列は無視されます。";
-"import.columns.accessibility" = "必要な列：%@";
+"import.columns.title" = "日付と金額があれば十分です";
+"import.columns.hint" = "銀行の Excel ファイルも使えます。1行目に列の名前を入れます。名前は何でもかまいません。次の画面で、どの列が何かを確認します。支出はマイナス記号を付けます。";
+"import.columns.accessibility" = "列の例：%@";
 "import.columns.exampleCategory" = "食費";
 "import.columns.exampleSubcategory" = "外食";
 "import.createCategories.on" = "ファイルに、まだないカテゴリーが含まれている場合は、インポート時に作成します。";

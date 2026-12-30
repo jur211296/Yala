@@ -7213,9 +7213,9 @@
 "favorites.delete" = "Favoriet verwijderen";
 "favorites.deleteConfirm.title" = "Deze favoriet verwijderen?";
 "favorites.deleteConfirm.message" = "Boekingen die je er al mee maakte, blijven zoals ze zijn. Dit kan niet ongedaan worden gemaakt.";
-"import.columns.title" = "Je bestand heeft deze kolommen nodig";
-"import.columns.hint" = "De eerste rij bevat deze namen, in willekeurige volgorde. Uitgaven krijgen een minteken. Je kunt de kolommen account (de rekening van elke rij), tags en note toevoegen; andere worden genegeerd.";
-"import.columns.accessibility" = "Vereiste kolommen: %@";
+"import.columns.title" = "Datum en bedrag zijn genoeg";
+"import.columns.hint" = "Het Excel-bestand van je bank werkt. De eerste rij bevat de kolomnamen, welke dan ook: daarna vragen we je welke kolom welk gegeven is. Uitgaven krijgen een minteken.";
+"import.columns.accessibility" = "Voorbeeldkolommen: %@";
 "import.columns.exampleCategory" = "Eten";
 "import.columns.exampleSubcategory" = "Restaurant";
 "import.createCategories.on" = "Staan er categorieën in het bestand die je niet hebt, dan maken we die aan bij het importeren.";

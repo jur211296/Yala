@@ -44,7 +44,24 @@ nonisolated enum XLSXReader {
     /// - **Con varias hojas, la primera cuya cabecera se reconoce**: una portada o una hoja de notas delante ya no
     ///   tapan los datos.
     /// - **La fecha se convierte en la columna `date`**, no en la primera.
-    static func readTable(from url: URL) throws -> ImportTable {
+    ///
+    /// Con `columns` (REG-58) se lee solo la hoja en la que la persona eligió, por esas columnas; las otras hojas que
+    /// también parecen traer movimientos se nombran en la vista previa.
+    static func readTable(from url: URL, columns: ImportColumnMapping? = nil) throws -> ImportTable {
+        try withSheets(of: url) { book in
+            try readTable(book, columns: columns)
+        }
+    }
+
+    /// Un Excel abierto: sus textos compartidos, sus formatos de fecha y sus hojas en el orden de las pestañas.
+    private struct Book {
+        let file: XLSXFile
+        let sharedStrings: SharedStrings?
+        let dateStyles: [Int: DateStyle]
+        let sheets: [(name: String?, path: String)]
+    }
+
+    private static func withSheets<T>(of url: URL, _ body: (Book) throws -> T) throws -> T {
         guard url.pathExtension.lowercased() == "xlsx" else { throw ImportError.invalidFileExtension }
 
         // Acceder al recurso con seguridad (requerido para el selector de archivos en iOS).
@@ -66,12 +83,20 @@ nonisolated enum XLSXReader {
         guard !sheets.isEmpty else {
             throw XLSXError.noWorksheets
         }
+        return try body(Book(
+            file: xlsxFile, sharedStrings: sharedStrings, dateStyles: dateStyles(of: xlsxFile), sheets: sheets))
+    }
+
+    private static func readTable(_ book: Book, columns: ImportColumnMapping?) throws -> ImportTable {
+        let xlsxFile = book.file
+        let sharedStrings = book.sharedStrings
+        let chosenPath = columns.map { $0.sheetPath ?? book.sheets.first?.path }
 
         var firstHeaderError: Error?
         var chosen: ImportTable?
         var chosenName: String?
         var skippedWithData: [String] = []
-        for sheet in sheets {
+        for sheet in book.sheets {
             let worksheet: Worksheet
             do {
                 worksheet = try xlsxFile.parseWorksheet(at: sheet.path)
@@ -89,10 +114,18 @@ nonisolated enum XLSXReader {
                   })
             else { continue }
 
+            if let chosenPath, chosenPath != sheet.path {
+                if columnsFile(of: rows, headerRow: headerRow, in: book)?.suggested.isComplete == true {
+                    skippedWithData.append(sheet.name ?? sheet.path)
+                }
+                continue
+            }
+
             let headerCells = cellValues(of: headerRow, sharedStrings: sharedStrings, dateColumn: nil)
             let header: ImportHeader
             do {
-                header = try ImportHeader.map(headerCells.map(\.text))
+                let names = headerCells.map(\.text)
+                header = try columns.map { try ImportHeader.chosen($0, cells: names) } ?? ImportHeader.map(names)
             } catch {
                 if firstHeaderError == nil { firstHeaderError = error }
                 continue
@@ -102,11 +135,14 @@ nonisolated enum XLSXReader {
             let amountColumn = header.indexByField[.amount]
             let timeColumn = header.indexByField[.time]
             let rateColumn = header.indexByField[.exchangeRate]
+            // Con las columnas elegidas, una fecha en otra columna (la nota) se escribe como fecha, no como su número.
+            let dateStyles = columns == nil ? [:] : book.dateStyles
             var rawRows: [RawImportRow] = []
             rawRows.reserveCapacity(rows.count)
             for row in rows where row.reference > headerRow.reference {
                 let cells = cellValues(
-                    of: row, sharedStrings: sharedStrings, dateColumn: dateColumn, timeColumn: timeColumn)
+                    of: row, sharedStrings: sharedStrings, dateColumn: dateColumn, timeColumn: timeColumn,
+                    dateStyles: dateStyles, numberColumns: Set([amountColumn, rateColumn].compactMap(\.self)))
                 guard cells.contains(where: { !$0.text.isEmpty }) else { continue }
                 let amountIsNumber = amountColumn.map { $0 < cells.count && cells[$0].isNumber } ?? false
                 let rateIsNumber = rateColumn.map { $0 < cells.count && cells[$0].isNumber } ?? false
@@ -133,6 +169,114 @@ nonisolated enum XLSXReader {
 
         if let firstHeaderError { throw firstHeaderError }
         throw ImportError.emptyFile
+    }
+
+    // MARK: - Elegir columnas (REG-58)
+
+    /// Los nombres de las columnas y unas filas de muestra. Con varias hojas, la primera que parece traer movimientos (una
+    /// columna de fecha, una de monto y alguna fila); si ninguna lo parece, la primera con texto.
+    static func readColumns(from url: URL) throws -> ImportColumnsFile {
+        try withSheets(of: url) { book in
+            var first: ImportColumnsFile?
+            var readAny = false
+            for sheet in book.sheets {
+                let worksheet: Worksheet
+                do {
+                    worksheet = try book.file.parseWorksheet(at: sheet.path)
+                    readAny = true
+                } catch {
+                    #if DEBUG
+                    print("XLSXReader: Error: hoja \(sheet.path) ilegible: \(error)")
+                    #endif
+                    continue
+                }
+                guard let rows = worksheet.data?.rows,
+                      let headerRow = headerRow(of: rows, sharedStrings: book.sharedStrings),
+                      let file = columnsFile(of: rows, headerRow: headerRow, in: book, sheetPath: sheet.path)
+                else { continue }
+                if file.suggested.isComplete { return file }
+                if first == nil { first = file }
+            }
+            if let first { return first }
+            throw readAny ? ImportError.emptyFile : XLSXError.cannotParseWorksheet
+        }
+    }
+
+    private static func headerRow(of rows: [Row], sharedStrings: SharedStrings?) -> Row? {
+        rows.first { row in row.cells.contains { !cellText($0, sharedStrings: sharedStrings).isEmpty } }
+    }
+
+    /// Las columnas de una hoja, o `nil` si debajo de los nombres no hay ninguna fila.
+    private static func columnsFile(
+        of rows: [Row], headerRow: Row, in book: Book, sheetPath: String? = nil
+    ) -> ImportColumnsFile? {
+        let headers = cellValues(of: headerRow, sharedStrings: book.sharedStrings, dateColumn: nil).map(\.text)
+        let sampleRows = rows.lazy.filter { row in
+            row.reference > headerRow.reference
+                && row.cells.contains { !cellText($0, sharedStrings: book.sharedStrings).isEmpty }
+        }.prefix(ImportColumnsFile.sampleRowCount)
+        guard !sampleRows.isEmpty else { return nil }
+
+        func sample(dateColumn: Int?, timeColumn: Int?) -> [[String]] {
+            sampleRows.map { row in
+                cellValues(
+                    of: row, sharedStrings: book.sharedStrings, dateColumn: dateColumn, timeColumn: timeColumn,
+                    dateStyles: book.dateStyles).map { $0.isNumber ? shortNumber($0.text) : $0.text }
+            }
+        }
+        // La fecha escrita como número sin formato solo se reconoce por el nombre de su columna.
+        let named = ImportColumnSuggestion.suggest(headers: headers, sample: [])
+        return ImportColumnsFile(
+            headers: headers, sample: sample(dateColumn: named[.date], timeColumn: named[.time]), sheetPath: sheetPath)
+    }
+
+    /// Un número de Excel sin el ruido de su coma flotante («-45.900000000000006» es -45.9).
+    static func shortNumber(_ text: String) -> String {
+        guard text.count > 12, let value = Double(text), abs(value) < 1_000_000_000 else { return text }
+        return String((value * 1_000_000).rounded() / 1_000_000)
+    }
+
+    /// Lo que dice el formato de una celda numérica.
+    enum DateStyle: Equatable {
+        case date
+        case time
+    }
+
+    /// Los formatos de fecha y de hora del libro, por el índice que llevan sus celdas. Sin estilos, ninguno.
+    private static func dateStyles(of file: XLSXFile) -> [Int: DateStyle] {
+        let styles: Styles?
+        do {
+            styles = try file.parseStyles()
+        } catch {
+            #if DEBUG
+            print("XLSXReader: Error: estilos ilegibles: \(error)")
+            #endif
+            return [:]
+        }
+        let codes = Dictionary(
+            (styles?.numberFormats?.items ?? []).map { ($0.id, $0.formatCode) }, uniquingKeysWith: { first, _ in first })
+        var out: [Int: DateStyle] = [:]
+        for (index, format) in (styles?.cellFormats?.items ?? []).enumerated() {
+            out[index] = dateStyle(formatID: format.numberFormatId, code: codes[format.numberFormatId])
+        }
+        return out
+    }
+
+    /// Un formato propio se lee por sus letras (`dd/mm/yyyy`, `hh:mm`), sin contar lo que va entre comillas o corchetes ni
+    /// lo escapado; uno de Excel, por su número.
+    static func dateStyle(formatID: Int, code: String?) -> DateStyle? {
+        guard let code else {
+            switch formatID {
+            case 14...17, 22, 27...31, 34...36, 50...58: return .date
+            case 18...21, 32, 33, 45...47: return .time
+            default: return nil
+            }
+        }
+        let letters = code.replacing(/"[^"]*"|\[[^\]]*\]|\\.|_.|\*./, with: "").lowercased()
+        if letters.contains("general") || letters.contains("#") { return nil }
+        if letters.contains("y") || letters.contains("d") { return .date }
+        if letters.contains("h") || letters.contains("s") { return .time }
+        return letters.contains("m") ? .date : nil
     }
 
     /// Lee un archivo XLSX y devuelve las filas como `RawImportRow`.
@@ -183,7 +327,8 @@ nonisolated enum XLSXReader {
     /// Las celdas de una fila por su columna (A=0, B=1…), con su texto y si eran un número.
     /// En la columna de la fecha, un número de serie de Excel se convierte a fecha ISO.
     private static func cellValues(
-        of row: Row, sharedStrings: SharedStrings?, dateColumn: Int?, timeColumn: Int? = nil
+        of row: Row, sharedStrings: SharedStrings?, dateColumn: Int?, timeColumn: Int? = nil,
+        dateStyles: [Int: DateStyle] = [:], numberColumns: Set<Int> = []
     ) -> [(text: String, isNumber: Bool)] {
         var values: [(text: String, isNumber: Bool)] = []
         for cell in row.cells {
@@ -193,12 +338,13 @@ nonisolated enum XLSXReader {
             var value = cellText(cell, sharedStrings: sharedStrings)
             let isNumber = (cell.type == nil || cell.type == .number) && !value.isEmpty && Double(value) != nil
 
+            let style = numberColumns.contains(columnIndex) ? nil : cell.styleIndex.flatMap { dateStyles[$0] }
             // Excel guarda las fechas como días desde 1899 (45658 es un día de 2025).
-            if columnIndex == dateColumn, isNumber, let serialDate = Double(value), serialDate > 1000 && serialDate < 100000 {
+            if columnIndex == dateColumn || (style == .date && columnIndex != timeColumn), isNumber, let serialDate = Double(value), serialDate > 1000 && serialDate < 100000 {
                 value = excelSerialDateToISO(serialDate)
             }
             // Una hora es una fracción de día («0» es medianoche, «0.5» mediodía): a «HH:mm:ss» (H18).
-            if columnIndex == timeColumn, isNumber, let serial = Double(value), let time = excelTimeText(serial) {
+            if columnIndex == timeColumn || (style == .time && columnIndex != dateColumn), isNumber, let serial = Double(value), let time = excelTimeText(serial) {
                 value = time
             }
 

@@ -76,6 +76,10 @@ final class ImportarLote1UITests: XCTestCase {
             if (toggle.value as? String) != "1" { flip(toggle) }
         }
         app.buttons["import_select_file"].tap()
+        // Qué columna es cada dato (REG-58): un archivo de Yala ya viene con todo elegido.
+        let columns = app.buttons["import_columns_continue"]
+        XCTAssertTrue(columns.waitForExistence(timeout: 20), "No preguntó qué columna es cada dato.")
+        columns.tap()
     }
 
     func test_import_reimportSaysTheyWereAlreadyThere_andUndoRemovesThem() throws {

@@ -89,6 +89,16 @@ nonisolated struct ImportAccountResolver {
             .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "en_US_POSIX"))
     }
 
+    /// La moneda de la cuenta con ese nombre, para una fila que no la trae (REG-58): la de la cuenta activa —con varias del
+    /// mismo nombre, la preferida si está—, la que ya tomó una cuenta nueva o, si no hay ninguna, la preferida.
+    func currency(ofAccountNamed rawName: String?, preferred: String) -> String {
+        let key = Self.key(rawName ?? "")
+        let preferred = normalizeCurrencyCode(preferred)
+        let currencies = importable.filter { Self.key($0.name) == key }.map { normalizeCurrencyCode($0.currencyCode) }
+        if let first = currencies.first { return currencies.contains(preferred) ? preferred : first }
+        return newAccounts.first { $0.key == key }?.currencyCode ?? preferred
+    }
+
     /// Resuelve una fila. Una cuenta nueva queda apuntada la primera vez que aparece, con la moneda de esa fila.
     mutating func resolve(name rawName: String?, currency: String) -> Result<Outcome, Failure> {
         let name = (rawName ?? "").split(whereSeparator: \.isWhitespace).joined(separator: " ")

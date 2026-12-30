@@ -76,6 +76,12 @@ struct ImportIntroSheet: View {
     /// la segunda: no salía nada y no se importaba (review de UX 2.2 · L7-15).
     @State private var previewAfterDismiss: PendingPreviewRequest?
 
+    /// El archivo que espera a que la persona diga qué columna es cada dato (REG-58), y lo que eligió. La lectura sigue
+    /// cuando esa hoja termina de cerrarse, por lo mismo que `previewAfterDismiss`.
+    @State private var columnsFile: ImportColumnsFile?
+    @State private var chosenColumns: ImportColumnMapping?
+    @State private var continuesAfterColumns = false
+
     /// Callback to notify parent with import result. Parent handles display.
     let onImportCompleted: ((ImportResult) -> Void)?
 
@@ -155,6 +161,13 @@ struct ImportIntroSheet: View {
         // La pantalla responde mientras importa (YAL-102): sin esto, arrastrar la hoja la cerraría sin decir qué entró.
         .interactiveDismissDisabled(isImporting)
         // Sheets & Alerts
+        .sheet(item: $columnsFile, onDismiss: continueAfterColumns) { file in
+            ImportColumnsSheet(file: file) { columns in
+                chosenColumns = columns
+                continuesAfterColumns = true
+                columnsFile = nil
+            }
+        }
         .sheet(isPresented: $isShowingAccountPicker, onDismiss: runPreviewAfterDismiss) {
             ImportAccountPickerSheet(
                 accounts: filteredCurrencyForAccountPicker.map { accountsForCurrency($0) }
@@ -370,8 +383,8 @@ struct ImportIntroSheet: View {
         }
     }
 
-    /// «Tu archivo necesita estas columnas», con una fila de ejemplo (L7-16): quien trae su propio Excel solo
-    /// necesita ver la forma de una fila para no depender de la plantilla.
+    /// «Con la fecha y el monto alcanza», con una fila de ejemplo (L7-16): quien trae su propio Excel solo necesita ver la
+    /// forma de una fila para no depender de la plantilla. Los nombres dan igual desde REG-58: se eligen después.
     private var columnsSection: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.md) {
             Text(L10n.UXL7.ImportScreen.columnsTitle)
@@ -381,7 +394,7 @@ struct ImportIntroSheet: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 Grid(alignment: .leading, horizontalSpacing: DS.Spacing.md, verticalSpacing: DS.Spacing.xs) {
                     GridRow {
-                        ForEach(Self.requiredColumns, id: \.self) { column in
+                        ForEach(Self.exampleColumns, id: \.self) { column in
                             Text(column)
                                 .font(DS.Typography.caption)
                                 .fontWeight(.bold)
@@ -405,7 +418,7 @@ struct ImportIntroSheet: View {
             .fadesTowardVerticalBar()
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(L10n.UXL7.ImportScreen.columnsAccessibility(
-                Self.requiredColumns.joined(separator: ", ")))
+                Self.exampleColumns.joined(separator: ", ")))
 
             Text(L10n.UXL7.ImportScreen.columnsHint)
                 .font(Typography.label)
@@ -418,8 +431,10 @@ struct ImportIntroSheet: View {
         .accessibilityIdentifier("import_columns_card")
     }
 
-    /// Las columnas que el lector exige, con su nombre literal: el encabezado se compara tal cual.
-    private static let requiredColumns = ["date", "amount", "currency", "category", "subcategory"]
+    /// Las columnas del ejemplo, en el idioma de la persona.
+    private static var exampleColumns: [String] {
+        [ImportField.date, .amount, .currency, .category, .subcategory].map { L10n.ImportarColumnas.field($0) }
+    }
 
     /// Una fila de ejemplo con la forma que entiende el lector (fecha ISO, gasto en negativo).
     private static var exampleRow: [String] {
@@ -560,15 +575,42 @@ struct ImportIntroSheet: View {
             }
 
             isImporting = true
-            Task { await scanAndRoute(url) }
+            Task { await askForColumns(of: url) }
         }
+    }
+
+    /// Lee los nombres de las columnas y pregunta cuál es cada dato, con la propuesta ya puesta (REG-58).
+    private func askForColumns(of url: URL) async {
+        do {
+            let file = try await Task.detached(priority: .userInitiated) {
+                try ImportFileReader.readColumns(from: url)
+            }.value
+            isImporting = false
+            selectedFileURL = url
+            chosenColumns = nil
+            columnsFile = file
+        } catch {
+            isImporting = false
+            finish(with: ImportResult(isSuccess: false, message: error.localizedDescription, count: 0))
+        }
+    }
+
+    /// Cerrada la hoja de columnas con «Continuar», se lee el archivo. Con la X no pasa nada: se puede elegir otro.
+    private func continueAfterColumns() {
+        guard continuesAfterColumns, let url = selectedFileURL else { return }
+        continuesAfterColumns = false
+        isImporting = true
+        Task { await scanAndRoute(url) }
     }
 
     /// Las monedas del archivo y si trae la cuenta de cada fila (CSV o XLSX), leídas fuera del hilo principal, y a dónde
     /// se va con eso.
     private func scanAndRoute(_ url: URL) async {
         do {
-            let scan = try await Task.detached(priority: .userInitiated) { try ImportFileReader.scan(url) }.value
+            let columns = chosenColumns
+            let scan = try await Task.detached(priority: .userInitiated) {
+                try ImportFileReader.scan(url, columns: columns)
+            }.value
             isImporting = false
             let currencies = scan.currencies
             selectedFileURL = url
@@ -607,6 +649,15 @@ struct ImportIntroSheet: View {
             } else if currencies.count > 1 {
                 // Multiple currencies - show currency mapping sheet
                 isShowingCurrencyMapping = true
+            } else if scan.usesAccountCurrency {
+                // El archivo no dice la moneda: es la de la cuenta que se elija (REG-58).
+                if activeAccounts.count == 1, let account = activeAccounts.first {
+                    selectedAccount = account
+                    performImport(from: url, into: account)
+                } else {
+                    filteredCurrencyForAccountPicker = nil
+                    isShowingAccountPicker = true
+                }
             } else {
                 // No currencies found (empty file or invalid)
                 let errorResult = ImportResult(
@@ -661,10 +712,12 @@ struct ImportIntroSheet: View {
     private func requestPreview(of url: URL, target: ImportPreviewService.Target) {
         isImporting = true
         let allowCreating = allowCreatingNewCategories
+        let columns = chosenColumns
         Task {
             do {
                 let (preview, table) = try await ImportPreviewService.previewAndTable(
                     of: url,
+                    columns: columns,
                     target: target,
                     allowCreatingNewCategories: allowCreating,
                     container: modelContext.container

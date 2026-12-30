@@ -7207,9 +7207,9 @@
 "favorites.delete" = "Delete favorite";
 "favorites.deleteConfirm.title" = "Delete this favorite?";
 "favorites.deleteConfirm.message" = "Records you already made with it stay as they are. This can't be undone.";
-"import.columns.title" = "Your file needs these columns";
-"import.columns.hint" = "The first row has these names, in any order. Expenses go with a minus sign. You can add the columns account (each row's account), tags and note; any others are ignored.";
-"import.columns.accessibility" = "Required columns: %@";
+"import.columns.title" = "A date and an amount are enough";
+"import.columns.hint" = "Your bank's Excel file works. The first row has the column names, whatever they are: next, we ask you which one is each field. Expenses go with a minus sign.";
+"import.columns.accessibility" = "Example columns: %@";
 "import.columns.exampleCategory" = "Food";
 "import.columns.exampleSubcategory" = "Restaurant";
 "import.createCategories.on" = "If the file has categories you don't have, we create them when importing.";

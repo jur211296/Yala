@@ -7201,9 +7201,9 @@
 "favorites.delete" = "Favorit löschen";
 "favorites.deleteConfirm.title" = "Diesen Favoriten löschen?";
 "favorites.deleteConfirm.message" = "Einträge, die du damit schon erstellt hast, bleiben. Das lässt sich nicht rückgängig machen.";
-"import.columns.title" = "Deine Datei braucht diese Spalten";
-"import.columns.hint" = "Die erste Zeile enthält diese Namen, in beliebiger Reihenfolge. Ausgaben mit Minuszeichen. Du kannst die Spalten account (das Konto jeder Zeile), tags und note ergänzen; alle anderen werden ignoriert.";
-"import.columns.accessibility" = "Erforderliche Spalten: %@";
+"import.columns.title" = "Datum und Betrag reichen";
+"import.columns.hint" = "Die Excel-Datei deiner Bank funktioniert. Die erste Zeile enthält die Spaltennamen, egal welche: Danach fragen wir dich, welche Spalte welche Angabe ist. Ausgaben mit Minuszeichen.";
+"import.columns.accessibility" = "Beispielspalten: %@";
 "import.columns.exampleCategory" = "Essen";
 "import.columns.exampleSubcategory" = "Restaurant";
 "import.createCategories.on" = "Enthält die Datei Kategorien, die du nicht hast, legen wir sie beim Import an.";

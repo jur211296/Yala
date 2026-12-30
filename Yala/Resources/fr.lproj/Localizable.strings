@@ -7202,9 +7202,9 @@
 "favorites.delete" = "Supprimer le favori";
 "favorites.deleteConfirm.title" = "Supprimer ce favori ?";
 "favorites.deleteConfirm.message" = "Les enregistrements déjà faits avec lui ne changent pas. Action irréversible.";
-"import.columns.title" = "Ton fichier a besoin de ces colonnes";
-"import.columns.hint" = "La première ligne porte ces noms, dans n'importe quel ordre. Les dépenses ont un signe moins. Tu peux ajouter les colonnes account (le compte de chaque ligne), tags et note ; les autres sont ignorées.";
-"import.columns.accessibility" = "Colonnes requises : %@";
+"import.columns.title" = "La date et le montant suffisent";
+"import.columns.hint" = "Le fichier Excel de ta banque convient. La première ligne porte les noms des colonnes, quels qu'ils soient : ensuite, nous te demandons à quoi correspond chacune. Les dépenses ont un signe moins.";
+"import.columns.accessibility" = "Exemple de colonnes : %@";
 "import.columns.exampleCategory" = "Alimentation";
 "import.columns.exampleSubcategory" = "Restaurant";
 "import.createCategories.on" = "Si le fichier contient des catégories que tu n'as pas, on les crée à l'importation.";

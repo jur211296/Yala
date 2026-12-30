@@ -4,7 +4,7 @@ status: backlog
 priority: medium
 area: "app, records"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - Yala/App/Logic/DividirBoleta/DividirBoletaLogic.swift
@@ -34,6 +34,7 @@ toca:
 - **Arreglo:** Llevar a la app el paso «¿Qué columna es cada dato?».
 - **Código iPhone:** `Yala/App/Views/Import/ImportIntroSheet.swift:421`, `Yala/Utils/ImportFileReader.swift:47`
 - **Código Web:** `webapp/src/client/app/importarArchivo.ts:212`, `webapp/src/client/app/importarArchivo.ts:225`
+- **Hecho el 30-dic-2026 (YAL-885):** Importar pregunta «¿Qué columna es cada dato?» con la propuesta puesta. Bastan la fecha y el monto; sin moneda vale la de la cuenta elegida. Capturas en `capturas/paridad4-importar-columnas/`. Crear una cuenta desde un archivo sigue con los nombres fijos: `2026-12-30-crear-cuenta-desde-el-archivo-del-banco`.
 
 ### Sumar y restar en el monto solo funciona en la web (NUEVO-15, baja)
 
@@ -71,6 +72,15 @@ toca:
 - **Nota:** Leído en las vistas del flujo; no se probó en el teléfono.
 - **Código iPhone:** `Yala/App/Views/Image/ImageSelectionView.swift:430-433`, `Yala/App/Views/DividirBoleta/DividirBoletaModel.swift:268-290`
 - **Código Web:** `webapp/src/client/app/DividirBoleta.tsx:416-440`, `webapp/src/client/app/DividirBoleta.tsx:459-476`, `webapp/src/client/app/DividirBoleta.tsx:575-578`, `webapp/src/client/app/DividirBoleta.tsx:526-540`
+
+## Qué queda (30-dic-2026)
+
+REG-58 está implementado. NUEVO-15, NUEVO-36, NUEVO-49 y NUEVO-58 están **propuestos, sin implementar**: esperan que Jürgen elija entre tres opciones por cada uno en https://claude.ai/artifact/7aovhHYYKuUzvDG1bpucmz (privado: lo abre él con su cuenta). Recomendado:
+
+- **NUEVO-15:** una fila con + y − sobre el teclado del iPhone.
+- **NUEVO-36:** un botón en la fila del favorito que tiene monto y cuenta, con «Deshacer».
+- **NUEVO-49:** «Elegir un audio» en la hoja de voz y recibir notas de voz desde «Compartir».
+- **NUEVO-58:** elegir al entrar entre foto, dictar o escribir; los tres llegan a la misma lista de líneas.
 
 ## Cómo se sabe que está listo
 

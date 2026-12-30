@@ -52,6 +52,7 @@ enum ImportPreviewService {
 
     static func previewAndTable(
         of url: URL,
+        columns: ImportColumnMapping? = nil,
         target: Target,
         allowCreatingNewCategories: Bool,
         container: ModelContainer
@@ -64,7 +65,7 @@ enum ImportPreviewService {
         }
         let preferredCode = CurrencyDefaults.currentPreferred
         return try await Task.detached(priority: .userInitiated) {
-            let table = try ImportFileReader.readTable(from: url)
+            let table = try ImportFileReader.readTable(from: url, columns: columns)
             guard !table.rows.isEmpty else { throw ImportError.emptyFile }
             let scratch = ModelContext(container)
             scratch.autosaveEnabled = false

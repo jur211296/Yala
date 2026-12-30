@@ -7213,9 +7213,9 @@
 "favorites.delete" = "Usuń ulubiony";
 "favorites.deleteConfirm.title" = "Usunąć ten ulubiony?";
 "favorites.deleteConfirm.message" = "Wpisy już z nim zrobione się nie zmienią. Tego nie można cofnąć.";
-"import.columns.title" = "Twój plik potrzebuje tych kolumn";
-"import.columns.hint" = "Pierwszy wiersz zawiera te nazwy, w dowolnej kolejności. Wydatki ze znakiem minus. Możesz dodać kolumny account (konto każdego wiersza), tags i note; pozostałe są pomijane.";
-"import.columns.accessibility" = "Wymagane kolumny: %@";
+"import.columns.title" = "Wystarczą data i kwota";
+"import.columns.hint" = "Plik Excel z Twojego banku też się nada. Pierwszy wiersz zawiera nazwy kolumn, dowolne: potem zapytamy, która kolumna to która dana. Wydatki ze znakiem minus.";
+"import.columns.accessibility" = "Przykładowe kolumny: %@";
 "import.columns.exampleCategory" = "Jedzenie";
 "import.columns.exampleSubcategory" = "Restauracja";
 "import.createCategories.on" = "Jeśli plik ma kategorie, których nie masz, utworzymy je przy imporcie.";

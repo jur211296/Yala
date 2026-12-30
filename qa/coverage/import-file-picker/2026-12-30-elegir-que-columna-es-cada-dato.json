@@ -1,0 +1,16 @@
+{
+  "scenarioIDs": [
+    "YAL-885-IMPORTAR-ELIGIENDO-COLUMNAS"
+  ],
+  "coverage": "2026-12-30 (card YAL-885, REG-58): tras elegir el archivo, Importar pregunta qué columna es cada dato, con la propuesta puesta y un valor de ejemplo; bastan la fecha y el monto, sin moneda vale la de la cuenta elegida, y el tipo del banco («Cargo», «Abono») pone el signo si los gastos vienen en positivo. El archivo de Yala entra igual que antes. unit:YalaTests/Paridad4ImportarColumnas/Paridad4ImportarColumnasTests (propuesta, soltar una columna, CSV y Excel del banco, signo, moneda de la cuenta, mismos nombres que importarArchivo.ts, textos en 16 idiomas) · ui:YalaUITests/Paridad4ImportarColumnas/ImportarColumnasUITests (CSV del banco de punta a punta; sin el monto no se puede seguir) · ui:YalaUITests/ImportarLote1/ImportarLote1UITests (pasa por el paso nuevo).",
+  "lastVerified": "2026-12-30",
+  "codeGlobs": [
+    "Yala/App/Logic/ImportColumnMapping.swift",
+    "Yala/App/Views/Import/ImportColumnsSheet.swift",
+    "Yala/App/Views/Import/ImportarColumnasTexto.swift",
+    "Yala/App/Views/Import/ImportIntroSheet.swift",
+    "Yala/Utils/ImportFileReader.swift",
+    "Yala/Utils/XLSXReader.swift",
+    "Yala/Utils/TransactionCSVImportService.swift"
+  ]
+}
