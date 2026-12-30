@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "2026-12-29-gota-del-mas-gasta-menos-en-reposo"
+  ],
+  "codeGlobs": [
+    "Yala/App/DesignSystem/Mascota/MascotaGota.swift"
+  ],
+  "coverage": "unit:YalaTests/Mascota/GotaQueHablaTests | 2026-12-29 (YAL-845): la Gota del «+» se repinta 8 veces por segundo mientras respira y 30 en el parpadeo y el saltito; ningún gesto empieza en medio de una espera larga. device-qa: iPhone 14, Panel quieto 25 s, 3 mediciones por lado (Release-Dev, 3.100 movimientos de muestra, Wi-Fi): CPU de Yala de 8,3-8,7 % a 4,1-4,4 % y del sistema de 19-22 % a 9 %.",
+  "lastVerified": "2026-12-29"
+}
