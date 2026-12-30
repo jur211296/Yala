@@ -112,6 +112,8 @@ import {
   PawPrint,
   Pencil,
   Percent,
+  CircleEqual,
+  Hash,
   PersonStanding,
   Phone,
   PhoneCall,
@@ -228,6 +230,9 @@ export const SIMBOLOS: Readonly<Record<string, LucideIcon>> = {
   "chart.bar.fill": ChartColumn,
   "chart.pie.fill": ChartPie,
   percent: Percent,
+  // Los del tipo de reparto de un gasto de grupo sin categoría (`GroupRecordsView.splitTypeBadge`).
+  "equal.circle.fill": CircleEqual,
+  number: Hash,
   "arrow.up.right": ArrowUpRight,
   "arrow.down.left": ArrowDownLeft,
   "arrow.left.arrow.right": ArrowLeftRight,

@@ -12,11 +12,13 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Check, Copy, Settings, Trash2 } from "lucide-react";
 import { texts } from "../i18n";
 import { tGestion as tx } from "../i18n/areas/grupos";
+import { tAjustes as ta } from "../i18n/areas/ajustes";
 import { tSaldos as ts } from "../i18n/areas/grupos-saldos";
 import { ApiError, diaDe, getJson, postJson, type GrupoDetalle } from "./api";
 import { instantFor, moneyCompleto, shortDate, todayKey } from "./format";
 import { importeValido } from "./importe";
-import { COLOR_POR_DEFECTO, colorSeguro, iconoLucide } from "./simbolos";
+import { SelectorColor, SelectorIcono, Vista } from "./formulario";
+import { GRUPOS_DE_ICONOS } from "./simbolos";
 import { enviarDesdeHoja, useHojaViva } from "./envioDesdeHoja";
 import { Avatar } from "./Avatar";
 import { tonoDe } from "./saldosDeGrupo";
@@ -26,27 +28,7 @@ import "./grupos-detalle.css";
 
 const t = texts();
 
-/** Los íconos que ofrece la web: los de la hoja de la app (`IconColorPickerSheet`) que la web sabe pintar. */
-export const ICONOS_DE_GRUPO = [
-  "person.2.fill",
-  "house.fill",
-  "fork.knife",
-  "cart.fill",
-  "car.fill",
-  "gift.fill",
-  "heart.fill",
-  "briefcase.fill",
-  "gamecontroller.fill",
-  "party.popper.fill",
-  "tent.fill",
-  "beach.umbrella.fill",
-  "graduationcap.fill",
-  "pawprint.fill",
-  "dumbbell.fill",
-  "music.note",
-] as const;
-
-/** Los 15 colores de la app (`IconColorPickerSheet.presetColors`). */
+/** Los 15 colores de la app (`IconColorPickerSheet.presetColors`). Con «Otro color» se elige uno propio. */
 export const COLORES_DE_GRUPO = [
   "#22C55E", "#16A34A", "#F59E0B", "#EAB308", "#0EA5E9", "#3B82F6", "#6366F1", "#8B5CF6",
   "#A855F7", "#D946EF", "#FF0080", "#EC4899", "#EF4444", "#F97316", "#475569",
@@ -119,35 +101,16 @@ function Fallo({ texto }: { texto: string | null }) {
   ) : null;
 }
 
-/** Icono y color, como la hoja de la app: una vista previa y debajo las dos rejillas. */
+/** Los íconos de la app por temas, con sus títulos: los mismos que al elegir el de una categoría. */
+const ICONOS = GRUPOS_DE_ICONOS.map((g) => ({ titulo: ta.edicion.gruposDeIconos[g.grupo], iconos: g.iconos }));
+
+/** Icono y color, como la hoja de la app: una vista previa y debajo los dos selectores. */
 function IconoYColor({ icono, color, setIcono, setColor }: { icono: string; color: string; setIcono: (v: string) => void; setColor: (v: string) => void }) {
-  const Vista = iconoLucide(icono, ICONO_NUEVO);
   return (
     <div className="gm-ic">
-      <span className="circ medio gm-ic-vista" style={{ background: colorSeguro(color, COLOR_POR_DEFECTO) }} aria-hidden="true">
-        <Vista size={26} strokeWidth={2.2} aria-hidden={true} focusable={false} />
-      </span>
-      <fieldset className="gm-rejilla gm-iconos">
-        <legend>{tx.icono}</legend>
-        {ICONOS_DE_GRUPO.map((nombre) => {
-          const I = iconoLucide(nombre, ICONO_NUEVO);
-          return (
-            <label key={nombre} className="gm-op" title={nombre}>
-              <input type="radio" name="gm-icono" value={nombre} checked={icono === nombre} onChange={() => setIcono(nombre)} aria-label={nombre} />
-              <I size={18} strokeWidth={2.2} aria-hidden={true} focusable={false} />
-            </label>
-          );
-        })}
-      </fieldset>
-      <fieldset className="gm-rejilla gm-colores">
-        <legend>{tx.color}</legend>
-        {COLORES_DE_GRUPO.map((c) => (
-          <label key={c} className="gm-op gm-color" style={{ background: c }}>
-            <input type="radio" name="gm-color" value={c} checked={color.toUpperCase() === c} onChange={() => setColor(c)} aria-label={c} />
-            {color.toUpperCase() === c ? <Check size={16} strokeWidth={3} aria-hidden={true} focusable={false} /> : null}
-          </label>
-        ))}
-      </fieldset>
+      <Vista icono={icono} color={color} tam={56} />
+      <SelectorIcono etiqueta={tx.icono} valor={icono} grupos={ICONOS} color={color} onChange={setIcono} />
+      <SelectorColor etiqueta={tx.color} valor={color} colores={COLORES_DE_GRUPO} onChange={setColor} />
     </div>
   );
 }

@@ -624,10 +624,14 @@ async function withFull(request: Request, ctx: Ctx, handler: (live: Live) => Pro
 // ─── Grupos (lote 3, lectura) ──────────────────────────────────────────────────────────────────────────────────
 
 /** «Una sola moneda» convierte con la tasa de hoy de las filas de la persona; sin filas, con la tabla estática. */
+async function groupsRates(ctx: Ctx, live: Live) {
+  const hoy = new Date(ctx.now * 1000).toISOString().slice(0, 10);
+  return { libro: await loadRates(readCtx(ctx, live), hoy), hoy };
+}
+
 async function groupsConverter(ctx: Ctx, live: Live) {
-  const today = new Date(ctx.now * 1000).toISOString().slice(0, 10);
-  const book = await loadRates(readCtx(ctx, live), today);
-  return converterFor(book, today);
+  const { libro, hoy } = await groupsRates(ctx, live);
+  return converterFor(libro, hoy);
 }
 
 const GROUP_ID_RE = /^[A-Za-z0-9._:-]{1,120}$/;
@@ -652,8 +656,9 @@ async function groupsGuard(run: () => Promise<Response>): Promise<Response> {
 async function listGroups(ctx: Ctx, live: Live): Promise<Response> {
   // `puedeEscribir`: si esta web puede añadir gastos, para que la nota de la lista no mande al iPhone.
   return groupsGuard(async () => {
-    const [convert, preferida] = await Promise.all([groupsConverter(ctx, live), divisaPrincipal(ctx, live)]);
-    return json({ ...(await groupsList(ctx.env.GATEWAY_GROUPS, live.session.access, convert)), puedeEscribir: !!ctx.env.GATEWAY_GROUPS_WRITER, divisaPrincipal: preferida });
+    const [tasas, preferida] = await Promise.all([groupsRates(ctx, live), divisaPrincipal(ctx, live)]);
+    const lista = await groupsList(ctx.env.GATEWAY_GROUPS, live.session.access, converterFor(tasas.libro, tasas.hoy), preferida ? { divisa: preferida, ...tasas } : null);
+    return json({ ...lista, puedeEscribir: !!ctx.env.GATEWAY_GROUPS_WRITER, divisaPrincipal: preferida });
   });
 }
 

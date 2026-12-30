@@ -309,7 +309,7 @@ export const JA: Texts = {
     saldos: "残高",
     gastos: "支出",
     pagos: "支払い",
-    quienDebe: "誰が誰にいくら",
+    quienDebe: "精算するには",
     nadieDebe: "貸し借りはありません。",
     menosPagos: "メンバー間の支払いを減らす",
     todoEn: (d: string) => `すべて${d}で表示`,

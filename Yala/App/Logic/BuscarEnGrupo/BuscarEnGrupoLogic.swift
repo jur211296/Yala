@@ -3,7 +3,8 @@
 //  Yala
 //
 //  Buscar dentro de un grupo (lote P09, card YAL-13): el campo que asoma arriba de los gastos del grupo busca en lo que
-//  ya está en el teléfono, sin red, por la descripción, por quién pagó y por el importe.
+//  ya está en el teléfono, sin red, por la descripción, la nota, la categoría, por quién pagó y por el importe. Es la misma
+//  regla que Yala web (`buscarGastos` y `buscarPagos`): «120» o «luz» encuentran lo mismo en los dos.
 //
 //  El importe se lee igual que en Registros (`RecordsListSearchLogic.amount`): «45.90», «45,90», «1.234,50», «1,234.50»,
 //  «S/ 1234.5»; sin decimales («45»), todo lo que tenga esa parte entera. Se compara con el importe que enseña la fila,
@@ -21,17 +22,22 @@ nonisolated enum BuscarEnGrupoLogic {
         /// Quién pagó y, en una liquidación o un saldo inicial, también quién recibe.
         var nombres: [String]
         var importe: Double
+        /// La nota y la categoría, si las tiene.
+        var otros: [String] = []
     }
 
     static func consulta(_ texto: String) -> RecordsListSearchLogic.Query {
         RecordsListSearchLogic.query(texto)
     }
 
-    /// Casa por el importe o por cualquiera de los textos, sin distinguir mayúsculas ni tildes.
+    /// Casa por el importe o si cada palabra está en alguno de los textos («cena carla»), sin distinguir mayúsculas ni tildes.
     static func casa(_ campos: Campos, con consulta: RecordsListSearchLogic.Query) -> Bool {
         guard !consulta.isEmpty else { return true }
         if let importe = consulta.amount, importe.matches(campos.importe) { return true }
-        return ([campos.descripcion] + campos.nombres).contains { $0.localizedStandardContains(consulta.text) }
+        let textos = [campos.descripcion] + campos.nombres + campos.otros
+        return consulta.text.split(whereSeparator: \.isWhitespace).allSatisfy { palabra in
+            textos.contains { $0.localizedStandardContains(palabra) }
+        }
     }
 
     /// Filtra una lista de lo que sea con sus campos. Sin texto, la devuelve tal cual.
