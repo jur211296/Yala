@@ -1604,12 +1604,15 @@ final class GroupService {
 
     // MARK: - Fetch Helpers
 
+    /// El orden de la lista de grupos: por nombre, sin mirar mayúsculas ni tildes. Yala web usa el mismo (`groupsList`).
+    static let listOrder = [SortDescriptor(\SplitGroup.name, comparator: .localizedStandard)]
+
     /// Fetch all non-archived groups.
     func fetchActiveGroups() throws -> [SplitGroup] {
         let context = try requireContext()
         let descriptor = FetchDescriptor<SplitGroup>(
             predicate: #Predicate { !$0.isArchived },
-            sortBy: [SortDescriptor(\.name)]
+            sortBy: Self.listOrder
         )
         return try context.fetch(descriptor)
     }
@@ -1618,7 +1621,7 @@ final class GroupService {
     func fetchAllGroups() throws -> [SplitGroup] {
         let context = try requireContext()
         let descriptor = FetchDescriptor<SplitGroup>(
-            sortBy: [SortDescriptor(\.name)]
+            sortBy: Self.listOrder
         )
         return try context.fetch(descriptor)
     }

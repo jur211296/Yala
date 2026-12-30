@@ -309,7 +309,7 @@ export const ZH_HANS: Texts = {
     saldos: "余额",
     gastos: "支出",
     pagos: "付款",
-    quienDebe: "谁欠谁多少",
+    quienDebe: "要两清",
     nadieDebe: "谁也不欠谁。",
     menosPagos: "减少你们之间的付款",
     todoEn: (d: string) => `全部以 ${d} 计`,

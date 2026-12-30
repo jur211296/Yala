@@ -21,6 +21,8 @@ import { lineNode, linesByHead, resolveLines } from "../../../../shared-core/src
 import { addDays, dayInZone, InvalidInputError, txDay, zonedDayStartUtc } from "../../../../shared-core/src/logic/dates";
 import { categoryOf, type Lookup } from "../../../../shared-core/src/logic/lookup";
 import { eligibleForStats, isIncomeOf, preferredAmount, storedConversionMissing, summarize } from "../../../../shared-core/src/logic/summary";
+import { importeBuscado, type ImporteBuscado } from "./importe";
+export { importeBuscado, type ImporteBuscado };
 import { buildRateBook, convertOn, normalizeCode, utcDateKey, type RateBook } from "../../../../shared-core/src/logic/fx";
 import { isCollectedLeg, LOAN_TO_GROUPS_NAMES } from "../../../../shared-core/src/logic/groups";
 import { onScreen } from "../../../../shared-core/src/logic/stats";
@@ -114,26 +116,6 @@ function entreImportes(min: string | number, max: string | number, tope: "lt" | 
 }
 
 // ─── La búsqueda ───────────────────────────────────────────────────────────────────────────────────────────────
-
-export interface ImporteBuscado {
-  centimos: number;
-  conDecimales: boolean;
-}
-
-/**
- * Un importe escrito a mano, o `null` si no lo parece. Port de `RecordsListSearchLogic.amount(from:)`: el último separador
- * seguido de 1 o 2 cifras es el decimal; los demás, de miles. Admite un símbolo o un código de moneda; «Bus 12» no lo es.
- */
-export function importeBuscado(texto: string): ImporteBuscado | null {
-  const cifras = texto.replace(/[^\d.,]/g, "");
-  const letras = texto.match(/\p{L}/gu)?.join("") ?? "";
-  if (/[^\d.,\p{L}$€£¥₩₹₱/+\-−\s]/u.test(texto) || !/\d/.test(cifras)) return null;
-  if (letras.length > 3 || (letras !== letras.toUpperCase() && letras !== "s")) return null;
-  const decimal = /^(.*)[.,](\d{1,2})$/.exec(cifras);
-  const entero = (decimal ? decimal[1]! : cifras).replace(/\D/g, "");
-  if (entero.length > 12) return null;
-  return { centimos: Number(entero || "0") * 100 + (decimal ? Number(decimal[2]!.padEnd(2, "0")) : 0), conDecimales: decimal !== null };
-}
 
 /** Con decimales casa al céntimo; sin ellos, toda la parte entera: «45» encuentra 45.90. */
 function condicionImporte({ centimos, conDecimales }: ImporteBuscado): string {

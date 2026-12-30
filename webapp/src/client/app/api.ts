@@ -3,6 +3,7 @@ import type { OpcionesDeGrupo, YaRegistrado } from "../../worker/lecturas/bandej
 import type { Calendario } from "../../worker/lecturas/periodos";
 import type { PresupuestoDeGrupo, ResumenDeGrupo } from "../../worker/lecturas/grupoEstadisticas";
 import type { ColumnasDelArchivo, DetalleRegistro } from "../../worker/lecturas/registros";
+import { casaImporte, importeBuscado } from "../../worker/lecturas/importe";
 import type { Alerta, DatoDeReporte, DiaDeReporte } from "../../worker/lecturas/alertas";
 import type { CuentaConReglas, ModoDeRegla, Regla, TipoDeRegla } from "../../worker/lecturas/reglasCaptura";
 import type { TipoDeReparto } from "../../worker/repartoDePago";
@@ -1305,13 +1306,23 @@ export interface GrupoTarjeta {
   divisa: string | null;
   archivado: boolean;
   miembros: number;
+  /** Solicitudes de entrada sin aprobar. */
+  pendientes?: number;
   gastos: number;
   banda: Banda;
   personas: { nombre: string; sentido: "debes" | "teDebe"; importe: number; divisa: string }[];
 }
 
 export interface GruposLista {
-  resumen: { teDeben: Dinero[]; debes: Dinero[]; pagosPorConfirmar: number };
+  resumen: {
+    teDeben: Dinero[];
+    debes: Dinero[];
+    pagosPorConfirmar: number;
+    /** Todo junto en tu moneda principal; `null` en una cuenta solo de Grupos, sin deudas o sin tasa. */
+    neto?: { sentido: "teDeben" | "debes" | "aMano"; importe: number; divisa: string; estimado: boolean } | null;
+    /** Lo pendiente en grupos archivados, que no entra en lo de arriba. */
+    archivados?: { teDeben: Dinero[]; debes: Dinero[] };
+  };
   grupos: GrupoTarjeta[];
   incompleto: boolean;
   /** Paridad 5/9: el nombre con que te ven en tus grupos, para proponerlo al crear uno. */
@@ -1359,6 +1370,8 @@ export interface GrupoDetalle {
     pagasteTu: boolean;
     tuParte: number | null;
     categoria: string | null;
+    /** El tipo de reparto guardado (`equal`, `percentage`, `exact`, `shares`): el ícono de un gasto sin categoría. */
+    tipoGuardado?: string | null;
     saldoInicial: boolean;
     saldado: boolean;
     /** Lote 10: cuánto le toca a cada persona (primero quien pagó) y el tipo del reparto, como el detalle de la app. */
@@ -1582,20 +1595,44 @@ export function anotarReciente(texto: string): void {
 // ─── Grupos: buscar dentro del grupo, los gastos por día y «Tu parte» (lote 10 de la auditoría del 16-dic-2026) ───
 
 type GastoDeGrupo = GrupoDetalle["gastos"][number];
+type PagoDeGrupo = GrupoDetalle["pagos"][number];
 
 /** Un texto en minúsculas y sin tildes, para que «hotel» encuentre «Hotel» u «hôtel». */
 export function plano(s: string): string {
   return s.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase();
 }
 
-/** Los gastos que casan con lo buscado: cada palabra, en la descripción, la nota, la categoría o quien pagó. Vacío: todos. */
-export function buscarGastos<T extends Pick<GastoDeGrupo, "descripcion" | "nota" | "categoria" | "pagadoPor">>(gastos: readonly T[], q: string): T[] {
+/**
+ * Lo que casa con lo buscado, como en la app (`BuscarEnGrupoLogic`): por importe, o con cada palabra en la descripción, la nota, la
+ * categoría o las personas. Vacío: todo.
+ */
+function buscador<T>(q: string, texto: (x: T) => string, importe: (x: T) => number): (x: T) => boolean {
   const palabras = plano(q).split(/\s+/).filter(Boolean);
-  if (palabras.length === 0) return [...gastos];
-  return gastos.filter((g) => {
-    const texto = plano([g.descripcion, g.nota ?? "", g.categoria ?? "", g.pagadoPor].join(" "));
-    return palabras.every((p) => texto.includes(p));
-  });
+  if (palabras.length === 0) return () => true;
+  const buscado = importeBuscado(q);
+  return (x) => {
+    if (buscado && casaImporte(importe(x), buscado)) return true;
+    const t = plano(texto(x));
+    return palabras.every((p) => t.includes(p));
+  };
+}
+
+export function buscarGastos<T extends Pick<GastoDeGrupo, "descripcion" | "nota" | "categoria" | "pagadoPor" | "importe">>(gastos: readonly T[], q: string): T[] {
+  return gastos.filter(buscador<T>(q, (g) => [g.descripcion, g.nota ?? "", g.categoria ?? "", g.pagadoPor].join(" "), (g) => g.importe));
+}
+
+/** Los pagos que casan: quién pagó y a quién, la nota, el importe y cómo se llama en la lista («Pago» o «Préstamo»). */
+export function buscarPagos<T extends Pick<PagoDeGrupo, "de" | "a" | "nota" | "importe" | "prestamo">>(pagos: readonly T[], q: string, titulo: (p: T) => string): T[] {
+  return pagos.filter(buscador<T>(q, (p) => [titulo(p), p.de, p.a, p.nota ?? ""].join(" "), (p) => p.importe));
+}
+
+/** Los gastos y los pagos confirmados en una sola lista, del más reciente al más viejo (`GroupFeedItem` de la app). */
+export type MovimientoDeGrupo = { tipo: "gasto"; fecha: string | null; gasto: GastoDeGrupo } | { tipo: "pago"; fecha: string | null; pago: PagoDeGrupo };
+export function movimientosDe(gastos: readonly GastoDeGrupo[], pagos: readonly PagoDeGrupo[]): MovimientoDeGrupo[] {
+  return [
+    ...gastos.map((gasto) => ({ tipo: "gasto" as const, fecha: gasto.fecha, gasto })),
+    ...pagos.filter((p) => p.confirmado).map((pago) => ({ tipo: "pago" as const, fecha: pago.fecha, pago })),
+  ].sort((a, b) => (b.fecha ?? "").localeCompare(a.fecha ?? ""));
 }
 
 /** El día local (`YYYY-MM-DD`) de un instante; `null` sin fecha. */

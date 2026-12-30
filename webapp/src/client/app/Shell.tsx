@@ -73,6 +73,7 @@ import { tNavegacion } from "../i18n/areas/navegacion";
 import { tCuentas } from "../i18n/areas/cuentas";
 import { tCuotas } from "../i18n/areas/cuotas";
 import { tMetas } from "../i18n/areas/metas";
+import { tLista } from "../i18n/areas/grupos-lista";
 import { tPersonas } from "../i18n/areas/personas";
 import { tReportes } from "../i18n/areas/reportes";
 
@@ -182,7 +183,7 @@ export interface Me {
 type Nav = Exclude<Sec, "mas">;
 /** El nombre de una sección. Los de Cuotas, Metas, Cuentas, Personas y Reportes viven en su área. */
 const nombreDe = (s: Sec): string =>
-  s === "cuotas" ? tCuotas.chip : s === "metas" ? tMetas.chip : s === "cuentas" ? tCuentas.cuentas : s === "personas" ? tPersonas.personas : s === "reportes" ? tReportes.reportes : t.app[s];
+  s === "cuotas" ? tCuotas.chip : s === "metas" ? tMetas.chip : s === "cuentas" ? tCuentas.cuentas : s === "personas" ? tPersonas.personas : s === "grupos" ? tLista.compartido : s === "reportes" ? tReportes.reportes : t.app[s];
 const ICON: Record<Nav, ReactNode> = {
   panel: Icons.panel,
   bandeja: Icons.bandeja,
@@ -652,7 +653,7 @@ export function Shell({ me }: { me: Me }) {
   const pendingCount = bandeja ? (bandeja.total ?? bandeja.pendientes.length) + bandeja.enviados.length : 0;
   const pendingText = `${pendingCount}${bandeja?.hayMas && bandeja.total === undefined ? "+" : ""}`;
   const badge = pendingCount > 0 ? <span className="badge">{pendingText}</span> : null;
-  const title = isPlan(vista) ? t.app.planificacion : enGrupos ? t.app.grupos : nombreDe(vista);
+  const title = isPlan(vista) ? t.app.planificacion : enGrupos ? tLista.compartido : nombreDe(vista);
   /** La cuenta que ocupa la pantalla: se marca ella en la barra lateral, y no el Panel. */
   const cuentaAbierta = full && vista === "cuentas" ? dir.id : null;
   const side = cuentaAbierta ? null : sideOf(vista);
@@ -838,7 +839,7 @@ export function Shell({ me }: { me: Me }) {
           {solo && FULL_CLOUD.includes(vista) ? <SoloGrupos onGroups={() => go("grupos")} /> : null}
           {enGrupos ? (
             <>
-              <div className={`psegs gseg${dir.id ? " abierto" : ""}`} role="group" aria-label={t.app.grupos}>
+              <div className={`psegs gseg${dir.id ? " abierto" : ""}`} role="group" aria-label={tLista.compartido}>
                 {link("grupos", "pseg", vista === "grupos", <>{ICON.grupos}{t.app.grupos}</>)}
                 {link("personas", "pseg", vista === "personas", <>{ICON.personas}{tPersonas.personas}</>)}
               </div>
