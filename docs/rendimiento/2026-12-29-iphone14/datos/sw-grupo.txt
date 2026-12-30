@@ -1,0 +1,57 @@
+ventana s 3.1 actualizaciones 22079 ms 187
+   944     2.3 ms  Preference List · ToolbarAppearanceModifier
+   834     1.1 ms  Layout: LazyViewGeometry · _ConditionalContent
+   708     4.5 ms  Preference List · TransactionalPreferenceTransformModifier
+   684     0.8 ms  Transaction · _ConditionalContent
+   642     0.8 ms  Transaction · TupleView
+   611     1.2 ms  Preference List · _ZStackLayout
+   570     0.7 ms  Transaction · _AnimationModifier
+   473     1.1 ms  Preference List · _BackgroundModifier
+   472     5.2 ms  Preference List · ToolbarModifier
+   456     0.9 ms  Transaction · PlaceholderContentView
+   387     0.5 ms  Layout: LazyViewGeometry · SectionContainer
+   345     0.6 ms  DisplayList Item: LazyPreference<DisplayList.Key> · _ZStackLayout
+   312     0.1 ms  LazyDisplayListWrapper · _ConditionalContent
+   237     0.4 ms  Preference List · _VStackLayout
+   236     0.7 ms  Transaction · _ValueTransactionModifier
+   236     1.1 ms  Preference List · _PreferenceTransformModifier
+   236     1.3 ms  Preference List · _PreferenceWritingModifier
+   236     1.5 ms  Preference List · AlertModifier
+   236     0.9 ms  Preference List · _BackgroundPreferenceModifier
+   236     2.8 ms  Preference List · NavigationSplitRepresentable
+   212     0.2 ms  MainThreadRequiringScrollPhase · SystemScrollView
+   207     0.4 ms  DisplayList Item: LazyPreference<DisplayList.Key> · OpacityRendererEffect
+   181     0.1 ms  GlassEffectItemRadii · ForEach
+   160     0.1 ms  LazyDisplayListWrapper · SectionContainer
+   156     0.2 ms  Transaction · VStack
+   148     0.1 ms  LayoutPositionQuery · _PaddingLayout
+   146     0.3 ms  DisplayList Item: RendererEffectDisplayList<OpacityRendererEffect> · OpacityRendererEffect
+   141     0.5 ms  LazyPreferencePrefetchSubviews · LazyVStackLayout
+   141     0.2 ms  LazyPreferencePrefetchItems · LazyVStackLayout
+   138     0.3 ms  DisplayList Item: LazyPreference<DisplayList.Key> · _BackgroundModifier
+   135     0.8 ms  Transaction · IDView
+   135     0.1 ms  Transaction · _OverlayModifier
+--- por tiempo
+   37.0 ms    120  LazySubviewPlacements<LazyVStackLayout> · LazyVStackLayout
+   10.1 ms     15  DynamicContainerInfo<DynamicLayoutViewAdaptor> · _HStackLayout
+    8.3 ms      3  LazyViewGeometry · _ConditionalContent
+    5.5 ms     34  Text Content · Text
+    5.2 ms    472  Preference List · ToolbarModifier
+    4.9 ms      8  DynamicContainerInfo<DynamicLayoutViewAdaptor> · _VStackLayout
+    4.5 ms    708  Preference List · TransactionalPreferenceTransformModifier
+    3.7 ms    120  LazyCollectedPlacements · LazyVStackLayout
+    3.2 ms    118  UpdatedHostingScrollView · SystemScrollView
+    3.0 ms      6  Platform Item list (menus, etc.): PreferenceTransform<PlatformItemList.Key> · Image
+    3.0 ms    126  View Transform · SystemScrollView
+    2.8 ms    236  Preference List · NavigationSplitRepresentable
+    2.4 ms      7  Layout: RootGeometry · Root View for AnyView
+    2.3 ms    944  Preference List · ToolbarAppearanceModifier
+    2.1 ms    132  DisplayList Item: LazyPreference<DisplayList.Key> · LazyVStackLayout
+    2.1 ms    125  ScrollPrefetch · 
+    1.9 ms    119  ScrollActionDispatcher<OnScrollGeometryChangeModifier.GeometryActionProvider> · OnScrollGeometryChangeModifier
+    1.9 ms    118  Preference List · LazyVStackLayout
+    1.7 ms    119  LazyPreference<SearchNavigationSplitViewCandidateKey> · LazyVStackLayout
+    1.5 ms    236  Preference List · AlertModifier
+    1.4 ms      3  DynamicViewList<_ConditionalContent<_ConditionalContent, ModifiedContent>> · _ConditionalContent
+    1.4 ms    123  ScrollViewAdjustedState · SystemScrollView
+vidrio: 1263 de 22079 actualizaciones, 5 ms de 187

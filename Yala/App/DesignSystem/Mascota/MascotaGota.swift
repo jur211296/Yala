@@ -46,8 +46,14 @@ struct MascotaGota: View {
         if let visible = MascotaReglas.ladoVisible(base: lado, contexto: contexto, tipoDeLetra: tipoDeLetra, creceConTexto: creceConTexto) {
             Group {
                 if MascotaGota.anima(pedida: animada, permitida: animacionPermitida, reducirMovimiento: reducirMovimiento) {
-                    TimelineView(.animation(minimumInterval: MascotaGota.intervalo)) { linea in
-                        lienzo(lado: visible, pose: ritmo.pose(estado, en: linea.date))
+                    if ritmo == .vivaDelMas {
+                        TimelineView(CompasDeLaGotaViva()) { linea in
+                            lienzo(lado: visible, pose: ritmo.pose(estado, en: linea.date))
+                        }
+                    } else {
+                        TimelineView(.animation(minimumInterval: MascotaGota.intervalo)) { linea in
+                            lienzo(lado: visible, pose: ritmo.pose(estado, en: linea.date))
+                        }
                     }
                 } else {
                     lienzo(lado: visible, pose: .quieta(estado))
@@ -80,6 +86,37 @@ struct MascotaGota: View {
     }
 }
 
+/// Cuándo se repinta la Gota viva del «+». Es la única que se mueve sin parar, y repintarla 30 veces por segundo tenía al
+/// iPhone 14 ocupado con el Panel quieto: 8,4 % de CPU de Yala y ~20 % del sistema recomponiendo la pantalla (29-dic-2026).
+/// Respirando se mueve menos de medio píxel cada octavo de segundo, así que ahí va a 8 por segundo; el parpadeo y el
+/// saltito siguen a 30. El movimiento es el mismo (`MascotaPose.vivaDelMas`).
+nonisolated struct CompasDeLaGotaViva: TimelineSchedule {
+    static let respirando: TimeInterval = 1.0 / 8.0
+    static let enUnGesto: TimeInterval = 1.0 / 30.0
+
+    /// Los segundos que faltan para el gesto siguiente; 0 dentro de uno.
+    static func hastaElGesto(segundo t: Double) -> Double {
+        let parpadeo = t - (t / MascotaPose.parpadeoViva).rounded(.down) * MascotaPose.parpadeoViva
+        let salto = t - (t / MascotaPose.saltoViva).rounded(.down) * MascotaPose.saltoViva
+        let abre = MascotaPose.parpadeoViva * MascotaPose.inicioParpadeoViva
+        if parpadeo >= abre || salto < MascotaPose.duracionSaltoViva { return 0 }
+        return min(abre - parpadeo, MascotaPose.saltoViva - salto)
+    }
+
+    static func espera(segundo t: Double) -> TimeInterval {
+        let falta = hastaElGesto(segundo: t)
+        return falta <= enUnGesto ? enUnGesto : min(respirando, falta)
+    }
+
+    func entries(from inicio: Date, mode: TimelineScheduleMode) -> AnyIterator<Date> {
+        var siguiente = inicio
+        return AnyIterator {
+            defer { siguiente += Self.espera(segundo: siguiente.timeIntervalSinceReferenceDate) }
+            return siguiente
+        }
+    }
+}
+
 /// Cómo se mueve una Gota animada.
 enum MascotaRitmo: Equatable, Sendable {
     /// El ciclo de su estado (`MascotaPose.en`): lo de siempre.
@@ -104,9 +141,11 @@ extension MascotaPose {
     /// Lo que dura el saludo de la Gota que habla; después, quieta.
     static let duracionSaludo: Double = 1.4
     /// La Gota viva del «+»: parpadea cada 4 s y da un saltito de 1,4 s cada 12 s (opción 6C).
-    static let parpadeoViva: Double = 4
-    static let saltoViva: Double = 12
-    static let duracionSaltoViva: Double = 1.4
+    nonisolated static let parpadeoViva: Double = 4
+    nonisolated static let saltoViva: Double = 12
+    /// En qué punto de su ciclo de 4 s empieza a cerrar los ojos.
+    nonisolated static let inicioParpadeoViva: Double = 0.93
+    nonisolated static let duracionSaltoViva: Double = 1.4
 
     /// El saludo de la Gota que habla, `t` segundos después de aparecer: un saltito corto y quieta después.
     static func saludo(segundo t: Double) -> MascotaPose {
@@ -123,7 +162,7 @@ extension MascotaPose {
         let r = suave(fraccion(t, 3.6))
         p.cuerpoEscalaX = 1 + 0.025 * r
         p.cuerpoEscalaY = 1 - 0.035 * r
-        p.ojosEscalaY = interpola(fraccion(t, parpadeoViva), [(0, 1), (0.93, 1), (0.96, 0.1), (1, 1)])
+        p.ojosEscalaY = interpola(fraccion(t, parpadeoViva), [(0, 1), (inicioParpadeoViva, 1), (0.96, 0.1), (1, 1)])
         let enElSalto = fraccion(t, saltoViva) * saltoViva
         if enElSalto < duracionSaltoViva {
             saltito(&p, enElSalto / duracionSaltoViva, altura: 16)

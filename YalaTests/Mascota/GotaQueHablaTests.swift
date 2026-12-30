@@ -175,6 +175,30 @@ struct GotaQueHablaTests {
     }
 
     @Test
+    func laGotaDelMas_respirandoSeRepintaPoco_yEnSusGestosA30() {
+        // Encuesta de 24 s (dos ciclos de salto). Entre gestos, 8 por segundo: a 30 fijos gastaba ~30 % de CPU con el
+        // Panel quieto (iPhone 14, 29-dic-2026). Dentro de un gesto, nunca más lento que 30.
+        let inicio = Date(timeIntervalSinceReferenceDate: 1_200)
+        let entradas = CompasDeLaGotaViva().entries(from: inicio, mode: .normal).prefix { $0 < inicio.addingTimeInterval(24) }
+        let segundos = entradas.map(\.timeIntervalSinceReferenceDate)
+        #expect(segundos.count < 24 * 14, "se repinta \(segundos.count) veces en 24 s")
+        for (antes, despues) in zip(segundos, segundos.dropFirst()) {
+            #expect(despues > antes)
+            #expect(despues - antes <= CompasDeLaGotaViva.respirando + 0.001)
+            if CompasDeLaGotaViva.hastaElGesto(segundo: antes) == 0 {
+                #expect(despues - antes <= CompasDeLaGotaViva.enUnGesto + 0.001, "un gesto a saltos en \(antes)")
+            }
+        }
+        // Ningún gesto empieza en medio de una espera larga: el parpadeo se pinta con los ojos cerrados en cada ciclo.
+        for ciclo in 0..<6 {
+            let base = 1_200 + Double(ciclo) * MascotaPose.parpadeoViva
+            #expect(segundos.contains {
+                $0 >= base && $0 < base + MascotaPose.parpadeoViva && MascotaPose.vivaDelMas(segundo: $0).ojosEscalaY < 0.5
+            }, "sin parpadeo en el ciclo \(ciclo)")
+        }
+    }
+
+    @Test
     func laGotaDelMas_noCambiaDeTamano_niSaleDelCuadro() {
         for decima in 0..<240 {
             let p = MascotaPose.vivaDelMas(segundo: Double(decima) / 10)

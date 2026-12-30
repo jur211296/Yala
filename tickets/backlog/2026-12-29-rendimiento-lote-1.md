@@ -1,0 +1,34 @@
+---
+id: 2026-12-29-rendimiento-lote-1
+status: backlog
+priority: high
+area: "planning, performance"
+created: 2026-12-29
+updated: 2026-12-29
+source: Análisis de rendimiento en el iPhone 14 (YAL-845).
+toca: Yala/App/Views/Planning/BudgetsListView.swift, Yala/App/Views/Planning/PresupuestosIA/PresupuestosParaTiView.swift, Yala/App/Logic/PrediccionGasto/PrediccionGastoVistas.swift, Yala/App/Logic/PrediccionGasto/PrediccionGastoEntrada.swift, Yala/App/Logic/PresupuestosIA/PresupuestosIADatos.swift, Yala/App/Logic/PresupuestosIA/HistoriaDelPresupuesto.swift, YalaTests/, qa/coverage/
+---
+# Presupuestos: entrar congela casi un segundo y la lista sale vacía
+
+**Qué ve la persona.** Toca «Presupuestos», aparece el encabezado con la pantalla vacía unos 0,7 s (0,72 s en el vídeo), la burbuja de la Gota cambia de texto en ese rato y después salen los presupuestos de golpe.
+
+La medición: `docs/rendimiento/2026-12-29-iphone14/` (iPhone 14, iOS 27.2, Yala Dev en Release-Dev, 3.100 movimientos de muestra, 29-dic-2026, todo por Wi-Fi). Las cifras son «peor congelamiento» del hilo principal.
+
+**Medido.** Entrar: 849 y 885 ms. En la 2.3.1, con los mismos 3.100 movimientos, 327 y 356 ms: es una regresión de la 2.4.
+
+**Causa, en la traza `con3-presupuestos` (Time Profiler).**
+
+| Trabajo en el hilo principal | Costo | Dónde |
+|---|---|---|
+| «Cierras en ~S/…» de cada fila, calculado dentro del `body` | ~202 ms | `PrediccionGastoVistas.swift:393` y `:449`; lee en `PrediccionGastoEntrada.cargar` (`:193`) |
+| La propuesta de la burbuja («Te propongo S/…») | ~182 ms | `PresupuestosParaTiView.buscarPropuesta` (`:132`), `PresupuestosIADatos.swift:69`, `HistoriaDelPresupuesto.swift:48` |
+
+La predicción llegó con la 2.4, lote 1 (9-dic) y la burbuja con la mascota (15-dic, `a5c4be7ad2`). La lista no enseña nada mientras `hasLoadedOnce` es falso (`BudgetsListView.swift:298`): estaba pensado para un cuadro y hoy dura casi un segundo. Las animaciones nuevas no intervienen.
+
+**Propuesta.**
+1. La lista se pinta sin esperar la predicción; «Cierras en ~S/…» llega después, con su línea ya reservada para que nada salte. Se calcula por tramos (`CesionDelHilo`), no en el `body`.
+2. Las dos lecturas comparten los movimientos: hoy cada una lee meses por su cuenta.
+3. La burbuja sale una sola vez, con su texto definitivo.
+4. Mientras carga, esqueleto (`yalaSkeleton`) en vez de vacío.
+
+**Listo cuando**, en el iPhone 14 con la misma semilla y mediana de 3 entradas: peor congelamiento ≤ 350 ms (la cifra de la 2.3.1), en vídeo no hay ningún cuadro con la lista vacía y la burbuja no cambia de texto. Los montos previstos no cambian (test).
