@@ -194,7 +194,7 @@ describe("apuntar: la cola común de borradores (D9)", () => {
       [{ fecha: "2027-01-20" }, "fecha"],
       [{ cuenta: "no-es-un-id" }, "cuenta"],
       [{ subcategoria: 7 }, "subcategoria"],
-      [{ descripcion: "x".repeat(121) }, "descripcion"],
+      [{ descripcion: "x".repeat(501) }, "descripcion"],
       [{ importe: 0.001 }, "importe"],
       [{ divisa: "XYZ" }, "divisa"],
       [{ fecha: "2027-01-17" }, "fecha"],

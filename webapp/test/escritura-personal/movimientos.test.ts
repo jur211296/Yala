@@ -226,7 +226,7 @@ describe("crear un registro", () => {
     expect(String(args.p_row_hlc)).toMatch(/^2027-01-15T08:00:00\.000Z-0000-0eb[0-9a-f]{13}$/);
   });
 
-  it("un ingreso en otra divisa: positivo, convertido a tu divisa con la tasa del día; otro día va a mediodía de tu zona", async () => {
+  it("un ingreso en otra divisa: positivo, convertido a tu divisa con la tasa del día; otro día va con la hora de ahora, como en la app", async () => {
     const { browser, llamadas } = await montar();
     const res = await post(browser, "/api/movimientos/crear", { tipo: "income", importe: 100, divisa: "usd", cuenta: SOLES, subcategoria: SUB_SUELDO, fecha: "2027-01-13" });
     expect(res.status).toBe(201);
@@ -234,8 +234,8 @@ describe("crear un registro", () => {
     // El 13 no tiene fila de tasas ni ninguna anterior (solo la del 15): la de la tabla estática de la app (3,72), provisional.
     expect(campos.money).toMatchObject({ amount: "100.0000", amount_in_preferred_currency: "372.0000", exchange_rate: "3.72000000", preferred_currency_code: "PEN" });
     expect(campos.money!.is_exchange_rate_provisional).toBe(true);
-    // Mediodía en Lima (UTC-5) = 17:00 UTC.
-    expect(plano(campos)).toMatchObject({ date: "2027-01-13T17:00:00.000Z", local_day: "2027-01-13", currency_code: "USD", category_ref: CAT_SUELDO, note: null });
+    // Son las 3:00 en Lima (UTC-5) = 8:00 UTC (NUEVO-19).
+    expect(plano(campos)).toMatchObject({ date: "2027-01-13T08:00:00.000Z", local_day: "2027-01-13", currency_code: "USD", category_ref: CAT_SUELDO, note: null });
   });
 
   it("una transferencia: las dos patas en un paso, salida negativa y entrada positiva en la divisa de cada cuenta", async () => {
@@ -297,7 +297,7 @@ describe("crear un registro", () => {
       [{ tipo: "gasto", importe: 1, cuenta: ARCHIVADA, fecha: "2027-01-15" }, "cuenta"],
       [{ tipo: "gasto", importe: 1, cuenta: SOLES, fecha: "2026-02-30" }, "fecha"],
       [{ tipo: "gasto", importe: 1, cuenta: SOLES, fecha: "2027-01-17" }, "fecha"],
-      [{ tipo: "gasto", importe: 1, cuenta: SOLES, fecha: "2027-01-15", nota: "x".repeat(121) }, "nota"],
+      [{ tipo: "gasto", importe: 1, cuenta: SOLES, fecha: "2027-01-15", nota: "x".repeat(501) }, "nota"],
       [{ tipo: "gasto", importe: 1, cuenta: SOLES, fecha: "2027-01-15", subcategoria: SUB_SUELDO }, "subcategoria"],
       [{ tipo: "gasto", importe: 1, cuenta: SOLES, fecha: "2027-01-15", etiquetas: ["no"] }, "etiquetas"],
       [{ tipo: "transferencia", importe: 1, cuenta: SOLES, cuenta_destino: SOLES, fecha: "2027-01-15" }, "cuenta_destino"],
@@ -353,7 +353,7 @@ describe("editar un registro", () => {
     });
     expect(res.status).toBe(200);
     const p = plano(llamadas[0]!.args.p_fields);
-    expect(p).toMatchObject({ amount: "20.0000", date: "2027-01-12T17:00:00.000Z", local_day: "2027-01-12", note: "Devolución", subcategory_ref: SUB_SUELDO, category_ref: CAT_SUELDO });
+    expect(p).toMatchObject({ amount: "20.0000", date: "2027-01-12T08:00:00.000Z", local_day: "2027-01-12", note: "Devolución", subcategory_ref: SUB_SUELDO, category_ref: CAT_SUELDO });
     expect(p).not.toHaveProperty("account_ref");
 
     const igual = await post(browser, "/api/movimientos/editar", { id: TX_GASTO, tipo: "gasto", importe: 20, cuenta: SOLES, subcategoria: SUB_MERCADO, nota: "Pan", fecha: "2027-01-14" });
@@ -369,8 +369,8 @@ describe("editar un registro", () => {
       ["web_upsert_tx_item", TX_PATA_PEN],
       ["web_upsert_tx_item", TX_OTRA_PEN],
     ]);
-    expect(plano(llamadas[0]!.args.p_fields)).toEqual({ date: "2027-01-13T17:00:00.000Z", local_day: "2027-01-13", note: "A la caja" });
-    expect(plano(llamadas[1]!.args.p_fields)).toEqual({ date: "2027-01-13T17:00:00.000Z", local_day: "2027-01-13" });
+    expect(plano(llamadas[0]!.args.p_fields)).toEqual({ date: "2027-01-13T08:00:00.000Z", local_day: "2027-01-13", note: "A la caja" });
+    expect(plano(llamadas[1]!.args.p_fields)).toEqual({ date: "2027-01-13T08:00:00.000Z", local_day: "2027-01-13" });
 
     const otroImporte = await post(browser, "/api/movimientos/editar", { id: TX_PATA, tipo: "transferencia", importe: 90, cuenta: SOLES, fecha: "2027-01-14" });
     expect([otroImporte.status, await otroImporte.json()]).toEqual([403, { error: "no_permitido" }]);
@@ -399,12 +399,12 @@ describe("editar un registro", () => {
   });
 
   it("la nota escrita en el iPhone no se reescribe: sin nota no se toca, y la misma nota limpia tampoco", async () => {
-    const { browser, llamadas } = await montar({}, [{ sync_id: TX_GASTO, note: "Pan\ny leche " + "x".repeat(130) }]);
+    const { browser, llamadas } = await montar({}, [{ sync_id: TX_GASTO, note: "Pan\ny leche " + "x".repeat(510) }]);
     const sinNota = await post(browser, "/api/movimientos/editar", { id: TX_GASTO, tipo: "gasto", importe: 25, cuenta: SOLES, fecha: "2027-01-14" });
     expect(sinNota.status).toBe(200);
     expect(plano(llamadas[0]!.args.p_fields)).toMatchObject({ amount: "-25.0000" });
     expect(plano(llamadas[0]!.args.p_fields)).not.toHaveProperty("note");
-    const larga = await post(browser, "/api/movimientos/editar", { id: TX_GASTO, tipo: "gasto", importe: 25, cuenta: SOLES, nota: "y".repeat(121), fecha: "2027-01-14" });
+    const larga = await post(browser, "/api/movimientos/editar", { id: TX_GASTO, tipo: "gasto", importe: 25, cuenta: SOLES, nota: "y".repeat(501), fecha: "2027-01-14" });
     expect([larga.status, await larga.json()]).toEqual([400, { error: "entrada", campo: "nota" }]);
   });
 

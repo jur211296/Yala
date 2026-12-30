@@ -202,7 +202,8 @@ describe("las rutas de cuotas", () => {
     expect(campos.money).toMatchObject({ amount: "-2400.0000", amount_in_preferred_currency: "-2400.0000", preferred_currency_code: "PEN" });
     expect(plano(campos)).toMatchObject({
       local_day: "2027-01-10",
-      date: "2027-01-10T17:00:00.000Z",
+      // Con la hora de ahora, como en la app (NUEVO-19).
+      date: "2027-01-10T08:00:00.000Z",
       currency_code: "PEN",
       note: "Celular",
       account_ref: VISA,

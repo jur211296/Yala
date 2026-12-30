@@ -20,7 +20,8 @@ import { convertOn } from "../../../shared-core/src/logic/fx";
 import { addDays, dayInZone, zonedDayStartUtc, type Day } from "../../../shared-core/src/logic/dates";
 import { num } from "../../../shared-core/src/logic/types";
 import { loadRates, type ToolContext } from "../../../shared-core/src/toolCore";
-import { claveDe, contexto, grupoMoney, instanteDe, KNOWN_CURRENCIES, leerSubcategoria, NOTA_MAX } from "./escrituraMovimientos";
+import { claveDe, contexto, grupoMoney, instanteDe, KNOWN_CURRENCIES, leerSubcategoria } from "./escrituraMovimientos";
+import { NOMBRE_MAX, NOTA_MAX } from "./topes";
 import { llevarALaBandeja } from "./escrituraPagos";
 import { empaquetar } from "./escrituraPersonal";
 import { BORRAR_PAGO } from "./escrituraPlanificacion";
@@ -123,7 +124,7 @@ interface Datos {
 
 function leerDatos(b: Plano): { ok: true; v: Datos } | Fallo {
   const nombre = texto(b.nombre);
-  if (!nombre || [...nombre].length > NOTA_MAX) return entrada("nombre");
+  if (!nombre || [...nombre].length > NOMBRE_MAX) return entrada("nombre");
   const monto = importe(b.monto);
   if (monto === null) return entrada("monto");
   if (typeof b.tea !== "number" || !Number.isFinite(b.tea) || b.tea < 0 || b.tea > TEA_MAX_PRESTAMO) return entrada("tea");

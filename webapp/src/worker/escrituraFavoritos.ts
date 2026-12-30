@@ -18,15 +18,15 @@ import { num } from "../../../shared-core/src/logic/types";
 import type { Favorito } from "../client/app/api";
 import { empaquetar } from "./escrituraPersonal";
 import type { PeticionDeEscritura, RespuestaDeEscritura, RutaDeEscritura } from "./rutasEscritura";
+import { IMPORTE_MAX, NOTA_MAX } from "./topes";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const UNSAFE_CHARS = /[\p{Cc}\u200E\u200F\u202A-\u202E\u2066-\u2069]/gu;
 const KNOWN_CURRENCIES = new Set(Object.keys(STATIC_RATES_PER_USD));
 
 export const NOMBRE_MAX = 120;
-export const NOTA_MAX = 500;
 export const ORDEN_MAX = 100_000;
-const MONTO_MAX = 1_000_000_000;
+const MONTO_MAX = IMPORTE_MAX;
 const ETIQUETAS_MAX = 200;
 
 /** Tipo de la web ↔ `transaction_type` de la app. */

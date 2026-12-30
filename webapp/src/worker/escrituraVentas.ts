@@ -19,7 +19,8 @@ import { NOT_DELETED } from "../../../shared-core/src/data";
 import { addDays, dayInZone, zonedDayStartUtc, type Day } from "../../../shared-core/src/logic/dates";
 import { num } from "../../../shared-core/src/logic/types";
 import { loadRates, type ToolContext } from "../../../shared-core/src/toolCore";
-import { claveDe, contexto, grupoMoney, instanteDe, KNOWN_CURRENCIES, leerSubcategoria, NOTA_MAX } from "./escrituraMovimientos";
+import { claveDe, contexto, grupoMoney, instanteDe, KNOWN_CURRENCIES, leerSubcategoria } from "./escrituraMovimientos";
+import { NOMBRE_MAX } from "./topes";
 import { empaquetar } from "./escrituraPersonal";
 import { fechaDeOcurrencia, leerLazos } from "./lecturas/bandejaLazos";
 import { borradorPorId } from "./lecturas/bandeja";
@@ -150,7 +151,7 @@ interface Datos {
 
 function leerDatos(b: Plano): { ok: true; v: Datos } | Fallo {
   const titulo = typeof b.titulo === "string" ? b.titulo.replace(UNSAFE_CHARS, "").replace(/\s+/g, " ").trim() : "";
-  if (!titulo || [...titulo].length > NOTA_MAX) return entrada("titulo");
+  if (!titulo || [...titulo].length > NOMBRE_MAX) return entrada("titulo");
   const total = importe(b.total);
   if (total === null) return entrada("total");
   const cuotas = b.cuotas;
