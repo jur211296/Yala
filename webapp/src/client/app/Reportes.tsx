@@ -23,6 +23,7 @@ import { getJson } from "./api";
 import { csvEscaped } from "./csv";
 import { magnitudDelCambio, textoDelCambio } from "./estadisticas/cambio";
 import { COLOR_NECESIDAD } from "./FilaRegistro";
+import { compartir } from "./filtrosCompartidos";
 import { FlujoDeCaja } from "./FlujoDeCaja";
 import { moneyParts, todayKey } from "./format";
 import { GotaDice } from "./mascota/GotaDice";
@@ -698,6 +699,7 @@ function VistaComparativa({ dir, home, refresco }: { dir: Direccion; home: Sec; 
   const alDia = leido?.query === query;
   const cambiar = (c: Partial<Estado>) => {
     const e = { ...estado, ...c };
+    if (c.periodo) compartir("reportes", c.periodo);
     const q = { periodo: escribirPeriodo(e.periodo), contra: e.contra === "anio" ? "anio" : undefined, niveles: e.niveles.join(",") === ACCESOS.categoria.join(",") ? undefined : e.niveles.join(",") };
     nav().ir(escribirDireccion({ sec: "reportes", q }, home), { reemplazar: true });
   };

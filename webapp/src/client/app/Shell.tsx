@@ -30,14 +30,14 @@ import { UserRound, WalletCards } from "lucide-react";
 import type { Cuentas as CuentasData } from "../../worker/lecturas/cuentas";
 import { texts } from "../i18n";
 import { avisosAlPie, deArea, TEXTOS } from "../i18n/areas/comun";
-import { getJson, valores, type Categoria, type Enviado, type Movimiento, type Panel as PanelData } from "./api";
+import { empaquetar, getJson, huellaDe, valores, type Categoria, type Enviado, type Movimiento, type Panel as PanelData } from "./api";
 import { tApuntar } from "../i18n/areas/apuntar";
 import { tAcciones } from "../i18n/areas/registros-acciones";
 import { named, todayKey } from "./format";
 import { Icons } from "./icons";
 import { Gota, useGotaVisible } from "./mascota/Gota";
 import { Monto } from "./Monto";
-import { contenidoAvatar, estiloDePreferencias, fijarPreferencias, periodoInicial, prefs, textoSobre, usePreferencias, type Preferencias } from "./preferencias";
+import { contenidoAvatar, estiloDePreferencias, fijarPreferencias, periodoInicial, prefs, textoSobre, urlDePresupuestos, usePreferencias, type Preferencias } from "./preferencias";
 import { colorSeguro, COLOR_POR_DEFECTO, iconoLucide } from "./simbolos";
 import { Panel } from "./Panel";
 import { calendarioDelPanel, consultaDelGasto, leerEstadoPanel } from "./panel/Tarjetas";
@@ -60,10 +60,12 @@ import { Pagos } from "./Pagos";
 import { Cuotas } from "./Cuotas";
 import { Metas } from "./Metas";
 import { ChatIA } from "./ChatIA";
-import { AvisoDeEnvio, Grupos, SoloGrupos, useListaGrupos } from "./Grupos";
+import { AvisoDeEnvio, Grupos, SoloGrupos, useListaGrupos, type ListaGrupos } from "./Grupos";
 import { Personas } from "./Personas";
 import { Presupuestos } from "./Presupuestos";
+import { atajoDe, teclaDe, type Atajo } from "./atajos";
 import { Busqueda, type Destino } from "./Busqueda";
+import { abrirCompartidos, destinoCompartido, olvidarCompartidos } from "./filtrosCompartidos";
 import { urlRegistros, type FiltroInicial } from "./Registros";
 import { capaDe, escribirDireccion, FULL_CLOUD, isPlan, leerDireccion, MAS, nav, pathOf, segmentOf, shortcutLabel, SIDE, sideOf, tabOf, TABS, TABS_SOLO, usePaso, type Sec } from "./navegacion";
 import { tNavegacion } from "../i18n/areas/navegacion";
@@ -164,6 +166,12 @@ function AvisosDe({ ruta, refresco }: { ruta: string; refresco: number }) {
 function avisosDelPanel(p: PanelData): string[] {
   const { cuentas, mes, ultimos } = p as { cuentas: ConAvisos; mes: ConAvisos; ultimos: ConAvisos };
   return avisosAlPie([cuentas, mes, ultimos].flatMap((x) => x.avisos ?? []));
+}
+
+if (typeof document !== "undefined") {
+  document.addEventListener("submit", (e) => {
+    if (e.target instanceof HTMLFormElement && e.target.action.endsWith("/auth/logout")) olvidarCompartidos();
+  });
 }
 
 export interface Me {
@@ -298,6 +306,8 @@ export function Shell({ me }: { me: Me }) {
   const solo = me.soloGrupos === true;
   const home: Sec = solo ? "grupos" : "panel";
   const full = !solo;
+  // Antes de pintar el menú: el filtro que se eligió antes de recargar sigue valiendo.
+  useState(() => abrirCompartidos(huellaDe(me.correo)));
   const paso = usePaso();
   const direccion = leerDireccion(paso.url, home);
   const { sec } = direccion;
@@ -349,7 +359,11 @@ export function Shell({ me }: { me: Me }) {
   const go = useCallback((s: Sec) => {
     const n = nav();
     // La sección en la que ya se está: sale del detalle y deja los filtros como estaban.
-    if (s !== vista) n.ir(pathOf(s, home));
+    // Otra: con el período y los filtros elegidos en las demás, si los tiene (REG-23).
+    if (s !== vista) {
+      const { url, texto } = destinoCompartido(s, home);
+      n.ir(url, { texto });
+    }
     else if (dir.id) n.ir(escribirDireccion({ sec: s, q: dir.q }, home), { texto: n.paso().texto });
     window.scrollTo(0, 0);
   }, [home, vista, urlVista]);
@@ -445,20 +459,6 @@ export function Shell({ me }: { me: Me }) {
 
   const openSearch = useCallback(() => nav().abrir({ tipo: "buscar" }), []);
 
-  // ⌘K / Ctrl+K abre y cierra la búsqueda desde cualquier sección (también con el foco en un campo).
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        if (e.repeat) return;
-        if (buscar) cerrar();
-        else openSearch();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [buscar, openSearch, cerrar]);
-
   /** La búsqueda llevó a otro sitio: el foco entra en el contenido, porque lo que la abrió ya no es lo que se mira. */
   const alContenido = useRef(false);
   useEffect(() => {
@@ -475,7 +475,10 @@ export function Shell({ me }: { me: Me }) {
   };
   const irDesdeBusqueda = (s: Sec) => {
     if (s === vista) desdeBusqueda(escribirDireccion({ sec: s, q: dir.q }, home), paso.texto);
-    else desdeBusqueda(pathOf(s, home));
+    else {
+      const { url, texto } = destinoCompartido(s, home);
+      desdeBusqueda(url, texto);
+    }
   };
 
   useEffect(() => {
@@ -516,25 +519,70 @@ export function Shell({ me }: { me: Me }) {
     const { url, debajo, texto } = nav().paso();
     nav().ir(url, { reemplazar: true, debajo, texto, capas: [{ tipo: "dividir" }] });
   };
-  // N abre «Nuevo registro» desde cualquier sección, como la app con el teclado del iPad: sin modificadores, sin otra hoja
-  // abierta y sin el foco en un campo (ahí la N se escribe).
-  const abrirConN = useRef(openApuntar);
-  abrirConN.current = openApuntar;
+  /** «Nuevo gasto» del grupo abierto o, si solo hay uno, del tuyo. Con varios se va a Grupos, que es donde se elige en cuál. */
+  const gastoDeGrupo = async () => {
+    if (pulsar("gasto-grupo") || (vista === "grupos" && dir.id)) return;
+    const { url } = nav().paso();
+    const activos = await getJson<ListaGrupos>("/api/grupos").then((l) => (l.puedeEscribir ? l.grupos.filter((g) => !g.archivado) : []), () => []);
+    // Mientras contestaba, la persona pudo irse a otro sitio o abrir algo.
+    if (nav().paso().url !== url || nav().paso().capas.length > 0) return;
+    if (activos.length !== 1) return go("grupos");
+    nav().ir(escribirDireccion({ sec: "grupos", id: activos[0]!.id, q: {} }, home));
+    nav().abrir({ tipo: "gasto" });
+  };
+  /**
+   * Pulsa el botón de esa acción si está a la vista: el de la hoja de arriba o, sin ninguna abierta, el de la pantalla. Así el
+   * atajo hace justo lo que el botón, y sin botón no hace nada.
+   */
+  const pulsar = (accion: "editar" | "deshacer" | "gasto-grupo"): boolean => {
+    const hojas = document.querySelectorAll(".modal");
+    const donde = accion === "editar" && hojas.length > 0 ? hojas[hojas.length - 1]! : document;
+    const boton = donde.querySelector<HTMLButtonElement>(`[data-atajo="${accion}"]`);
+    boton?.click();
+    return boton !== null;
+  };
+  /** Hace lo del atajo. `false`: no había qué hacer, y la tecla sigue siendo del navegador. */
+  const hacer = (a: Atajo): boolean => {
+    switch (a.que) {
+      case "buscar":
+        if (buscar) cerrar();
+        else openSearch();
+        return true;
+      case "deshacer":
+      case "editar":
+        return pulsar(a.que);
+      case "nuevo":
+        openApuntar();
+        return true;
+      case "gasto-grupo":
+        void gastoDeGrupo();
+        return true;
+      case "ia":
+        go("ia");
+        return true;
+      case "ajustes":
+        go("configurar");
+        return true;
+      case "seccion":
+        go(a.sec);
+        return true;
+    }
+  };
+  const alAtajo = useRef(hacer);
+  alAtajo.current = hacer;
   useEffect(() => {
-    if (!full) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "n" && e.key !== "N") return;
-      if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || e.isComposing) return;
       const el = e.target instanceof HTMLElement ? e.target : null;
-      if (el && (el.isContentEditable || el.closest("input, textarea, select, [contenteditable]"))) return;
-      // Toda hoja (`Hoja.tsx`) pinta su fondo `.modal`: con una abierta, la N no abre otra encima.
-      if (document.querySelector(".modal")) return;
-      e.preventDefault();
-      abrirConN.current();
+      const escribiendo = el !== null && (el.isContentEditable || el.closest("input, textarea, select, [contenteditable]") !== null);
+      // Toda hoja (`Hoja.tsx`) pinta su fondo `.modal`.
+      const a = atajoDe(e, { escribiendo, conHoja: document.querySelector(".modal") !== null, solo });
+      if (!a) return;
+      if (a.que === "buscar" && e.repeat) return e.preventDefault();
+      if (alAtajo.current(a)) e.preventDefault();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [full]);
+  }, [solo]);
   /** «Duplicar» (YAL-850): la hoja de Nuevo registro con lo de otro y la fecha de hoy. */
   const hojaDuplicar = full ? capaDe(paso, "duplicar") : undefined;
   const [registroEditado, setRegistroEditado] = useState<Movimiento | null>(null);
@@ -591,7 +639,7 @@ export function Shell({ me }: { me: Me }) {
   // Las secciones a las que lleva la búsqueda: las que esta cuenta puede abrir.
   const destinos: Destino[] = (Object.keys(ICON) as Nav[])
     .filter((k) => !solo || !FULL_CLOUD.includes(k))
-    .map((k) => ({ key: k, label: nombreDe(k), icon: ICON[k] }));
+    .map((k) => ({ key: k, label: nombreDe(k), icon: ICON[k], atajo: teclaDe(k, solo) }));
 
   const pendingCount = bandeja ? bandeja.pendientes.length + bandeja.enviados.length : 0;
   const pendingText = `${pendingCount}${bandeja?.hayMas ? "+" : ""}`;
@@ -629,14 +677,15 @@ export function Shell({ me }: { me: Me }) {
   }, [vista, full, loadPanel, loadCuentas]);
 
   /** Un enlace de verdad (abre en otra pestaña con ⌘-clic), que navega dentro de la página con el clic normal. */
-  const link = (s: Sec, className: string, current: boolean, children: ReactNode, label?: string, title?: string) => (
+  const link = (s: Sec, className: string, current: boolean, children: ReactNode, label?: string, title?: string, tecla?: string | null) => (
     <a
       key={s}
       className={className}
       href={pathOf(s, home)}
       aria-current={current ? "page" : undefined}
       aria-label={label}
-      title={title}
+      aria-keyshortcuts={tecla ?? undefined}
+      title={title && tecla ? `${title} (${tecla})` : title}
       onClick={(e) => {
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
         e.preventDefault();
@@ -658,8 +707,9 @@ export function Shell({ me }: { me: Me }) {
         {s === "bandeja" ? badge : null}
       </>,
       undefined,
-      // En la barra de íconos el nombre no se ve: lo dice al pasar el mouse.
+      // En la barra de íconos el nombre no se ve: lo dice al pasar el mouse, con su tecla.
       nombreDe(s),
+      teclaDe(s, solo),
     );
 
   /** «Más» (celular): lo que no cabe en las pestañas. */
@@ -728,6 +778,7 @@ export function Shell({ me }: { me: Me }) {
             </>,
             undefined,
             t.app.ia,
+            teclaDe("ia", solo),
           )}
           {link(
             "configurar",
@@ -740,6 +791,7 @@ export function Shell({ me }: { me: Me }) {
             </>,
             `${me.nombre} · ${t.app.configurar}`,
             t.app.configurar,
+            teclaDe("configurar", solo),
           )}
         </div>
       </aside>
@@ -960,7 +1012,12 @@ export function Shell({ me }: { me: Me }) {
           detalle={capaDe(paso, "registro")?.id ?? null}
           onClose={cerrar}
           onGo={(k) => irDesdeBusqueda(k as Sec)}
-          onRegistros={({ texto, ...q }) => desdeBusqueda(urlRegistros(texto ? { ...q, periodo: "todo" } : q), texto)}
+          onRegistros={({ texto = "", campo, ...q }) => desdeBusqueda(urlRegistros(texto ? { ...q, periodo: "todo" } : q), texto && empaquetar({ texto, filtros: {}, campo }))}
+          onPresupuesto={(id) => desdeBusqueda(urlDePresupuestos({ id }))}
+          onEditar={editarRegistro}
+          refresco={refresco}
+          onCambio={trasEscribir}
+          onToast={setToast}
           onDuplicar={duplicarRegistro}
           onDetalle={(id) => nav().ir(urlRegistros({}, id), { debajo: urlVista, texto: paso.texto, capas: [...paso.capas, { tipo: "registro", id }] })}
         />

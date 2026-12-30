@@ -3,23 +3,28 @@
  * «Filtros» (`RecordsFiltersView`) y los chips de lo aplicado. Aquí solo se pintan: las reglas de marcar y quitar están en
  * `api.ts`, los períodos en `periodos.ts` y los filtros los aplica el servidor (`lecturas/registros.ts`).
  *
- * En la hoja se elige en borrador y «Aplicar» lo pone todo de una vez; cerrarla lo deja como estaba. Cada valor puede estar
- * en «Mostrar solo» o en «Ocultar», nunca en los dos, y los dos modos conviven.
+ * En la hoja se elige en borrador y «Aplicar» lo pone todo de una vez; cerrarla lo deja como estaba y, si había cambios, pregunta
+ * antes. «Limpiar filtros» los quita, aplica y cierra. Cada valor puede estar en «Mostrar solo» o en «Ocultar», nunca en los dos,
+ * y los dos modos conviven. El pie y la pregunta (`PieDeFiltros`, `useCierre`) son los de las tres hojas de filtros: esta, la del
+ * Panel y la de Estadísticas.
  */
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { Calendar, ChevronDown, ChevronLeft, ChevronRight, X } from "lucide-react";
+import { Calendar, ChevronDown, ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 import { locale, texts } from "../i18n";
 import { tEstadisticas as te } from "../i18n/areas/estadisticas";
 import { tMiMes as tm } from "../i18n/areas/mi-mes";
 import { tPagos } from "../i18n/areas/pagos";
 import { tRegistros as tr } from "../i18n/areas/registros";
+import { tFiltros as tf } from "../i18n/areas/registros-filtros";
 import { cicloEntero, formaDelRango, limites, mover, PERIODOS, type Calendario, type Periodo, type TipoPeriodo } from "../../worker/lecturas/periodos";
 import {
   CON_LADOS,
   marcar,
   marcarSubcategoria,
+  mismosFiltros,
   monedaDelMonto,
   montoDe,
+  plano,
   poner,
   sinMontoSuelto,
   unicoHormiga,
@@ -38,6 +43,7 @@ import { tipoALaVista } from "./registro";
 import { NoCargo } from "./Shell";
 import { COLOR_POR_DEFECTO, colorSeguro } from "./simbolos";
 import "./registros-filtros.css";
+import "./registros/elegir.css";
 
 const t = texts();
 
@@ -252,11 +258,14 @@ export function SelectorTipo({ filtros, onChange }: { filtros: Filtros; onChange
 // ─── La hoja ───────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** Una opción que se marca. `otro`: está en el otro modo, y se dice con su palabra («Sin Uber»). */
-function Opcion({ nombre, marcada, otro, color, onClick }: { nombre: string; marcada: boolean | "mixed"; otro?: string | false; color?: string | null; onClick: () => void }) {
+function Opcion({ nombre, nota, marcada, otro, color, onClick }: { nombre: string; nota?: string; marcada: boolean | "mixed"; otro?: string | false; color?: string | null; onClick: () => void }) {
   return (
     <button type="button" className={`fil-op${otro ? " otro" : ""}`} aria-pressed={marcada} onClick={onClick}>
       {color !== undefined ? <i style={{ background: colorSeguro(color, COLOR_POR_DEFECTO) }} aria-hidden="true" /> : null}
-      <span>{otro || nombre}</span>
+      <span>
+        {otro || nombre}
+        {nota ? <small> · {nota}</small> : null}
+      </span>
     </button>
   );
 }
@@ -268,6 +277,72 @@ function Seccion({ titulo, children }: { titulo: string; children: ReactNode }) 
       <h3 id={id}>{titulo}</h3>
       {children}
     </section>
+  );
+}
+
+/** Marca o quita la categoría entera; las suyas que ya estaban sueltas dejan de hacer falta. */
+function alternarCategoria(filtros: Filtros, ocultar: boolean, c: Categoria): Filtros {
+  const entera = valores(filtros, ocultar ? "no_categoria" : "categoria").includes(c.id);
+  return marcar(marcar(filtros, "categoria", ocultar, c.subcategorias.map((s) => s.id), false), "categoria", ocultar, [c.id], !entera);
+}
+
+/** Lo que casa con lo escrito: primero las categorías enteras y después las subcategorías, como en la app (`categorySearchResults`). */
+export function categoriasQueCasan(categorias: readonly Categoria[], texto: string): { categoria: Categoria; sub: Categoria["subcategorias"][number] | null }[] {
+  const buscado = plano(texto.trim());
+  if (!buscado) return [];
+  const casa = (nombre: string) => plano(nombre).includes(buscado);
+  return [
+    ...categorias.filter((c) => casa(c.nombre)).map((categoria) => ({ categoria, sub: null })),
+    ...categorias.flatMap((categoria) => categoria.subcategorias.filter((s) => casa(s.nombre)).map((sub) => ({ categoria, sub }))),
+  ];
+}
+
+/** Las categorías con su buscador: con algo escrito, solo lo que casa, en una lista para tocar. */
+function Categorias({ categorias, filtros, ocultar, onChange }: { categorias: readonly Categoria[]; filtros: Filtros; ocultar: boolean; onChange: (f: Filtros) => void }) {
+  const [texto, setTexto] = useState("");
+  const puestas = valores(filtros, ocultar ? "no_categoria" : "categoria");
+  const enElOtro = valores(filtros, ocultar ? "categoria" : "no_categoria");
+  const casan = categoriasQueCasan(categorias, texto);
+  return (
+    <>
+      <label className="cap-buscar fil-buscar">
+        <Search aria-hidden={true} focusable={false} />
+        <input
+          type="search"
+          aria-label={tf.buscaCategoria}
+          placeholder={tf.buscaCategoria}
+          value={texto}
+          maxLength={60}
+          onChange={(e) => setTexto(e.target.value)}
+          // Intro aquí no aplica los filtros: se está buscando.
+          onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
+        />
+      </label>
+      {!texto.trim() ? (
+        categorias.map((c) => <CategoriaConHijas key={c.id} c={c} filtros={filtros} ocultar={ocultar} onChange={onChange} />)
+      ) : casan.length === 0 ? (
+        <p className="fil-nota" role="status">
+          {tf.ningunaCategoria(texto.trim())}
+        </p>
+      ) : (
+        <div className="fil-ops">
+          {casan.map(({ categoria: c, sub }) => {
+            const { id, nombre } = sub ?? c;
+            return (
+              <Opcion
+                key={id}
+                nombre={nombre}
+                nota={sub ? c.nombre : tf.todaLaCategoria}
+                color={c.color}
+                marcada={puestas.includes(c.id) || puestas.includes(id)}
+                otro={enElOtro.includes(id) && (ocultar ? tr.solo(nombre) : tr.sin(nombre))}
+                onClick={() => onChange(sub ? marcarSubcategoria(filtros, ocultar, c.id, c.subcategorias.map((s) => s.id), sub.id) : alternarCategoria(filtros, ocultar, c))}
+              />
+            );
+          })}
+        </div>
+      )}
+    </>
   );
 }
 
@@ -288,8 +363,7 @@ function CategoriaConHijas({ c, filtros, ocultar, onChange }: { c: Categoria; fi
           color={c.color}
           marcada={entera || (algunas && "mixed")}
           otro={otro(c.id, c.nombre)}
-          // Elegir la entera quita las sueltas que ya estaban.
-          onClick={() => onChange(marcar(marcar(filtros, "categoria", ocultar, hijas, false), "categoria", ocultar, [c.id], !entera))}
+          onClick={() => onChange(alternarCategoria(filtros, ocultar, c))}
         />
         {hijas.length > 0 ? (
           <button type="button" className="fil-abrir" aria-expanded={abierta} aria-controls={id} aria-label={`${c.nombre}: ${tr.subcategorias}`} onClick={() => setAbierta(!abierta)}>
@@ -304,6 +378,47 @@ function CategoriaConHijas({ c, filtros, ocultar, onChange }: { c: Categoria; fi
           ))}
         </div>
       ) : null}
+    </div>
+  );
+}
+
+/**
+ * Cerrar una hoja de filtros. Con cambios sin aplicar pregunta «¿Descartar los filtros?», como la app (REG-30); sin ellos, cierra.
+ * `pregunta` se pinta al lado de la hoja, no dentro.
+ */
+export function useCierre(cambio: boolean, onClose: () => void): { cerrar: () => void; pregunta: ReactNode } {
+  const [preguntando, setPreguntando] = useState(false);
+  const titulo = useId();
+  const seguir = () => setPreguntando(false);
+  return {
+    cerrar: () => (cambio ? setPreguntando(true) : onClose()),
+    pregunta: preguntando ? (
+      <Hoja className="eleg-pregunta" etiquetadaPor={titulo} onClose={seguir}>
+        <h2 id={titulo}>{tf.descartarTitulo}</h2>
+        <p>{tf.descartarTexto}</p>
+        <div className="reg-acc">
+          <button className="btn-s" type="button" onClick={seguir}>
+            {tf.seguirEligiendo}
+          </button>
+          <button className="btn-s reg-peligro" type="button" onClick={onClose}>
+            {tf.descartar}
+          </button>
+        </div>
+      </Hoja>
+    ) : null,
+  };
+}
+
+/** El pie de una hoja de filtros. «Limpiar filtros» los quita, aplica y cierra de una vez, como en la app (REG-29). */
+export function PieDeFiltros({ hayQueLimpiar, listo, onLimpiar }: { hayQueLimpiar: boolean; listo: boolean; onLimpiar: () => void }) {
+  return (
+    <div className="fil-pie">
+      <button className="btn-s" type="button" disabled={!hayQueLimpiar} onClick={onLimpiar}>
+        {tf.limpiarFiltros}
+      </button>
+      <button className="btn-p" type="submit" disabled={!listo}>
+        {tr.aplicar}
+      </button>
     </div>
   );
 }
@@ -365,6 +480,8 @@ export function HojaFiltros({
     if (!opciones || montoMal) return;
     onAplicar(sinMontoSuelto(poner(poner(f, "monto", elMonto ?? ""), "nota", (f.nota ?? "").trim()), opciones.divisas));
   };
+  const cambio = !mismosFiltros(poner(f, "nota", (f.nota ?? "").trim()), filtros) || monto.op !== op0 || (monto.op !== "" && (monto.a !== a0 || monto.b !== b0));
+  const { cerrar, pregunta } = useCierre(cambio, onClose);
   const casilla = (cual: "a" | "b", etiqueta: string) => (
     <label className="fil-num">
       <span aria-hidden="true">{simbolo(moneda)}</span>
@@ -373,10 +490,11 @@ export function HojaFiltros({
   );
 
   return (
-    <Hoja className="fil" etiquetadaPor={titulo} onClose={onClose} onSubmit={aplicar}>
+    <>
+    <Hoja className="fil" etiquetadaPor={titulo} onClose={cerrar} onSubmit={aplicar}>
       <div className="det-h">
         <h2 id={titulo}>{tr.filtros}</h2>
-        <button className="ib cerrar" type="button" onClick={onClose} aria-label={t.app.cerrar}>
+        <button className="ib cerrar" type="button" onClick={cerrar} aria-label={t.app.cerrar}>
           <X aria-hidden={true} focusable={false} />
         </button>
       </div>
@@ -424,9 +542,7 @@ export function HojaFiltros({
           </Seccion>
           <div data-seccion="categoria">
             <Seccion titulo={tr.categorias}>
-              {opciones.categorias.map((c) => (
-                <CategoriaConHijas key={c.id} c={c} filtros={f} ocultar={ocultar} onChange={setF} />
-              ))}
+              <Categorias categorias={opciones.categorias} filtros={f} ocultar={ocultar} onChange={setF} />
             </Seccion>
           </div>
           {opciones.etiquetas.length > 0 ? <Seccion titulo={tr.etiquetas}>{opcionesDe("etiqueta", opciones.etiquetas)}</Seccion> : null}
@@ -455,21 +571,9 @@ export function HojaFiltros({
         </div>
       )}
 
-      <div className="fil-pie">
-        <button
-          className="btn-s"
-          type="button"
-          onClick={() => {
-            setF({});
-            setMonto({ op: "", a: "", b: "" });
-          }}
-        >
-          {tr.limpiar}
-        </button>
-        <button className="btn-p" type="submit" disabled={!opciones || montoMal}>
-          {tr.aplicar}
-        </button>
-      </div>
+      <PieDeFiltros hayQueLimpiar={cambio || Object.keys(filtros).length > 0} listo={opciones !== null && !montoMal} onLimpiar={() => onAplicar({})} />
     </Hoja>
+    {pregunta}
+    </>
   );
 }

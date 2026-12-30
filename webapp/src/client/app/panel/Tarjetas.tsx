@@ -29,7 +29,7 @@ import type { GastoDelMes } from "../../../worker/lecturas/panel";
 import { escribirPeriodo, leerPeriodo, limites, type Calendario, type Periodo } from "../../../worker/lecturas/periodos";
 import type { Agrupacion, Tendencias as DatosTendencias, Tramo } from "../../../worker/lecturas/tendencias";
 import type { Borrador } from "../../../worker/lecturas/bandeja";
-import { empaquetar, getJson, marcar, poner, valores, type Filtros, type OpcionesRegistros, type Presupuesto, type Presupuestos } from "../api";
+import { empaquetar, getJson, marcar, mismosFiltros, poner, valores, type Filtros, type OpcionesRegistros, type Presupuesto, type Presupuestos } from "../api";
 import { Circulo, importeDe, nombreDeOrigen, simboloDe, textoFalta } from "../BandejaDetalle";
 import { useCategorias } from "../categorias";
 import { CirculoTrozo, colorTrozo, nombreTrozo, pct } from "../estadisticas/Distribucion";
@@ -42,6 +42,8 @@ import { escribirDireccion, nav } from "../navegacion";
 import { Avance, conSigno, cuando, freq, rotuloMes } from "../Pagos";
 import { textoEstado } from "../PagosCalendario";
 import { calendarioDePrefs, prefs, urlDePresupuestos, type WidgetPlanificacion, type WidgetTendencias } from "../preferencias";
+import { FILTROS_PANEL, guardarEstadoPanel } from "../filtrosCompartidos";
+import { PieDeFiltros, useCierre } from "../RegistrosFiltros";
 import { urlRegistros } from "../Registros";
 import { NoCargo } from "../Shell";
 import { COLOR_POR_DEFECTO, colorSeguro } from "../simbolos";
@@ -55,19 +57,14 @@ const t = texts();
 
 // ─── El estado del Panel: período y filtros ───────────────────────────────────────────────────────────────────
 
-/** Los filtros del Panel, como la barra de la app: cuenta, necesidad, etiqueta y moneda («Solo …» y «Sin …»). */
-export const FILTROS_PANEL = ["cuenta", "necesidad", "etiqueta", "divisa"] as const;
+export { FILTROS_PANEL, guardarEstadoPanel };
 
 export interface EstadoPanel {
   periodo: Periodo;
   filtros: Filtros;
 }
 
-export function guardarEstadoPanel(e: EstadoPanel): string {
-  return JSON.stringify({ panel: 1, periodo: escribirPeriodo(e.periodo), filtros: e.filtros });
-}
-
-/** Lo contrario. Lo que no sea un estado del Panel (nada guardado, el texto de otra sección) abre con `inicial`. */
+/** Lo contrario de `guardarEstadoPanel`. Lo que no sea un estado del Panel (nada guardado, el texto de otra sección) abre con `inicial`. */
 export function leerEstadoPanel(guardado: string, inicial: Periodo): EstadoPanel {
   let g: { panel?: unknown; periodo?: unknown; filtros?: unknown } = {};
   try {
@@ -877,6 +874,8 @@ export function HojaFiltrosPanel({ filtros, opciones, fallo, onRetry, onAplicar,
   const [f, setF] = useState(filtros);
   const [ocultar, setOcultar] = useState(false);
   const titulo = useId();
+  const cambio = !mismosFiltros(f, filtros);
+  const { cerrar, pregunta } = useCierre(cambio, onClose);
   const opcionesDe = (clave: (typeof FILTROS_PANEL)[number], lista: { id: string; nombre: string; color?: string | null }[]) => {
     const puestas = valores(f, ocultar ? `no_${clave}` : clave);
     const enElOtro = valores(f, ocultar ? clave : `no_${clave}`);
@@ -889,10 +888,11 @@ export function HojaFiltrosPanel({ filtros, opciones, fallo, onRetry, onAplicar,
     );
   };
   return (
-    <Hoja className="fil" etiquetadaPor={titulo} onClose={onClose} onSubmit={() => opciones && onAplicar(f)}>
+    <>
+    <Hoja className="fil" etiquetadaPor={titulo} onClose={cerrar} onSubmit={() => opciones && onAplicar(f)}>
       <div className="det-h">
         <h2 id={titulo}>{tp.filtros}</h2>
-        <button className="ib cerrar" type="button" onClick={onClose} aria-label={t.app.cerrar}>
+        <button className="ib cerrar" type="button" onClick={cerrar} aria-label={t.app.cerrar}>
           <X aria-hidden={true} focusable={false} />
         </button>
       </div>
@@ -926,15 +926,10 @@ export function HojaFiltrosPanel({ filtros, opciones, fallo, onRetry, onAplicar,
           ) : null}
         </div>
       )}
-      <div className="fil-pie">
-        <button className="btn-s" type="button" onClick={() => setF({})}>
-          {tr.limpiar}
-        </button>
-        <button className="btn-p" type="submit" disabled={!opciones}>
-          {tr.aplicar}
-        </button>
-      </div>
+      <PieDeFiltros hayQueLimpiar={cambio || Object.keys(filtros).length > 0} listo={opciones !== null} onLimpiar={() => onAplicar({})} />
     </Hoja>
+    {pregunta}
+    </>
   );
 }
 

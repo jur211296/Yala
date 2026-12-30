@@ -1842,6 +1842,49 @@
   color: var(--ink2);
   padding: 12px 12px 4px;
 }
+.kcampos {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+/* El aire va dentro de la fila: al deslizarla llega hasta el borde. */
+.kcampos .campos {
+  padding-inline: 16px;
+}
+.kcampos .campo {
+  padding-inline: 10px;
+}
+/* El día de los registros de debajo. */
+.kdia {
+  padding: 8px 12px 2px;
+  color: var(--ink2);
+  font-size: 13px;
+}
+/* La tecla que abre una sección sin pasar por aquí. */
+.ktecla {
+  flex: none;
+  min-width: 22px;
+  padding: 2px 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--ink2);
+  font-family: inherit;
+  font-size: 13px;
+  text-align: center;
+}
+/* Lo recién borrado desde un resultado, con «Deshacer». */
+.kaviso {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px 8px 20px;
+  border-top: 1px solid var(--line);
+  font-size: 15px;
+}
+.kaviso span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .kopt {
   display: flex;
   align-items: center;
@@ -1926,6 +1969,7 @@
     padding-bottom: 0;
   }
   .khelp,
+  .ktecla,
   .kin kbd {
     display: none;
   }

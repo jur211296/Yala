@@ -10,7 +10,9 @@
  * Reglas portadas de la app, con los casos de sus tests en `test/registros-filtros.test.ts`:
  * - Incluir y excluir: `EntityFilter`. Lo que no tiene cuenta (o categoría…) no pasa un «solo» y sí un «sin».
  * - Importe: `AmountFilterCondition`, sin signo y en la moneda del registro.
- * - Búsqueda: `RecordsListSearchLogic` (nota, categoría, subcategoría, cuenta, etiquetas e importe, sin tildes).
+ * - Búsqueda: `RecordsListSearchLogic` (nota, categoría, subcategoría, cuenta, necesidad, etiquetas e importe, sin tildes) o,
+ *   con `campo`, solo uno de ellos, como los chips de Buscar de la app (`SearchFilter`). La necesidad se busca por su nombre, y
+ *   el nombre depende del idioma: la página dice en `necesidades` cuáles casan con lo escrito.
  * - Una tarjeta con varias divisas se elige entera, con sus líneas (`AccountLineLogic`).
  * - Una cuenta excluida de las estadísticas y sin archivar no enseña sus registros (`Account.keepsHistory`).
  *
@@ -167,6 +169,17 @@ function expresion(texto: string): string {
 
 const enNota = (texto: string) => `note.imatch."${expresion(texto)}"`;
 
+/** En qué se busca. Sin `campo`, en todos y también en el importe. */
+export const CAMPOS_DE_BUSQUEDA = ["nota", "categoria", "subcategoria", "cuenta", "necesidad", "etiqueta"] as const;
+export type CampoDeBusqueda = (typeof CAMPOS_DE_BUSQUEDA)[number];
+
+function campoDe(q: URLSearchParams): CampoDeBusqueda | null {
+  const campo = q.get("campo");
+  if (!campo) return null;
+  if (!(CAMPOS_DE_BUSQUEDA as readonly string[]).includes(campo)) throw new InvalidInputError("campo no es válido");
+  return campo as CampoDeBusqueda;
+}
+
 const limpio = (v: string | null) => (v ?? "").trim().slice(0, 60);
 
 // ─── De los filtros a PostgREST ────────────────────────────────────────────────────────────────────────────────
@@ -297,16 +310,18 @@ function condiciones(q: URLSearchParams, lookup: Lookup, lim: Limites | null, tz
     const buscado = sinTildes(texto);
     const queCasan = (filas: Iterable<{ sync_id: string; name: string | null }>) => [...filas].filter((f) => sinTildes(f.name ?? "").includes(buscado)).map((f) => f.sync_id);
     const importe = importeBuscado(texto);
-    out.push(
-      oDe([
-        enNota(texto),
-        siHay(queCasan(categorias), (x) => dentro("category_ref", x)),
-        siHay(queCasan(subcategorias), (x) => dentro("subcategory_ref", x)),
-        siHay(queCasan(cuentas), (x) => dentro("account_ref", x)),
-        siHay(queCasan(lookup.tags.values()), (x) => `tag_refs.ov.{${x.join(",")}}`),
-        importe ? condicionImporte(importe) : null,
-      ]),
-    );
+    const campo = campoDe(q);
+    const nombres = lados(q, "necesidades", (v) => NECESIDADES.includes(v)).si;
+    const en: Record<CampoDeBusqueda, () => string | null> = {
+      nota: () => enNota(texto),
+      categoria: () => siHay(queCasan(categorias), (x) => dentro("category_ref", x)),
+      subcategoria: () => siHay(queCasan(subcategorias), (x) => dentro("subcategory_ref", x)),
+      cuenta: () => siHay(queCasan(cuentas), (x) => dentro("account_ref", x)),
+      // Sin subcategoría y sin una puesta a mano no hay necesidad que buscar, como en la app.
+      necesidad: () => siHay(nombres, (x) => `and(or(need_override.not.is.null,subcategory_ref.not.is.null),${deNecesidad(x)})`),
+      etiqueta: () => siHay(queCasan(lookup.tags.values()), (x) => `tag_refs.ov.{${x.join(",")}}`),
+    };
+    out.push(campo ? (en[campo]() ?? NADA) : oDe([...CAMPOS_DE_BUSQUEDA.map((c) => en[c]()), importe ? condicionImporte(importe) : null]));
   }
   return out;
 }

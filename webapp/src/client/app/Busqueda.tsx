@@ -5,10 +5,12 @@
  *
  * - las secciones (ir a), Planificación y sus dos segmentos incluidos;
  * - las cuentas y las categorías, también las archivadas (abren Registros con ese filtro, en el mes);
- * - los presupuestos (abren Presupuestos);
+ * - los presupuestos (abren el suyo);
  * - los registros, en el servidor (`/api/registros?texto=`, la misma búsqueda que Registros: nota, categoría, cuenta,
- *   etiqueta e importe); uno abre su detalle encima, y al cerrarlo siguen los resultados. La última fila abre Registros
- *   con ese texto en todo el tiempo.
+ *   necesidad, etiqueta e importe), los diez más recientes por días; uno abre su detalle encima con las mismas acciones que en
+ *   Registros, y al cerrarlo siguen los resultados. La última fila abre Registros con ese texto en todo el tiempo.
+ *
+ * Los chips de campo (YAL-864, los de Buscar de la app) buscan solo en la nota, la cuenta…: entonces solo salen registros.
  *
  * Con el campo vacío, primero salen las búsquedas recientes (solo en este navegador; se borran al cerrar sesión).
  *
@@ -18,18 +20,27 @@
  * Accesible como un combobox con lista: flechas para moverse, Intro para abrir, Esc para cerrar.
  */
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { Copy, CreditCard, X } from "lucide-react";
+import { CreditCard, X } from "lucide-react";
 import { texts } from "../i18n";
-import { tAcciones as ta } from "../i18n/areas/registros-acciones";
+import { tApuntar } from "../i18n/areas/apuntar";
+import { tRegistrosDetalle as td } from "../i18n/areas/registros-detalle";
 import { tRegistros as tr } from "../i18n/areas/registros";
+import { tVarios as tv } from "../i18n/areas/registros-varios";
+import type { ParaPartir } from "../../worker/recetaDeTuParte";
+import type { CampoDeBusqueda, DetalleRegistro as Extra } from "../../worker/lecturas/registros";
 import { anotarReciente, borrarRecientes, getJson, recientes, type Cuenta, type Movimiento, type OpcionesRegistros, type PaginaRegistros, type Presupuestos } from "./api";
+import { consultaDeTexto } from "./buscarEnCampo";
 import { dayLabel, moneyCompleto, named } from "./format";
 import { Icons } from "./icons";
 import { Hoja } from "./Hoja";
 import { Gota } from "./mascota/Gota";
 import { COLOR_POR_DEFECTO, colorSeguro, iconoLucide } from "./simbolos";
-import { accionesDe } from "./registros/acciones";
-import { Detalle, recordar, useRegistro, type FiltroInicial } from "./Registros";
+import { tituloDe } from "./registro";
+import { ChipsDeCampo } from "./registros/CampoDeBusqueda";
+import { HacerRecurrente } from "./registros/HacerRecurrente";
+import { PartirTuParte } from "./registros/PartirTuParte";
+import { useBorrado } from "./registros/useBorrado";
+import { AccionesRegistro, Detalle, olvidar, recordar, useRegistro, type FiltroInicial } from "./Registros";
 
 const t = texts();
 
@@ -37,11 +48,16 @@ export interface Destino {
   key: string;
   label: string;
   icon: ReactNode;
+  /** La tecla que la abre desde cualquier pantalla. */
+  atajo?: string | null;
 }
 
 interface Item {
   id: string;
   group: string;
+  /** El día, en los registros. */
+  dia?: string;
+  atajo?: string | null;
   label: string;
   hint?: string;
   amount?: ReactNode;
@@ -86,6 +102,8 @@ if (typeof document !== "undefined") {
 }
 
 const MAX_PER_GROUP = 5;
+/** Los registros que se enseñan; los demás, en «Ver todos». */
+export const MAX_REGISTROS = 10;
 const NINGUNO: readonly Movimiento[] = [];
 
 export function Busqueda({
@@ -96,8 +114,13 @@ export function Busqueda({
   onClose,
   onGo,
   onRegistros,
+  onPresupuesto,
   onDetalle,
+  onEditar,
   onDuplicar,
+  refresco,
+  onCambio,
+  onToast,
 }: {
   solo: boolean;
   destinos: Destino[];
@@ -108,18 +131,27 @@ export function Busqueda({
   onClose: () => void;
   onGo: (key: string) => void;
   onRegistros: (f: FiltroInicial) => void;
+  onPresupuesto: (id: string) => void;
   onDetalle: (id: string) => void;
-  /** «Duplicar» en el detalle, como en el Buscar de la app. */
+  /** «Editar» y «Duplicar» del detalle: el Shell abre la hoja con el registro, encima de los resultados. */
+  onEditar: (m: Movimiento) => void;
   onDuplicar: (m: Movimiento) => void;
+  /** Sube al guardar o borrar algo: los resultados se vuelven a pedir. */
+  refresco: number;
+  onCambio: () => void;
+  onToast: (s: string) => void;
 }) {
   const [q, setQ] = useState("");
+  const [campo, setCampo] = useState<CampoDeBusqueda | undefined>(undefined);
   const [active, setActive] = useState(0);
   const [opciones, setOpciones] = useState<OpcionesRegistros | null>(null);
   const [ultimas, setUltimas] = useState<string[]>([]);
   const [budgets, setBudgets] = useState<{ id: string; nombre: string }[]>([]);
   const [records, setRecords] = useState<Movimiento[] | null>(null);
   const [searching, setSearching] = useState(false);
-  const { hallado, reintentar } = useRegistro(detalle, NINGUNO);
+  const { hallado, reintentar } = useRegistro(detalle, NINGUNO, refresco);
+  const { ocultos, esperando, pedir: pedirBorrado, deshacer } = useBorrado({ onToast, onCambio });
+  const [accion, setAccion] = useState<{ que: "recurrente"; m: Movimiento } | { que: "partir"; p: ParaPartir } | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const seq = useRef(0);
 
@@ -142,14 +174,14 @@ export function Busqueda({
     }
     setSearching(true);
     const id = window.setTimeout(() => {
-      getJson<PaginaRegistros>(`/api/registros?${new URLSearchParams({ periodo: "todo", texto: text })}`).then(
+      getJson<PaginaRegistros>(`/api/registros?${new URLSearchParams({ periodo: "todo", ...consultaDeTexto(text, campo) })}`).then(
         (p) => mine === seq.current && setRecords(p.movimientos),
         // Sin respuesta no se sabe si hay: queda «Ver todos los registros».
         () => mine === seq.current && setRecords(null),
       ).finally(() => mine === seq.current && setSearching(false));
     }, 250);
     return () => window.clearTimeout(id);
-  }, [q, solo]);
+  }, [q, campo, solo, refresco]);
 
   const items = useMemo<Item[]>(() => {
     const text = q.trim();
@@ -168,8 +200,10 @@ export function Busqueda({
         });
       }
     }
-    const shownDest = text ? destinos.filter((d) => matches(d.label, text)) : destinos;
-    for (const d of shownDest) out.push({ id: `s-${d.key}`, group: t.bus.secciones, label: d.label, icon: d.icon, run: () => onGo(d.key) });
+    // Con un campo elegido se buscan registros, y nada más.
+    const enRegistros = text !== "" && campo !== undefined;
+    const shownDest = enRegistros ? [] : text ? destinos.filter((d) => matches(d.label, text)) : destinos;
+    for (const d of shownDest) out.push({ id: `s-${d.key}`, group: t.bus.secciones, label: d.label, icon: d.icon, atajo: d.atajo, run: () => onGo(d.key) });
     if (!text || solo) return out;
 
     // Lo elegido desde aquí cuenta como búsqueda usada.
@@ -178,7 +212,7 @@ export function Busqueda({
       run();
     };
     const deCuentas = opciones?.cuentas ?? cuentas.filter((c) => !c.archivada);
-    for (const c of deCuentas.filter((x) => matches(x.nombre, text)).slice(0, MAX_PER_GROUP)) {
+    for (const c of enRegistros ? [] : deCuentas.filter((x) => matches(x.nombre, text)).slice(0, MAX_PER_GROUP)) {
       const repetida = deCuentas.filter((x) => x.nombre === c.nombre).length > 1;
       out.push({
         id: `c-${c.id}`,
@@ -195,7 +229,7 @@ export function Busqueda({
       });
     }
     let n = 0;
-    for (const c of opciones?.categorias ?? []) {
+    for (const c of enRegistros ? [] : (opciones?.categorias ?? [])) {
       if (c.oculta || n >= MAX_PER_GROUP) continue;
       const sub = matches(c.nombre, text) ? null : c.subcategorias.find((s) => !s.oculta && matches(s.nombre, text));
       if (sub === undefined) continue;
@@ -210,15 +244,17 @@ export function Busqueda({
       });
       n += 1;
     }
-    for (const b of budgets.filter((x) => matches(x.nombre, text)).slice(0, MAX_PER_GROUP)) {
-      out.push({ id: `p-${b.id}`, group: t.bus.presupuestos, label: b.nombre, icon: Icons.presupuestos, run: () => onGo("presupuestos") });
+    for (const b of enRegistros ? [] : budgets.filter((x) => matches(x.nombre, text)).slice(0, MAX_PER_GROUP)) {
+      out.push({ id: `p-${b.id}`, group: t.bus.presupuestos, label: b.nombre, icon: Icons.presupuestos, run: conTexto(() => onPresupuesto(b.id)) });
     }
-    for (const m of (records ?? []).slice(0, MAX_PER_GROUP)) {
+    const hallados = records?.filter((m) => !ocultos.has(m.id)) ?? null;
+    for (const m of (hallados ?? []).slice(0, MAX_REGISTROS)) {
       out.push({
         id: `r-${m.id}`,
         group: t.bus.registros,
-        label: m.nota || t.app.detalle,
-        hint: [dayLabel(m.fecha), m.categoria].filter(Boolean).join(" · "),
+        dia: dayLabel(m.fecha),
+        label: tituloDe(m) || t.app.detalle,
+        hint: [m.subcategoria ?? m.categoria, m.cuenta].filter(Boolean).join(" · ") || undefined,
         circulo: true,
         icon: deSimbolo(m.icono, m.color),
         amount: <span className={`amt${m.tipo === "ingreso" ? " in" : ""}`}>{moneyCompleto(m.importe, m.divisa, { sign: m.tipo === "ingreso" })}</span>,
@@ -229,13 +265,13 @@ export function Busqueda({
       });
     }
     // Buscado ya en todo el tiempo y sin ninguno, Registros tampoco los tendría.
-    if (text.length >= 2 && (records === null || records.length > 0)) {
-      out.push({ id: "r-all", group: t.bus.registros, label: t.bus.verTodos(text), icon: Icons.registros, run: conTexto(() => onRegistros({ texto: text })) });
+    if (text.length >= 2 && (hallados === null || hallados.length > 0)) {
+      out.push({ id: "r-all", group: t.bus.registros, label: t.bus.verTodos(text), icon: Icons.registros, run: conTexto(() => onRegistros({ texto: text, campo })) });
     }
     return out;
-  }, [q, destinos, cuentas, opciones, ultimas, budgets, records, solo, onGo, onRegistros, onDetalle]);
+  }, [q, campo, destinos, cuentas, opciones, ultimas, budgets, records, ocultos, solo, onGo, onRegistros, onPresupuesto, onDetalle]);
 
-  useEffect(() => setActive(0), [q]);
+  useEffect(() => setActive(0), [q, campo]);
   useEffect(() => {
     document.getElementById(`kopt-${active}`)?.scrollIntoView({ block: "nearest" });
   }, [active]);
@@ -253,7 +289,23 @@ export function Busqueda({
     }
   };
 
+  /** Borra el registro del detalle, con «Deshacer» al pie de los resultados. */
+  const borrar = (m: Movimiento, extra: Extra | null) => {
+    const par = extra?.edicion.transferencia;
+    const ids = [...new Set([m.id, ...(par ? [par.sale.id, par.entra.id] : [])])];
+    pedirBorrado(ids, tv.borraste(tituloDe(m) || td.esteRegistro));
+    for (const id of ids) olvidar(id);
+    onClose();
+  };
+  /** Tras «Hacer recurrente» o «Partir tu parte». */
+  const trasAccion = (aviso: string) => {
+    setAccion(null);
+    onToast(aviso);
+    onCambio();
+  };
+
   let lastGroup = "";
+  let lastDia = "";
   return (
     <>
       <Hoja fondo={hallado ? "kmodal tapada" : "kmodal"} className="kpal" etiqueta={t.bus.abrir} onClose={onClose} inicial={input}>
@@ -279,16 +331,28 @@ export function Busqueda({
             <X aria-hidden={true} focusable={false} />
           </button>
         </div>
+        {q.trim() && !solo ? (
+          <div className="kcampos" onMouseDown={(e) => e.preventDefault()}>
+            <ChipsDeCampo campo={campo} onChange={setCampo} />
+          </div>
+        ) : null}
         {/* Pulsar un resultado no le quita el foco al campo: al volver del detalle se sigue escribiendo. */}
         <div className="klist" id="klist" role="listbox" aria-label={t.bus.abrir} onMouseDown={(e) => e.preventDefault()}>
           {items.map((it, i) => {
             const head = it.group !== lastGroup ? it.group : null;
             lastGroup = it.group;
+            const dia = it.dia && it.dia !== lastDia ? it.dia : null;
+            if (it.dia) lastDia = it.dia;
             return (
               <div key={it.id} role="presentation">
                 {head ? (
                   <div className="kgrp" role="presentation">
                     {head}
+                  </div>
+                ) : null}
+                {dia ? (
+                  <div className="kdia" role="presentation">
+                    {dia}
                   </div>
                 ) : null}
                 <div
@@ -305,6 +369,7 @@ export function Busqueda({
                     {it.hint ? <span>{it.hint}</span> : null}
                   </span>
                   {it.amount ?? null}
+                  {it.atajo ? <kbd className="ktecla">{it.atajo}</kbd> : null}
                 </div>
               </div>
             );
@@ -317,25 +382,38 @@ export function Busqueda({
             </div>
           ) : null}
         </div>
-        <p className="khelp">{t.bus.ayuda}</p>
+        {esperando && !esperando.enviado ? (
+          <div className="kaviso" role="status">
+            <span>{esperando.texto}</span>
+            <button className="btn-s" type="button" data-atajo="deshacer" onClick={deshacer}>
+              {tv.deshacer}
+            </button>
+          </div>
+        ) : (
+          <p className="khelp">{t.bus.ayuda}</p>
+        )}
       </Hoja>
       {hallado ? <Detalle
           r={hallado}
           onRetry={reintentar}
           onClose={onClose}
-          pie={(extra, m) =>
-            extra && accionesDe(m, extra)?.duplicar ? (
-              <div className="reg-acc">
-                <button className="btn-s" type="button" onClick={() => onDuplicar(m)}>
-                  <Copy aria-hidden={true} focusable={false} />
-                  {ta.duplicar}
-                </button>
-              </div>
-            ) : (
-              <p className="note-y">{t.app.registrosNota}</p>
-            )
-          }
+          refresco={refresco}
+          pie={(extra, m) => (
+            <AccionesRegistro
+              m={m}
+              extra={extra}
+              edicion={extra?.edicion ?? null}
+              refresco={refresco}
+              onEditar={() => onEditar(m)}
+              onDuplicar={() => onDuplicar(m)}
+              onRecurrente={() => setAccion({ que: "recurrente", m })}
+              onPartir={(p) => setAccion({ que: "partir", p })}
+              onBorrar={() => borrar(m, extra)}
+            />
+          )}
         /> : null}
+      {accion?.que === "recurrente" ? <HacerRecurrente m={accion.m} onClose={() => setAccion(null)} onHecho={trasAccion} /> : null}
+      {accion?.que === "partir" ? <PartirTuParte p={accion.p} opciones={opciones} onClose={() => setAccion(null)} onHecho={() => trasAccion(tApuntar.guardado)} /> : null}
     </>
   );
 }
