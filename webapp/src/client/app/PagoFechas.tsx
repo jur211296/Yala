@@ -13,6 +13,7 @@ import { tApuntar } from "../i18n/areas/apuntar";
 import { tCuentas } from "../i18n/areas/cuentas";
 import { tMetas } from "../i18n/areas/metas";
 import { tPagos as tp } from "../i18n/areas/pagos";
+import { tPagoForm as tl } from "../i18n/areas/pagos-formulario";
 import { tFechas as tx } from "../i18n/areas/pagos-fechas";
 import { asociarAPago, deshacerPago, getJson, pagarFecha, soltarPago } from "./api";
 import { Campo, Campos, numeroDe, textoDeFallo, useOpciones } from "./formulario";
@@ -28,6 +29,8 @@ const I = { "aria-hidden": true, focusable: false } as const;
 export interface Hecho {
   texto: string;
   deshacer?: () => Promise<unknown>;
+  /** A dónde lleva «Ver». */
+  ver?: { texto: string; url: string };
 }
 
 // ─── Cómo se dicen las fechas ─────────────────────────────────────────────────────────────────────────────────
@@ -86,7 +89,7 @@ export function textosDeAccion(a: ArribaDelDetalle, ingreso: boolean): { titulo:
 // ─── Lo de arriba ─────────────────────────────────────────────────────────────────────────────────────────────
 
 /** «Ya lo pagué» y «Saltar este mes», o «Reanudar» si está en pausa. Lo que ya se resolvió no ofrece nada. */
-export function AccionesDeArriba({ d, ocupado, onPagar, onSaltar, onReanudar }: { d: DetalleDePago; ocupado: boolean; onPagar: (dia: string) => void; onSaltar: (dia: string) => void; onReanudar: () => void }) {
+export function AccionesDeArriba({ d, ocupado, onPagar, onSaltar, onReanudar, onApuntar }: { d: DetalleDePago; ocupado: boolean; /** Uno que se comparte se apunta en su grupo. */ onApuntar?: () => void; onPagar: (dia: string) => void; onSaltar: (dia: string) => void; onReanudar: () => void }) {
   const a = d.arriba;
   const mes = textoDelMes(a, d.hoy);
   const x = textosDeAccion(a, d.movimiento === "ingreso");
@@ -99,7 +102,7 @@ export function AccionesDeArriba({ d, ocupado, onPagar, onSaltar, onReanudar }: 
           {mes}
         </p>
       ) : null}
-      {d.de_grupo ? (
+      {d.de_grupo && !d.compartido ? (
         <p className="fade small">{tp.form.bloqueado}</p>
       ) : a.estado === "pausado" ? (
         <div className="pdet-acc">
@@ -108,6 +111,17 @@ export function AccionesDeArriba({ d, ocupado, onPagar, onSaltar, onReanudar }: 
           </button>
           <p className="fade small">{tx.pausarNota}</p>
         </div>
+      ) : d.compartido ? (
+        abierta && a.dia && onApuntar ? (
+          <div className="pdet-acc">
+            {x.titulo ? <h3>{x.titulo}</h3> : null}
+            <div>
+              <button className="btn-p" type="button" disabled={ocupado} onClick={onApuntar}>
+                {tl.apuntarEnGrupo}
+              </button>
+            </div>
+          </div>
+        ) : null
       ) : abierta && a.dia ? (
         <div className="pdet-acc">
           {x.titulo ? <h3>{x.titulo}</h3> : null}

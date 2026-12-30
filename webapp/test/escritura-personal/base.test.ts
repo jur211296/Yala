@@ -472,6 +472,8 @@ describe("app.ts · las rutas de escritura directa", () => {
       "/api/pagos/asociar",
       "/api/pagos/soltar",
       "/api/pagos/saltar",
+      "/api/pagos/apuntar-en-grupo",
+      "/api/pagos/foto",
       "/api/importar/previsualizar",
       "/api/importar/confirmar",
       "/api/conciliador/analizar",

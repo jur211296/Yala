@@ -2,11 +2,12 @@
 
 <!-- INDICE:inicio — generado por scripts/indexar_doc.py, no editar a mano -->
 
-## Índice (177 entradas)
+## Índice (178 entradas)
 
 > **No hace falta leer este fichero entero** — son 402 KB. Localiza la entrada
 > aquí y salta a ella.
 
+- `2026-12-30` [Los seis arreglos de fluidez del iPhone 14 van en dos sesiones](#2026-12-30-los-seis-arreglos-de-fluidez-del-iphone-14-van-en-dos-sesiones)
 - `2026-12-30` [Dividir una boleta: la IA interpreta el dictado completo, y un descuento a toda la cuenta](#2026-12-30-dividir-una-boleta-la-ia-interpreta-el-dictado-completo-y-un-descuento-a-toda-la-cuenta)
 - `2026-12-29` [Paridad entre la app y la web: doce decisiones, y una sola regla para una categoría que no existe](#2026-12-29-paridad-entre-la-app-y-la-web-doce-decisiones-y-una-sola-regla-para-una-categora-que-no-existe)
 - `2026-12-29` [La web y el conector de IA pueden leer el plan de flujo de caja; con las Live Activities apagadas, a](#2026-12-29-la-web-y-el-conector-de-ia-pueden-leer-el-plan-de-flujo-de-caja-con-las-live-activities-apagadas-aviso-clsico-al-momento)
@@ -203,6 +204,13 @@ Cada decisión sigue esta estructura:
 ---
 
 ## Decisiones Activas
+
+### [2026-12-30] Los seis arreglos de fluidez del iPhone 14 van en dos sesiones
+
+**Contexto:** la medición en el iPhone 14 (PR #1788, YAL-845) dejó seis tickets, `tickets/backlog/2026-12-29-rendimiento-lote-1.md` a `-6.md`.
+**Decisión:** (Jürgen, 30-dic a las 08:46, 01MB3K6T8VHCD8AR4MKMJECRJA) se encolan en dos sesiones: una con los dos de prioridad alta, Presupuestos y
+Estadísticas, y otra con los cuatro restantes.
+**Estado:** Activa
 
 ### [2026-12-30] Dividir una boleta: la IA interpreta el dictado completo, y un descuento a toda la cuenta
 

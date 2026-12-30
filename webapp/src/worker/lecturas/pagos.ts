@@ -45,6 +45,7 @@ import { num, round2 } from "../../../../shared-core/src/logic/types";
 import { firstWeekday, loadLookup, loadPrefs, loadRates, resolvePreferredCurrency, todayUtcKey, zoneOf, type ToolContext } from "../../../../shared-core/src/toolCore";
 import { chargeKey, paidChargeTxs, type LinkedTx } from "../paid";
 import { porParecido, ventana } from "../pagosFechas";
+import { leerParticipantes } from "../repartoDePago";
 import { avanceDePrestamo, datosDePrestamo, numeroDeCuota } from "./cuotasCalculo";
 import { soloGastosDe } from "./soloGastos";
 
@@ -83,6 +84,20 @@ export interface PagoBase {
   filtros: Filtro[];
   /** Solo en un préstamo del banco: se abre en Cuotas (YAL-856). */
   prestamo?: AvanceEnFila;
+  /** El logo elegido a mano (`none`, ninguno); sin él, el del nombre (`app/logos/comercios.ts`). */
+  logo?: string;
+  /** La foto propia, que gana al logo. */
+  foto?: string;
+  /** Se comparte con un grupo (PAGO-24): `importe` es tu parte. */
+  compartido?: CompartidoEnFila;
+}
+
+export interface CompartidoEnFila {
+  /** Lo que cuesta entero. */
+  total: number;
+  /** Entre cuántas personas. */
+  entre: number;
+  tipo: string;
 }
 
 export interface FechaDePago extends PagoBase {
@@ -154,6 +169,9 @@ export interface Suscripcion {
   proximo_cobro: Day | null;
   equivalente_mensual_en_divisa_preferida: number | null;
   categoria: string | null;
+  logo?: string;
+  foto?: string;
+  compartido?: CompartidoEnFila;
 }
 
 export interface MesDePagos {
@@ -183,6 +201,17 @@ export interface MesDePagos {
 // ─── Reglas puras ─────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** `ScheduledPaymentListLogic.isFinished`: inactivo y, si es de una vez, ya pagado; si se repite, pasada su fecha de fin. */
+/**
+ * Uno compartido con un grupo no tiene un registro suyo que lo diga: el gasto está en el grupo. Una fecha está apuntada si la
+ * próxima ya pasó de ella y se pagó ese día o después (`recordPaidOccurrence` mueve las dos cosas).
+ */
+export function apuntadoEnElGrupo(p: Pick<ScheduleRow, "last_paid_date" | "next_due_date" | "is_recurring" | "is_active">, dia: Day, tz: string): boolean {
+  if (!p.last_paid_date || !p.next_due_date) return false;
+  // Uno de una sola vez no tiene fecha siguiente: al apuntarlo se termina.
+  if (p.is_recurring === false) return p.is_active === false && dia === dayInZone(p.next_due_date, tz);
+  return dia < dayInZone(p.next_due_date, tz) && dia <= dayInZone(p.last_paid_date, tz);
+}
+
 export function esTerminado(p: ScheduleRow): boolean {
   if (p.is_active !== false) return false;
   if (p.is_recurring === false) return p.last_paid_date != null;
@@ -288,6 +317,7 @@ export function calcularMes(
   mes: Day,
   c: Contexto,
   variables: ReadonlySet<string> = new Set(),
+  compartidos: ReadonlySet<string> = new Set(),
 ): Omit<MesDePagos, "zona_horaria" | "incompleto" | "hay_pagos" | "solo_gastos"> {
   const pagos = withLinkedDays(leidos, enlazados, c.tz);
   const pagadas = paidChargeTxs(pagos, enlazados, [mes], c.tz, c.fw, c.hoy);
@@ -307,11 +337,12 @@ export function calcularMes(
     const skipped = skippedKeys(p);
     const id = p.sync_id.toLowerCase();
     const variable = variables.has(id);
+    const enGrupo = compartidos.has(id);
     let pendiente = false;
     for (const d of paymentDatesInMonth(p, mes, c.tz, c.fw, c.hoy)) {
       const saltado = skipped.has(skipKey(d, c.tz));
       const tx = saltado ? undefined : pagadas.get(chargeKey(id, d));
-      const pagado = !saltado && (tx !== undefined || (terminado && p.is_recurring === false));
+      const pagado = !saltado && (tx !== undefined || (terminado && p.is_recurring === false) || (enGrupo && apuntadoEnElGrupo(p, d, c.tz)));
       // Pausados y terminados van aparte; solo su fecha ya pagada sale en el mes (cuenta en «Pagado»).
       if (!activo && !pagado) continue;
       const enDias = dayDiff(c.hoy, d);
@@ -455,6 +486,7 @@ export interface Extras {
   notify_on_due_date?: boolean | null;
   notify_days_before?: number | null;
   is_variable_amount?: boolean | null;
+  tag_refs?: string[] | null;
 }
 
 /** La etiqueta de arriba, si el mes en curso ya está hecho y a qué fecha van las acciones. */
@@ -470,8 +502,10 @@ export interface ArribaDelDetalle {
 }
 
 export interface DetalleDePago extends PagoBase {
+  /** Los nombres de sus etiquetas (PAGO-23). */
+  etiquetas?: string[];
   arriba: ArribaDelDetalle;
-  /** De un grupo o una venta en cuotas: sus fechas no se tocan aquí. */
+  /** De un grupo o una venta en cuotas: sus fechas no se tocan aquí. Uno compartido se apunta en el grupo. */
   de_grupo: boolean;
   /** Una venta en cuotas: se corrige y se elimina en Cuotas, como un préstamo (YAL-856). */
   venta: boolean;
@@ -544,7 +578,7 @@ export function proximaDelDetalle(p: ScheduleRow, diasEnlazados: Day[], c: Pick<
  * El detalle de un pago. `enlazados`: sus movimientos desde tres meses antes de `mes`, ya ordenados del más nuevo al más viejo.
  * `mes`: el elegido en la lista (su primer día), que es donde termina el historial; uno futuro cuenta como el de hoy.
  */
-export function calcularDetalle(leido: ScheduleRow, enlazados: Enlazado[], refs: Lookup, extras: Extras | null, c: Pick<Contexto, "hoy" | "tz" | "fw">, mes?: Day): DetalleDePago {
+export function calcularDetalle(leido: ScheduleRow, enlazados: Enlazado[], refs: Lookup, extras: Extras | null, c: Pick<Contexto, "hoy" | "tz" | "fw">, mes?: Day, compartido = false): DetalleDePago {
   const p = withLinkedDays([leido], enlazados, c.tz)[0]!;
   const b = base(p, refs);
   const activo = p.is_active !== false;
@@ -582,15 +616,17 @@ export function calcularDetalle(leido: ScheduleRow, enlazados: Enlazado[], refs:
     return { id: t.sync_id ?? null, dia, importe: round2(Math.abs(num(t.amount ?? null) ?? 0)), divisa: (t.currency_code ?? b.divisa).toUpperCase() };
   };
   const pausado = !activo && !terminado;
+  const enElGrupo = (d: Day) => compartido && apuntadoEnElGrupo(p, d, c.tz);
   const conEstado = (d: Day, i: number): FechaDelDetalle => {
     const pagado_con = pagoDe(i);
-    return { dia: d, estado: estadoDeFecha({ pagado: pagado_con !== null, saltado: saltada(d), pausado, enDias: dayDiff(c.hoy, d) }), pagado_con };
+    return { dia: d, estado: estadoDeFecha({ pagado: pagado_con !== null || enElGrupo(d), saltado: saltada(d), pausado, enDias: dayDiff(c.hoy, d) }), pagado_con };
   };
   const historial = historialDias.map(conEstado);
   const siguientes = proximasUnicas.map((d, k) => conEstado(d, historialDias.length + k));
 
   // Lo de arriba: la fecha que toca. Un pago de una vez, la suya; uno que se repite, la primera sin pagar ni saltar.
-  const dias = conDia.map((x) => x.dia);
+  // Las de uno compartido ya apuntadas no tienen un registro que las cubra: las dice el propio pago.
+  const dias = compartido ? [...new Set(Array.from({ length: 17 }, (_, i) => en(addMonths(hoyMes, i - 4))).flat())].filter(enElGrupo) : conDia.map((x) => x.dia);
   const vence = p.next_due_date ? dayInZone(p.next_due_date, c.tz) : null;
   const proxima = p.is_recurring === false ? vence : proximaDelDetalle(p, dias, c);
   const deEsteMes = [...new Set(en(hoyMes))].sort();
@@ -657,7 +693,7 @@ export function calcularDetalle(leido: ScheduleRow, enlazados: Enlazado[], refs:
 // ─── Las lecturas ─────────────────────────────────────────────────────────────────────────────────────────────────
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const EXTRAS = "sync_id,note,notify_on_due_date,notify_days_before,is_variable_amount";
+const EXTRAS = "sync_id,note,notify_on_due_date,notify_days_before,is_variable_amount,tag_refs";
 
 async function contexto(ctx: ToolContext) {
   const prefsP = loadPrefs(ctx);
@@ -711,6 +747,35 @@ export const conPrestamo = <T extends PagoBase & { dia?: Day }>(filas: T[], pres
     return de ? { ...f, prestamo: de(f.dia ?? null) } : f;
   });
 
+interface FilaCompartida {
+  sync_id: string;
+  split_type: string | null;
+  split_total_amount: number | string | null;
+  split_participant_ids_raw: string | null;
+}
+type Adorno = Pick<PagoBase, "logo" | "foto" | "compartido">;
+
+/** El logo y el reparto de cada pago. Aparte y sin fallar, como los préstamos: sin esas columnas, el pago sale sin adornos. */
+async function leerAdornos(ctx: ToolContext, id?: string): Promise<Map<string, Adorno>> {
+  const suyo = id ? [["sync_id", `eq.${id}`] as [string, string]] : [];
+  const lista = <T>(select: string, donde: [string, string]) =>
+    ctx.reader.all<T>("scheduled_payments", [["select", select], NOT_DELETED, donde, ...suyo, ["order", "sync_id.asc"]]).then(
+      (r) => r.rows,
+      () => [] as T[],
+    );
+  const [logos, repartos] = await Promise.all([
+    lista<{ sync_id: string; brand_logo_id: string | null; custom_logo_ref: string | null }>("sync_id,brand_logo_id,custom_logo_ref", ["or", "(brand_logo_id.not.is.null,custom_logo_ref.not.is.null)"]),
+    lista<FilaCompartida>("sync_id,split_type,split_total_amount,split_participant_ids_raw", ["group_zone_id", "not.is.null"]),
+  ]);
+  const out = new Map<string, Adorno>();
+  const poner = (ref: string, a: Adorno) => out.set(ref.toLowerCase(), { ...out.get(ref.toLowerCase()), ...a });
+  for (const l of logos) poner(l.sync_id, { ...(l.brand_logo_id ? { logo: l.brand_logo_id } : {}), ...(l.custom_logo_ref ? { foto: l.custom_logo_ref } : {}) });
+  for (const c of repartos) poner(c.sync_id, { compartido: { total: round2(Math.abs(num(c.split_total_amount) ?? 0)), entre: leerParticipantes(c.split_participant_ids_raw).length, tipo: c.split_type ?? "equal" } });
+  return out;
+}
+
+const conAdorno = <T extends { id: string }>(filas: T[], adornos: Map<string, Adorno>): T[] => filas.map((f) => ({ ...f, ...adornos.get(f.id.toLowerCase()) }));
+
 /** `GET /api/pagos/mes?mes=AAAA-MM&sin=<id>`. `sin`: el pago que espera su borrado, que no sale ni cuenta en los totales. */
 export async function pagosDelMes(ctx: ToolContext, q: URLSearchParams): Promise<MesDePagos> {
   const { prefs, tz, hoy, hoyUtc, fw } = await contexto(ctx);
@@ -723,7 +788,7 @@ export async function pagosDelMes(ctx: ToolContext, q: URLSearchParams): Promise
   const from = zonedDayStartUtc(addDays(desdeMes, -1), tz).toISOString();
   const to = zonedDayStartUtc(addDays(monthEnd(hastaMes), 2), tz).toISOString();
   const sin = q.get("sin")?.toLowerCase();
-  const [leidos, linked, lookup, tasas, variables, prestamos] = await Promise.all([
+  const [leidos, linked, lookup, tasas, variables, prestamos, adornos] = await Promise.all([
     ctx.reader.all<ScheduleRow>("scheduled_payments", [["select", COLUMNS.scheduledCalendar], NOT_DELETED, ["order", "sync_id.asc"]]),
     ctx.reader.all<Enlazado>("tx_items", [
       ["select", "sync_id,scheduled_payment_ref,date,local_day,amount,currency_code"],
@@ -740,14 +805,16 @@ export async function pagosDelMes(ctx: ToolContext, q: URLSearchParams): Promise
       () => new Set<string>(),
     ),
     leerPrestamos(ctx, tz),
+    leerAdornos(ctx),
   ]);
   const payments = { ...leidos, rows: leidos.rows.filter((p) => p.sync_id.toLowerCase() !== sin) };
   const divisa = resolvePreferredCurrency(prefs, payments.rows.map((p) => p.currency_code)).code;
   const soloGastos = await soloGastosP;
   const pagos = soloGastos ? payments.rows.filter((p) => p.transaction_type !== "income") : payments.rows;
-  const r = calcularMes(pagos, linked.rows, lookup, mes, { hoy, hoyUtc, tz, fw, divisa, tasas }, variables);
-  const con = <T extends PagoBase & { dia?: Day }>(filas: T[]) => conPrestamo(filas, prestamos);
-  const suyos = { fechas: con(r.fechas), siguientes: con(r.siguientes), pausados: con(r.pausados), terminados: con(r.terminados) };
+  const compartidos = new Set([...adornos].filter(([, a]) => a.compartido).map(([id]) => id));
+  const r = calcularMes(pagos, linked.rows, lookup, mes, { hoy, hoyUtc, tz, fw, divisa, tasas }, variables, compartidos);
+  const con = <T extends PagoBase & { dia?: Day }>(filas: T[]) => conAdorno(conPrestamo(filas, prestamos), adornos);
+  const suyos = { fechas: con(r.fechas), siguientes: con(r.siguientes), pausados: con(r.pausados), terminados: con(r.terminados), suscripciones: conAdorno(r.suscripciones, adornos) };
   return { zona_horaria: tz, ...r, ...suyos, solo_gastos: soloGastos, hay_pagos: pagos.length > 0, incompleto: payments.truncated || linked.truncated };
 }
 
@@ -760,7 +827,7 @@ export async function detalleDePago(ctx: ToolContext, q: URLSearchParams): Promi
   const delHistorial = addDays(addMonths(mes < monthStart(hoy) ? mes : monthStart(hoy), -3), -1);
   const hace4 = addMonths(hoy, -4);
   const desde = zonedDayStartUtc(delHistorial < hace4 ? delHistorial : hace4, tz).toISOString();
-  const [payments, linked, lookup, extras, deGrupo, venta, prestamos] = await Promise.all([
+  const [payments, linked, lookup, extras, deGrupo, venta, prestamos, adornos] = await Promise.all([
     ctx.reader.all<ScheduleRow>("scheduled_payments", [["select", COLUMNS.scheduledCalendar], NOT_DELETED, ["sync_id", `eq.${id}`]]),
     ctx.reader.all<Enlazado>("tx_items", [
       ["select", "sync_id,scheduled_payment_ref,date,local_day,amount,currency_code,note,account_ref"],
@@ -785,11 +852,14 @@ export async function detalleDePago(ctx: ToolContext, q: URLSearchParams): Promi
       () => false,
     ),
     leerPrestamos(ctx, tz, id),
+    leerAdornos(ctx, id),
   ]);
   const p = payments.rows[0];
   if (!p) return { pago: null, incompleto: false };
-  const [pago] = conPrestamo([calcularDetalle(p, linked.rows, lookup, extras, { hoy, tz, fw }, mes)], prestamos);
-  return { pago: { ...pago!, de_grupo: deGrupo, venta }, incompleto: linked.truncated };
+  const compartido = !!adornos.get(id.toLowerCase())?.compartido;
+  const [pago] = conAdorno(conPrestamo([calcularDetalle(p, linked.rows, lookup, extras, { hoy, tz, fw }, mes, compartido)], prestamos), adornos);
+  const etiquetas = (extras?.tag_refs ?? []).map((t) => (lookup.tags.get(t) ?? lookup.tags.get(t.toLowerCase()))?.name).filter((n): n is string => !!n);
+  return { pago: { ...pago!, etiquetas, de_grupo: deGrupo, venta }, incompleto: linked.truncated };
 }
 
 // ─── «Ya lo apunté»: qué registro lo pagó ─────────────────────────────────────────────────────────────────────────

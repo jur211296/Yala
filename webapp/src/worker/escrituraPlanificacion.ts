@@ -23,8 +23,8 @@
  *   fecha y hasta otra opcional. El día del mes, los días de la semana y la fecha anual se eligen aparte, como en el editor
  *   de la app; lo que no llega se conserva de lo guardado o sale de la fecha (`diasDelPago`, YAL-823). El primer vencimiento es
  *   la primera fecha de ese calendario desde la elegida (`firstDueDay`). Activar uno pausado lo lleva a su próxima fecha desde
- *   hoy, como «Reanudar» (`resumedDueDay`), y uno nuevo empieza hoy o después. Los pagos de Grupos, los préstamos y las ventas
- *   en cuotas se editan en el iPhone (`no_permitido`): sus cuotas las calcula la app.
+ *   hoy, como «Reanudar» (`resumedDueDay`), y uno nuevo empieza hoy o después. Los préstamos y las ventas en cuotas se cambian en
+ *   Cuotas (`no_permitido`). Compartido con un grupo (PAGO-24), el monto guardado es tu parte y el total va aparte.
  *
  * Aquí vive también la lectura de lo editable (`/api/planificacion/editable`): los formularios necesitan los ids y los
  * días tal cual, que las lecturas de las pantallas no traen así.
@@ -32,6 +32,7 @@
 import { NOT_DELETED } from "../../../shared-core/src/data";
 import { dayInZone, InvalidInputError, zonedDayStartUtc, type Day } from "../../../shared-core/src/logic/dates";
 import { STATIC_RATES_PER_USD } from "../../../shared-core/src/logic/fx-static";
+import { enOrden, ordenDeReparto } from "../../../shared-core/src/logic/groupSplit";
 import { firstDueDay, maxDayOfMonth, parseWeekdays, repeatDaysFor, resumedDueDay, type RepeatDays, type ScheduleRow } from "../../../shared-core/src/logic/schedule";
 import { num } from "../../../shared-core/src/logic/types";
 import { firstWeekday, loadPrefs, zoneOf, type ToolContext } from "../../../shared-core/src/toolCore";
@@ -41,6 +42,7 @@ import { llevarALaBandeja } from "./escrituraPagos";
 import { leerLazos } from "./lecturas/bandejaLazos";
 import { disponibleParaMetas, metas as leerMetas } from "./lecturas/metas";
 import { alertasEncendidas, extrasDe, leerExtras } from "./lecturas/presupuestos";
+import { leerParticipantes, leerValores, participantesRaw, partesDeReparto, TIPOS_DE_REPARTO, valoresRaw, type TipoDeReparto } from "./repartoDePago";
 import type { MetaEditable, PagoEditable, PresupuestoEditable } from "../client/app/api";
 import type { PeticionDeEscritura, RespuestaDeEscritura, RutaDeEscritura } from "./rutasEscritura";
 
@@ -55,10 +57,19 @@ export const PERIODOS = ["weekly", "monthly", "yearly", "unique"] as const;
 export const NATURALEZAS = ["esencial", "prioritaria", "opcional", "sin_clasificacion"] as const;
 export const FRECUENCIAS = ["daily", "weekly", "monthly", "yearly"] as const;
 export const NOMBRE_MAX = 120;
-const NOTA_MAX = 500;
+/** El nombre y la nota de un pago no tienen tope en la app; aquí, el del paquete que acepta la base. */
+const NOMBRE_DE_PAGO_MAX = 2_000;
+const NOTA_MAX = 10_000;
 const MONTO_MAX = 1_000_000_000;
 const LISTA_MAX = 500;
-const CADA_MAX = 99;
+/** Cada cuánto se repite, como mucho (`ScheduledPaymentEditorView`): 30 días, 12 semanas, 12 meses o 5 años. */
+export const CADA_MAX: Readonly<Record<string, number>> = { daily: 30, weekly: 12, monthly: 12, yearly: 5 };
+/** Los días de antes con los que se puede avisar; 0, ninguno. */
+export const DIAS_DE_AVISO = [0, 1, 2, 3, 5, 7, 14, 30] as const;
+const DIAS_ANTES_AL_CREAR = 3;
+/** `<uuid>.jpg`: la foto propia, en la carpeta de la persona (`logoDePago.ts`). */
+export const FOTO_RE = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\.jpg$/;
+const LOGO_RE = /^[a-z0-9][a-z0-9._-]{0,79}$/i;
 
 type Fallo = { ok: false; error: "invalid" | "not_found" | "not_allowed"; campo?: string };
 const entrada = (campo: string): Fallo => ({ ok: false, error: "invalid", campo });
@@ -184,12 +195,13 @@ function borrador(fn: WebRpc): RutaDeEscritura {
 
 /**
  * Borrar un pago planificado y quitar sus borradores pendientes de la Bandeja, como `deleteScheduledPayment` de la app. Sus
- * registros se quedan (decisión de Jürgen del 29-dic-2026). El pago primero: si la base no lo deja (Grupos), los borradores
- * no se tocan.
+ * registros se quedan (decisión de Jürgen del 29-dic-2026). El pago primero: si la base no lo deja, los borradores no se tocan.
  */
 async function borrarPago(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
-  const r = await borrador("web_delete_scheduled_payment").escribir(p);
   const id = uuid(objeto(p.cuerpo)?.id);
+  const r = await borrador("web_delete_scheduled_payment").escribir(p);
+  // Uno compartido se elimina, con sus pendientes, por la de web9_23.
+  if (!r.ok && r.error === "not_allowed" && id) return borrador("web_delete_shared_payment").escribir(p);
   if (r.ok && id) await quitarBorradores(p, id);
   return r;
 }
@@ -607,7 +619,7 @@ export const GRUPO_SPLIT = ["amount", "split_type", "split_total_amount", "split
 const COLS_PAGO =
   "sync_id,name,note,amount,currency_code,transaction_type,account_ref,subcategory_ref,is_recurring,recurrence_type,recurrence_interval," +
   "next_due_date,end_date,day_of_month,selected_weekdays,yearly_month,yearly_day,is_active,created_at,last_paid_date,skipped_dates_raw," +
-  "group_zone_id,split_type,split_total_amount," +
+  "is_variable_amount,payment_category,notify_on_due_date,notify_days_before,tag_refs,group_zone_id,split_type,split_total_amount," +
   "split_participant_ids_raw,split_values_raw";
 
 interface FilaPago {
@@ -632,6 +644,11 @@ interface FilaPago {
   created_at: string | null;
   last_paid_date: string | null;
   skipped_dates_raw: string[] | string | null;
+  is_variable_amount: boolean | null;
+  payment_category: string | null;
+  notify_on_due_date: boolean | null;
+  notify_days_before: number | null;
+  tag_refs: string[] | null;
   group_zone_id: string | null;
   split_type: string | null;
   split_total_amount: number | string | null;
@@ -640,22 +657,28 @@ interface FilaPago {
   loan_principal?: number | string | null;
   sale_total?: number | string | null;
   sale_person_zone_id?: string | null;
+  brand_logo_id?: string | null;
+  custom_logo_ref?: string | null;
 }
 
-/** El pago con lo que lo hace intocable desde la web, si la nube deja leerlo (esas columnas llegaron después). */
+/** El pago, con lo que lo hace intocable desde la web y con su logo, si la nube deja leerlos (esas columnas llegaron después). */
 async function leerPago(ctx: ToolContext, id: string): Promise<FilaPago | null> {
   const f = await unaFila<FilaPago>(ctx, "scheduled_payments", COLS_PAGO, id);
   if (!f) return null;
-  const extra = await unaFila<Partial<FilaPago>>(ctx, "scheduled_payments", "loan_principal,sale_total,sale_person_zone_id", id).then(
-    (r) => r ?? {},
-    () => ({}),
+  const extras = await Promise.all(
+    ["loan_principal,sale_total,sale_person_zone_id", "brand_logo_id,custom_logo_ref"].map((cols) =>
+      unaFila<Partial<FilaPago>>(ctx, "scheduled_payments", cols, id).then(
+        (r) => r ?? {},
+        () => ({}),
+      ),
+    ),
   );
-  return { ...f, ...extra };
+  return Object.assign({}, f, ...extras) as FilaPago;
 }
 
-/** De Grupos, préstamo o venta en cuotas: los préstamos y las ventas se cambian en Cuotas (`escrituraPrestamos.ts`, `escrituraVentas.ts`). */
-export const pagoBloqueado = (f: Pick<FilaPago, "group_zone_id" | "loan_principal" | "sale_total" | "sale_person_zone_id">) =>
-  !!f.group_zone_id || !!f.sale_person_zone_id || num(f.loan_principal ?? null) !== null || num(f.sale_total ?? null) !== null;
+/** Los préstamos y las ventas en cuotas se cambian en Cuotas (`escrituraPrestamos.ts`, `escrituraVentas.ts`). */
+export const pagoBloqueado = (f: Pick<FilaPago, "loan_principal" | "sale_total" | "sale_person_zone_id">) =>
+  !!f.sale_person_zone_id || num(f.loan_principal ?? null) !== null || num(f.sale_total ?? null) !== null;
 
 const entero = (min: number, max: number) => (v: unknown) => (typeof v === "number" && Number.isInteger(v) && v >= min && v <= max ? v : null);
 
@@ -693,8 +716,57 @@ function diasDelPago(frec: string, inicio: Day, pedido: Partial<RepeatDays>, fil
  * pone lo que el formulario no manda y la próxima fecha tras darlo por pagado.
  */
 export interface DesdeRegistro {
+  /** La moneda del registro, que el pago conserva mientras siga en su cuenta. */
+  moneda: { divisa: string; cuenta: string | null } | null;
   completar: (pago: Record<string, unknown>, cal: { tz: string; primerDia: 1 | 2; hoy: Day }) => Record<string, unknown>;
 }
+
+interface Compartido {
+  grupo: string;
+  divisa: string;
+  columnas: { amount: number; split_type: TipoDeReparto; split_total_amount: number; split_participant_ids_raw: string; split_values_raw: string | null };
+}
+
+/**
+ * `compartido: {grupo, divisa, tipo, participantes, valores}` con las claves de los miembros. `total`: lo que cuesta entero. Lo que se
+ * guarda como monto es TU parte, y a cada miembro se le nombra con su id de la app.
+ */
+async function leerCompartido(p: PeticionDeEscritura, v: unknown, total: number): Promise<Leido<Compartido>> {
+  const o = objeto(v);
+  if (!o || typeof o.grupo !== "string" || !o.grupo) return entrada("grupo");
+  const cur = divisa(o.divisa);
+  if (!cur) return entrada("divisa");
+  if (!p.grupo) return { ok: false, error: "not_allowed" };
+  const g = await p.grupo(o.grupo);
+  if (!g?.refs) return entrada("grupo");
+  const claves = new Set(g.members.filter((m) => m.status === "active" || m.status === "pendingApproval").map((m) => String(m.member_key)));
+  const tipo = (TIPOS_DE_REPARTO as readonly unknown[]).includes(o.tipo) ? (o.tipo as TipoDeReparto) : null;
+  const pedidos = Array.isArray(o.participantes) ? [...new Set(o.participantes.map(String))] : [];
+  if (!tipo || pedidos.length === 0 || pedidos.some((x) => !claves.has(x))) return entrada("reparto");
+  const orden = ordenDeReparto(g.members.map((m) => ({ clave: String(m.member_key), nombre: String(m.display_name ?? ""), estado: String(m.status ?? "") })));
+  const participantes = enOrden(pedidos, orden);
+  const crudos = objeto(o.valores) ?? {};
+  const valores = tipo === "equal" ? {} : Object.fromEntries(participantes.map((x) => [x, typeof crudos[x] === "number" ? (crudos[x] as number) : 0]));
+  const partes = partesDeReparto(total, { tipo, participantes, valores });
+  if (!partes) return entrada("reparto");
+  const ref = (clave: string) => g.refs!.get(clave)!;
+  return {
+    ok: true,
+    v: {
+      grupo: g.group_id,
+      divisa: cur,
+      columnas: {
+        amount: (partes.find((x) => x.persona === g.me)?.centimos ?? 0) / 100,
+        split_type: tipo,
+        split_total_amount: total,
+        split_participant_ids_raw: participantesRaw(participantes.map(ref)),
+        split_values_raw: valoresRaw(Object.entries(valores).map(([k, x]) => [ref(k), x] as const)),
+      },
+    },
+  };
+}
+
+const SIN_REPARTO = { split_type: null, split_total_amount: null, split_participant_ids_raw: null, split_values_raw: null } as const;
 
 export async function guardarPago(p: PeticionDeEscritura, desde?: DesdeRegistro): Promise<RespuestaDeEscritura> {
   const o = objeto(p.cuerpo);
@@ -703,7 +775,7 @@ export async function guardarPago(p: PeticionDeEscritura, desde?: DesdeRegistro)
   if (!idLeido.ok) return idLeido;
   const nuevo = idLeido.v === null;
 
-  const nombre = nuevo || "nombre" in o ? nombreLimpio(o.nombre, NOMBRE_MAX) : undefined;
+  const nombre = nuevo || "nombre" in o ? nombreLimpio(o.nombre, NOMBRE_DE_PAGO_MAX) : undefined;
   if (nombre === null) return entrada("nombre");
   const importe = opcional(o, "monto", (v) => monto(v));
   if (!importe.ok) return importe;
@@ -711,7 +783,7 @@ export async function guardarPago(p: PeticionDeEscritura, desde?: DesdeRegistro)
   if (!div.ok) return div;
   const tipo = opcional(o, "tipo", (v) => (v === "expense" || v === "income" ? v : null));
   if (!tipo.ok) return tipo;
-  const cuenta = opcional(o, "cuenta", uuid);
+  const cuenta = anulable(o, "cuenta", uuid);
   if (!cuenta.ok) return cuenta;
   const sub = anulable(o, "subcategoria", uuid);
   if (!sub.ok) return sub;
@@ -721,7 +793,7 @@ export async function guardarPago(p: PeticionDeEscritura, desde?: DesdeRegistro)
   if (!recurrente.ok) return recurrente;
   const frecuencia = opcional(o, "frecuencia", (v) => ((FRECUENCIAS as readonly unknown[]).includes(v) ? (v as string) : null));
   if (!frecuencia.ok) return frecuencia;
-  const cada = opcional(o, "cada", (v) => (typeof v === "number" && Number.isInteger(v) && v >= 1 && v <= CADA_MAX ? v : null));
+  const cada = opcional(o, "cada", (v) => (typeof v === "number" && Number.isInteger(v) && v >= 1 ? v : null));
   if (!cada.ok) return cada;
   const fecha = opcional(o, "fecha", dia);
   if (!fecha.ok) return fecha;
@@ -735,15 +807,34 @@ export async function guardarPago(p: PeticionDeEscritura, desde?: DesdeRegistro)
   if (!mesAnual.ok) return mesAnual;
   const diaAnual = opcional(o, "dia_anual", entero(1, 31));
   if (!diaAnual.ok) return diaAnual;
-  const activo = opcional(o, "activo", (v) => (typeof v === "boolean" ? v : null));
+  const siONo = (v: unknown) => (typeof v === "boolean" ? v : null);
+  const activo = opcional(o, "activo", siONo);
   if (!activo.ok) return activo;
+  const suscripcion = opcional(o, "suscripcion", siONo);
+  if (!suscripcion.ok) return suscripcion;
+  const variable = opcional(o, "variable", siONo);
+  if (!variable.ok) return variable;
+  const avisoDia = opcional(o, "aviso_el_dia", siONo);
+  if (!avisoDia.ok) return avisoDia;
+  const avisoAntes = opcional(o, "aviso_dias_antes", (v) => ((DIAS_DE_AVISO as readonly unknown[]).includes(v) ? (v as number) : null));
+  if (!avisoAntes.ok) return avisoAntes;
+  const etiquetas = opcional(o, "etiquetas", ids);
+  if (!etiquetas.ok) return etiquetas;
+  const logo = anulable(o, "logo", (v) => (typeof v === "string" && LOGO_RE.test(v) ? v : null));
+  if (!logo.ok) return logo;
+  const foto = anulable(o, "foto", (v) => (typeof v === "string" && FOTO_RE.test(v) ? v : null));
+  if (!foto.ok) return foto;
   if (nuevo && importe.v === undefined) return entrada("monto");
-  if (nuevo && !div.v) return entrada("divisa");
-  if (nuevo && !cuenta.v) return entrada("cuenta");
   if (nuevo && !fecha.v) return entrada("fecha");
 
   const fila = idLeido.v ? await leerPago(p.lector, idLeido.v) : null;
   if (!nuevo && !fila) return { ok: false, error: "not_found" };
+  // Compartido: lo que llega, `null` para dejar de serlo, o como estaba.
+  const comparte = o.compartido !== undefined ? o.compartido !== null : !!fila?.group_zone_id;
+  if (comparte && (tipo.v === "income" || desde)) return entrada("tipo");
+  if (!comparte && (nuevo ? !cuenta.v : cuenta.v === null)) return entrada("cuenta");
+  // Cambiar el total sin volver a decir el reparto dejaría tu parte vieja.
+  if (comparte && o.compartido === undefined && importe.v !== undefined) return entrada("reparto");
   // De un préstamo en pausa solo se puede «Reanudar», como en su pantalla del iPhone; lo demás se cambia en Cuotas.
   const reanudaPrestamo = fila && !fila.group_zone_id && num(fila.loan_principal ?? null) !== null && activo.v === true && Object.keys(o).every((k) => k === "id" || k === "activo");
   if (fila && pagoBloqueado(fila) && !reanudaPrestamo) return { ok: false, error: "not_allowed" };
@@ -755,9 +846,11 @@ export async function guardarPago(p: PeticionDeEscritura, desde?: DesdeRegistro)
   // Como el selector de la app al crear (`ScheduledPaymentEditorView.startDateRow`).
   if (nuevo && !desde && fecha.v! < hoy) return entrada("fecha");
 
+  let deLaCuenta: string | null = null;
   if (cuenta.v) {
-    const c = await unaFila<{ sync_id: string; is_system_account: boolean | null }>(p.lector, "accounts", "sync_id,is_system_account", cuenta.v);
+    const c = await unaFila<{ sync_id: string; is_system_account: boolean | null; currency_code: string | null }>(p.lector, "accounts", "sync_id,is_system_account,currency_code", cuenta.v);
     if (!c || c.is_system_account === true) return entrada("cuenta");
+    deLaCuenta = divisa(c.currency_code);
   }
   if (sub.v) {
     const s = await unaFila<{ sync_id: string }>(p.lector, "subcategories", "sync_id", sub.v);
@@ -767,12 +860,43 @@ export async function guardarPago(p: PeticionDeEscritura, desde?: DesdeRegistro)
   const deseado: Record<string, unknown> = {};
   if (nombre !== undefined) deseado.name = nombre;
   if (importe.v !== undefined) deseado.amount = importe.v;
-  if (div.v !== undefined) deseado.currency_code = div.v;
+  // La moneda es la de la cuenta (PAGO-27). Uno que nace de un registro conserva la del registro mientras siga en su cuenta.
+  if (!comparte) {
+    const delRegistro = desde?.moneda && cuenta.v === desde.moneda.cuenta ? desde.moneda.divisa : null;
+    const suya = delRegistro ?? deLaCuenta ?? div.v;
+    const cambiaDeCuenta = cuenta.v !== undefined && cuenta.v !== fila?.account_ref?.toLowerCase();
+    if (nuevo && !suya) return entrada("divisa");
+    if (nuevo || cambiaDeCuenta || fila?.group_zone_id) deseado.currency_code = suya ?? fila?.currency_code;
+  }
   if (tipo.v !== undefined) deseado.transaction_type = tipo.v;
   if (cuenta.v !== undefined) deseado.account_ref = cuenta.v;
   if (sub.v !== undefined) deseado.subcategory_ref = sub.v;
   if (nota.v !== undefined) deseado.note = nota.v === "" ? null : nota.v;
   if (activo.v !== undefined) deseado.is_active = activo.v;
+  if (suscripcion.v !== undefined) deseado.payment_category = suscripcion.v ? "subscription" : "recurring";
+  if (variable.v !== undefined) deseado.is_variable_amount = variable.v;
+  if (avisoDia.v !== undefined) deseado.notify_on_due_date = avisoDia.v;
+  if (avisoAntes.v !== undefined) deseado.notify_days_before = avisoAntes.v;
+  if (etiquetas.v !== undefined) deseado.tag_refs = etiquetas.v;
+  // La foto y el logo elegido no conviven: con foto, el logo queda en «ninguno», como en la app.
+  if (foto.v) Object.assign(deseado, { custom_logo_ref: foto.v, brand_logo_id: "none" });
+  else if (logo.v !== undefined || foto.v === null) {
+    if (logo.v !== undefined) deseado.brand_logo_id = logo.v;
+    if (fila?.custom_logo_ref) deseado.custom_logo_ref = null;
+  }
+
+  if (comparte && o.compartido !== undefined) {
+    const total = importe.v ?? num(fila?.split_total_amount ?? fila?.amount ?? null) ?? 0;
+    const c = await leerCompartido(p, o.compartido, total);
+    if (!c.ok) return c;
+    // La cuenta es solo con qué lo pagas tú: si es de otra moneda, no sirve. Las etiquetas no aplican.
+    if (deLaCuenta && deLaCuenta !== c.v.divisa) return entrada("cuenta");
+    Object.assign(deseado, c.v.columnas, { currency_code: c.v.divisa, group_zone_id: c.v.grupo, transaction_type: "expense", tag_refs: [] });
+    if (cuenta.v === undefined && fila?.account_ref && fila.currency_code?.toUpperCase() !== c.v.divisa) deseado.account_ref = null;
+  } else if (!comparte && fila?.group_zone_id) {
+    if (!(cuenta.v ?? fila.account_ref)) return entrada("cuenta");
+    Object.assign(deseado, SIN_REPARTO, { group_zone_id: null, amount: importe.v ?? num(fila.split_total_amount) ?? num(fila.amount) });
+  }
 
   // El calendario: si cambia algo de él, se reescribe entero como `ScheduledPaymentEditorViewModel.save`.
   const pedido: Partial<RepeatDays> = { day_of_month: diaMes.v, weekdays: semana.v, yearly_month: mesAnual.v, yearly_day: diaAnual.v };
@@ -780,6 +904,9 @@ export async function guardarPago(p: PeticionDeEscritura, desde?: DesdeRegistro)
     const esRecurrente = recurrente.v ?? fila?.is_recurring !== false;
     const frec = frecuencia.v ?? fila?.recurrence_type ?? "monthly";
     if (!(FRECUENCIAS as readonly string[]).includes(frec)) return entrada("frecuencia");
+    // Uno guardado con más, de la app o de antes, se puede seguir editando mientras no se toque.
+    const cadaN = cada.v ?? fila?.recurrence_interval ?? 1;
+    if (cadaN > CADA_MAX[frec]! && (cadaN !== fila?.recurrence_interval || frec !== fila?.recurrence_type)) return entrada("cada");
     const inicio = fecha.v ?? diaDe(fila?.next_due_date, tz);
     if (!inicio) return entrada("fecha");
     const fin = hasta.v !== undefined ? hasta.v : diaDe(fila?.end_date, tz);
@@ -789,7 +916,7 @@ export async function guardarPago(p: PeticionDeEscritura, desde?: DesdeRegistro)
     const regla = {
       is_recurring: esRecurrente,
       recurrence_type: frec,
-      recurrence_interval: cada.v ?? fila?.recurrence_interval ?? 1,
+      recurrence_interval: cadaN,
       day_of_month: dias.day_of_month,
       selected_weekdays: dias.weekdays.length > 0 ? dias.weekdays.map(String) : null,
       yearly_month: dias.yearly_month,
@@ -806,31 +933,46 @@ export async function guardarPago(p: PeticionDeEscritura, desde?: DesdeRegistro)
     if (vence && vence !== diaDe((deseado.next_due_date as string | undefined) ?? fila.next_due_date, tz)) deseado.next_due_date = inicioDelDia(vence, tz);
   }
 
+  // Lo último, para que antes se diga lo demás: en la app, un pago sin subcategoría no se crea (PAGO-28).
+  if (nuevo && !comparte && !sub.v) return entrada("subcategoria");
   if (nuevo) {
-    // Lo que pone la app al crear un pago (`ScheduledPayment.init`), sin reparto de grupo.
+    // Lo que pone la app al crear un pago (`ScheduledPayment.init` y el editor): avisa el día y 3 días antes.
     Object.assign(deseado, {
       transaction_type: deseado.transaction_type ?? "expense",
       subcategory_ref: deseado.subcategory_ref ?? null,
       is_active: deseado.is_active ?? true,
-      is_variable_amount: false,
-      payment_category: "recurring",
-      notify_on_due_date: true,
-      notify_days_before: 0,
+      is_variable_amount: deseado.is_variable_amount ?? false,
+      payment_category: deseado.payment_category ?? "recurring",
+      notify_on_due_date: deseado.notify_on_due_date ?? true,
+      notify_days_before: deseado.notify_days_before ?? DIAS_ANTES_AL_CREAR,
       skipped_dates_raw: [],
       created_at: new Date(p.nowMs).toISOString(),
-      split_type: null,
-      split_total_amount: null,
-      split_participant_ids_raw: null,
-      split_values_raw: null,
+      ...(comparte ? {} : SIN_REPARTO),
     });
     if (desde) Object.assign(deseado, desde.completar(deseado, { tz, primerDia: fw, hoy }));
   }
-  return guardar(p, "web_upsert_scheduled_payment", "scheduled_payments", id, fila as unknown as Record<string, unknown> | null, deseado, GRUPO_SPLIT);
+  // La función de siempre no deja un pago de Grupos ni un nombre de más de 120: esos van por la de web9_23.
+  const largo = [...String(deseado.name ?? "")].length > NOMBRE_MAX;
+  const fn = comparte || fila?.group_zone_id || largo ? "web_save_payment" : "web_upsert_scheduled_payment";
+  return guardar(p, fn, "scheduled_payments", id, fila as unknown as Record<string, unknown> | null, deseado, GRUPO_SPLIT);
 }
 
 // ─── Lo editable ───────────────────────────────────────────────────────────────────────────────────────────────
 
 export type Editable = { presupuesto: PresupuestoEditable | null } | { meta: MetaEditable | null } | { pago: PagoEditable | null };
+
+/** El reparto guardado, con los ids de la app (`GrupoDetalle.miembros` trae el suyo a cada uno), o `null` si no se comparte. */
+function compartidoEditable(f: FilaPago): PagoEditable["compartido"] {
+  if (!f.group_zone_id) return null;
+  const valores = leerValores(f.split_values_raw);
+  return {
+    grupo: f.group_zone_id,
+    total: num(f.split_total_amount) ?? num(f.amount) ?? 0,
+    tipo: (TIPOS_DE_REPARTO as readonly unknown[]).includes(f.split_type) ? (f.split_type as TipoDeReparto) : "equal",
+    participantes: leerParticipantes(f.split_participant_ids_raw).map((x) => x.toUpperCase()),
+    valores: Object.fromEntries(valores),
+  };
+}
 
 export async function planificacionEditable(ctx: ToolContext, q: URLSearchParams): Promise<Editable> {
   const id = uuid(q.get("id"));
@@ -902,6 +1044,14 @@ export async function planificacionEditable(ctx: ToolContext, q: URLSearchParams
       mes_anual: f.yearly_month,
       dia_anual: f.yearly_day,
       activo: f.is_active !== false,
+      suscripcion: f.payment_category === "subscription",
+      variable: f.is_variable_amount === true,
+      aviso_el_dia: f.notify_on_due_date !== false,
+      aviso_dias_antes: f.notify_days_before ?? 0,
+      etiquetas: (f.tag_refs ?? []).map((x) => x.toLowerCase()),
+      logo: f.brand_logo_id ?? null,
+      foto: f.custom_logo_ref ?? null,
+      compartido: compartidoEditable(f),
       bloqueado: pagoBloqueado(f),
     },
   };

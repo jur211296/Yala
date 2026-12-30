@@ -2,12 +2,12 @@
  * «Editar no cambia el día en que se repite» (`2026-12-29-paridad-pagos-fechas-que-no-cambian`): cada ejemplo del ticket, con
  * las mismas fechas que `YalaTests/ParidadPagos/ParidadPagosFechasTests.swift`.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { addMonths } from "../../../shared-core/src/logic/dates";
 import { firstDueDay, paymentDatesInMonth, repeatDaysFor, resumedDueDay, withLinkedDays, type ScheduleRow } from "../../../shared-core/src/logic/schedule";
 import { ocurrenciaRetenida } from "../../src/worker/bandejaPagos";
 import type { MesDePagos } from "../../src/worker/lecturas/pagos";
-import { CTA, lima, montar, P, pago, registro, TZ } from "./montaje";
+import { CTA, lima, montar, P, pago, registro, TZ, SUB } from "./montaje";
 
 const meses = (p: ScheduleRow, desde: string, n: number, fw: 1 | 2 = 2, hoy = "2026-12-29") =>
   Array.from({ length: n }, (_, i) => paymentDatesInMonth(p, addMonths(desde, i), TZ, fw, hoy)).flat();
@@ -57,7 +57,13 @@ describe("PAGO-01 · un pago que empieza más adelante no vence hoy", () => {
     expect(dic.fechas).toEqual([]);
     expect(dic.totales.todos.por_pagar).toBe(0);
     expect((await s.leer<MesDePagos>("/api/pagos/mes?mes=2027-01")).fechas.map((f) => f.dia)).toEqual(["2027-01-29"]);
-    expect((await s.leer<{ proximos: { dia: string }[] }>("/api/pagos")).proximos).toEqual([]);
+    // Los próximos usan el reloj de verdad (`paymentDatesInMonth`): sin fijarlo, esta prueba caduca al día siguiente.
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.parse("2026-12-29T17:00:00.000Z") });
+    try {
+      expect((await s.leer<{ proximos: { dia: string }[] }>("/api/pagos")).proximos).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("con un registro enlazado de la víspera a mañana, la fecha de hoy sí sale", () => {
@@ -93,7 +99,7 @@ describe("la Bandeja cuenta las mismas semanas", () => {
 });
 
 describe("PAGO-17 y PAGO-18 · los días se eligen aparte de la fecha", () => {
-  const nuevo = { nombre: "Clases", monto: 30, divisa: "PEN", cuenta: CTA, fecha: "2027-02-10" };
+  const nuevo = { nombre: "Clases", monto: 30, divisa: "PEN", cuenta: CTA, subcategoria: SUB, fecha: "2027-02-10" };
 
   it("lunes y jueves en un solo pago: el primero, el jueves 11", async () => {
     const s = await montar("2027-02-10", []);
@@ -158,7 +164,7 @@ describe("PAGO-31 · activar un pago pausado lo lleva a su próxima fecha", () =
 describe("PAGO-29 · un pago nuevo empieza hoy o después", () => {
   it("ayer no, hoy sí; al editar, cualquiera", async () => {
     const s = await montar("2026-12-29", [pago({ sync_id: P.a, day_of_month: 15 })]);
-    const nuevo = { nombre: "Agua", monto: 40, divisa: "PEN", cuenta: CTA };
+    const nuevo = { nombre: "Agua", monto: 40, divisa: "PEN", cuenta: CTA, subcategoria: SUB };
     expect(await s.guardar({ ...nuevo, fecha: "2026-12-01" })).toEqual({ status: 400, body: { error: "entrada", campo: "fecha" } });
     expect(s.llamadas).toEqual([]);
     expect((await s.guardar({ ...nuevo, fecha: "2026-12-29" })).status).toBe(201);

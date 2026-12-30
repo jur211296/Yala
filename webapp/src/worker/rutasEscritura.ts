@@ -16,6 +16,7 @@
  */
 import type { ToolContext } from "../../../shared-core/src/toolCore";
 import type { WebGroupRows } from "./groups";
+import type { WebExactExpenseInput, WebWriteResult } from "./groupsWrite";
 import type { Env } from "./env";
 import type { EscrituraError, EscrituraResult, RelojHlc, WebRpc } from "./escrituraPersonal";
 import { APROBAR_BORRADOR, DESCARTAR_BORRADOR, EDITAR_BORRADOR } from "./escrituraBandeja";
@@ -32,6 +33,8 @@ import { RECURRENTE_DESDE_REGISTRO, VER_RECURRENTE, VINCULAR_A_PAGO } from "./re
 import { CONFIRMAR_IMPORTACION, PREVISUALIZAR_IMPORTACION } from "./importar";
 import { ANALIZAR_CONCILIACION, APLICAR_CONCILIACION, USAR_CONCILIACION } from "./conciliador";
 import { ASOCIAR_PAGO, DESHACER_PAGO, PAGAR, SALTAR_FECHA, SOLTAR_PAGO } from "./escrituraPagos";
+import { APUNTAR_EN_GRUPO } from "./escrituraPagosDeGrupo";
+import { SUBIR_FOTO } from "./logoDePago";
 import { GUARDAR_DIVISAS } from "./escrituraDivisas";
 import { RUTAS_DEL_FLUJO } from "./escrituraFlujo";
 import { ADELANTAR_CUOTAS, CERRAR_CUOTAS, GUARDAR_CUOTAS } from "./escrituraCuotas";
@@ -82,6 +85,10 @@ export interface PeticionDeEscritura {
    * web activa la cuenta (`web:<id de la sesión>`).
    */
   alta?: { proveedor: string; dispositivo: string };
+  /** Escribe un gasto con reparto exacto en un grupo de la persona, por el gateway. Sin su entrada, `undefined`. */
+  gastoDeGrupo?: (gasto: WebExactExpenseInput) => Promise<WebWriteResult>;
+  /** Sube una foto a la carpeta de la persona en `scheduled-payment-logos` (`logoDePago.ts`). */
+  subirFoto?: (ref: string, bytes: Uint8Array<ArrayBuffer>) => Promise<EscrituraResult>;
 }
 
 export type RespuestaDeEscritura = { ok: true; status?: number; body: unknown } | { ok: false; error: EscrituraError; campo?: string };
@@ -124,6 +131,7 @@ export type MapaDeEscritura = ReadonlyMap<string, RutaDeEscritura>;
  * YAL-847: corregir el saldo de una cuenta, eliminarla y cambiar su moneda, por las funciones de web9_07
  * (`escrituraCuentas.ts`). YAL-848: eliminar categorías, subcategorías y etiquetas, por las de web9_08
  * (`escrituraEliminarCatalogos.ts`). YAL-860: al terminar Pro, qué cuentas y presupuestos se quedan (`limitesDelPlan.ts`).
+ * YAL-872: apuntar en su grupo un pago que compartes (`escrituraPagosDeGrupo.ts`) y la foto propia de un pago (`logoDePago.ts`).
  * Las que terminan en `/ver` y `/api/cuentas/contenido` solo leen, por una función cerrada.
  */
 export const RUTAS_DE_ESCRITURA: MapaDeEscritura = new Map<string, RutaDeEscritura>([
@@ -186,6 +194,8 @@ export const RUTAS_DE_ESCRITURA: MapaDeEscritura = new Map<string, RutaDeEscritu
   ["/api/pagos/asociar", ASOCIAR_PAGO],
   ["/api/pagos/soltar", SOLTAR_PAGO],
   ["/api/pagos/saltar", SALTAR_FECHA],
+  ["/api/pagos/apuntar-en-grupo", APUNTAR_EN_GRUPO],
+  ["/api/pagos/foto", SUBIR_FOTO],
   ["/api/importar/previsualizar", PREVISUALIZAR_IMPORTACION],
   ["/api/importar/confirmar", CONFIRMAR_IMPORTACION],
   ["/api/conciliador/analizar", ANALIZAR_CONCILIACION],

@@ -103,7 +103,7 @@ describe("PAGO-50 · el signo de la lista", () => {
 });
 
 describe("el formulario del pago (PAGO-03, 17, 18 y 29)", () => {
-  const guardado = { id: P.a, nombre: "Luz", monto: 90, divisa: "PEN", tipo: "expense", cuenta: "c", subcategoria: null, nota: "", recurrente: true, frecuencia: "monthly", cada: 1, fecha: "2027-02-28", hasta: null, dia_del_mes: 31, dias_semana: [], mes_anual: null, dia_anual: null, activo: true, bloqueado: false } as PagoEditable;
+  const guardado = { id: P.a, nombre: "Luz", monto: 90, divisa: "PEN", tipo: "expense", cuenta: "c", subcategoria: "s", nota: "", recurrente: true, frecuencia: "monthly", cada: 1, fecha: "2027-02-28", hasta: null, dia_del_mes: 31, dias_semana: [], mes_anual: null, dia_anual: null, activo: true, bloqueado: false, suscripcion: false, variable: false, aviso_el_dia: true, aviso_dias_antes: 3, etiquetas: [], logo: null, foto: null, compartido: null } as PagoEditable;
 
   it("poner «Hasta» manda el 31, no el 28", () => {
     const antes = borradorDePago(guardado, "PEN", "2027-02-10");
@@ -119,7 +119,7 @@ describe("el formulario del pago (PAGO-03, 17, 18 y 29)", () => {
   });
 
   it("solo viajan los días de su frecuencia, y uno nuevo no empieza ayer", () => {
-    const b = { ...borradorDePago(null, "PEN", "2027-02-10"), nombre: "Clases", monto: "30", cuenta: "c", frecuencia: "weekly", dias_semana: [2, 5], dias_elegidos: true };
+    const b = { ...borradorDePago(null, "PEN", "2027-02-10"), nombre: "Clases", monto: "30", cuenta: "c", subcategoria: "s", frecuencia: "weekly", dias_semana: [2, 5], dias_elegidos: true };
     const d = datosDePago(b, null, "2027-02-10") as DatosPago;
     expect([d.dias_semana, d.dia_del_mes, d.mes_anual]).toEqual([[2, 5], undefined, undefined]);
     expect(datosDePago({ ...b, fecha: "2027-02-09" }, null, "2027-02-10")).toBe("fechaPasada");

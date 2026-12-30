@@ -8,7 +8,8 @@
  *
  * Escritura directa, parte 5: «Editar» abre la hoja del pago (`HojaFormPago`, también la de «Nuevo pago» de la lista),
  * con pausar y los días en que se repite incluidos (el del mes, los de la semana y la fecha anual, YAL-823), y «Borrar» lo borra
- * con un segundo toque; directo en la nube. Los pagos de Grupos se editan en el iPhone; los
+ * con un segundo toque; directo en la nube. Uno que se comparte con un grupo (YAL-872) lleva su reparto (`pagos/CompartirPago.tsx`) y,
+ * cuando vence, «Apuntar en el grupo» (`pagos/ApuntarEnGrupo.tsx`); los
  * préstamos y las ventas en cuotas, en Cuotas (YAL-856): aquí solo sale su avance y el enlace.
  *
  * Desde YAL-851, arriba va la etiqueta de la fecha que toca con «Ya lo pagué» y «Saltar», cada fecha tiene su menú (`PagoFechas.tsx`,
@@ -16,7 +17,6 @@
  */
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { MoreHorizontal, Pause, Pencil, X } from "lucide-react";
-import { STATIC_RATES_PER_USD } from "../../../../shared-core/src/logic/fx-static";
 import { maxDayOfMonth, repeatDaysFor, type RepeatDays } from "../../../../shared-core/src/logic/schedule";
 import { tCuentas } from "../i18n/areas/cuentas";
 import { locale, texts } from "../i18n";
@@ -24,8 +24,17 @@ import { tPrestar as tr } from "../i18n/areas/cuotas";
 import { tPagos as tp } from "../i18n/areas/pagos";
 import { tFechas as tx } from "../i18n/areas/pagos-fechas";
 import type { DetalleDePago, FechaDelDetalle } from "../../worker/lecturas/pagos";
+import { tPagoForm as tl } from "../i18n/areas/pagos-formulario";
+import { tVarios as tv } from "../i18n/areas/registros-varios";
 import { tAcciones as ta } from "../i18n/areas/registros-acciones";
-import { getJson, guardarPago, guardarRecurrente, leerEditable, saltarFecha, type DatosPago, type PagoDesdeRegistro, type PagoEditable } from "./api";
+import { getJson, guardarPago, guardarRecurrente, leerEditable, saltarFecha, type DatosPago, type GrupoDetalle, type PagoDesdeRegistro, type PagoEditable } from "./api";
+import { SelectorEtiquetas, useEtiquetas } from "./apuntar/SelectorEtiquetas";
+import { LogoDePago } from "./logos/LogoDePago";
+import { SelectorLogo } from "./logos/SelectorLogo";
+import { ApuntarEnGrupo } from "./pagos/ApuntarEnGrupo";
+import { CompartirPago } from "./pagos/CompartirPago";
+import { compartidoGuardado, datosDeCompartido, partesEscritas, type CompartidoEscrito } from "./pagos/compartido";
+import { fechaDicha, primerDia, resumenDePago } from "./pagos/resumen";
 import { BotonBorrar, Campo, Campos, Interruptor, numeroDe, Segmentos, textoDeFallo, useOpciones } from "./formulario";
 import "./formulario.css";
 import { alNavegar } from "./CuentaDetalle";
@@ -61,11 +70,12 @@ function diasDeLaSemana(dias: number[]): string {
   return dias.map((d) => f.format(new Date(Date.UTC(2028, 0, 1 + d)))).join(", ");
 }
 
-function Fila({ k, v }: { k: string; v: React.ReactNode }) {
+/** `monto`: una cifra, que el ojo tapa. */
+function Fila({ k, v, monto = false }: { k: string; v: React.ReactNode; monto?: boolean }) {
   return (
     <div className="det-row">
       <span>{k}</span>
-      <span className="pdet-v">{v}</span>
+      <span className={`pdet-v${monto ? " amt-s" : ""}`}>{v}</span>
     </div>
   );
 }
@@ -101,6 +111,7 @@ export function PagoDetalle({ id, mes, version = 0, lado, onClose, alCambiar, al
   const [menu, setMenu] = useState<{ h: FechaDelDetalle; desde: HTMLElement; primera: boolean } | null>(null);
   const [pagando, setPagando] = useState<{ dia: string; ahora: boolean } | null>(null);
   const [soltando, setSoltando] = useState<FechaDelDetalle | null>(null);
+  const [compartiendo, setCompartiendo] = useState(false);
   const [ocupado, setOcupado] = useState(false);
   const cargar = useCallback(() => {
     let vivo = true;
@@ -118,6 +129,7 @@ export function PagoDetalle({ id, mes, version = 0, lado, onClose, alCambiar, al
   /** Lo hecho se cuenta en el aviso de abajo; el detalle y la lista se vuelven a leer. */
   const hecho = (h: Hecho) => {
     setPagando(null);
+    setCompartiendo(false);
     setSoltando(null);
     setAviso(null);
     alHacer(h);
@@ -200,13 +212,18 @@ export function PagoDetalle({ id, mes, version = 0, lado, onClose, alCambiar, al
       ) : null}
       {d && menu ? <MenuDeFecha f={menu.h} acciones={acciones(menu.h, menu.primera)} ingreso={ingreso} desde={menu.desde} onElegir={(a) => elegir(a, menu.h)} onCerrar={() => setMenu(null)} /> : null}
       {d && pagando ? <HojaPagado d={d} dia={pagando.dia} ahora={pagando.ahora} onCerrar={() => setPagando(null)} onHecho={hecho} /> : null}
+      {d?.arriba.dia && compartiendo ? <ApuntarEnGrupo d={d} dia={d.arriba.dia} onCerrar={() => setCompartiendo(false)} onHecho={hecho} /> : null}
       {d && soltando ? <PreguntaSoltar d={d} f={soltando} onCerrar={() => setSoltando(null)} onHecho={hecho} /> : null}
       {d ? (
         <>
           <div className="pdet-top">
+            <LogoDePago nombre={d.nombre} logo={d.logo} foto={d.foto} clase="medio">
+              {null}
+            </LogoDePago>
             <MontoCompleto importe={d.importe} divisa={d.divisa} signo={ingreso} tam="grande" className={`amt${ingreso ? " in" : ""}`} />
             <span className="pdet-chips">
               <span className={`pest e-${d.arriba.estado}`}>{textoDeArriba(d.arriba, ingreso)}</span>
+              {d.compartido ? <span className="pest">{tl.compartido}</span> : null}
               {d.estimado ? <span className="pest">{tp.estimado}</span> : null}
               {ingreso ? <span className="pest e-pagado">{t.pag.ingreso}</span> : null}
             </span>
@@ -227,10 +244,13 @@ export function PagoDetalle({ id, mes, version = 0, lado, onClose, alCambiar, al
               </a>
             </div>
           ) : null}
-          <AccionesDeArriba d={d} ocupado={ocupado} onPagar={(dia) => setPagando({ dia, ahora: false })} onSaltar={saltar} onReanudar={() => pausar(true)} />
+          {d.compartido ? <p className="fade small pdet-reparto amt-s">{tl.reparto(d.compartido.entre, (tv.tipos as Record<string, string>)[d.compartido.tipo] ?? tv.tipos.equal, moneyCompleto(d.importe, d.divisa))}</p> : null}
+          <AccionesDeArriba d={d} ocupado={ocupado} onPagar={(dia) => setPagando({ dia, ahora: false })} onSaltar={saltar} onReanudar={() => pausar(true)} onApuntar={() => setCompartiendo(true)} />
           <div className="det-list">
             {d.cuenta ? <Fila k={tp.cuenta} v={named(d.cuenta)} /> : null}
+            {d.compartido ? <Fila k={tl.totalDeFactura} v={moneyCompleto(d.compartido.total, d.divisa)} monto /> : null}
             {d.categoria ? <Fila k={tp.categoria} v={d.categoria} /> : null}
+            {d.etiquetas?.length ? <Fila k={tl.etiquetas} v={d.etiquetas.map((e) => `#${e}`).join(" ")} /> : null}
             <Fila k={tp.frecuencia} v={frecuencia(d.frecuencia, d.cada)} />
             {d.dias_semana.length > 0 ? <Fila k={tp.dias} v={diasDeLaSemana(d.dias_semana)} /> : null}
             {d.proxima_fecha ? <Fila k={tp.proximaFecha} v={fechaLarga(d.proxima_fecha)} /> : null}
@@ -301,7 +321,7 @@ export function PagoDetalle({ id, mes, version = 0, lado, onClose, alCambiar, al
           <p className="fade small">{tp.form.nota}</p>
           {deCuotas ? null : (
             <div className="pl-acciones">
-              {d.estado === "activo" && !d.de_grupo ? (
+              {d.estado === "activo" && (!d.de_grupo || d.compartido) ? (
                 <button className="btn-s" type="button" disabled={ocupado} title={tx.pausarNota} onClick={() => pausar(false)}>
                   <Pause aria-hidden={true} focusable={false} />
                   {tx.pausar}
@@ -336,7 +356,6 @@ export function PagoDetalle({ id, mes, version = 0, lado, onClose, alCambiar, al
 
 // ─── Crear, editar y borrar un pago planificado (escritura directa, parte 5) ─────────────────────────────────────
 
-const MONEDAS: readonly string[] = Object.keys(STATIC_RATES_PER_USD);
 const tf = tp.form;
 const tcf = tCuentas.form;
 type Frecuencia = NonNullable<DatosPago["frecuencia"]>;
@@ -363,7 +382,24 @@ export interface BorradorPago {
   /** La persona ya eligió los días: cambiar la fecha no los toca. */
   dias_elegidos: boolean;
   activo: boolean;
+  suscripcion: boolean;
+  /** Cambia cada vez: el monto es una estimación. */
+  variable: boolean;
+  aviso_el_dia: boolean;
+  aviso_dias_antes: number;
+  etiquetas: string[];
+  logo: string | null;
+  foto: string | null;
+  comparte: boolean;
+  /** Con `comparte`, `monto` es el total de la factura. `null` hasta elegir el grupo. */
+  compartido: CompartidoEscrito | null;
 }
+
+/** Lo que la app pone al crear uno (PAGO-22): avisa el día y tres antes. */
+const DE_FABRICA = { suscripcion: false, variable: false, aviso_el_dia: true, aviso_dias_antes: 3, etiquetas: [], logo: null, foto: null, comparte: false, compartido: null } satisfies Partial<BorradorPago>;
+const DIAS_DE_AVISO = [0, 1, 2, 3, 5, 7, 14, 30] as const;
+/** Cada cuánto se repite, como mucho, como en la app (PAGO-30). */
+export const CADA_MAX: Record<Frecuencia, number> = { daily: 30, weekly: 12, monthly: 12, yearly: 5 };
 
 type Dias = Pick<BorradorPago, "dia_del_mes" | "dias_semana" | "mes_anual" | "dia_anual">;
 
@@ -385,12 +421,13 @@ export function conFecha(b: BorradorPago, fecha: string): BorradorPago {
 }
 
 export function borradorDePago(p: PagoEditable | null, divisa: string, hoy: string): BorradorPago {
-  if (!p) return { nombre: "", monto: "", divisa, tipo: "expense", cuenta: "", subcategoria: "", nota: "", recurrente: true, frecuencia: "monthly", cada: 1, fecha: hoy, hasta: "", ...diasPara(hoy), dias_elegidos: false, activo: true };
+  if (!p) return { nombre: "", monto: "", divisa, tipo: "expense", cuenta: "", subcategoria: "", nota: "", recurrente: true, frecuencia: "monthly", cada: 1, fecha: hoy, hasta: "", ...diasPara(hoy), dias_elegidos: false, activo: true, ...DE_FABRICA };
   const fecha = p.fecha ?? hoy;
   const deLaFecha = diasPara(fecha);
   return {
     nombre: p.nombre,
-    monto: String(p.monto),
+    // Compartido, lo que se escribe es el total; lo guardado como monto es tu parte.
+    monto: String(p.compartido?.total ?? p.monto),
     divisa: p.divisa,
     tipo: p.tipo,
     cuenta: p.cuenta ?? "",
@@ -408,6 +445,16 @@ export function borradorDePago(p: PagoEditable | null, divisa: string, hoy: stri
     dia_anual: p.dia_anual ?? deLaFecha.dia_anual,
     dias_elegidos: false,
     activo: p.activo,
+    suscripcion: p.suscripcion,
+    variable: p.variable,
+    aviso_el_dia: p.aviso_el_dia,
+    aviso_dias_antes: p.aviso_dias_antes,
+    etiquetas: p.etiquetas,
+    logo: p.logo,
+    foto: p.foto,
+    comparte: p.compartido !== null,
+    // Las personas llegan con el grupo (`compartidoGuardado`).
+    compartido: null,
   };
 }
 
@@ -430,10 +477,14 @@ function diasDeLaFrecuencia(b: BorradorPago): DatosPago {
  * Del formulario a lo que se manda: al crear, todo; al editar, solo lo que cambió, y si cambió algo del calendario, también
  * los días en que se repite. `hoy`: al crear, la fecha es hoy o después, como en la app.
  */
-export function datosDePago(b: BorradorPago, antes: BorradorPago | null, hoy?: string): DatosPago | "monto" | "cuenta" | "fecha" | "fechaPasada" | "hasta" {
+export function datosDePago(b: BorradorPago, antes: BorradorPago | null, hoy?: string): DatosPago | "monto" | "cuenta" | "subcategoria" | "fecha" | "fechaPasada" | "hasta" | "grupo" | "reparto" {
   const monto = numeroDe(b.monto);
   if (monto === null || monto <= 0) return "monto";
-  if (!b.cuenta) return "cuenta";
+  if (b.comparte && !b.compartido) return "grupo";
+  if (b.comparte && !partesEscritas(b.compartido!, monto)) return "reparto";
+  // Uno compartido puede no decir con qué cuenta ni en qué categoría: el gasto es del grupo.
+  if (!b.comparte && !b.cuenta) return "cuenta";
+  if (!b.comparte && !b.subcategoria) return "subcategoria";
   if (!b.fecha) return "fecha";
   if (!antes && hoy && b.fecha < hoy) return "fechaPasada";
   if (b.recurrente && b.hasta && b.hasta < b.fecha) return "hasta";
@@ -442,7 +493,7 @@ export function datosDePago(b: BorradorPago, antes: BorradorPago | null, hoy?: s
     monto,
     divisa: b.divisa,
     tipo: b.tipo,
-    cuenta: b.cuenta,
+    ...(b.cuenta ? { cuenta: b.cuenta } : {}),
     subcategoria: b.subcategoria || null,
     nota: b.nota.trim(),
     recurrente: b.recurrente,
@@ -452,6 +503,13 @@ export function datosDePago(b: BorradorPago, antes: BorradorPago | null, hoy?: s
     hasta: b.recurrente && b.hasta ? b.hasta : null,
     ...diasDeLaFrecuencia(b),
     activo: b.activo,
+    // Una suscripción es un gasto que se repite, como en la app.
+    suscripcion: b.suscripcion && b.tipo === "expense",
+    variable: b.variable,
+    aviso_el_dia: b.aviso_el_dia,
+    aviso_dias_antes: b.aviso_dias_antes,
+    ...(b.comparte ? { compartido: datosDeCompartido(b.compartido!) } : { etiquetas: b.etiquetas }),
+    ...(b.foto ? { foto: b.foto } : { logo: b.logo }),
   };
   if (!antes) return todo;
   const out: DatosPago = {};
@@ -459,7 +517,7 @@ export function datosDePago(b: BorradorPago, antes: BorradorPago | null, hoy?: s
   if (monto !== numeroDe(antes.monto)) out.monto = monto;
   if (b.divisa !== antes.divisa) out.divisa = b.divisa;
   if (b.tipo !== antes.tipo) out.tipo = b.tipo;
-  if (b.cuenta !== antes.cuenta) out.cuenta = b.cuenta;
+  if (b.cuenta !== antes.cuenta) out.cuenta = b.cuenta || null;
   if (b.subcategoria !== antes.subcategoria) out.subcategoria = b.subcategoria || null;
   if (todo.nota !== antes.nota.trim()) out.nota = todo.nota;
   if (b.recurrente !== antes.recurrente) out.recurrente = b.recurrente;
@@ -471,6 +529,17 @@ export function datosDePago(b: BorradorPago, antes: BorradorPago | null, hoy?: s
   const cambio = ["recurrente", "frecuencia", "cada", "fecha", "hasta"].some((k) => k in out) || JSON.stringify(dias) !== JSON.stringify(diasDeLaFrecuencia(antes));
   if (cambio) Object.assign(out, dias);
   if (b.activo !== antes.activo) out.activo = b.activo;
+  if (todo.suscripcion !== antes.suscripcion) out.suscripcion = todo.suscripcion;
+  if (b.variable !== antes.variable) out.variable = b.variable;
+  if (b.aviso_el_dia !== antes.aviso_el_dia) out.aviso_el_dia = b.aviso_el_dia;
+  if (b.aviso_dias_antes !== antes.aviso_dias_antes) out.aviso_dias_antes = b.aviso_dias_antes;
+  if (!b.comparte && [...b.etiquetas].sort().join() !== [...antes.etiquetas].sort().join()) out.etiquetas = b.etiquetas;
+  if (b.foto !== antes.foto) out.foto = b.foto;
+  if (!b.foto && (b.logo !== antes.logo || antes.foto)) out.logo = b.logo;
+  // El total y el reparto van juntos: tu parte sale de los dos.
+  if (b.comparte) {
+    if (out.monto !== undefined || !antes.comparte || JSON.stringify(datosDeCompartido(b.compartido!)) !== JSON.stringify(antes.compartido && datosDeCompartido(antes.compartido))) Object.assign(out, { monto, compartido: todo.compartido });
+  } else if (antes.comparte) Object.assign(out, { monto, compartido: null, cuenta: b.cuenta });
   return out;
 }
 
@@ -519,7 +588,7 @@ const nombreDelMes = (m: number) => new Intl.DateTimeFormat(locale(), { month: "
  * (monto con su moneda arriba, fecha y cuenta debajo), el «Se repite cada…» de Contra, y los días de la semana en fila de
  * Microsoft Teams y Bonsai. `hoy`: el de la persona, en la zona de su cuenta.
  */
-export function HojaFormPago({ id, divisa, hoy: hoyDado, inicial, desde, onCerrar, onGuardado }: { id: string | null; divisa: string; hoy?: string; /** Al crear, lo que llega escrito. */ inicial?: Partial<BorradorPago>; /** Nace de un registro, que será su primer pago. */ desde?: { registro: string; inicial: PagoDesdeRegistro }; onCerrar: () => void; onGuardado: (id: string, mensaje: string) => void }) {
+export function HojaFormPago({ id, divisa, hoy: hoyDado, inicial, desde, onCerrar, onGuardado }: { id: string | null; divisa: string; hoy?: string; /** Al crear, lo que llega escrito. */ inicial?: Partial<BorradorPago>; /** Nace de un registro, que será su primer pago. */ desde?: { registro: string; inicial: PagoDesdeRegistro }; onCerrar: () => void; /** `primera`: al crear, el primer día que cae. */ onGuardado: (id: string, mensaje: string, primera?: string) => void }) {
   const hoy = hoyDado ?? hoyLocal();
   const [estado, setEstado] = useState<"cargando" | "error" | "listo">(id ? "cargando" : "listo");
   const [b, setB] = useState<BorradorPago>(() => (desde ? borradorDeRegistro(desde.inicial) : { ...borradorDePago(null, divisa, hoy), ...inicial }));
@@ -529,17 +598,22 @@ export function HojaFormPago({ id, divisa, hoy: hoyDado, inicial, desde, onCerra
   const [ocupado, setOcupado] = useState(false);
   const nombreRef = useRef<HTMLInputElement | null>(null);
   const opciones = useOpciones();
-  const { soloGastos } = usePreferencias();
+  const { soloGastos, primerDia: primerDiaSemana } = usePreferencias();
+  const [etiquetas, sumarEtiqueta] = useEtiquetas();
   const uid = useId();
 
   useEffect(() => {
     if (!id) return;
     let vivo = true;
     leerEditable<{ pago: PagoEditable | null }>("pago", id).then(
-      (r) => {
+      async (r) => {
         if (!vivo) return;
         if (!r.pago) return setEstado("error");
         const x = borradorDePago(r.pago, divisa, hoy);
+        const c = r.pago.compartido;
+        // Sin poder leer el grupo (ya no estás, o no hay conexión), hay que volver a elegirlo.
+        if (c) x.compartido = await getJson<GrupoDetalle>(`/api/grupos/detalle?${new URLSearchParams({ id: c.grupo })}`).then((g) => compartidoGuardado(c, x.divisa, g), () => null);
+        if (!vivo) return;
         setB(x);
         setAntes(x);
         setBloqueado(r.pago.bloqueado);
@@ -552,10 +626,25 @@ export function HojaFormPago({ id, divisa, hoy: hoyDado, inicial, desde, onCerra
     };
   }, [id, divisa, hoy]);
 
+  // Lo que faltaba ya se está escribiendo.
+  useEffect(() => setError(null), [b]);
+  const alCompartir = useCallback((compartido: CompartidoEscrito | null) => setB((x) => ({ ...x, compartido })), []);
   const poner = <K extends keyof BorradorPago>(k: K, v: BorradorPago[K]) => setB((x) => ({ ...x, [k]: v }));
   const ponerDias = (v: Partial<Dias>) => setB((x) => ({ ...x, ...v, dias_elegidos: true }));
   const o = opciones && opciones !== "error" ? opciones : null;
-  const cuentas = (o?.cuentas ?? []).filter((c) => !c.archivada || c.id === b.cuenta);
+  // La cuenta de uno compartido es solo con qué lo pagas tú: en la moneda del gasto.
+  const cuentas = (o?.cuentas ?? []).filter((c) => (!c.archivada || c.id === b.cuenta) && (!b.compartido || !b.comparte || c.divisa === b.compartido.divisa));
+  const moneda = b.comparte ? (b.compartido?.divisa ?? b.divisa) : b.divisa;
+  /** Un gasto que se repite puede ser una suscripción; uno que nace de un registro no se comparte. */
+  const esGasto = b.tipo === "expense";
+  const montoEscrito = numeroDe(b.monto);
+  const resumen = resumenDePago(b, montoEscrito && montoEscrito > 0 ? moneyCompleto(montoEscrito, moneda) : null, b.variable, hoy, primerDiaSemana);
+  /** La moneda es la de la cuenta (PAGO-27); la del registro solo mientras siga en su cuenta. */
+  const alElegirCuenta = (cuenta: string) => {
+    const c = cuentas.find((x) => x.id === cuenta);
+    const deRegistro = desde && cuenta === (desde.inicial.cuenta ?? "") ? desde.inicial.divisa : null;
+    setB((x) => ({ ...x, cuenta, divisa: deRegistro ?? (antes && !antes.comparte && cuenta === antes.cuenta ? antes.divisa : (c?.divisa ?? x.divisa)) }));
+  };
   const grupos = (o?.categorias ?? []).filter((c) => c.es_ingreso === (b.tipo === "income"));
   const unidades: Record<Frecuencia, string> = { daily: tf.dias, weekly: tf.semanas, monthly: tf.meses, yearly: tf.anios };
 
@@ -567,15 +656,17 @@ export function HojaFormPago({ id, divisa, hoy: hoyDado, inicial, desde, onCerra
       return;
     }
     // La fecha de uno que nace de un registro es la del registro, que puede haber pasado.
-    const datos = datosDePago(b, antes, desde ? undefined : hoy);
-    if (typeof datos === "string") return setError(tf.errores[datos]);
+    // Una cuenta de otra moneda que quedó elegida de antes de compartirlo: en pantalla ya no está.
+    const escrito = b.comparte && o && !cuentas.some((c) => c.id === b.cuenta) ? { ...b, cuenta: "" } : b;
+    const datos = datosDePago(escrito, antes, desde ? undefined : hoy);
+    if (typeof datos === "string") return setError(({ ...tf.errores, subcategoria: tl.eligeSubcategoria, grupo: tl.eligeGrupo, reparto: tl.eligeDivision } as Record<string, string>)[datos]!);
     setOcupado(true);
     setError(null);
     try {
       const r = desde ? await guardarRecurrente(desde.registro, datos) : await guardarPago(id, datos);
-      onGuardado(r.id, r.creada ? tf.creado : tcf.guardada);
+      onGuardado(r.id, r.creada ? tf.creado : tcf.guardada, id ? undefined : primerDia(b, primerDiaSemana));
     } catch (err) {
-      setError(textoDeFallo(err, { nombre: tcf.errores.nombre, monto: tf.errores.monto, cuenta: tf.errores.cuenta, fecha: id || desde ? tf.errores.fecha : tf.errores.fechaPasada, hasta: tf.errores.hasta, divisa: tcf.errores.divisa }));
+      setError(textoDeFallo(err, { nombre: tcf.errores.nombre, monto: tf.errores.monto, cuenta: b.comparte ? tl.otraMoneda : tf.errores.cuenta, subcategoria: tl.eligeSubcategoria, grupo: tl.eligeGrupo, reparto: tl.eligeDivision, fecha: id || desde ? tf.errores.fecha : tf.errores.fechaPasada, hasta: tf.errores.hasta, divisa: tcf.errores.divisa }));
     } finally {
       setOcupado(false);
     }
@@ -608,7 +699,7 @@ export function HojaFormPago({ id, divisa, hoy: hoyDado, inicial, desde, onCerra
                 <Segmentos
                   etiqueta={tf.tipo}
                   valor={b.tipo}
-                  onChange={(v) => setB((x) => ({ ...x, tipo: v, subcategoria: "" }))}
+                  onChange={(v) => setB((x) => ({ ...x, tipo: v, subcategoria: "", comparte: v === "expense" && x.comparte }))}
                   opciones={[
                     { v: "expense", texto: tf.gasto },
                     { v: "income", texto: tf.ingreso },
@@ -616,30 +707,14 @@ export function HojaFormPago({ id, divisa, hoy: hoyDado, inicial, desde, onCerra
                 />
               )}
               <Campo etiqueta={tcf.nombre} htmlFor={`${uid}-n`}>
-                <input id={`${uid}-n`} ref={nombreRef} value={b.nombre} maxLength={120} placeholder={tf.nombreEj} autoComplete="off" onChange={(e) => poner("nombre", e.target.value)} />
+                <input id={`${uid}-n`} ref={nombreRef} value={b.nombre} placeholder={tf.nombreEj} autoComplete="off" onChange={(e) => poner("nombre", e.target.value)} />
               </Campo>
-              <Campo etiqueta={tf.monto} htmlFor={`${uid}-a`}>
+              <Campo etiqueta={`${b.comparte ? tl.totalDeFactura : tf.monto} (${moneda})`} htmlFor={`${uid}-a`}>
                 <input id={`${uid}-a`} inputMode="decimal" value={b.monto} placeholder="0.00" autoComplete="off" onChange={(e) => poner("monto", e.target.value)} />
               </Campo>
-              <Campo etiqueta={tcf.moneda} htmlFor={`${uid}-m`}>
-                <select id={`${uid}-m`} value={b.divisa} onChange={(e) => poner("divisa", e.target.value)}>
-                  {MONEDAS.includes(b.divisa) ? null : <option value={b.divisa}>{b.divisa}</option>}
-                  {MONEDAS.map((x) => (
-                    <option key={x} value={x}>
-                      {x}
-                    </option>
-                  ))}
-                </select>
-              </Campo>
+              <Interruptor etiqueta={tl.variable} nota={tl.variableNota} valor={b.variable} onChange={(v) => poner("variable", v)} />
               <Campo etiqueta={tp.cuenta} htmlFor={`${uid}-c`}>
-                <select
-                  id={`${uid}-c`}
-                  value={b.cuenta}
-                  onChange={(e) => {
-                    const c = cuentas.find((x) => x.id === e.target.value);
-                    setB((x) => ({ ...x, cuenta: e.target.value, divisa: !id && c?.divisa ? c.divisa : x.divisa }));
-                  }}
-                >
+                <select id={`${uid}-c`} value={cuentas.some((c) => c.id === b.cuenta) ? b.cuenta : ""} onChange={(e) => alElegirCuenta(e.target.value)}>
                   <option value="">{opciones === null ? t.cargando : "—"}</option>
                   {cuentas.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -650,7 +725,7 @@ export function HojaFormPago({ id, divisa, hoy: hoyDado, inicial, desde, onCerra
               </Campo>
               <Campo etiqueta={tf.subcategoria} htmlFor={`${uid}-s`}>
                 <select id={`${uid}-s`} value={b.subcategoria} onChange={(e) => poner("subcategoria", e.target.value)}>
-                  <option value="">{tf.sinSubcategoria}</option>
+                  <option value="">{b.comparte ? tf.sinSubcategoria : "—"}</option>
                   {grupos.map((g) => (
                     <optgroup key={g.id} label={named(g.nombre)}>
                       {g.subcategorias
@@ -664,14 +739,25 @@ export function HojaFormPago({ id, divisa, hoy: hoyDado, inicial, desde, onCerra
                   ))}
                 </select>
               </Campo>
+              {b.comparte ? null : (
+                <div className="fm-campo fm-col">
+                  <span>{tl.etiquetas}</span>
+                  <SelectorEtiquetas catalogo={etiquetas} elegidas={b.etiquetas} onCambio={(v) => poner("etiquetas", v)} onCrear={sumarEtiqueta} />
+                </div>
+              )}
+              <SelectorLogo nombre={b.nombre} valor={{ logo: b.logo, foto: b.foto }} onChange={(v) => setB((x) => ({ ...x, ...v }))} />
             </Campos>
+            {esGasto && !desde ? (
+              <CompartirPago activo={b.comparte} valor={b.compartido} total={montoEscrito} onActivo={(v) => setB((x) => ({ ...x, comparte: v, compartido: v ? x.compartido : null }))} onChange={alCompartir} />
+            ) : null}
             <Campos>
+              {esGasto ? <Interruptor etiqueta={tl.suscripcion} valor={b.suscripcion} onChange={(v) => poner("suscripcion", v)} /> : null}
               <Interruptor etiqueta={tf.repite} nota={tf.unaVezNota} valor={b.recurrente} onChange={(v) => poner("recurrente", v)} />
               {b.recurrente ? (
                 <Campo etiqueta={tf.cada} htmlFor={`${uid}-cada`}>
                   <span className="fm-cada">
-                    <input id={`${uid}-cada`} type="number" min={1} max={99} value={b.cada} onChange={(e) => poner("cada", Math.max(1, Math.min(99, Math.round(Number(e.target.value) || 1))))} />
-                    <select aria-label={tp.frecuencia} value={b.frecuencia} onChange={(e) => poner("frecuencia", e.target.value as Frecuencia)}>
+                    <input id={`${uid}-cada`} type="number" min={1} max={CADA_MAX[b.frecuencia]} value={b.cada} onChange={(e) => poner("cada", Math.max(1, Math.min(CADA_MAX[b.frecuencia], Math.round(Number(e.target.value) || 1))))} />
+                    <select aria-label={tp.frecuencia} value={b.frecuencia} onChange={(e) => setB((x) => ({ ...x, frecuencia: e.target.value as Frecuencia, cada: Math.min(x.cada, CADA_MAX[e.target.value as Frecuencia]) }))}>
                       {FRECUENCIAS.map((f) => (
                         <option key={f} value={f}>
                           {unidades[f]}
@@ -735,12 +821,29 @@ export function HojaFormPago({ id, divisa, hoy: hoyDado, inicial, desde, onCerra
               </p>
             ) : null}
             <Campos>
+              <Interruptor etiqueta={tl.avisoDia} valor={b.aviso_el_dia} onChange={(v) => poner("aviso_el_dia", v)} />
+              <Campo etiqueta={tl.avisoAntes} htmlFor={`${uid}-av`}>
+                <select id={`${uid}-av`} value={b.aviso_dias_antes} onChange={(e) => poner("aviso_dias_antes", Number(e.target.value))}>
+                  {[...new Set([...DIAS_DE_AVISO, b.aviso_dias_antes])].sort((x, y) => x - y).map((n) => (
+                    <option key={n} value={n}>
+                      {n === 0 ? tl.desactivado : tp.diasAntes(n)}
+                    </option>
+                  ))}
+                </select>
+              </Campo>
+            </Campos>
+            <Campos>
               <Campo etiqueta={tp.nota} htmlFor={`${uid}-no`}>
-                <input id={`${uid}-no`} value={b.nota} maxLength={500} autoComplete="off" onChange={(e) => poner("nota", e.target.value)} />
+                <input id={`${uid}-no`} value={b.nota} autoComplete="off" onChange={(e) => poner("nota", e.target.value)} />
               </Campo>
               <Interruptor etiqueta={tf.activo} nota={tf.activoNota} valor={b.activo} onChange={(v) => poner("activo", v)} />
             </Campos>
           </fieldset>
+          {resumen ? (
+            <p className="pag-resumen" role="status">
+              {resumen}
+            </p>
+          ) : null}
           {error ? (
             <p className="fm-error" role="alert">
               {error}

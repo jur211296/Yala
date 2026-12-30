@@ -10,6 +10,7 @@ export type Llamada = { fn: string; args: Record<string, unknown> };
 
 export const TZ = "America/Lima";
 export const CTA = "aaaaaaaa-0000-4000-8000-000000000001";
+export const SUB = "cccccccc-0000-4000-8000-000000000001";
 const pid = (n: number) => `99999999-0000-4000-8000-00000000000${n}`;
 export const P = { a: pid(1), b: pid(2), c: pid(3), d: pid(4) };
 
@@ -31,10 +32,10 @@ export const registro = (n: number, ref: string, dia: string, amount = -100): Fi
 });
 
 /** Una sesión el `hoy` que se pida, a mediodía en Lima. */
-export async function montar(hoy: string, pagos: ScheduleRow[], registros: Fila[] = [], prefs: Fila[] = []) {
+export async function montar(hoy: string, pagos: ScheduleRow[], registros: Fila[] = [], prefs: Fila[] = [], extra: { env?: Record<string, unknown>; responde?: (url: URL, init: RequestInit | undefined, fn: string | undefined) => Response | undefined } = {}) {
   const ahora = Date.parse(`${hoy}T17:00:00.000Z`);
   const supabase = await FakeSupabase.create();
-  const env = makeEnv();
+  const env = makeEnv(extra.env as never);
   supabase.now = () => ahora / 1000;
   // La firma se comprueba con el reloj de verdad: con una hora de vida, estas pruebas fallaban desde el 29-dic-2026 por la tarde.
   supabase.accessTtl = 100 * 365 * 86_400;
@@ -42,6 +43,8 @@ export async function montar(hoy: string, pagos: ScheduleRow[], registros: Fila[
   const fetcher = async (input: Request | string | URL, init?: RequestInit) => {
     const url = new URL(input instanceof Request ? input.url : String(input));
     const fn = /^\/rest\/v1\/rpc\/(web_\w+)$/.exec(url.pathname)?.[1];
+    const propia = extra.responde?.(url, init, fn);
+    if (propia) return propia;
     if (fn && (init?.method ?? "GET").toUpperCase() === "POST") {
       const l = { fn, args: JSON.parse(String(init?.body)) as Record<string, unknown> };
       llamadas.push(l);
@@ -54,6 +57,8 @@ export async function montar(hoy: string, pagos: ScheduleRow[], registros: Fila[
   const ana: TestUser = supabase.addUser({ email: "ana@yala.test", kind: "complete" });
   supabase.seed("user_preferences", ana, [{ key: "defaultCurrencyCode", value: "PEN" }, { key: "timeZoneIdentifier", value: TZ }, ...prefs]);
   supabase.seed("accounts", ana, [{ sync_id: CTA, name: "BCP", currency_code: "PEN", is_archived: false, is_system_account: false }]);
+  supabase.seed("categories", ana, [{ sync_id: "bbbbbbbb-0000-4000-8000-000000000001", name: "Hogar", is_income: false, is_visible: true, sort_order: 0 }]);
+  supabase.seed("subcategories", ana, [{ sync_id: SUB, name: "Servicios", category_ref: "bbbbbbbb-0000-4000-8000-000000000001", is_visible: true, sort_order: 0 }]);
   supabase.seed("scheduled_payments", ana, pagos as unknown as Fila[]);
   supabase.seed("tx_items", ana, registros);
   const start = await browser.request("/auth/start", { form: { provider: "apple", "cf-turnstile-response": TURNSTILE_OK } });
@@ -63,9 +68,10 @@ export async function montar(hoy: string, pagos: ScheduleRow[], registros: Fila[
   await browser.request(back.toString());
 
   const leer = async <T>(ruta: string) => (await (await browser.request(ruta)).json()) as T;
-  const guardar = async (cuerpo: Fila) => {
+  const guardar = (cuerpo: Fila) => mandar("/api/pagos/guardar", cuerpo);
+  const mandar = async (ruta: string, cuerpo: Fila) => {
     const raw = JSON.stringify(cuerpo);
-    const r = await browser.request("/api/pagos/guardar", {
+    const r = await browser.request(ruta, {
       method: "POST",
       body: raw,
       headers: { "Content-Type": "application/json", "Content-Length": String(new TextEncoder().encode(raw).length), Origin: BASE },
@@ -74,5 +80,5 @@ export async function montar(hoy: string, pagos: ScheduleRow[], registros: Fila[
   };
   /** Las columnas de la última escritura, sin sus unidades. */
   const escrito = (): Fila => Object.assign({}, ...Object.values((llamadas.at(-1)?.args.p_fields ?? {}) as Record<string, Fila>));
-  return { leer, guardar, escrito, llamadas };
+  return { leer, guardar, mandar, escrito, llamadas, supabase, ana, pedir: (ruta: string) => browser.request(ruta) };
 }

@@ -1,6 +1,6 @@
 ---
 id: 2026-12-30-pagos-web-proximos-usa-reloj-real
-status: backlog
+status: done
 area: scheduled-payments
 priority: medium
 created: 2026-12-30
@@ -29,3 +29,7 @@ Pasar a `paymentDatesInMonth` el «hoy» que ya usa `upcomingPayments`, y buscar
 ## Cómo se comprueba
 
 `cd webapp && npx vitest run test/paridad-pagos/fechas.test.ts` en verde cualquier día, y las pruebas de `mcp/`, que también usa esa función.
+
+## Resolución (2026-12-30, YAL-872)
+
+La prueba fija ahora su reloj. No se pasó el «hoy» a `paymentDatesInMonth`: con ese cambio cae el golden de `mcp/` («próximos cobros de 30 días»), sacado de la app con el reloj real.

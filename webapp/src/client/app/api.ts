@@ -5,6 +5,7 @@ import type { PresupuestoDeGrupo, ResumenDeGrupo } from "../../worker/lecturas/g
 import type { ColumnasDelArchivo, DetalleRegistro } from "../../worker/lecturas/registros";
 import type { Alerta, DatoDeReporte, DiaDeReporte } from "../../worker/lecturas/alertas";
 import type { CuentaConReglas, ModoDeRegla, Regla, TipoDeRegla } from "../../worker/lecturas/reglasCaptura";
+import type { TipoDeReparto } from "../../worker/repartoDePago";
 import type { Parte } from "../../worker/miParte";
 import type { PorQueCuenta } from "../../worker/lecturas/cuentaSola";
 import type { EnfoqueDeIA, PermisoDeIA, PermisosDeIA, TonoDeIA } from "../../worker/lecturas/permisosIA";
@@ -800,7 +801,19 @@ export interface PagoEditable {
   mes_anual: number | null;
   dia_anual: number | null;
   activo: boolean;
-  /** De Grupos, préstamo o venta en cuotas: se edita en el iPhone. */
+  suscripcion: boolean;
+  /** Cambia cada vez: el monto es una estimación. */
+  variable: boolean;
+  aviso_el_dia: boolean;
+  /** 0, ninguno. */
+  aviso_dias_antes: number;
+  etiquetas: string[];
+  /** El logo elegido (`none`, ninguno); `null`, el automático. */
+  logo: string | null;
+  foto: string | null;
+  /** El reparto con el grupo. A cada persona la nombra el id que usa la app (`memberRefResolver` lo pasa a su clave). */
+  compartido: { grupo: string; total: number; tipo: TipoDeReparto; participantes: string[]; valores: Record<string, number> } | null;
+  /** Préstamo o venta en cuotas: se cambia en Cuotas. */
   bloqueado: boolean;
 }
 
@@ -873,7 +886,8 @@ export interface DatosPago {
   monto?: number;
   divisa?: string;
   tipo?: "expense" | "income";
-  cuenta?: string;
+  /** `null` la quita: solo en uno que se comparte con un grupo. */
+  cuenta?: string | null;
   subcategoria?: string | null;
   nota?: string;
   recurrente?: boolean;
@@ -886,6 +900,25 @@ export interface DatosPago {
   mes_anual?: number;
   dia_anual?: number;
   activo?: boolean;
+  suscripcion?: boolean;
+  variable?: boolean;
+  aviso_el_dia?: boolean;
+  aviso_dias_antes?: number;
+  etiquetas?: string[];
+  logo?: string | null;
+  foto?: string | null;
+  /** Con las claves de los miembros; `monto` es el total. `null` deja de compartirlo. */
+  compartido?: { grupo: string; divisa: string; tipo: TipoDeReparto; participantes: string[]; valores: Record<string, number> } | null;
+}
+
+/** Sube la foto propia de un pago (JPEG en base64) y devuelve con qué nombre se guarda. */
+export function subirFotoDePago(foto: string): Promise<{ foto: string }> {
+  return postJson("/api/pagos/foto", { foto });
+}
+
+/** Lleva al grupo el gasto de una fecha de un pago que se comparte. `total`: lo que costó esta vez. */
+export function apuntarEnGrupo(id: string, dia: string, total?: number): Promise<{ id: string; dia: string; grupo: string; estado: "hecho" | "ya_estaba" }> {
+  return postJson("/api/pagos/apuntar-en-grupo", { id, dia, ...(total === undefined ? {} : { total }) });
 }
 
 export function guardarPago(id: string | null, datos: DatosPago): Promise<Guardado> {

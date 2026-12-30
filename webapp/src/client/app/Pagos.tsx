@@ -29,10 +29,11 @@ import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { locale, texts } from "../i18n";
 import { tPrestar as tr } from "../i18n/areas/cuotas";
 import { tPagos as tp } from "../i18n/areas/pagos";
-import type { AvanceEnFila, FechaDePago, Filtro, MesDePagos, PagoFuera, Suscripcion, Totales } from "../../worker/lecturas/pagos";
+import { tPagoForm as tl } from "../i18n/areas/pagos-formulario";
+import type { AvanceEnFila, FechaDePago, Filtro, MesDePagos, PagoBase, PagoFuera, Suscripcion, Totales } from "../../worker/lecturas/pagos";
 import { borrarPlanificacion, getJson } from "./api";
 import { borradoAplazado } from "./borradoAplazado";
-import { simboloPorNombre, useCategorias, type Simbolo } from "./categorias";
+import { simboloPorNombre, useCategorias, type Cats, type Simbolo } from "./categorias";
 import { CifraPrincipal } from "./Cifra";
 import { alNavegar } from "./CuentaDetalle";
 import { textoDePrestamo } from "./cuotasPiezas";
@@ -42,6 +43,8 @@ import { Vacio } from "./mascota/Vacio";
 import { Monto, MontoCompleto } from "./Monto";
 import { escribirDireccion, leerDireccion, nav, usePaso } from "./navegacion";
 import { HojaFormPago, PagoDetalle } from "./PagoDetalle";
+import { LogoDePago } from "./logos/LogoDePago";
+import { fechaDicha } from "./pagos/resumen";
 import type { Hecho } from "./PagoFechas";
 import { VentasPorCobrar } from "./Ventas";
 import "./formulario.css";
@@ -50,7 +53,6 @@ import { useAncho } from "./Registros";
 import { Desactualizado, NoCargo, ultimoPedido } from "./Shell";
 
 const t = texts();
-type Cats = ReturnType<typeof useCategorias>;
 
 /** El mes y el filtro elegidos: sobreviven a que la pantalla se vuelva a montar (al volver a la pestaña). */
 const recordado: { mes: string | null; filtro: Filtro } = { mes: null, filtro: "todos" };
@@ -112,16 +114,18 @@ interface Abrir {
   ir: (id: string) => void;
 }
 
-function Fila({ id, abrir, dia, categoria, nombre, linea, clase, prestamo, divisa, children }: { id: string; abrir: Abrir; dia?: string | null; categoria: string | null; nombre: string; linea: string; clase?: string; prestamo?: AvanceEnFila; divisa?: string; children: ReactNode }) {
+function Fila({ id, abrir, dia, categoria, nombre, linea, clase, prestamo, divisa, adorno, children }: { id: string; abrir: Abrir; dia?: string | null; categoria: string | null; nombre: string; linea: string; clase?: string; prestamo?: AvanceEnFila; divisa?: string; adorno?: Pick<PagoBase, "logo" | "foto" | "compartido">; children: ReactNode }) {
   // Un préstamo del banco se abre en Cuotas, con su calendario (YAL-856).
   const url = prestamo ? escribirDireccion({ sec: "cuotas", id }, "panel") : urlPago(id);
   const sim = simboloPorNombre(abrir.cats, categoria, { primero: "subcategoria" });
   return (
     <a className={`pgo${clase ? ` ${clase}` : ""}`} href={url} aria-current={abrir.abierto === id || undefined} onClick={alNavegar(url, () => (prestamo ? nav().ir(url) : abrir.ir(id)))}>
       {dia ? <Fecha dia={dia} /> : null}
-      <span className="circ" style={{ background: sim.color }} aria-hidden="true">
-        <sim.Icono size={20} strokeWidth={2.2} aria-hidden={true} focusable={false} />
-      </span>
+      <LogoDePago nombre={nombre} logo={adorno?.logo} foto={adorno?.foto}>
+        <span className="circ" style={{ background: sim.color }} aria-hidden="true">
+          <sim.Icono size={20} strokeWidth={2.2} aria-hidden={true} focusable={false} />
+        </span>
+      </LogoDePago>
       <span className="pgo-t">
         {prestamo ? (
           <>
@@ -136,7 +140,14 @@ function Fila({ id, abrir, dia, categoria, nombre, linea, clase, prestamo, divis
           </>
         ) : (
           <>
-            <b>{named(nombre)}</b>
+            {adorno?.compartido ? (
+              <span className="pgo-nom">
+                <b>{named(nombre)}</b>
+                <span className="pest">{tl.compartido}</span>
+              </span>
+            ) : (
+              <b>{named(nombre)}</b>
+            )}
             <small>{linea}</small>
           </>
         )}
@@ -168,7 +179,7 @@ function FilaFecha({ f, abrir }: { f: FechaDePago; abrir: Abrir }) {
   const hecha = f.estado === "pagado" || f.estado === "saltado" || f.estado === "pausado";
   const { importe, divisa } = f.pagado_con ?? f;
   return (
-    <Fila id={f.id} prestamo={f.prestamo} divisa={f.divisa} abrir={abrir} dia={f.dia} categoria={f.categoria} nombre={f.nombre} linea={[freq(f.frecuencia, f.cada), f.categoria].filter(Boolean).join(" · ")} clase={hecha ? `hecha e-${f.estado}` : `e-${f.estado}`}>
+    <Fila id={f.id} adorno={f} prestamo={f.prestamo} divisa={f.divisa} abrir={abrir} dia={f.dia} categoria={f.categoria} nombre={f.nombre} linea={[freq(f.frecuencia, f.cada), f.categoria].filter(Boolean).join(" · ")} clase={hecha ? `hecha e-${f.estado}` : `e-${f.estado}`}>
       <span className={`amt${ingreso ? " in" : ""}`}>
         {f.estimado ? "≈ " : ""}
         <MontoCompleto importe={conSigno({ importe, movimiento: f.movimiento })} divisa={divisa} signo={ingreso} />
@@ -181,7 +192,7 @@ function FilaFecha({ f, abrir }: { f: FechaDePago; abrir: Abrir }) {
 function FilaFuera({ p, abrir }: { p: PagoFuera; abrir: Abrir }) {
   const ingreso = p.movimiento === "ingreso";
   return (
-    <Fila id={p.id} prestamo={p.prestamo} divisa={p.divisa} abrir={abrir} categoria={p.categoria} nombre={p.nombre} linea={[freq(p.frecuencia, p.cada), p.categoria].filter(Boolean).join(" · ")} clase="hecha">
+    <Fila id={p.id} adorno={p} prestamo={p.prestamo} divisa={p.divisa} abrir={abrir} categoria={p.categoria} nombre={p.nombre} linea={[freq(p.frecuencia, p.cada), p.categoria].filter(Boolean).join(" · ")} clase="hecha">
       <MontoCompleto importe={conSigno(p)} divisa={p.divisa} signo={ingreso} className="amt" />
     </Fila>
   );
@@ -190,7 +201,7 @@ function FilaFuera({ p, abrir }: { p: PagoFuera; abrir: Abrir }) {
 function FilaSuscripcion({ s, divisa, abrir, hoy }: { s: Suscripcion; divisa: string; abrir: Abrir; hoy: string }) {
   const proximo = s.proximo_cobro && s.proximo_cobro >= hoy ? s.proximo_cobro : null;
   return (
-    <Fila id={s.id} abrir={abrir} categoria={s.categoria} nombre={s.nombre} linea={[freq(s.frecuencia, s.cada), proximo ? t.pag.proximo(fechaCorta(proximo)) : null].filter(Boolean).join(" · ")}>
+    <Fila id={s.id} adorno={s} abrir={abrir} categoria={s.categoria} nombre={s.nombre} linea={[freq(s.frecuencia, s.cada), proximo ? t.pag.proximo(fechaCorta(proximo)) : null].filter(Boolean).join(" · ")}>
       <MontoCompleto importe={-Math.abs(s.importe)} divisa={s.divisa} className="amt" />
       {s.divisa !== divisa && s.equivalente_mensual_en_divisa_preferida !== null ? <small className="amt-s">≈ {moneyCompleto(s.equivalente_mensual_en_divisa_preferida, divisa)}</small> : null}
     </Fila>
@@ -303,10 +314,9 @@ export function Pagos({ onCambio }: { onCambio: () => void }) {
           divisa={data?.divisa ?? "PEN"}
           hoy={data?.hoy}
           onCerrar={() => setCreando(false)}
-          onGuardado={(nuevo) => {
+          onGuardado={(nuevo, mensaje, primera) => {
             setCreando(false);
-            trasCambio();
-            nav().ir(urlPago(nuevo), { reemplazar: abierto !== null });
+            alHacer({ texto: primera && data ? tl.listo(fechaDicha(primera, data.hoy)) : mensaje, ver: { texto: tl.ver, url: urlPago(nuevo) } });
           }}
         />
       ) : null}
@@ -336,6 +346,11 @@ export function Pagos({ onCambio }: { onCambio: () => void }) {
         <button className="btn-s" type="button" onClick={deshacer}>
           {tp.form.deshacer}
         </button>
+      ) : null}
+      {hecho.ver ? (
+        <a className="btn-s" href={hecho.ver.url} onClick={alNavegar(hecho.ver.url, () => { setHecho(null); nav().ir(hecho.ver!.url, { reemplazar: abierto !== null }); })}>
+          {hecho.ver.texto}
+        </a>
       ) : null}
     </div>
   ) : null;
@@ -426,7 +441,7 @@ export function Pagos({ onCambio }: { onCambio: () => void }) {
   const calendario = (
     <section className="cd pgo-cal" aria-label={tp.calendario}>
       <h2>{tp.calendario}</h2>
-      <PagosCalendario mes={mesVisto} rotuloMes={r} hoy={data.hoy} fw={data.primer_dia_semana} fechas={fechas} elegido={dia} onDia={(d) => setDia((x) => (x === d ? null : d))} />
+      <PagosCalendario mes={mesVisto} rotuloMes={r} hoy={data.hoy} fw={data.primer_dia_semana} fechas={fechas} cats={cats} elegido={dia} onDia={(d) => setDia((x) => (x === d ? null : d))} />
     </section>
   );
 

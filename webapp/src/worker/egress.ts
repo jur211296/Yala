@@ -11,6 +11,7 @@
  *   leen el Panel, Registros y la Bandeja), `POST` a `yala_web_close_session` (cerrar una sesión web) y `POST` a las
  *   funciones de escritura directa de web6_01 y de favoritos de web7_01 (`WEB_RPCS_TODAS`, `escrituraPersonal.ts`), por su
  *   nombre exacto.
+ * - Storage: subir y leer la foto propia de un pago, en `scheduled-payment-logos` y con el token de la persona.
  * - Auth con la sesión NORMAL del login social, que se cierra en la misma petición: canjear el código del login
  *   (`grant_type=pkce`), contraseña (SOLO staging), leer y aprobar la autorización que la propia web pidió, y salir.
  * - Auth como cliente OAuth de la web: pedir la autorización (solo con su `client_id`), canjear el código y refrescar.
@@ -69,6 +70,9 @@ export const SUPABASE_RULES: readonly Rule[] = [
   // Escritura directa en la nube personal (web6_01 y los favoritos de web7_01): solo estas funciones, sin parámetros en
   // la dirección.
   { method: "POST", path: new RegExp(`^/rest/v1/rpc/(${WEB_RPCS_TODAS.join("|")})$`), query: none },
+  // La foto propia de un pago: subirla y verla, solo en su bucket (`logoDePago.ts`).
+  { method: "POST", path: /^\/storage\/v1\/object\/scheduled-payment-logos\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.jpg$/, query: none },
+  { method: "GET", path: /^\/storage\/v1\/object\/authenticated\/scheduled-payment-logos\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.jpg$/, query: none },
   { method: "POST", path: /^\/auth\/v1\/token$/, query: (q) => exactly(q, "grant_type", "pkce") },
   { method: "POST", path: /^\/auth\/v1\/token$/, query: (q) => exactly(q, "grant_type", "password"), stagingOnly: true },
   { method: "GET", path: /^\/auth\/v1\/oauth\/authorize$/, query: (q, env) => isOwnAuthorize(env, q) },
