@@ -56,7 +56,7 @@ describe("«Contar mi parte de los gastos de grupo» en un presupuesto", () => {
     const { mandar, escrito } = await mundo();
     await mandar("/api/presupuestos/guardar", { nombre: "Míos", limite: 100, divisa: "PEN", con_grupos: false });
     await mandar("/api/presupuestos/guardar", { nombre: "Todos", limite: 100, divisa: "PEN" });
-    expect(escrito.map((e) => plano(e).include_shared_expenses)).toEqual([false, true]);
+    expect(escrito.filter((e) => e.fn === "web_upsert_budget").map((e) => plano(e).include_shared_expenses)).toEqual([false, true]);
     expect((await mandar("/api/presupuestos/guardar", { nombre: "Mal", limite: 100, divisa: "PEN", con_grupos: "no" })).status).toBe(400);
   });
 
@@ -68,7 +68,7 @@ describe("«Contar mi parte de los gastos de grupo» en un presupuesto", () => {
   });
 
   it("el formulario lo manda al crear y, al editar, solo si cambió", () => {
-    const b = { nombre: "Comidas", limite: "500", divisa: "PEN", periodo: "monthly", desde: "", hasta: "", cuentas: [], subcategorias: [], etiquetas: [], naturalezas: [], regla: "fijo", porcentaje: "20", activo: true, conGrupos: true };
+    const b = { nombre: "Comidas", limite: "500", divisa: "PEN", periodo: "monthly", desde: "", hasta: "", cuentas: [], subcategorias: [], etiquetas: [], naturalezas: [], regla: "fijo", porcentaje: "20", activo: true, conGrupos: true, alertas: [] };
     expect(datosDePresupuesto({ ...b, conGrupos: false }, null)).toMatchObject({ con_grupos: false });
     expect(datosDePresupuesto(b, b)).toEqual({});
     expect(datosDePresupuesto({ ...b, conGrupos: false }, b)).toEqual({ con_grupos: false });

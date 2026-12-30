@@ -243,11 +243,9 @@ export const NL: Texts = {
     diasRestantes: (n: number) => (n === 1 ? "1 dag over" : `${n} dagen over`),
     cerrado: "Afgesloten",
     periodos: { semanal: "Wekelijks", mensual: "Maandelijks", anual: "Jaarlijks", unico: "Eenmalig" } as Record<string, string>,
-    estados: { en_camino: "Op koers", en_riesgo: "Loopt risico", excedido: "Overschreden", sin_limite: "Geen limiet", inactivo: "Inactief" } as Record<string, string>,
     vacio: "Je hebt nog geen budgetten",
     vacioCuerpo: "Maak ze aan op je iPhone, in Planning › Budgetten.",
     aproximado: "Bij benadering: een valuta is omgerekend zonder de exacte koers van vandaag.",
-    nota: "Dezelfde cijfers als Budgetten op je iPhone. Wil je er een aanmaken of wijzigen, gebruik dan je iPhone.",
   },
   bus: {
     abrir: "Zoeken",

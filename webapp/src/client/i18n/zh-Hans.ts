@@ -243,11 +243,9 @@ export const ZH_HANS: Texts = {
     diasRestantes: (n: number) => `剩余 ${n} 天`,
     cerrado: "已结束",
     periodos: { semanal: "每周", mensual: "每月", anual: "每年", unico: "一次性" } as Record<string, string>,
-    estados: { en_camino: "进展正常", en_riesgo: "有风险", excedido: "已超出", sin_limite: "无上限", inactivo: "停用" } as Record<string, string>,
     vacio: "你还没有预算",
     vacioCuerpo: "请在 iPhone 上的“计划 › 预算”中创建。",
     aproximado: "约数：部分货币未按今天的准确汇率换算。",
-    nota: "与你 iPhone 上预算的数字相同。要创建或修改预算，请使用你的 iPhone。",
   },
   bus: {
     abrir: "搜索",

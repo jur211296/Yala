@@ -3,41 +3,73 @@
  * `estado_presupuestos` del núcleo compartido (`shared-core/src/logic/budgets.ts`, paridad en `mcp/test/golden.test.ts`).
  *
  * Rediseño del 28-dic-2026 (pieza 7): arriba, lo que te queda entre todos si se pueden sumar (`totalDePresupuestos`); debajo,
- * una lista con lo que te queda en cada uno, los pasados primero y en rosa; los inactivos, aparte. Desde 1.121 px el
+ * lo que te queda en cada uno, en Excedidos, Activos e Inactivos. Desde 1.121 px el
  * detalle va al costado y, sin elegir ninguno, enseña el primero; más angosto se abre en su hoja. El ícono y el color son
  * los de lo que cuenta el presupuesto, como en la app (los manda el servidor).
  *
  * Lote 9 de la auditoría del 16-dic-2026: cada fila abre su detalle (`PresupuestoDetalle`, en `/presupuestos/<id>`),
  * lleva la estrella si es favorito y dentro de cada sección van por nombre, como en la app. Los días y «Cerrado» salen del `hoy` que manda el servidor en la zona guardada, no del reloj del navegador.
  *
- * Escritura directa, parte 5: «Nuevo presupuesto», arriba de la lista, abre la hoja del presupuesto
- * (`HojaFormPresupuesto`); al crearlo se vuelve a pedir la lista y se abre su detalle. Editar y borrar viven en el detalle.
+ * «Nuevo presupuesto» abre el asistente (`presupuestos/Asistente.tsx`), que deja pasar al formulario (`HojaFormPresupuesto`); al
+ * crearlo se vuelve a pedir la lista y se abre su detalle. Editar y borrar viven en el detalle.
+ *
+ * Paridad con la app (YAL-870): se ve un tipo a la vez —Semanal, Mensual, Mi mes, Anual o Único— en el período que se elija, así que
+ * se ve cómo quedaron todos los de noviembre en una pantalla. Sin elegir, el primero que tenga presupuestos.
  */
 import "./presupuestos.css";
 import { useCallback, useEffect, useState } from "react";
 import { Plus, Star } from "lucide-react";
-import { payCycle } from "../../../../shared-core/src/logic/payCycle";
 import { texts } from "../i18n";
 import { tMiMes as tm } from "../i18n/areas/mi-mes";
 import { tPresupuestos as tb } from "../i18n/areas/presupuestos";
-import type { ListaDePresupuestos as Data, PresupuestoDeLaLista as Presupuesto } from "../../worker/lecturas/presupuestos";
+import { tPres } from "../i18n/areas/presupuestos-paridad";
+import type { ListaDePresupuestos as Data, PresupuestoDeLaLista as Presupuesto, TipoDePeriodo } from "../../worker/lecturas/presupuestos";
 import { getJson } from "./api";
 import { alNavegar } from "./CuentaDetalle";
 import { money, named } from "./format";
 import { textoDeFallo } from "./formulario";
-import { fechasDelCiclo, HojaDiaDeCobro } from "./MiMes";
+import { HojaDiaDeCobro } from "./MiMes";
 import { guardarYRecargar, prefs, textoDePreferencia, usePreferencias } from "./preferencias";
 import { ultimoPedido } from "./Shell";
 import { Vacio } from "./mascota/Vacio";
 import { Monto } from "./Monto";
 import { simboloPorNombre } from "./categorias";
 import { leerDireccion, nav, usePaso } from "./navegacion";
-import { avisoDeIngreso, BarraPresupuesto, etiquetaDias, HojaFormPresupuesto, limiteEscrito, lineaDeLaRegla, nombreDelCiclo, nombreDelPeriodo, palabraDelEstado, PresupuestoDetalle, totalDePresupuestos } from "./PresupuestoDetalle";
+import {
+  avisoDeIngreso,
+  BarraPresupuesto,
+  cuentaTodo,
+  divisaDeUnoNuevo,
+  etiquetaDias,
+  HojaFormPresupuesto,
+  limiteEscrito,
+  lineaDeLaRegla,
+  nombreDelCiclo,
+  nombreDelPeriodo,
+  NotaCuentaTodo,
+  palabraDelEstado,
+  PresupuestoDetalle,
+  rotuloDeLaCifra,
+  totalDePresupuestos,
+  type BorradorP,
+} from "./PresupuestoDetalle";
+import { AsistenteDePresupuesto } from "./presupuestos/Asistente";
+import { CierreEnLaFila } from "./presupuestos/Cierre";
+import { HojaFavoritos } from "./presupuestos/Favoritos";
+import { GotaDePresupuesto, useAviso } from "./presupuestos/Gota";
+import { PresupuestosParaTi } from "./presupuestos/ParaTi";
+import { SelectorDePeriodo } from "./presupuestos/Periodo";
 import { useAncho } from "./Registros";
 import "./formulario.css";
-import { PresupuestosSugeridosIA } from "./panel/InsightsIA";
 
 const t = texts();
+
+const TIPOS: readonly TipoDePeriodo[] = ["semanal", "mensual", "anual", "unico"];
+const TIPO_DE: Record<BorradorP["periodo"], TipoDePeriodo> = { weekly: "semanal", monthly: "mensual", yearly: "anual", unique: "unico" };
+const PERIODO_DE: Record<TipoDePeriodo, BorradorP["periodo"]> = { semanal: "weekly", mensual: "monthly", anual: "yearly", unico: "unique" };
+
+/** El tipo con que se abre: mensual o, si no hay, el primero que tenga presupuestos. */
+export const tipoInicial = (tipos: Data["tipos"]): TipoDePeriodo => (tipos.mensual > 0 ? "mensual" : (TIPOS.find((x) => tipos[x] > 0) ?? "mensual"));
 
 /** Desde qué ancho de ventana el detalle va al costado: donde la barra lateral ya va completa. */
 const ANCHO_DETALLE = "(min-width: 1121px)";
@@ -48,7 +80,7 @@ function FilaPresupuesto({ p, hoy, sinDias, elegida, url, onAbrir }: { p: Presup
   const sim = simboloPorNombre(null, null, { sf: p.simbolo.icono, color: p.simbolo.color ?? "var(--fill)" });
   const palabra = over ? null : palabraDelEstado(p.estado);
   const regla = [lineaDeLaRegla(p), avisoDeIngreso(p)].filter(Boolean).join(" · ");
-  const dias = p.activo ? (sinDias ? null : etiquetaDias(p.periodo, hoy, p.dias_restantes)) : t.pre.estados.inactivo;
+  const dias = p.activo ? (sinDias ? null : etiquetaDias(p.periodo, hoy, p.dias_restantes)) : tPres.inactivo;
   return (
     <a className="pre-f" data-estado={p.estado} href={url} aria-current={elegida || undefined} onClick={alNavegar(url, onAbrir)}>
       <span className="circ" style={{ background: sim.color }} aria-hidden="true">
@@ -65,11 +97,13 @@ function FilaPresupuesto({ p, hoy, sinDias, elegida, url, onAbrir }: { p: Presup
           {dias ? <span> · {dias}</span> : null}
           {palabra ? <em> · {palabra}</em> : null}
         </small>
+        <CierreEnLaFila p={p} />
         {regla ? <small className="pre-regla">{regla}</small> : null}
+        {cuentaTodo(p.filtros) ? <NotaCuentaTodo /> : null}
       </span>
       {p.limite > 0 ? (
         <span className={`pre-q${over ? " paso" : ""}`}>
-          <small>{over ? t.pre.tePasastePor : t.pre.teQuedan}</small>
+          <small>{rotuloDeLaCifra({ ...p, hoy })}</small>
           <Monto importe={Math.abs(p.restante)} divisa={p.divisa} className="amt" />
         </span>
       ) : null}
@@ -79,30 +113,31 @@ function FilaPresupuesto({ p, hoy, sinDias, elegida, url, onAbrir }: { p: Presup
 }
 
 /**
- * «Mensual | Mi mes»: por qué mes cuentan los presupuestos mensuales, como el menú de la app. Sin día elegido, «Mi mes» pregunta
- * «¿Qué día te pagan?»; con él, enseña sus fechas y deja cambiarlo.
+ * Semanal, Mensual, Mi mes, Anual o Único (el menú de tipo de la app). «Mi mes» cuenta los mensuales desde el día de cobro: sin día
+ * elegido, pregunta «¿Qué día te pagan?»; con él, deja cambiarlo.
  */
-function MesDeLosMensuales({ hoy, porCobro, onElegir }: { hoy: string; porCobro: boolean; onElegir: (porCobro: boolean) => void }) {
+function SelectorDeTipo({ hoy, tipo, porCobro, onElegir }: { hoy: string; tipo: TipoDePeriodo; porCobro: boolean; onElegir: (tipo: TipoDePeriodo, porCobro?: boolean) => void }) {
   const { diaDeCobro } = usePreferencias();
   const [eligiendoDia, setEligiendoDia] = useState(false);
+  const deCobro = tipo === "mensual" && porCobro;
+  const boton = (texto: string, puesto: boolean, alPulsar: () => void) => (
+    <button key={texto} type="button" aria-pressed={puesto} onClick={alPulsar}>
+      {texto}
+    </button>
+  );
   return (
-    <div className="mm-mes">
-      <div className="seg" role="group" aria-label={tb.periodo}>
-        <button type="button" aria-pressed={!porCobro} onClick={() => onElegir(false)}>
-          {tm.mensual}
-        </button>
-        <button type="button" aria-pressed={porCobro} onClick={() => (diaDeCobro === null ? setEligiendoDia(true) : onElegir(true))}>
-          {tm.nombre}
-        </button>
+    <>
+      <div className="seg pre-tipos" role="group" aria-label={tPres.tipoDePeriodo}>
+        {boton(tPres.periodos.semanal, tipo === "semanal", () => onElegir("semanal"))}
+        {boton(tPres.periodos.mensual, tipo === "mensual" && !porCobro, () => onElegir("mensual", false))}
+        {boton(tm.nombre, deCobro, () => (diaDeCobro === null ? setEligiendoDia(true) : onElegir("mensual", true)))}
+        {boton(tPres.periodos.anual, tipo === "anual", () => onElegir("anual"))}
+        {boton(tPres.periodos.unico, tipo === "unico", () => onElegir("unico"))}
       </div>
-      {diaDeCobro === null ? <span>{`${tm.nombre} · ${tm.queEs}`}</span> : null}
-      {porCobro && diaDeCobro !== null ? (
-        <>
-          <span>{fechasDelCiclo(payCycle(hoy, diaDeCobro))}</span>
-          <button className="mm-dia" type="button" aria-haspopup="dialog" onClick={() => setEligiendoDia(true)}>
-            {tm.fila(diaDeCobro)}
-          </button>
-        </>
+      {deCobro && diaDeCobro !== null ? (
+        <button className="mm-dia" type="button" aria-haspopup="dialog" onClick={() => setEligiendoDia(true)}>
+          {tm.fila(diaDeCobro)}
+        </button>
       ) : null}
       {eligiendoDia ? (
         <HojaDiaDeCobro
@@ -110,13 +145,16 @@ function MesDeLosMensuales({ hoy, porCobro, onElegir }: { hoy: string; porCobro:
           onClose={() => setEligiendoDia(false)}
           onGuardado={() => {
             setEligiendoDia(false);
-            onElegir(true);
+            onElegir("mensual", true);
           }}
         />
       ) : null}
-    </div>
+    </>
   );
 }
+
+/** Lo que se está creando: con el asistente, o en el formulario con lo que ya se respondió. */
+type Creando = "asistente" | Partial<BorradorP>;
 
 export function Presupuestos() {
   const [data, setData] = useState<Data | null>(null);
@@ -124,11 +162,20 @@ export function Presupuestos() {
   const paso = usePaso();
   const { sec, id, q } = leerDireccion(paso.url, "presupuestos");
   const abierto = sec === "presupuestos" ? id : null;
-  const [creando, setCreando] = useState(false);
+  const [creando, setCreando] = useState<Creando | null>(null);
+  const [ajustando, setAjustando] = useState<{ id: string; divisa: string } | null>(null);
+  const [ordenando, setOrdenando] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
 
   const ancho = useAncho(ANCHO_DETALLE);
   const [refresco, setRefresco] = useState(0);
+  /** Cambia con cada cosa que se guarda: «Presupuestos para ti» se vuelve a calcular. */
+  const [cambios, setCambios] = useState(0);
+
+  /** `null`: la persona no lo eligió y se abre en el que toque. */
+  const [tipoElegido, setTipo] = useState<TipoDePeriodo | null>(null);
+  const tipo = tipoElegido ?? "mensual";
+  const [n, setN] = useState(0);
 
   const { presupuestosPorCobro, diaDeCobro } = usePreferencias();
   /** Lo que se acaba de tocar: vale aunque no se haya podido guardar. */
@@ -144,71 +191,107 @@ export function Presupuestos() {
   const [pedir] = useState(ultimoPedido);
   const load = useCallback(() => {
     setError(false);
-    return pedir(getJson<Data>(`/api/presupuestos${porCobro ? "?mensual=cobro" : ""}`), setData, () => setError(true));
-  }, [pedir, porCobro]);
+    return pedir(
+      getJson<Data>(`/api/presupuestos?periodo=${tipo}&desplazamiento=${n}${porCobro ? "&mensual=cobro" : ""}`),
+      (r) => {
+        const otro = tipoInicial(r.tipos);
+        // Sin mensuales, se abre en el primer tipo que tenga alguno: lo que llegó no se enseña.
+        if (tipoElegido === null && otro !== tipo) setTipo(otro);
+        else setData(r);
+      },
+      () => setError(true),
+    );
+  }, [pedir, porCobro, tipo, tipoElegido, n]);
   useEffect(() => load(), [load]);
 
-  const elegirMes = (cobro: boolean) => {
+  const elegirTipo = (nuevo: TipoDePeriodo, cobro?: boolean) => {
+    setTipo(nuevo);
+    if (nuevo !== tipo || (cobro !== undefined && cobro !== porCobro)) setN(0);
+    // El que estaba abierto es de otro tipo: ya no está en la lista.
+    if (abierto && nuevo !== tipo) nav().ir(urlLista, { reemplazar: true });
+    if (cobro === undefined) return;
     setElegido(cobro);
     setFalloAlElegir(null);
-    if (q.mensual) nav().ir(abierto ? `/presupuestos/${encodeURIComponent(abierto)}` : "/presupuestos", { reemplazar: true });
+    if (q.mensual) nav().ir(abierto && nuevo === tipo ? `/presupuestos/${encodeURIComponent(abierto)}` : "/presupuestos", { reemplazar: true });
     if (cobro !== prefs().presupuestosPorCobro) guardarYRecargar(textoDePreferencia("presupuestosPorCobro", cobro)!).catch((err: unknown) => setFalloAlElegir(textoDeFallo(err, {})));
   };
 
   const alCambiar = (mensaje: string, borrado?: boolean) => {
     if (borrado) setAviso(mensaje);
+    setCambios((x) => x + 1);
     load();
   };
-  // Los pasados primero, como en la app; dentro de cada parte, por nombre. Los inactivos, aparte.
+  /** Algo cambió fuera del detalle: se vuelven a pedir la lista y el detalle del costado. */
+  const recargarTodo = () => {
+    setRefresco((x) => x + 1);
+    setCambios((x) => x + 1);
+    load();
+  };
+  // Dentro de cada parte, por nombre, como en la app.
   const vivos = data?.presupuestos.filter((p) => p.activo) ?? [];
-  const activos = [...vivos.filter((p) => p.estado === "excedido"), ...vivos.filter((p) => p.estado !== "excedido")];
-  const inactivos = data?.presupuestos.filter((p) => !p.activo) ?? [];
+  const partes = [
+    { titulo: t.pre.excedidos, de: vivos.filter((p) => p.estado === "excedido") },
+    { titulo: t.pre.activos, de: vivos.filter((p) => p.estado !== "excedido") },
+    { titulo: t.pre.inactivos, de: data?.presupuestos.filter((p) => !p.activo) ?? [] },
+  ].filter((x) => x.de.length > 0);
   /** El del costado: el elegido o, sin elegir, el primero de la lista. */
-  const alLado = ancho && data ? (abierto ?? activos[0]?.id ?? inactivos[0]?.id ?? null) : null;
+  const alLado = ancho && data ? (abierto ?? partes[0]?.de[0]?.id ?? null) : null;
+  const toca = useAviso(n === 0 && data ? data.presupuestos.map((p) => ({ ...p, tipo: p.periodo.tipo as TipoDePeriodo })) : [], data?.hoy ?? "");
   const cerrar = () => {
     if (!ancho) nav().cerrar(urlLista);
     else if (abierto) nav().ir(urlLista, { reemplazar: true });
   };
+  /** Al llegar por un enlace, la lista pasa al tipo de ese presupuesto. */
+  const alSaberTipo = (x: TipoDePeriodo) => setTipo((y) => y ?? x);
+  const detalle = (x: string, lado: boolean) => (
+    <PresupuestoDetalle key={`${x}|${n}`} id={x} desde={n} porCobro={porCobro} lado={lado} refresco={refresco} sinGota={lado && toca?.p.id === x} onTipo={alSaberTipo} onClose={cerrar} alCambiar={alCambiar} />
+  );
+  const divisa = divisaDeUnoNuevo(data?.presupuestos[0]?.divisa);
+  const creado = (nuevo: string, mensaje: string, periodo: BorradorP["periodo"]) => {
+    setCreando(null);
+    setAviso(mensaje);
+    setTipo(TIPO_DE[periodo]);
+    setN(0);
+    recargarTodo();
+    nav().ir(urlDe(nuevo), { reemplazar: abierto !== null });
+  };
   const hojas = (
     <>
-      {abierto && !ancho ? <PresupuestoDetalle key={abierto} id={abierto} porCobro={porCobro} onClose={cerrar} alCambiar={alCambiar} /> : null}
-      {creando ? (
+      {abierto && !ancho ? detalle(abierto, false) : null}
+      {creando === "asistente" ? (
+        <AsistenteDePresupuesto hoy={data?.hoy ?? new Date().toISOString().slice(0, 10)} divisa={divisa} periodo={PERIODO_DE[tipo]} onCerrar={() => setCreando(null)} onFormulario={setCreando} onGuardado={creado} />
+      ) : creando ? (
+        <HojaFormPresupuesto id={null} divisa={divisa} inicial={creando} onCerrar={() => setCreando(null)} onGuardado={creado} />
+      ) : null}
+      {ajustando ? (
         <HojaFormPresupuesto
-          id={null}
-          divisa={data?.presupuestos[0]?.divisa ?? "PEN"}
-          onCerrar={() => setCreando(false)}
-          onGuardado={(nuevo) => {
-            setCreando(false);
-            load();
-            nav().ir(urlDe(nuevo), { reemplazar: abierto !== null });
+          id={ajustando.id}
+          divisa={ajustando.divisa}
+          onCerrar={() => setAjustando(null)}
+          onGuardado={(_, mensaje) => {
+            setAjustando(null);
+            setAviso(mensaje);
+            recargarTodo();
           }}
         />
       ) : null}
+      {ordenando ? <HojaFavoritos onClose={() => setOrdenando(false)} onCambio={recargarTodo} /> : null}
     </>
   );
-  const crear = (clase: string) => (
-    <button className={clase} type="button" onClick={() => setCreando(true)}>
+  const crear = (
+    <button className="btn-p" type="button" onClick={() => setCreando("asistente")}>
       <Plus aria-hidden={true} focusable={false} />
       {tb.form.nuevo}
     </button>
   );
-  // Lo que se crea o ajusta desde las sugerencias cambia también el detalle del costado.
-  const sugeridos = (
-    <PresupuestosSugeridosIA
-      onAplicado={() => {
-        setRefresco((n) => n + 1);
-        load();
-      }}
-    />
-  );
-  const avisoBorrado = aviso ? (
+  const avisoDeArriba = aviso ? (
     <p className="pl-aviso" role="status">
       {aviso}
     </p>
   ) : null;
 
   // El detalle se abre aunque la lista falle o no haya llegado: la dirección `/presupuestos/<id>` vale sola.
-  if (error) {
+  if (error && !data) {
     return (
       <>
         <div className="cd">
@@ -233,42 +316,51 @@ export function Presupuestos() {
       </>
     );
   }
-  if (data.presupuestos.length === 0) {
-    return (
-      <>
-        {avisoBorrado}
-        <div className="cd">
-          <Vacio de="presupuestos" accion={crear("btn-p")} />
-        </div>
-        {sugeridos}
-        {hojas}
-      </>
-    );
-  }
 
   const total = totalDePresupuestos(data.presupuestos);
+  const rotulo = total ? rotuloDeLaCifra({ ...total, periodo: total.de.periodo, hoy: data.hoy }) : "";
   const fila = (p: Presupuesto) => (
     <FilaPresupuesto key={p.id} p={p} url={urlDe(p.id)} hoy={data.hoy} sinDias={total !== null && p.limite > 0} elegida={p.id === alLado} onAbrir={() => nav().ir(urlDe(p.id), { reemplazar: ancho && abierto !== null })} />
   );
+  // Mientras llega otro período u otro tipo se queda lo anterior, atenuado.
+  const cargando = !error && (data.desplazamiento !== n || data.tipo !== tipo || (tipo === "mensual" && (data.dia_de_cobro !== null) !== porCobro));
+  const hayAlguno = TIPOS.some((x) => data.tipos[x] > 0);
 
   return (
     <>
-      <div className="plan-nuevo">{crear("btn-s")}</div>
-      {avisoBorrado}
-      {data.presupuestos.some((p) => p.periodo.tipo === "mensual") ? <MesDeLosMensuales hoy={data.hoy} porCobro={porCobro} onElegir={elegirMes} /> : null}
+      {hayAlguno ? <div className="plan-nuevo">{crear}</div> : null}
+      {avisoDeArriba}
+      <div className="pre-barra-sup">
+        <SelectorDeTipo hoy={data.hoy} tipo={tipo} porCobro={porCobro} onElegir={elegirTipo} />
+        {tipo !== "unico" && data.fechas && data.tipo === tipo ? <SelectorDePeriodo tipo={tipo} fechas={data.fechas} n={data.desplazamiento} hoy={data.hoy} porCobro={data.dia_de_cobro !== null} onElegir={setN} /> : null}
+        {hayAlguno ? (
+          <button className="ib pre-ordenar" type="button" aria-haspopup="dialog" aria-label={tPres.favoritos.orden} title={tPres.favoritos.orden} onClick={() => setOrdenando(true)}>
+            <Star aria-hidden={true} focusable={false} />
+          </button>
+        ) : null}
+      </div>
       {falloAlElegir ? (
         <p className="fm-error" role="alert">
           {falloAlElegir}
         </p>
       ) : null}
+      {error ? (
+        <p className="fm-error" role="alert">
+          {t.app.noCargo}{" "}
+          <button className="btn-s" type="button" onClick={load}>
+            {t.app.reintentar}
+          </button>
+        </p>
+      ) : null}
       <div className={alLado ? "plan-par con" : "plan-par"}>
-        <div className="plan-col">
+        <div className={`plan-col${cargando ? " cargando" : ""}`} aria-busy={cargando || undefined}>
+          {toca ? <GotaDePresupuesto p={toca.p} nivel={toca.nivel} onAjustar={() => setAjustando({ id: toca.p.id, divisa: toca.p.divisa })} /> : null}
           {total ? (
-            <section className="cd pre-total" aria-label={total.restante < 0 ? t.pre.tePasastePor : t.pre.teQuedan}>
+            <section className="cd pre-total" aria-label={rotulo}>
               <span className="pre-total-r">
-                {total.restante < 0 ? t.pre.tePasastePor : t.pre.teQuedan} · {data.dia_de_cobro !== null && total.de.periodo.tipo === "mensual"
-                  ? nombreDelCiclo(total.de.periodo, 0, data.hoy)
-                  : nombreDelPeriodo(total.de.periodo.tipo as Parameters<typeof nombreDelPeriodo>[0], total.de.periodo, 0, data.hoy)}
+                {rotulo} · {data.dia_de_cobro !== null && total.de.periodo.tipo === "mensual"
+                  ? nombreDelCiclo(total.de.periodo, data.desplazamiento, data.hoy)
+                  : nombreDelPeriodo(total.de.periodo.tipo as TipoDePeriodo, total.de.periodo, data.desplazamiento, data.hoy)}
               </span>
               <div className="pre-total-l">
                 <span className={total.restante < 0 ? "paso" : undefined}>
@@ -282,23 +374,29 @@ export function Presupuestos() {
               <BarraPresupuesto p={{ nombre: t.pre.teQuedan, porcentaje: (total.gastado / total.limite) * 100, estado: "en_camino" }} />
             </section>
           ) : null}
-          {activos.length > 0 ? (
-            <section className="cd plan-lista" aria-label={t.pre.activos}>
-              {activos.map(fila)}
-            </section>
+          {partes.length === 0 ? (
+            <div className="cd">
+              <Vacio de="presupuestos" titulo={tPres.vacio[data.tipo ?? tipo]} accion={hayAlguno ? undefined : crear} />
+            </div>
           ) : null}
-          {inactivos.length > 0 ? (
-            <section className="cd plan-lista" aria-label={t.pre.inactivos}>
-              <h2>{t.pre.inactivos}</h2>
-              {inactivos.map(fila)}
+          {partes.map((x) => (
+            <section className="cd plan-lista" aria-label={x.titulo} key={x.titulo}>
+              <h2>{x.titulo}</h2>
+              {x.de.map(fila)}
             </section>
-          ) : null}
-          {/* Parte 9 de la IA web: presupuestos sugeridos con la cifra calculada, que se crean o ajustan con un botón. */}
-          {sugeridos}
+          ))}
+          <PresupuestosParaTi
+            hoy={data.hoy}
+            refresco={cambios}
+            onAplicado={() => {
+              setRefresco((x) => x + 1);
+              load();
+            }}
+          />
           {data.presupuestos.some((p) => p.aproximado) ? <p className="note-y">{t.pre.aproximado}</p> : null}
-          <p className="fade small">{tb.form.nota}</p>
+          {hayAlguno ? <p className="fade small">{tb.form.nota}</p> : null}
         </div>
-        {alLado ? <PresupuestoDetalle key={alLado} id={alLado} porCobro={porCobro} lado refresco={refresco} onClose={cerrar} alCambiar={alCambiar} /> : null}
+        {alLado ? detalle(alLado, true) : null}
       </div>
       {hojas}
     </>

@@ -300,7 +300,7 @@ export function accountIcon(row: AccountRow & Look): string {
   return (row.type ? ACCOUNT_TYPE_ICONS[row.type] : undefined) ?? "building.columns.fill";
 }
 
-function truncationNotice(truncated: boolean): string[] {
+export function truncationNotice(truncated: boolean): string[] {
   return truncated ? ["Hay más datos de los que esta versión lee de una vez: la cifra puede quedarse corta."] : [];
 }
 

@@ -1,12 +1,12 @@
 /**
  * El detalle de un presupuesto (lote 9 de la auditoría del 16-dic-2026), como `BudgetDetailView` y `BudgetChartsView` de la
- * app: lo que queda, «Gastado S/ X de S/ Y», la barra, el porcentaje y los días, el cupo del día, el desglose por
- * subcategoría con sus registros, el gasto acumulado, el historial de 6 períodos y qué cuenta en el presupuesto. Los
- * períodos anteriores se eligen con ‹ ›, como en la app.
+ * app: lo que queda, «Gastado S/ X de S/ Y», la barra, el porcentaje y los días, el cupo del día, cómo cierra el mes, el
+ * desglose por categoría con sus registros, el gasto acumulado, el historial de 6 períodos y qué cuenta en el presupuesto. El
+ * período se elige con ‹ › o tocando su nombre, y empieza en el que se estaba viendo en la lista.
  *
  * Rediseño del 28-dic-2026 (pieza 7): en escritorio ancho va al costado de la lista (`lado`) y, más angosto, en su hoja. Lo
- * que pasa del límite va en rosa y el ámbar queda para «En el límite» y «Llegaste al límite», como en la app; nunca en rojo. En el período de hoy, la Gota avisa si el presupuesto está cerca del límite o se
- * pasó; «Dejar así» calla ese aviso hasta el período siguiente, en este navegador.
+ * que pasa del límite va en rosa y el ámbar queda para «En el límite» y «Llegaste al límite», como en la app; nunca en rojo. La Gota
+ * avisa si está cerca del límite o se pasó (`presupuestos/Gota.tsx`).
  *
  * El límite puede salir de una regla («Según lo que ganas» / «Según lo que gastas»): el resumen dice cuál y por qué cambió, y
  * el formulario la pone, la cambia o la quita. Con un monto fijo lejos de lo que gastas, `Propuesta` ofrece otro.
@@ -15,22 +15,22 @@
  * `worker/lecturas/presupuestos.ts`.
  *
  * Escritura directa, parte 5: «Editar» abre la hoja del presupuesto (`HojaFormPresupuesto`, también la de «Nuevo
- * presupuesto» de la lista) y «Borrar» lo borra con un segundo toque; directo en la nube.
+ * presupuesto» si se elige el formulario) y «Eliminar presupuesto» pregunta antes; directo en la nube.
  */
 import "./presupuestos.css";
-import { Fragment, useEffect, useId, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Pencil, Star, X } from "lucide-react";
+import { Fragment, useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { ChevronDown, Layers, Pencil, Star, X } from "lucide-react";
 import { STATIC_RATES_PER_USD } from "../../../../shared-core/src/logic/fx-static";
 import { tCuentas } from "../i18n/areas/cuentas";
 import { locale, localeNumeros, texts } from "../i18n";
 import { tPresupuestos as tb } from "../i18n/areas/presupuestos";
 import { tCompartido as tco } from "../i18n/areas/compartido";
-import { tMiMes } from "../i18n/areas/mi-mes";
+import { tPres } from "../i18n/areas/presupuestos-paridad";
 import { fechasDelCiclo } from "./MiMes";
 import { tLimite as tl } from "../i18n/areas/presupuestos-limite";
-import type { DetalleDePresupuesto, PeriodoDelHistorial, PresupuestoDeLaLista } from "../../worker/lecturas/presupuestos";
-import { borrarPlanificacion, getJson, guardarPresupuesto, leerEditable, olvidarCacheIA, type DatosPresupuesto, type Necesidad, type PresupuestoEditable, type ReglaPresupuesto } from "./api";
-import { BotonBorrar, Campo, Campos, Interruptor, numeroDe, Segmentos, SelectorMultiple, textoDeFallo, useOpciones } from "./formulario";
+import type { Desglose, DetalleDePresupuesto, PeriodoDelHistorial, PresupuestoDeLaLista, TipoDePeriodo } from "../../worker/lecturas/presupuestos";
+import { borrarPlanificacion, getJson, guardarPresupuesto, leerEditable, marcarFavoritoDePresupuesto, olvidarCacheIA, type DatosPresupuesto, type Necesidad, type PresupuestoEditable, type ReglaPresupuesto } from "./api";
+import { Campo, Campos, Interruptor, numeroDe, Segmentos, SelectorMultiple, textoDeFallo, useOpciones } from "./formulario";
 import { simboloPorNombre, useCategorias } from "./categorias";
 import { money, moneyCompleto, named } from "./format";
 import { Hoja } from "./Hoja";
@@ -39,14 +39,14 @@ import { Monto } from "./Monto";
 import { limiteAlGuardar, LimiteDelPlan, useLimite } from "./PlanGratis/LimiteDelPlan";
 import { CandadoProIPhone } from "./CandadoProIPhone/CandadoProIPhone";
 import { LIMITE_PRESUPUESTOS } from "./planGratis";
+import { anotarPreferencia, prefs } from "./preferencias";
+import { ALERTAS_AL_CREAR, AlertasApagadas, alertasEnTexto, CampoAlertas } from "./presupuestos/Alertas";
+import { CierreEnElDetalle } from "./presupuestos/Cierre";
+import { GotaDePresupuesto, useAviso } from "./presupuestos/Gota";
+import { SelectorDePeriodo } from "./presupuestos/Periodo";
 import { NoCargo, ultimoPedido } from "./Shell";
 
 const t = texts();
-
-/** Hasta dónde llega ‹ ›: los mismos topes que `DESPLAZAMIENTO_MIN` / `MAX` del servidor (una prueba lo vigila). Se copian
- * para no meter el núcleo en el código del navegador, que solo importa tipos del worker. */
-export const DESPLAZAMIENTO_MIN = -60;
-export const DESPLAZAMIENTO_MAX = 12;
 
 type Respuesta = { presupuesto: DetalleDePresupuesto | null; incompleto: boolean; avisos: string[] };
 
@@ -88,7 +88,7 @@ export function nombreDelPeriodo(tipo: DetalleDePresupuesto["tipo_periodo"], per
   return rango(periodo, hoy);
 }
 
-function rango(periodo: { desde: string; hasta: string }, hoy: string): string {
+export function rango(periodo: { desde: string; hasta: string }, hoy: string): string {
   const otroAnio = periodo.desde.slice(0, 4) !== hoy.slice(0, 4) || periodo.hasta.slice(0, 4) !== hoy.slice(0, 4);
   const o: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", ...(otroAnio ? { year: "numeric" } : {}) };
   return `${fmt(periodo.desde, o)} – ${fmt(periodo.hasta, o)}`;
@@ -207,8 +207,16 @@ const NECESIDADES: Record<string, string> = { esencial: tb.esencial, prioritaria
 const ANCHO = 600;
 const ALTO = 200;
 
-/** El gasto acumulado día a día, con el límite en discontinua (`dailySpendingChartContent`). */
-function LineaAcumulada({ d }: { d: DetalleDePresupuesto }) {
+/** Qué punto de la línea queda más cerca de un sitio de la gráfica, de 0 (el primer día del período) a 1 (el último). */
+export function puntoEn(donde: number, dias: number, puntos: number): number {
+  return Math.min(puntos - 1, Math.max(0, Math.round(donde * Math.max(1, dias - 1))));
+}
+
+/**
+ * El gasto acumulado día a día, con el límite en discontinua (`dailySpendingChartContent`). Con el puntero, el dedo o las flechas dice
+ * cuánto llevabas ese día.
+ */
+export function LineaAcumulada({ d }: { d: DetalleDePresupuesto }) {
   const total = Math.max(1, Math.round((utc(d.periodo.hasta).getTime() - utc(d.periodo.desde).getTime()) / 86_400_000) + 1);
   const max = Math.max(d.limite, ...d.acumulado.map((p) => p.importe), 1) * 1.08;
   const x = (dia: string) => ((utc(dia).getTime() - utc(d.periodo.desde).getTime()) / 86_400_000 / Math.max(1, total - 1)) * ANCHO;
@@ -217,9 +225,38 @@ function LineaAcumulada({ d }: { d: DetalleDePresupuesto }) {
   const linea = puntos.length > 0 ? `M${puntos.join(" L")}` : "";
   const ultimo = d.acumulado[d.acumulado.length - 1];
   const color = colorDelEstado(d.estado);
+  const [i, setI] = useState<number | null>(null);
+  const visto = i === null ? null : (d.acumulado[i] ?? null);
+  const mirar = (e: PointerEvent<HTMLDivElement>) => {
+    const caja = e.currentTarget.getBoundingClientRect();
+    setI(puntoEn((e.clientX - caja.left) / Math.max(1, caja.width), total, d.acumulado.length));
+  };
+  const teclas = (e: KeyboardEvent) => {
+    const fin = d.acumulado.length - 1;
+    const de = i ?? fin;
+    const a = { ArrowLeft: de - 1, ArrowDown: de - 1, ArrowRight: de + 1, ArrowUp: de + 1, Home: 0, End: fin }[e.key];
+    if (a === undefined) return;
+    e.preventDefault();
+    setI(Math.min(fin, Math.max(0, a)));
+  };
+  const leido = visto ?? ultimo;
   return (
     <figure className="bdet-fig">
-      <div className="bdet-plot">
+      <div
+        className="bdet-plot"
+        role="slider"
+        tabIndex={0}
+        aria-label={tb.gastoDelPeriodo}
+        aria-valuemin={0}
+        aria-valuemax={d.acumulado.length - 1}
+        aria-valuenow={i ?? d.acumulado.length - 1}
+        aria-valuetext={leido ? `${fmt(leido.dia, { day: "numeric", month: "long" })}: ${money(leido.importe, d.divisa)}` : undefined}
+        onPointerMove={mirar}
+        onPointerDown={mirar}
+        onPointerLeave={(e) => e.pointerType === "mouse" && setI(null)}
+        onKeyDown={teclas}
+        onBlur={() => setI(null)}
+      >
         <svg viewBox={`0 0 ${ANCHO} ${ALTO}`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
           {ultimo ? <path className="bdet-area" d={`${linea} L${x(ultimo.dia).toFixed(1)},${ALTO} L0,${ALTO} Z`} style={{ fill: color }} /> : null}
           {d.limite > 0 ? <line className="bdet-lim" x1={0} x2={ANCHO} y1={y(d.limite)} y2={y(d.limite)} /> : null}
@@ -228,6 +265,15 @@ function LineaAcumulada({ d }: { d: DetalleDePresupuesto }) {
         {d.limite > 0 ? (
           <span className="bdet-lim-t" style={{ top: `${(y(d.limite) / ALTO) * 100}%` }} aria-hidden="true">
             {tb.limiteA11y(money(d.limite, d.divisa))}
+          </span>
+        ) : null}
+        {visto ? (
+          <span className="bdet-ver" style={{ left: `${(x(visto.dia) / ANCHO) * 100}%` }} aria-hidden="true">
+            <i style={{ top: `${(y(visto.importe) / ALTO) * 100}%`, background: color }} />
+            <span className={x(visto.dia) > ANCHO / 2 ? "izq" : undefined}>
+              {fmt(visto.dia, { day: "numeric", month: "short" })}
+              <b className="amt-s">{money(visto.importe, d.divisa)}</b>
+            </span>
           </span>
         ) : null}
       </div>
@@ -338,8 +384,17 @@ function Fila({ k, v }: { k: string; v: React.ReactNode }) {
   );
 }
 
-export function PresupuestoDetalle({ id, porCobro, lado, refresco, onClose, alCambiar }: {
+/** Lo que filtra los registros: una categoría entera o una de sus subcategorías (`null`: sin categoría, sin subcategoría). */
+export type Filtro = { categoria: string | null } | { categoria: string | null; sub: string | null };
+
+export function PresupuestoDetalle({ id, porCobro, desde, lado, refresco, sinGota, onTipo, onClose, alCambiar }: {
   id: string;
+  /** El período con que se abre: el que enseña la lista. */
+  desde?: number;
+  /** La lista de al lado ya enseña el aviso de este presupuesto. */
+  sinGota?: boolean;
+  /** Dice de qué tipo es en cuanto lo sabe: al llegar por un enlace, la lista aún no lo conoce. */
+  onTipo?: (tipo: TipoDePeriodo) => void;
   /** Los mensuales, por «Mi mes»: el mismo mes que la lista. */
   porCobro?: boolean;
   /** Al costado de la lista, sin hoja ni ✕. */
@@ -352,11 +407,12 @@ export function PresupuestoDetalle({ id, porCobro, lado, refresco, onClose, alCa
   /** Abierto el formulario; con un número, ese límite llega escrito. */
   const [editando, setEditando] = useState<boolean | number>(false);
   const [aviso, setAviso] = useState<string | null>(null);
-  const [n, setN] = useState(0);
+  const [n, setN] = useState(desde ?? 0);
   const [data, setData] = useState<Respuesta | null>(null);
   const [error, setError] = useState(false);
   const [intento, setIntento] = useState(0);
-  const [sub, setSub] = useState<string | null | undefined>(undefined);
+  const [filtro, setFiltro] = useState<Filtro | null>(null);
+  const [marcando, setMarcando] = useState(false);
   const [pedir] = useState(ultimoPedido);
   const cats = useCategorias();
 
@@ -366,24 +422,41 @@ export function PresupuestoDetalle({ id, porCobro, lado, refresco, onClose, alCa
       getJson<Respuesta>(`/api/presupuestos/detalle?id=${encodeURIComponent(id)}&desplazamiento=${n}${porCobro ? "&mensual=cobro" : ""}`),
       (r) => {
         setData(r);
-        setSub(undefined);
+        setFiltro(null);
+        if (r.presupuesto) onTipo?.(r.presupuesto.tipo_periodo);
       },
       () => setError(true),
     );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, porCobro, n, intento, refresco, pedir]);
 
   const d = data?.presupuesto ?? null;
   // Mientras llega el período nuevo se queda el anterior, atenuado: así el selector no salta.
   const cargando = !!d && d.desplazamiento !== n && d.movible;
   const titulo = d ? named(d.nombre) : tb.detalles;
+  const marcar = async (favorito: boolean) => {
+    setMarcando(true);
+    setAviso(null);
+    try {
+      await marcarFavoritoDePresupuesto(id, favorito);
+      setData((x) => (x?.presupuesto ? { ...x, presupuesto: { ...x.presupuesto, favorito } } : x));
+      alCambiar?.("");
+    } catch (err) {
+      setAviso(textoDeFallo(err, {}));
+    } finally {
+      setMarcando(false);
+    }
+  };
   const contenido = (
     <>
       <div className="det-h">
-        <h2>
-          {d ? named(d.nombre) : "\u00a0"}
-          {d?.favorito ? <Star className="bdet-fav" aria-label={tb.favorito} role="img" focusable={false} /> : null}
-        </h2>
+        <h2>{d ? named(d.nombre) : "\u00a0"}</h2>
         <span className="det-ib">
+          {d ? (
+            <button className="ib cerrar" type="button" aria-pressed={d.favorito} disabled={marcando} onClick={() => void marcar(!d.favorito)} aria-label={tb.favorito} title={d.favorito ? tPres.favoritos.quitar : tPres.favoritos.poner}>
+              <Star className={d.favorito ? "bud-fav" : undefined} aria-hidden={true} focusable={false} />
+            </button>
+          ) : null}
           {d ? (
             <button className="ib cerrar" type="button" onClick={() => setEditando(true)} aria-label={tcf.editar} title={tcf.editar}>
               <Pencil aria-hidden={true} focusable={false} />
@@ -418,8 +491,9 @@ export function PresupuestoDetalle({ id, porCobro, lado, refresco, onClose, alCa
           cargando={cargando}
           error={error}
           reintentar={() => setIntento((x) => x + 1)}
-          sub={sub}
-          setSub={setSub}
+          filtro={filtro}
+          setFiltro={setFiltro}
+          sinGota={sinGota}
           cats={cats}
           incompleto={data!.incompleto}
           onEditar={(limite) => setEditando(limite ?? true)}
@@ -463,49 +537,6 @@ export function PresupuestoDetalle({ id, porCobro, lado, refresco, onClose, alCa
     <Hoja className="det-sheet bdet" etiqueta={titulo} onClose={onClose}>
       {contenido}
     </Hoja>
-  );
-}
-
-/** El período en que la persona eligió «Dejar así», por presupuesto. */
-const CLAVE_ASI = "yala-web-presupuesto-asi:";
-
-/** El aviso de la Gota: solo en el período de hoy, cerca del límite o pasado. */
-function AvisoDeLaGota({ d, onEditar }: { d: DetalleDePresupuesto; onEditar: () => void }) {
-  const clave = CLAVE_ASI + d.id;
-  const [callado, setCallado] = useState(() => {
-    try {
-      return localStorage.getItem(clave);
-    } catch {
-      return null; // Sin almacenamiento, el aviso sale siempre.
-    }
-  });
-  if (d.desplazamiento !== 0 || !d.activo || d.limite <= 0) return null;
-  if (d.estado === "en_riesgo" || d.estado === "al_limite") return <GotaDice estado="ayuda">{tb.gota.cerca(named(d.nombre), pct(d.porcentaje ?? 0))}</GotaDice>;
-  if (d.estado !== "excedido" || d.restante >= 0 || callado === d.periodo.desde) return null;
-  const dejarAsi = () => {
-    setCallado(d.periodo.desde);
-    try {
-      localStorage.setItem(clave, d.periodo.desde);
-    } catch {
-      // Sin almacenamiento, se calla solo mientras el detalle siga abierto.
-    }
-  };
-  return (
-    <GotaDice
-      estado="presupuestoPasado"
-      acciones={
-        <>
-          <button className="btn-p" type="button" onClick={onEditar}>
-            {tb.gota.ajustar}
-          </button>
-          <button className="btn-s" type="button" onClick={dejarAsi}>
-            {tb.gota.dejarAsi}
-          </button>
-        </>
-      }
-    >
-      <b>{tb.gota.paso(named(d.nombre), money(-d.restante, d.divisa))}</b> {tb.gota.pregunta}
-    </GotaDice>
   );
 }
 
@@ -620,6 +651,87 @@ function Propuesta({ d, onEditar, onAjustado }: { d: DetalleDePresupuesto; onEdi
   );
 }
 
+/** ¿Sin ningún filtro, cuenta todo lo gastado? (`Budget.countsAllExpenses`). */
+export const cuentaTodo = (f: { cuentas: number | readonly unknown[]; subcategorias: number | readonly unknown[]; etiquetas: number | readonly unknown[]; naturalezas: readonly unknown[] }): boolean =>
+  [f.cuentas, f.subcategorias, f.etiquetas, f.naturalezas].every((x) => (typeof x === "number" ? x : x.length) === 0);
+
+export function NotaCuentaTodo() {
+  return (
+    <small className="pre-todo">
+      <Layers aria-hidden={true} focusable={false} />
+      {tPres.cuentaTodo}
+    </small>
+  );
+}
+
+export interface GrupoDelDesglose {
+  id: string | null;
+  nombre: string | null;
+  icono: string | null;
+  color: string | null;
+  importe: number;
+  subs: Desglose[];
+}
+
+/** El desglose por categoría, de mayor a menor, cada una con sus subcategorías en su orden. */
+export function porCategoria(desglose: readonly Desglose[]): GrupoDelDesglose[] {
+  const grupos = new Map<string | null, GrupoDelDesglose>();
+  for (const s of desglose) {
+    const g = grupos.get(s.categoria_id) ?? { id: s.categoria_id, nombre: s.categoria, icono: s.categoria_icono, color: s.categoria_color, importe: 0, subs: [] };
+    g.importe = Math.round((g.importe + s.importe) * 100) / 100;
+    g.subs.push(s);
+    grupos.set(s.categoria_id, g);
+  }
+  return [...grupos.values()].sort((a, b) => b.importe - a.importe);
+}
+
+/** Los registros de una categoría o de una subcategoría. */
+export function registrosDe(d: Pick<DetalleDePresupuesto, "desglose" | "registros">, f: Filtro): DetalleDePresupuesto["registros"] {
+  const ids = "sub" in f ? new Set([f.sub]) : new Set(d.desglose.filter((s) => s.categoria_id === f.categoria).map((s) => s.id));
+  return d.registros.filter((r) => ids.has(r.subcategoria_id));
+}
+
+/** «Por categoría»: tocar una filtra sus registros y abre sus subcategorías; tocar una subcategoría afina; tocar otra vez suelta. */
+function PorCategoria({ d, filtro, setFiltro, cats }: { d: DetalleDePresupuesto; filtro: Filtro | null; setFiltro: (f: Filtro | null) => void; cats: ReturnType<typeof useCategorias> }) {
+  const grupos = porCategoria(d.desglose);
+  const max = Math.max(1, ...grupos.map((g) => g.importe));
+  const fila = (o: { clave: string; nombre: string; icono: string | null; color: string | null; importe: number; elegida: boolean; abierta?: boolean; hija?: boolean; onClick: () => void }) => {
+    const s = simboloPorNombre(cats, o.nombre, { sf: o.icono ?? "tag.fill", color: o.color ?? "var(--fill)" });
+    return (
+      <button key={o.clave} type="button" className={`bdet-sub${o.elegida ? " sel" : ""}${o.hija ? " hija" : ""}`} aria-pressed={o.elegida} aria-expanded={o.abierta} onClick={o.onClick}>
+        <span className="circ" style={{ background: s.color }} aria-hidden="true">
+          <s.Icono size={o.hija ? 13 : 16} strokeWidth={2.2} aria-hidden={true} focusable={false} />
+        </span>
+        <span className="bdet-sub-t">
+          <b>{o.nombre}</b>
+          <i className="bdet-sub-bar" style={{ width: `${(o.importe / max) * 100}%`, background: s.color }} aria-hidden="true" />
+        </span>
+        <span className="amt">{moneyCompleto(o.importe, d.divisa)}</span>
+        {o.abierta === undefined ? null : <ChevronDown className="bdet-sub-v" aria-hidden={true} focusable={false} />}
+      </button>
+    );
+  };
+  return (
+    <div className="bdet-subs">
+      {grupos.map((g) => {
+        const abierta = filtro !== null && filtro.categoria === g.id;
+        const entera = abierta && !("sub" in filtro);
+        return (
+          <Fragment key={g.id ?? "-"}>
+            {fila({ clave: "c", nombre: g.nombre ?? tb.sinSubcategoria, icono: g.icono, color: g.color, importe: g.importe, elegida: entera, abierta: g.id === null ? undefined : abierta, onClick: () => setFiltro(entera ? null : { categoria: g.id }) })}
+            {abierta && g.id !== null
+              ? g.subs.map((s) => {
+                  const elegida = "sub" in filtro && filtro.sub === s.id;
+                  return fila({ clave: s.id ?? "-", nombre: s.nombre ?? tb.sinSubcategoria, icono: s.icono, color: s.color, importe: s.importe, elegida, hija: true, onClick: () => setFiltro(elegida ? { categoria: g.id } : { categoria: g.id, sub: s.id }) });
+                })
+              : null}
+          </Fragment>
+        );
+      })}
+    </div>
+  );
+}
+
 /** Cuántos registros se ven antes de «Ver todos». */
 const REGISTROS_A_LA_VISTA = 6;
 
@@ -630,8 +742,9 @@ function Cuerpo({
   cargando,
   error,
   reintentar,
-  sub,
-  setSub,
+  filtro,
+  setFiltro,
+  sinGota,
   cats,
   incompleto,
   onEditar,
@@ -643,8 +756,9 @@ function Cuerpo({
   cargando: boolean;
   error: boolean;
   reintentar: () => void;
-  sub: string | null | undefined;
-  setSub: (s: string | null | undefined) => void;
+  filtro: Filtro | null;
+  setFiltro: (f: Filtro | null) => void;
+  sinGota?: boolean;
   cats: ReturnType<typeof useCategorias>;
   incompleto: boolean;
   onEditar: (limite?: number) => void;
@@ -653,9 +767,9 @@ function Cuerpo({
   const [todos, setTodos] = useState(false);
   const over = d.restante < 0;
   const periodo = d.por_cobro ? nombreDelCiclo(d.periodo, d.desplazamiento, d.hoy) : nombreDelPeriodo(d.tipo_periodo, d.periodo, d.desplazamiento, d.hoy);
-  const registros = sub === undefined ? d.registros : d.registros.filter((r) => r.subcategoria_id === sub);
-  const aLaVista = sub === undefined && !todos ? registros.slice(0, REGISTROS_A_LA_VISTA) : registros;
-  const maxSub = Math.max(1, ...d.desglose.map((g) => g.importe));
+  const registros = filtro ? registrosDe(d, filtro) : d.registros;
+  const aLaVista = !filtro && !todos ? registros.slice(0, REGISTROS_A_LA_VISTA) : registros;
+  const toca = useAviso(d.desplazamiento === 0 && !sinGota ? [{ ...d, tipo: d.tipo_periodo }] : [], d.hoy);
   const regla = d.regla ? (d.regla.tipo === "segun_ingresos" ? `${tb.reglaIngresos} · ${porcentajeDeRegla(d.regla.porcentaje ?? 0)}` : tb.reglaGasto) : null;
   const linea = lineaDeLaRegla(d);
   const ingreso = avisoDeIngreso(d);
@@ -664,19 +778,8 @@ function Cuerpo({
 
   return (
     <div className={`bdet-cuerpo${cargando ? " cargando" : ""}`} aria-busy={cargando || undefined}>
-      {d.movible ? (
-        <div className="bdet-sel" role="group" aria-label={tb.periodo}>
-          <button className="ib" type="button" onClick={() => setN(n - 1)} disabled={n <= DESPLAZAMIENTO_MIN} aria-label={tb.periodoAnterior}>
-            <ChevronLeft aria-hidden={true} focusable={false} />
-          </button>
-          <p className="bdet-sel-t" aria-live="polite">
-            {periodo}
-            <small>{d.por_cobro ? (d.desplazamiento === 0 ? tMiMes.nombre : d.desplazamiento === -1 ? tMiMes.pasado : null) : rango(d.periodo, d.hoy)}</small>
-          </p>
-          <button className="ib" type="button" onClick={() => setN(n + 1)} disabled={n >= DESPLAZAMIENTO_MAX} aria-label={tb.periodoSiguiente}>
-            <ChevronRight aria-hidden={true} focusable={false} />
-          </button>
-        </div>
+      {d.movible && d.tipo_periodo !== "unico" ? (
+        <SelectorDePeriodo tipo={d.tipo_periodo} fechas={d.periodo} n={d.desplazamiento} hoy={d.hoy} porCobro={d.por_cobro} onElegir={setN} />
       ) : (
         <p className="bdet-sel-t solo">{rango(d.periodo, d.hoy)}</p>
       )}
@@ -705,45 +808,29 @@ function Cuerpo({
           ) : (
             <span />
           )}
-          <span>{d.activo ? etiquetaDias(d.periodo, d.hoy, d.dias_restantes) : t.pre.estados.inactivo}</span>
+          <span>{d.activo ? etiquetaDias(d.periodo, d.hoy, d.dias_restantes) : tPres.inactivo}</span>
         </p>
         {d.cupo ? <p className="bdet-cupo">{textoDelCupo(d.cupo, d.divisa)}</p> : null}
+        <CierreEnElDetalle d={d} />
         {linea ? (
           <p className="bdet-regla">
             {linea}
             {ingreso ? <span>{ingreso}</span> : null}
           </p>
         ) : null}
+        {cuentaTodo(d.cuenta) ? <NotaCuentaTodo /> : null}
       </section>
-      <AvisoDeLaGota key={d.periodo.desde} d={d} onEditar={() => onEditar()} />
+      {toca ? <GotaDePresupuesto p={toca.p} nivel={toca.nivel} onAjustar={() => onEditar()} /> : null}
       <Propuesta key={`${d.id}|${d.limite}`} d={d} onEditar={onEditar} onAjustado={onAjustado} />
 
-      <section className="bdet-sec" aria-label={tb.porSubcategoria}>
-        <h3>{tb.porSubcategoria}</h3>
+      <section className="bdet-sec" aria-label={tPres.porCategoria}>
+        <h3>{tPres.porCategoria}</h3>
         {d.desglose.length === 0 ? (
           <p className="fade small">{tb.sinRegistros}</p>
         ) : (
           <>
-            <p className="fade small">{tb.filtrarAyuda}</p>
-            <div className="bdet-subs">
-              {d.desglose.map((g) => {
-                const s = simboloPorNombre(cats, g.nombre ?? "", { sf: g.icono ?? "tag.fill", color: g.color ?? "var(--fill)" });
-                const elegida = sub !== undefined && sub === g.id;
-                return (
-                  <button key={g.id ?? "-"} type="button" className={`bdet-sub${elegida ? " sel" : ""}`} aria-pressed={elegida} onClick={() => setSub(elegida ? undefined : g.id)}>
-                    <span className="circ" style={{ background: s.color }} aria-hidden="true">
-                      <s.Icono size={16} strokeWidth={2.2} aria-hidden={true} focusable={false} />
-                    </span>
-                    <span className="bdet-sub-t">
-                      <b>{g.nombre ?? tb.sinSubcategoria}</b>
-                      {g.categoria ? <small>{g.categoria}</small> : null}
-                      <i className="bdet-sub-bar" style={{ width: `${(g.importe / maxSub) * 100}%`, background: s.color }} aria-hidden="true" />
-                    </span>
-                    <span className="amt">{moneyCompleto(g.importe, d.divisa)}</span>
-                  </button>
-                );
-              })}
-            </div>
+            <p className="fade small">{tPres.porCategoriaAyuda}</p>
+            <PorCategoria d={d} filtro={filtro} setFiltro={setFiltro} cats={cats} />
           </>
         )}
       </section>
@@ -751,8 +838,8 @@ function Cuerpo({
       <section className="bdet-sec" aria-label={tb.registros}>
         <h3>
           {tb.registros}
-          {sub !== undefined ? (
-            <button type="button" className="btn-s" onClick={() => setSub(undefined)}>
+          {filtro ? (
+            <button type="button" className="btn-s" onClick={() => setFiltro(null)}>
               {tb.verTodos}
             </button>
           ) : null}
@@ -780,7 +867,7 @@ function Cuerpo({
             {tb.verTodos} · {registros.length}
           </button>
         ) : null}
-        {sub === undefined && aLaVista.length === registros.length && d.registros_de_mas > 0 ? <p className="fade small">{tb.deMas(d.registros_de_mas)}</p> : null}
+        {!filtro && aLaVista.length === registros.length && d.registros_de_mas > 0 ? <p className="fade small">{tb.deMas(d.registros_de_mas)}</p> : null}
       </section>
 
       <section className="bdet-sec" aria-label={tb.gastoDelPeriodo}>
@@ -792,6 +879,7 @@ function Cuerpo({
       {d.historial.length > 0 ? (
         <section className="bdet-sec" aria-label={tb.historial}>
           <h3>{tb.historial}</h3>
+          <p className="fade small">{tPres.historialAyuda}</p>
           <div className="bdet-card">
             <Historial d={d} onElegir={setN} />
           </div>
@@ -801,7 +889,7 @@ function Cuerpo({
       <section className="bdet-sec" aria-label={tb.queCuenta}>
         <h3>{tb.queCuenta}</h3>
         <div className="det-list">
-          <Fila k={tb.periodo} v={d.cuenta.fechas ? rango(d.cuenta.fechas, d.hoy) : t.pre.periodos[d.tipo_periodo]} />
+          <Fila k={tb.periodo} v={d.cuenta.fechas ? rango(d.cuenta.fechas, d.hoy) : tPres.periodos[d.tipo_periodo]} />
           <Fila k={tb.limite} v={regla ?? tb.reglaFija} />
           <Fila k={tb.cuentas} v={d.cuenta.cuentas.length > 0 ? d.cuenta.cuentas.map(named).join(", ") : tb.todasLasCuentas} />
           <Fila k={tb.categorias} v={d.cuenta.categorias.length > 0 ? d.cuenta.categorias.join(", ") : tb.todasLasCategorias} />
@@ -809,20 +897,21 @@ function Cuerpo({
           {d.cuenta.etiquetas.length > 0 ? <Fila k={tb.etiquetas} v={d.cuenta.etiquetas.join(", ")} /> : null}
           {necesidades ? <Fila k={tb.necesidades} v={necesidades} /> : null}
           <Fila k={tb.cuentaGrupos} v={d.cuenta.incluye_compartidos ? tb.si : tb.no} />
-          <Fila k={tb.estado} v={palabra ?? t.pre.estados[d.estado] ?? ""} />
+          <Fila k={tb.estado} v={d.activo ? tPres.activo : tPres.inactivo} />
+          <Fila k={tPres.alertas.titulo} v={alertasEnTexto(d.alertas)} />
         </div>
+        {d.activo && d.alertas.length > 0 ? <AlertasApagadas /> : null}
       </section>
 
       {d.aproximado ? <p className="note-y">{t.pre.aproximado}</p> : null}
       {incompleto ? <p className="note-y">{t.est.incompleto}</p> : null}
-      <p className="fade small">{t.pre.nota}</p>
     </div>
   );
 }
 
 // ─── Crear, editar y borrar un presupuesto (escritura directa, parte 5) ─────────────────────────────────────────
 
-const MONEDAS: readonly string[] = Object.keys(STATIC_RATES_PER_USD);
+export const MONEDAS: readonly string[] = Object.keys(STATIC_RATES_PER_USD);
 const tf = tb.form;
 const tcf = tCuentas.form;
 const NATURALEZAS: readonly Necesidad[] = ["esencial", "prioritaria", "opcional", "sin_clasificacion"];
@@ -846,10 +935,12 @@ export interface BorradorP {
   porcentaje: string;
   activo: boolean;
   conGrupos: boolean;
+  /** Los porcentajes en los que avisa, en orden; vacío: sin alertas. */
+  alertas: number[];
 }
 
 function borradorDeP(p: PresupuestoEditable | null, divisa: string): BorradorP {
-  if (!p) return { nombre: "", limite: "", divisa, periodo: "monthly", desde: "", hasta: "", cuentas: [], subcategorias: [], etiquetas: [], naturalezas: [], regla: "fijo", porcentaje: PORCENTAJE_INICIAL, activo: true, conGrupos: true };
+  if (!p) return { nombre: "", limite: "", divisa, periodo: "monthly", desde: "", hasta: "", cuentas: [], subcategorias: [], etiquetas: [], naturalezas: [], regla: "fijo", porcentaje: PORCENTAJE_INICIAL, activo: true, conGrupos: true, alertas: [...ALERTAS_AL_CREAR] };
   return {
     nombre: p.nombre,
     limite: String(p.limite),
@@ -865,6 +956,7 @@ function borradorDeP(p: PresupuestoEditable | null, divisa: string): BorradorP {
     porcentaje: p.porcentaje ? String(p.porcentaje) : PORCENTAJE_INICIAL,
     activo: p.activo,
     conGrupos: p.con_grupos,
+    alertas: p.alertas,
   };
 }
 
@@ -896,6 +988,7 @@ export function datosDePresupuesto(b: BorradorP, antes: BorradorP | null): Datos
     ...(porcentaje !== null ? { porcentaje } : {}),
     activo: b.activo,
     con_grupos: b.conGrupos,
+    alertas: b.alertas,
   };
   if (!antes) return todo;
   const out: DatosPresupuesto = {};
@@ -914,8 +1007,21 @@ export function datosDePresupuesto(b: BorradorP, antes: BorradorP | null): Datos
   if (porcentaje !== null && (out.regla || porcentaje !== numeroDe(antes.porcentaje))) out.porcentaje = porcentaje;
   if (b.activo !== antes.activo) out.activo = b.activo;
   if (b.conGrupos !== antes.conGrupos) out.con_grupos = b.conGrupos;
+  if (b.alertas.join() !== antes.alertas.join()) out.alertas = b.alertas;
   return out;
 }
+
+/**
+ * «Presupuesto creado», y qué falta para que avise si el interruptor general sigue apagado. Encendido, la página lo recuerda sin
+ * volver a preguntar.
+ */
+export function mensajeAlCrear(r: { avisos_encendidos?: boolean }): string {
+  if (r.avisos_encendidos) anotarPreferencia({ alertasDePresupuesto: true });
+  return r.avisos_encendidos === false ? `${tf.creado}. ${tPres.alertas.enElIphone}.` : tf.creado;
+}
+
+/** La moneda de uno nuevo: la tuya; sin elegirla, la de tus presupuestos. */
+export const divisaDeUnoNuevo = (otra: string | undefined): string => prefs().divisa ?? otra ?? "PEN";
 
 /**
  * La hoja para crear (`id` null) o editar un presupuesto. Al editar, primero lee lo editable. Referencias de Mobbin:
@@ -923,13 +1029,15 @@ export function datosDePresupuesto(b: BorradorP, antes: BorradorP | null): Datos
  * fija el límite: «Add Planned Expense» de Quicken (una opción de varias, arriba del monto) y el control de Mercury con su
  * explicación debajo.
  */
-export function HojaFormPresupuesto({ id, divisa, inicial, limitePropuesto, onCerrar, onGuardado }: { id: string | null; divisa: string; /** Al crear, lo que llega escrito. */ inicial?: Partial<BorradorP>; /** Al editar, el límite que llega escrito. */ limitePropuesto?: number; onCerrar: () => void; onGuardado: (id: string, mensaje: string) => void }) {
+export function HojaFormPresupuesto({ id, divisa, inicial, limitePropuesto, onCerrar, onGuardado }: { id: string | null; divisa: string; /** Al crear, lo que llega escrito. */ inicial?: Partial<BorradorP>; /** Al editar, el límite que llega escrito. */ limitePropuesto?: number; onCerrar: () => void; onGuardado: (id: string, mensaje: string, periodo: Periodo) => void }) {
   const [estado, setEstado] = useState<"cargando" | "error" | "listo">(id ? "cargando" : "listo");
   const [b, setB] = useState<BorradorP>(() => ({ ...borradorDeP(null, divisa), ...inicial }));
   const [antes, setAntes] = useState<BorradorP | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const nombreRef = useRef<HTMLInputElement | null>(null);
+  /** La persona eligió la moneda: ya no sigue a la cuenta. */
+  const [divisaElegida, setDivisaElegida] = useState(id !== null || (inicial?.divisa !== undefined && inicial.divisa !== divisa));
   const opciones = useOpciones();
   const uid = useId();
   /** Al crear: con el plan gratis lleno, el candado ocupa el sitio del formulario. Al editar (activar), va debajo del error. */
@@ -960,6 +1068,11 @@ export function HojaFormPresupuesto({ id, divisa, inicial, limitePropuesto, onCe
   const o = opciones && opciones !== "error" ? opciones : null;
   const cuentas = (o?.cuentas ?? []).filter((c) => !c.archivada || b.cuentas.includes(c.id));
   const gastos = (o?.categorias ?? []).filter((c) => !c.es_ingreso);
+  /** Con una sola cuenta, el límite va en su moneda; con varias o ninguna, en la tuya. */
+  const ponerCuentas = (v: string[]) => {
+    const suya = v.length === 1 ? cuentas.find((c) => c.id === v[0])?.divisa : null;
+    setB((x) => ({ ...x, cuentas: v, divisa: divisaElegida ? x.divisa : (suya ?? divisa) }));
+  };
   const nombresNat: Record<Necesidad, string> = { esencial: tb.esencial, prioritaria: tb.prioritaria, opcional: tb.opcional, sin_clasificacion: tb.sinClasificacion };
 
   const enviar = async () => {
@@ -976,7 +1089,7 @@ export function HojaFormPresupuesto({ id, divisa, inicial, limitePropuesto, onCe
     setFrenado(false);
     try {
       const r = await guardarPresupuesto(id, datos);
-      onGuardado(r.id, r.creada ? tf.creado : tcf.guardada);
+      onGuardado(r.id, r.creada ? mensajeAlCrear(r) : tcf.guardada, b.periodo);
     } catch (err) {
       setFrenado(limiteAlGuardar(err) !== null);
       setError(textoDeFallo(err, { nombre: tcf.errores.nombre, limite: tf.errores.limite, porcentaje: tl.errorPorcentaje, divisa: tcf.errores.divisa, desde: tf.errores.desde, hasta: tf.errores.hasta }));
@@ -1014,7 +1127,7 @@ export function HojaFormPresupuesto({ id, divisa, inicial, limitePropuesto, onCe
               <input id={`${uid}-l`} inputMode="decimal" value={b.limite} placeholder="0.00" autoComplete="off" onChange={(e) => poner("limite", e.target.value)} />
             </Campo>
             <Campo etiqueta={tcf.moneda} htmlFor={`${uid}-m`}>
-              <select id={`${uid}-m`} value={b.divisa} onChange={(e) => poner("divisa", e.target.value)}>
+              <select id={`${uid}-m`} value={b.divisa} onChange={(e) => { setDivisaElegida(true); poner("divisa", e.target.value); }}>
                 {MONEDAS.includes(b.divisa) ? null : <option value={b.divisa}>{b.divisa}</option>}
                 {MONEDAS.map((x) => (
                   <option key={x} value={x}>
@@ -1030,10 +1143,10 @@ export function HojaFormPresupuesto({ id, divisa, inicial, limitePropuesto, onCe
               valor={b.periodo}
               onChange={(v) => poner("periodo", v)}
               opciones={[
-                { v: "weekly", texto: tf.semanal },
-                { v: "monthly", texto: tf.mensual },
-                { v: "yearly", texto: tf.anual },
-                { v: "unique", texto: tf.unico },
+                { v: "weekly", texto: tPres.periodos.semanal },
+                { v: "monthly", texto: tPres.periodos.mensual },
+                { v: "yearly", texto: tPres.periodos.anual },
+                { v: "unique", texto: tPres.periodos.unico },
               ]}
             />
             {b.periodo === "unique" ? (
@@ -1049,7 +1162,7 @@ export function HojaFormPresupuesto({ id, divisa, inicial, limitePropuesto, onCe
           </Campos>
           {b.periodo === "monthly" ? <SelectorDeRegla b={b} poner={poner} /> : null}
           <Campos titulo={tf.filtros}>
-            <SelectorMultiple etiqueta={tb.cuentas} opciones={cuentas} valor={b.cuentas} onChange={(v) => poner("cuentas", v)} vacio={tb.todasLasCuentas} />
+            <SelectorMultiple etiqueta={tb.cuentas} opciones={cuentas} valor={b.cuentas} onChange={ponerCuentas} vacio={tb.todasLasCuentas} />
             {gastos
               .filter((c) => c.subcategorias.some((s) => !s.oculta || b.subcategorias.includes(s.id)))
               .map((c) => (
@@ -1074,6 +1187,8 @@ export function HojaFormPresupuesto({ id, divisa, inicial, limitePropuesto, onCe
             <Interruptor etiqueta={tb.cuentaGrupos} nota={tco.presupuestoNota} valor={b.conGrupos} onChange={(v) => poner("conGrupos", v)} />
             <Interruptor etiqueta={tf.activo} nota={tf.activoNota} valor={b.activo} onChange={(v) => poner("activo", v)} />
           </Campos>
+          <CampoAlertas valor={b.alertas} onChange={(v) => poner("alertas", v)} />
+          {id && b.alertas.length > 0 ? <AlertasApagadas /> : null}
           {error ? (
             <p className="fm-error" role="alert">
               {error}
@@ -1129,8 +1244,10 @@ function SelectorDeRegla({ b, poner }: { b: BorradorP; poner: <K extends keyof B
   );
 }
 
-/** «Borrar», al final del detalle: pide un segundo toque; hecho, el detalle se cierra. */
+/** «Eliminar presupuesto», al final del detalle: pregunta, dice que los gastos se quedan y, hecho, el detalle se cierra. */
 function BorrarPresupuesto({ id, onBorrado }: { id: string; onBorrado: (mensaje: string) => void }) {
+  const uid = useId();
+  const [abierta, setAbierta] = useState(false);
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const borrar = async () => {
@@ -1147,12 +1264,30 @@ function BorrarPresupuesto({ id, onBorrado }: { id: string; onBorrado: (mensaje:
   return (
     <>
       <div className="pl-acciones">
-        <BotonBorrar texto={tf.borrar} seguro={tf.borrarSeguro} ocupado={ocupado} onBorrar={() => void borrar()} />
+        <button className="btn-s danger" type="button" aria-haspopup="dialog" onClick={() => setAbierta(true)}>
+          {tPres.eliminar.boton}
+        </button>
       </div>
-      {error ? (
-        <p className="fm-error" role="alert">
-          {error}
-        </p>
+      {abierta ? (
+        <Hoja className="det-sheet" etiquetadaPor={`${uid}-t`} onClose={() => setAbierta(false)}>
+          <div className="det-h">
+            <h2 id={`${uid}-t`}>{tPres.eliminar.titulo}</h2>
+          </div>
+          <p className="pre-as-d">{tPres.eliminar.mensaje}</p>
+          {error ? (
+            <p className="fm-error" role="alert">
+              {error}
+            </p>
+          ) : null}
+          <div className="fm-acciones">
+            <button className="btn-s" type="button" onClick={() => setAbierta(false)} disabled={ocupado}>
+              {tcf.cancelar}
+            </button>
+            <button className="btn-s danger" type="button" onClick={() => void borrar()} disabled={ocupado} aria-busy={ocupado}>
+              {tPres.eliminar.boton}
+            </button>
+          </div>
+        </Hoja>
       ) : null}
     </>
   );

@@ -454,6 +454,9 @@ describe("app.ts · las rutas de escritura directa", () => {
       "/api/etiquetas/eliminar",
       "/api/presupuestos/guardar",
       "/api/presupuestos/borrar",
+      // Las alertas y los favoritos (YAL-870).
+      "/api/presupuestos/alertas",
+      "/api/presupuestos/favoritos",
       // Al terminar Pro, qué se conserva (YAL-860).
       "/api/plan/conservar",
       "/api/metas/guardar",

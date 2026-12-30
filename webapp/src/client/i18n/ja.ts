@@ -243,11 +243,9 @@ export const JA: Texts = {
     diasRestantes: (n: number) => `残り${n}日`,
     cerrado: "終了",
     periodos: { semanal: "毎週", mensual: "毎月", anual: "毎年", unico: "1回限り" } as Record<string, string>,
-    estados: { en_camino: "順調", en_riesgo: "要注意", excedido: "超過", sin_limite: "上限なし", inactivo: "非アクティブ" } as Record<string, string>,
     vacio: "予算はまだありません",
     vacioCuerpo: "iPhone の「計画 › 予算」で作成してください。",
     aproximado: "概算：一部の通貨は今日の正確な為替レートなしで換算されています。",
-    nota: "iPhone の予算と同じ数値です。作成や変更は iPhone で行ってください。",
   },
   bus: {
     abrir: "検索",

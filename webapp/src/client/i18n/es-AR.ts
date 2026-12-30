@@ -50,7 +50,6 @@ export const ES_AR: TextsPatch = {
   pre: {
     vacio: "Aún no tenés presupuestos",
     vacioCuerpo: "Crealos en tu iPhone, en Planificación › Presupuestos.",
-    nota: "Las mismas cifras que Presupuestos en tu iPhone. Para crear o cambiar uno, usá tu iPhone.",
   },
   bus: {
     campo: "Buscá secciones, cuentas, categorías o notas",

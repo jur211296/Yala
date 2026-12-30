@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-presupuestos-crear-1
-status: backlog
+status: done
 priority: high
 area: "web, budgets"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - webapp/src/client/app/PresupuestoDetalle.tsx
@@ -50,3 +50,13 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-30, YAL-870)
+
+Un presupuesto creado en la web nace con alertas al 75 % y al 100 %, y crearlo enciende el interruptor general «Alertas de presupuesto». El formulario tiene el campo «Alertas» con 50, 75, 90, 100 % y uno propio. En Ajustes › Notificaciones está el interruptor general, y se dice que los avisos inteligentes se cambian en el iPhone. «Cuenta todos tus gastos» sale en la fila y en el detalle.
+
+El aviso lo manda el iPhone: que llegue el del 75 % se comprobó hasta los datos que la app lee, no en un teléfono.
+
+Necesita `webapp/supabase/web9_22_paridad_presupuestos.sql`. Sin ella, el presupuesto se crea igual y la web dice que enciendas las alertas en el iPhone.
+
+Pruebas: `webapp/test/paridad3-presupuestos/`. Capturas: `capturas/2026-12-30-paridad3-presupuestos/`. Se ve cuando Dan aplique la migración y despliegue la web.

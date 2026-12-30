@@ -8,7 +8,8 @@
  * - presupuesto (`Budget`): nombre (120), período (`weekly`, `monthly`, `yearly` o `unique` con sus dos días) y la unidad
  *   de coherencia `budget` ENTERA cada vez que cambia una de sus seis columnas (límite positivo, divisa, naturalezas,
  *   subcategorías, cuentas y etiquetas): las que no cambian viajan con el valor que ya tenían. Al crear, lo que pone la
- *   app: activo, sin favorito, sin alertas y contando tu parte de los gastos de grupo, salvo que se apague. La regla del límite («según lo que ganas»,
+ *   app: activo, sin favorito, con alertas al 75 % y al 100 % (o las que lleguen) y contando tu parte de los gastos de grupo,
+ *   salvo que se apague. Crear uno con alertas enciende el interruptor general, sin el que el iPhone no avisa (`encenderAlertas`). La regla del límite («según lo que ganas»,
  *   con su porcentaje, o «según lo que gastas») va en sus dos columnas como la guarda la app: solo un mensual sigue una, y
  *   «fijo» viaja NULL. Su lectura va aparte (`leerExtras`): si el rol no ve esas columnas, el resto se edita igual.
  * - meta (`SavingsGoal`): nombre (120), objetivo positivo, fecha opcional, monto al mes, color y sus cuentas. Al crearla puede
@@ -39,7 +40,7 @@ import { frenarPresupuestos } from "./limitesDelPlan";
 import { llevarALaBandeja } from "./escrituraPagos";
 import { leerLazos } from "./lecturas/bandejaLazos";
 import { disponibleParaMetas, metas as leerMetas } from "./lecturas/metas";
-import { extrasDe, leerExtras } from "./lecturas/presupuestos";
+import { alertasEncendidas, extrasDe, leerExtras } from "./lecturas/presupuestos";
 import type { MetaEditable, PagoEditable, PresupuestoEditable } from "../client/app/api";
 import type { PeticionDeEscritura, RespuestaDeEscritura, RutaDeEscritura } from "./rutasEscritura";
 
@@ -237,6 +238,14 @@ interface FilaBudget {
   include_shared_expenses: boolean | null;
 }
 
+/** Los porcentajes con los que nace un presupuesto (`PrimerosPasosPlanningLogic`): los que propone el asistente de la app. */
+export const ALERTAS_AL_CREAR: readonly number[] = [75, 100];
+const ALERTAS_MAX = 20;
+
+/** Porcentajes enteros de 1 a 100, sin repetir y en orden. Vacío: sin alertas. */
+export const alertasDe = (v: unknown): number[] | null =>
+  Array.isArray(v) && v.length <= ALERTAS_MAX && v.every((x) => typeof x === "number" && Number.isInteger(x) && x >= 1 && x <= 100) ? [...new Set(v as number[])].sort((a, b) => a - b) : null;
+
 /** Las reglas del límite, con el nombre de la web y el valor crudo que guarda la app (`LimiteDelPresupuesto.Regla`). */
 const REGLAS = { fijo: null, segun_ingresos: "incomePercent", segun_gasto: "typicalSpending" } as const;
 type Regla = keyof typeof REGLAS;
@@ -282,6 +291,8 @@ async function guardarPresupuesto(p: PeticionDeEscritura): Promise<RespuestaDeEs
   if (!regla.ok) return regla;
   const porcentaje = opcional(o, "porcentaje", porcentajeDe);
   if (!porcentaje.ok) return porcentaje;
+  const alertas = opcional(o, "alertas", alertasDe);
+  if (!alertas.ok) return alertas;
   if (nuevo && limite.v === undefined) return entrada("limite");
   if (nuevo && !div.v) return entrada("divisa");
 
@@ -300,6 +311,9 @@ async function guardarPresupuesto(p: PeticionDeEscritura): Promise<RespuestaDeEs
   if (naturalezas.v !== undefined) deseado.natures = naturalezas.v;
   if (activo.v !== undefined) deseado.is_active = activo.v;
   if (conGrupos.v !== undefined) deseado.include_shared_expenses = conGrupos.v;
+  const avisa = alertas.v ?? (nuevo ? [...ALERTAS_AL_CREAR] : undefined);
+  // Como el editor de la app: sin porcentajes, apagadas y sin lista.
+  if (avisa) Object.assign(deseado, { alert_enabled: avisa.length > 0, alert_thresholds: avisa.length > 0 ? avisa.map(String) : null });
 
   // El período: un presupuesto único lleva sus dos días (`BudgetEditorView.uniqueRangeIsValid`); los demás, ninguno.
   if (nuevo || periodo.v !== undefined || desde.v !== undefined || hasta.v !== undefined) {
@@ -341,7 +355,6 @@ async function guardarPresupuesto(p: PeticionDeEscritura): Promise<RespuestaDeEs
       created_at: new Date(p.nowMs).toISOString(),
       is_favorite: false,
       favorite_order: 0,
-      alert_enabled: false,
       include_shared_expenses: deseado.include_shared_expenses ?? true,
     });
   }
@@ -350,7 +363,74 @@ async function guardarPresupuesto(p: PeticionDeEscritura): Promise<RespuestaDeEs
     const freno = await frenarPresupuestos(p, nuevo ? null : id);
     if (freno) return freno;
   }
-  return guardar(p, "web_upsert_budget", "budgets", id, guardada, deseado, GRUPO_BUDGET);
+  // Lo que ya había de las alertas: solo hace falta para no reescribir lo mismo.
+  if (avisa && fila) guardada = { ...guardada, ...(await alertasGuardadas(p.lector, id)) };
+  const r = await guardar(p, "web_upsert_budget", "budgets", id, guardada, deseado, GRUPO_BUDGET);
+  if (!r.ok || !nuevo || !avisa?.length) return r;
+  return { ...r, body: { ...(r.body as object), avisos_encendidos: await encenderAlertas(p) } };
+}
+
+async function alertasGuardadas(ctx: ToolContext, id: string): Promise<Record<string, unknown>> {
+  const f = (await leerExtras(ctx, ["sync_id", `eq.${id}`])).alertas.get(id);
+  return f ? { alert_enabled: f.alert_enabled, alert_thresholds: f.alert_thresholds } : {};
+}
+
+/**
+ * El interruptor general de «Alertas de presupuesto»: sin él, el iPhone no manda ninguna. Al crear uno con alertas se enciende,
+ * como en la app. `false`: sigue apagado (sin web9_22, o ganó un cambio posterior); el presupuesto ya está guardado y la página lo dice.
+ */
+async function encenderAlertas(p: PeticionDeEscritura): Promise<boolean> {
+  if (await alertasEncendidas(p.lector)) return true;
+  const r = await p.rpc("web_set_budget_alerts", { p_on: true, p_hlc: p.reloj.siguiente() });
+  return r.ok && objeto(r.value)?.applied === true;
+}
+
+/** `POST /api/presupuestos/alertas` `{encendidas}`: el interruptor general, desde Ajustes o el formulario. */
+async function guardarAlertas(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
+  const encendidas = objeto(p.cuerpo)?.encendidas;
+  if (typeof encendidas !== "boolean") return entrada("encendidas");
+  const r = await p.rpc("web_set_budget_alerts", { p_on: encendidas, p_hlc: p.reloj.siguiente() });
+  if (!r.ok) return r;
+  // Si ganó un cambio posterior del iPhone, manda ese.
+  return { ok: true, status: 200, body: { encendidas: objeto(r.value)?.applied === true ? encendidas : await alertasEncendidas(p.lector) } };
+}
+
+const FAVORITOS_MAX = 200;
+
+/**
+ * `POST /api/presupuestos/favoritos` `{ids}`: los presupuestos con estrella, en su orden (`BudgetsFavoritesSettingsViewModel`). Escribe
+ * solo los que cambian: los que entran, los que se mueven y los que salen, que vuelven a 0. Si algo falla a medias, repetirlo termina.
+ *
+ * `{id, favorito}`: la estrella de uno (`BudgetWidgetFavoriteLogic`): entra al final, o sale y los demás se corren.
+ */
+async function guardarFavoritos(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
+  const o = objeto(p.cuerpo);
+  const uno = o && "favorito" in o ? { id: uuid(o.id), favorito: o.favorito } : null;
+  if (uno && (!uno.id || typeof uno.favorito !== "boolean")) return entrada(uno.id ? "favorito" : "id");
+  const crudos = uno ? [] : o?.ids;
+  if (!Array.isArray(crudos) || crudos.length > FAVORITOS_MAX) return entrada("ids");
+  let pedidos = crudos.map(uuid);
+  if (pedidos.some((x) => x === null) || new Set(pedidos).size !== pedidos.length) return entrada("ids");
+  const filas = await p.lector.reader.all<{ sync_id: string; is_favorite: boolean | null; favorite_order: number | null }>("budgets", [
+    ["select", "sync_id,is_favorite,favorite_order"],
+    NOT_DELETED,
+    ["order", "sync_id.asc"],
+  ]);
+  const de = new Map(filas.rows.map((f) => [f.sync_id.toLowerCase(), f]));
+  if (uno) {
+    const otros = [...de].filter(([id, f]) => f.is_favorite === true && id !== uno.id).sort(([, a], [, b]) => (a.favorite_order ?? 0) - (b.favorite_order ?? 0));
+    pedidos = [...otros.map(([id]) => id), ...(uno.favorito ? [uno.id] : [])];
+    if (!de.has(uno.id!)) return { ok: false, error: "not_found" };
+  }
+  if (pedidos.some((x) => !de.has(x!))) return { ok: false, error: "not_found" };
+  for (const [id, f] of de) {
+    const lugar = pedidos.indexOf(id);
+    const deseado = { is_favorite: lugar >= 0, favorite_order: Math.max(0, lugar) };
+    if (!deseado.is_favorite && f.is_favorite !== true) continue;
+    const r = await guardar(p, "web_upsert_budget", "budgets", id, { ...f }, deseado);
+    if (!r.ok) return r;
+  }
+  return { ok: true, status: 200, body: { ids: pedidos } };
 }
 
 // ─── Metas de ahorro ───────────────────────────────────────────────────────────────────────────────────────────
@@ -761,7 +841,7 @@ export async function planificacionEditable(ctx: ToolContext, q: URLSearchParams
   if (tipo === "presupuesto") {
     const [f, extras] = await Promise.all([unaFila<FilaBudget>(ctx, "budgets", COLS_BUDGET, id), leerExtras(ctx, ["sync_id", `eq.${id}`])]);
     if (!f) return { presupuesto: null };
-    const { regla } = extrasDe(id, f.period_type, extras);
+    const { regla, alertas } = extrasDe(id, f.period_type, extras);
     return {
       presupuesto: {
         id,
@@ -779,6 +859,7 @@ export async function planificacionEditable(ctx: ToolContext, q: URLSearchParams
         porcentaje: regla?.porcentaje ?? null,
         activo: f.is_active !== false,
         con_grupos: f.include_shared_expenses !== false,
+        alertas,
       },
     };
   }
@@ -828,6 +909,8 @@ export async function planificacionEditable(ctx: ToolContext, q: URLSearchParams
 
 export const GUARDAR_PRESUPUESTO: RutaDeEscritura = { escribir: guardarPresupuesto };
 export const BORRAR_PRESUPUESTO: RutaDeEscritura = borrador("web_delete_budget");
+export const GUARDAR_ALERTAS_DE_PRESUPUESTO: RutaDeEscritura = { escribir: guardarAlertas };
+export const GUARDAR_FAVORITOS_DE_PRESUPUESTO: RutaDeEscritura = { escribir: guardarFavoritos };
 export const GUARDAR_META: RutaDeEscritura = { escribir: guardarMeta };
 export const BORRAR_META: RutaDeEscritura = borrador("web_delete_savings_goal");
 /** Guardar y, si vence hoy o ya venció, dejar su pendiente en la Bandeja al momento, como la app (PAGO-53). */

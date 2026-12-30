@@ -752,6 +752,8 @@ export interface PresupuestoEditable {
   activo: boolean;
   /** «Contar mi parte de los gastos de grupo» (`include_shared_expenses`). */
   con_grupos: boolean;
+  /** Los porcentajes en los que avisa, en orden; vacío: sin alertas. */
+  alertas: number[];
 }
 
 export interface MetaEditable {
@@ -809,10 +811,28 @@ export interface DatosPresupuesto {
   porcentaje?: number;
   activo?: boolean;
   con_grupos?: boolean;
+  /** De 1 a 100; vacío, sin alertas. Al crear sin decirlo, 75 y 100. */
+  alertas?: number[];
 }
 
-export function guardarPresupuesto(id: string | null, datos: DatosPresupuesto): Promise<Guardado> {
+/** `avisos_encendidos`, al crear uno con alertas: si el interruptor general quedó encendido, sin el que el iPhone no avisa. */
+export function guardarPresupuesto(id: string | null, datos: DatosPresupuesto): Promise<Guardado & { avisos_encendidos?: boolean }> {
   return postJson("/api/presupuestos/guardar", id ? { id, ...datos } : datos);
+}
+
+/** Enciende o apaga «Alertas de presupuesto». Devuelve cómo quedó: puede ganar un cambio posterior del iPhone. */
+export function guardarAlertasDePresupuesto(encendidas: boolean): Promise<{ encendidas: boolean }> {
+  return postJson("/api/presupuestos/alertas", { encendidas });
+}
+
+/** Pone o quita la estrella de uno: entra al final del orden. */
+export function marcarFavoritoDePresupuesto(id: string, favorito: boolean): Promise<{ ids: string[] }> {
+  return postJson("/api/presupuestos/favoritos", { id, favorito });
+}
+
+/** Los presupuestos con estrella, en su orden: los del Panel y el widget. */
+export function guardarFavoritosDePresupuesto(ids: readonly string[]): Promise<{ ids: string[] }> {
+  return postJson("/api/presupuestos/favoritos", { ids });
 }
 
 /** Al crear: nombre, objetivo y cuentas (la divisa es la de la primera). `fecha: null` quita la fecha. */
@@ -1813,8 +1833,25 @@ export function claveDeErrorInsights(e: EstadoIA): "proTexto" | "limiteDia" | "l
   return "noDisponible";
 }
 
+/** `/api/presupuestos/para-ti`: la cifra sin la IA. Sin Yala Pro, ninguna. */
+export interface PropuestasDePresupuesto {
+  pro: boolean;
+  propuestas: Omit<SugerenciaDePresupuesto, "porque">[];
+}
+
+/** `/api/presupuestos/gastado`: lo gastado en un período, para el asistente. */
+export interface GastadoDelPeriodo {
+  periodo: { desde: string; hasta: string };
+  divisa: string;
+  total: number;
+  /** Por id de subcategoría. Lo que no tiene solo está en `total`. */
+  por_subcategoria: Record<string, number>;
+  aproximado: boolean;
+  incompleto: boolean;
+}
+
 /** Lo que guarda «Crear» o «Ajustar» un presupuesto sugerido: la cifra calculada por el Worker, nunca una de la IA. */
-export function datosDeSugerencia(s: SugerenciaDePresupuesto): { id: string | null; datos: DatosPresupuesto } | null {
+export function datosDeSugerencia(s: Omit<SugerenciaDePresupuesto, "porque">): { id: string | null; datos: DatosPresupuesto } | null {
   if (s.clase === "ajuste") return s.presupuesto ? { id: s.presupuesto, datos: { limite: s.monto } } : null;
   if (!s.subcategoria) return null;
   return { id: null, datos: { nombre: s.nombre, limite: s.monto, divisa: s.divisa, periodo: "monthly", subcategorias: [s.subcategoria] } };

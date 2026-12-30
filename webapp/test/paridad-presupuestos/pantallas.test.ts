@@ -170,7 +170,7 @@ describe("poner, cambiar y quitar la regla (PRE-05)", () => {
     expect((await w.guardar({ ...base, periodo: "monthly" })).status).toBe(201);
     expect(plano(w.llamadas[0]!)).toMatchObject({ limit_rule: "incomePercent", limit_rule_percent: "10.0000" });
     await w.guardar({ ...base, periodo: "weekly" });
-    expect(plano(w.llamadas[1]!)).not.toHaveProperty("limit_rule");
+    expect(plano(w.llamadas.filter((l) => l.fn === "web_upsert_budget")[1]!)).not.toHaveProperty("limit_rule");
   });
   it("rechaza una regla que no existe y un porcentaje fuera de 1 a 100, sin escribir", async () => {
     const w = await montar([presupuesto()], []);
@@ -183,7 +183,7 @@ describe("poner, cambiar y quitar la regla (PRE-05)", () => {
     const w = await montar([conRegla], []);
     const { presupuesto: e } = await w.leer<{ presupuesto: Record<string, unknown> }>(`/api/planificacion/editable?tipo=presupuesto&id=${SALIDAS}`);
     expect(e).toMatchObject({ regla: "segun_ingresos", porcentaje: 20, limite: 800 });
-    const b: Borrador = { nombre: "Salidas", limite: "800", divisa: "PEN", periodo: "monthly", desde: "", hasta: "", cuentas: [], subcategorias: [], etiquetas: [], naturalezas: [], regla: "segun_ingresos", porcentaje: "20", activo: true };
+    const b: Borrador = { nombre: "Salidas", limite: "800", divisa: "PEN", periodo: "monthly", desde: "", hasta: "", cuentas: [], subcategorias: [], etiquetas: [], naturalezas: [], regla: "segun_ingresos", porcentaje: "20", activo: true, alertas: [] };
     expect(hoja.datosDePresupuesto(b, b)).toEqual({});
     expect(hoja.datosDePresupuesto({ ...b, porcentaje: "25" }, b)).toEqual({ porcentaje: 25 });
     expect(hoja.datosDePresupuesto({ ...b, regla: "fijo" }, b)).toEqual({ regla: "fijo" });
@@ -242,7 +242,7 @@ const LOOKUP = buildLookup({ accounts: [{ sync_id: CUENTA, name: "BCP", currency
 describe("la gráfica, el «≈», el Panel y el ícono (PRE-27, PRE-28, PRE-38, PRE-25)", () => {
   const c = { hoy: "2026-12-10", hoyUtc: "2026-12-10", tz: "America/Lima", fw: 2 as const, tasas: buildRateBook([]) };
   it("la línea acumulada llega hasta hoy aunque haya un gasto fechado el 20", () => {
-    const d = calcularDetalle(presupuesto(), [tx("2026-12-05", -100, REST), tx("2026-12-20", -50, REST)], LOOKUP, { favorito: false, orden_favorito: 0, regla: null }, c, 0);
+    const d = calcularDetalle(presupuesto(), [tx("2026-12-05", -100, REST), tx("2026-12-20", -50, REST)], LOOKUP, { favorito: false, orden_favorito: 0, regla: null, alertas: [] }, c, 0);
     expect(d.acumulado.at(-1)).toEqual({ dia: "2026-12-10", importe: 100 });
     // Lo gastado sí cuenta el del 20, como en la app.
     expect(d.gastado).toBe(150);

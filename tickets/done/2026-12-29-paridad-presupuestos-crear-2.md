@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-presupuestos-crear-2
-status: backlog
+status: done
 priority: low
 area: "web, budgets"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - webapp/src/client/app/Pagos.tsx
@@ -71,3 +71,9 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-30, YAL-870)
+
+Fuera la nota que mandaba al iPhone, en todos los idiomas. Se usan las palabras de la app: «Único», «Eliminar presupuesto», «Excedidos». Al eliminar se aclara «Tus gastos no se borran: solo este límite». El vacío es por tipo de período. El botón de crear es igual en Presupuestos, Pagos y Metas. PRE-33 se queda solo en la app: la web no tiene primeros pasos.
+
+Pruebas: `webapp/test/paridad3-presupuestos/`. Capturas: `capturas/2026-12-30-paridad3-presupuestos/`. Se ve cuando Dan aplique la migración y despliegue la web.

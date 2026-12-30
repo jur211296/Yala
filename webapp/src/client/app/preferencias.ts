@@ -61,6 +61,11 @@ export function suscribirPreferencias(f: () => void): () => void {
   };
 }
 
+/** Cambia una preferencia que ya se guardó por su propia ruta, sin volver a pedirlas todas. */
+export function anotarPreferencia(cambio: Partial<Preferencias>): void {
+  fijarPreferencias({ ...actuales, ...cambio });
+}
+
 /** Las preferencias de ahora, y la vista se vuelve a pintar cuando cambian. */
 export function usePreferencias(): Preferencias {
   return useSyncExternalStore(suscribirPreferencias, prefs, prefs);
