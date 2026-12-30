@@ -16,6 +16,7 @@ import { paymentDatesInMonth, skipKey, skippedKeys, type ScheduleRow } from "../
 import { num } from "../../../../shared-core/src/logic/types";
 import { firstWeekday, loadLookup, loadPrefs, zoneNotice, zoneOf, type ToolContext } from "../../../../shared-core/src/toolCore";
 import { chargeKey, paidCharges, type LinkedTx } from "../paid";
+import { NOMBRES_SEMILLA } from "../semillaCategorias";
 import {
   avanceDePrestamo,
   calendarioDePrestamo,
@@ -43,6 +44,8 @@ export interface Cuotas {
   ventas: Ventas | null;
   /** Las tarjetas de crédito, para crear y editar compras en cuotas desde la web. `null`: no se pudieron leer. */
   tarjetas: TarjetaDeCuotas[] | null;
+  /** «Préstamos y créditos»: la categoría que se propone en un préstamo nuevo. */
+  subcategoria_prestamos: string | null;
   avisos: string[];
   incompleto: boolean;
 }
@@ -245,6 +248,11 @@ function prestamo(p: PrestamoRow, pagos: LinkedTx[], c: Contexto): Prestamo | nu
     termina,
     terminado: terminado ? (diaDe(p.last_paid_date, tz) ?? termina) : null,
     calendario,
+    cuenta_id: p.account_ref?.toLowerCase() ?? null,
+    subcategoria: p.subcategory_ref?.toLowerCase() ?? null,
+    primera: d.primerVencimiento,
+    dia_de_pago: p.day_of_month ?? Number(d.primerVencimiento.slice(8)),
+    guardada,
   };
 }
 
@@ -355,6 +363,13 @@ async function leerTarjetas({ reader }: Contexto): Promise<TarjetaDeCuotas[]> {
     .sort((a, b) => a.nombre.toLowerCase().localeCompare(b.nombre.toLowerCase()) || a.id.localeCompare(b.id));
 }
 
+/** «Préstamos y créditos», la categoría que se propone en uno nuevo (`AsistentePrestamoCreador.subcategoriaDePrestamos`). */
+export function subcategoriaDePrestamos(lookup: Pick<Lookup, "subcategories" | "categories">): string | null {
+  const nombres = new Set(Object.values(NOMBRES_SEMILLA).map((n) => n["subcategory.loans"]));
+  const suya = [...lookup.subcategories.values()].find((s) => nombres.has(s.name ?? "") && s.category_ref && lookup.categories.get(s.category_ref)?.is_income === false);
+  return suya?.sync_id.toLowerCase() ?? null;
+}
+
 // ─── Todo junto ────────────────────────────────────────────────────────────────────────────────────────────────
 
 export async function cuotas(ctx: ToolContext): Promise<Cuotas> {
@@ -378,6 +393,7 @@ export async function cuotas(ctx: ToolContext): Promise<Cuotas> {
     prestamos: prestamos.status === "fulfilled" ? prestamos.value.valor : null,
     ventas: ventas.status === "fulfilled" ? ventas.value.valor : null,
     tarjetas,
+    subcategoria_prestamos: subcategoriaDePrestamos(lookup),
     avisos: zoneNotice(zona),
     incompleto: partes.some((p) => p.status === "fulfilled" && p.value.cortado),
   };

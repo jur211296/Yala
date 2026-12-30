@@ -235,6 +235,19 @@ un permiso propio de la web, por el gateway, solo en staging hasta una revisión
 - **SQL:** `supabase/web9_14_paridad_ventas.sql`, después de web6_01 y web9_01, con las tablas de Grupos. Prueba:
   `bash test/paridad2-cuotas/sql/correr.sh`. Sin aplicarla, guardar, cobrar y borrar dicen que no están disponibles; lo demás funciona.
 
+## Préstamos del banco: crear, terminar y eliminar (YAL-856)
+
+- **Un préstamo** es un pago planificado mensual de gasto con las columnas `loan_*` (`/api/prestamos/guardar`, `/terminar` y `/borrar`,
+  `src/worker/escrituraPrestamos.ts`). Lo que debes sale de su próxima fecha, no de sus registros; el cálculo es el de la app y está en
+  `src/worker/lecturas/cuotasCalculo.ts`, que usan el servidor y la página.
+- **Dos pestañas a la vez:** quien escribe manda la próxima fecha que leyó (`visto`); si ya cambió, la base contesta `conflicto`.
+- **Terminar** apunta hoy un gasto por el capital que falta, apaga el préstamo y retira los pendientes de las cuotas que ya no vienen. El
+  de una cuota atrasada se queda, como en la app.
+- **Eliminar** no borra los registros de las cuotas pagadas.
+- **En Planificados** su fila lleva al préstamo de Cuotas. Ahí se paga, se salta y se reanuda.
+- **SQL:** `supabase/web9_15_paridad_prestamos.sql`, después de web6_01 y web9_01. Prueba: `bash test/paridad2-prestamos-banco/sql/correr.sh`.
+  Sin aplicarla, guardar y terminar dicen que no están disponibles; leer, pagar y eliminar funcionan.
+
 ## Núcleo compartido
 
 Los cálculos y el lector de PostgREST viven en `shared-core/` (los usan el conector, el gateway y la web). La web lo

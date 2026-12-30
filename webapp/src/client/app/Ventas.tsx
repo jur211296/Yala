@@ -197,7 +197,7 @@ export function DetalleVenta({ v, compradores, acciones }: { v: Venta; comprador
 // ─── Las hojas ─────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** Guarda lo escrito una sola vez a la vez y dice por qué no pudo. */
-function useEnvio(propios: Readonly<Record<string, string>>) {
+export function useEnvio(propios: Readonly<Record<string, string>>) {
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const enviar = async (hacer: () => Promise<void>) => {
@@ -215,7 +215,7 @@ function useEnvio(propios: Readonly<Record<string, string>>) {
   return { error, setError, ocupado, enviar };
 }
 
-function Cabeza({ id, titulo, onCerrar }: { id: string; titulo: string; onCerrar: () => void }) {
+export function Cabeza({ id, titulo, onCerrar }: { id: string; titulo: string; onCerrar: () => void }) {
   return (
     <div className="det-h">
       <h2 id={id}>{titulo}</h2>
@@ -226,7 +226,7 @@ function Cabeza({ id, titulo, onCerrar }: { id: string; titulo: string; onCerrar
   );
 }
 
-const Fallo = ({ texto }: { texto: string | null }) =>
+export const Fallo = ({ texto }: { texto: string | null }) =>
   texto ? (
     <p className="fm-error" role="alert">
       {texto}

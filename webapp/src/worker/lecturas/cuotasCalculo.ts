@@ -486,6 +486,71 @@ export interface Prestamo extends AvancePrestamo {
   /** Cuándo se terminó, si se terminó. */
   terminado: Day | null;
   calendario: CuotaDePrestamo[];
+  /** Para editarlo y terminarlo. `guardada`: la próxima fecha tal como está guardada; con ella se sabe si algo cambió. */
+  cuenta_id: string | null;
+  subcategoria: string | null;
+  primera: Day;
+  dia_de_pago: number;
+  guardada: Day;
+}
+
+// ─── Lo que se pregunta de un préstamo, y terminarlo (`PrestamoBancoLogic`, `PrestamoTerminarLogic`) ────────────
+
+/** La TEA más alta que se acepta, 1000 %: una cifra mayor es un error al escribir. */
+export const TEA_MAX_PRESTAMO = 10;
+
+/** El día `d` en el mes de `mes`; un 31 en un mes de 30 cae el 30. */
+export function conDiaDePago(d: number, mes: Day): Day {
+  const fin = Number(monthEnd(mes).slice(8));
+  return conDia(mes, Math.min(Math.max(d, 1), fin));
+}
+
+/** Las cuotas que vencieron antes de hoy: lo que se propone en «Ya llevo pagadas». Como mucho n − 1. */
+export function pagadasPorFecha(primera: Day, cuotas: number, hoy: Day): number {
+  let n = 0;
+  while (n < cuotas - 1 && fechaDeCuota(n + 1, primera) < hoy) n += 1;
+  return n;
+}
+
+/** Las que se guardan: ninguna si la primera cuota aún no pasó (ni se pregunta); si no, entre 0 y n − 1. */
+export function pagadasAGuardar(pagadas: number, primera: Day, cuotas: number, hoy: Day): number {
+  return primera < hoy ? Math.min(Math.max(pagadas, 0), Math.max(cuotas - 1, 0)) : 0;
+}
+
+/** Lo que decide la próxima fecha de un préstamo. */
+export interface CalendarioDePago {
+  pagadas: number;
+  cuotas: number;
+  primera: Day;
+}
+
+/**
+ * La próxima fecha y si queda activo al guardar (`alGuardar`). Si el calendario no cambió, se queda como estaba: cambiarle el
+ * nombre no reactiva uno terminado. Si cambió, la fecha es la de la cuota que toca y solo uno en pausa sigue en pausa.
+ */
+export function alGuardarPrestamo(
+  actual: CalendarioDePago,
+  previo: { calendario: CalendarioDePago; proxima: Day; activo: boolean; pausado: boolean } | null,
+): { proxima: Day; activo: boolean } {
+  const a = previo?.calendario;
+  if (previo && a && a.pagadas === actual.pagadas && a.cuotas === actual.cuotas && a.primera === actual.primera) return { proxima: previo.proxima, activo: previo.activo };
+  return { proxima: fechaDeCuota(actual.pagadas + 1, actual.primera), activo: !previo?.pausado };
+}
+
+export interface PlanDeTerminar {
+  /** El gasto de hoy: el capital que aún se debe. */
+  capital: number;
+  /** El interés de las cuotas que ya no vienen. */
+  ahorro: number;
+  /** La fecha que seguiría a la última cuota: con ella guardada, el préstamo está terminado. */
+  proxima: Day;
+}
+
+/** Lo que hace «Terminar el préstamo»; `null` si no queda nada que terminar. */
+export function planDeTerminar(d: DatosPrestamo, proxima: Day): PlanDeTerminar | null {
+  const a = avanceDePrestamo(d, proxima);
+  if (!a || a.actual === null || centimos(a.debes) <= 0) return null;
+  return { capital: a.debes, ahorro: a.interes_que_falta, proxima: fechaDeCuota(d.cuotas + 1, d.primerVencimiento) };
 }
 
 // ─── Crear y editar una compra en cuotas (`CompraEnCuotasLogic`, paridad 6/9) ──────────────────────────────────

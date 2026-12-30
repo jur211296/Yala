@@ -8,14 +8,16 @@
  * Todo llega de una vez, con sus calendarios, así que abrir una no pide nada. En una ventana ancha el detalle ocupa la
  * columna derecha hasta que se cierra; en el resto va en una hoja. La dirección dice cuál es (`/cuotas/<id>`).
  *
- * Lo de las ventas está en `Ventas.tsx`: su fila, su detalle y sus hojas (YAL-855).
+ * Lo de las ventas está en `Ventas.tsx`: su fila, su detalle y sus hojas (YAL-855). Las hojas de un préstamo, en `Prestamos.tsx`
+ * (YAL-856).
  */
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Circle, CircleCheck, CircleDot, FastForward, Minus, Pencil, Plus, X } from "lucide-react";
 import { locale, localeNumeros, texts } from "../i18n";
 import { avisosAlPie, deArea, TEXTOS as TEXTOS_COMUN } from "../i18n/areas/comun";
-import { tCuotas as tq, tCuotasAdelanto as ta, tCuotasEdicion as te, tCuotasLista as tl, tVender as tv } from "../i18n/areas/cuotas";
+import { tCuotas as tq, tCuotasAdelanto as ta, tCuotasEdicion as te, tCuotasLista as tl, tPrestar as tr, tVender as tv } from "../i18n/areas/cuotas";
 import { tNavegacion } from "../i18n/areas/navegacion";
+import { tPagos } from "../i18n/areas/pagos";
 import {
   baseGuardada,
   GRACIA_MAX,
@@ -31,6 +33,7 @@ import {
 import type { TarjetaDeCuotas } from "../../worker/lecturas/cuotas";
 import type { Venta, Ventas } from "../../worker/lecturas/ventasCuotas";
 import { adelantarCuotas, datosDeCuotas, getJson, guardarCuotas, quitarCuotas, type BorradorCuotas } from "./api";
+import { alNavegar } from "./CuentaDetalle";
 import { Calendario, conFormato, Datos, dia, diaCorto, enFrase, FilaCalendario, FilaCuota, mes, nombreDelMes, nota, Tramos } from "./cuotasPiezas";
 import { moneyCompleto, named } from "./format";
 import { Campo, Campos, Interruptor, Segmentos, textoDeFallo, useOpciones } from "./formulario";
@@ -39,7 +42,9 @@ import { GotaDice } from "./mascota/GotaDice";
 import { Vacio } from "./mascota/Vacio";
 import { Monto, MontoCompleto } from "./Monto";
 import { escribirDireccion, nav, type Direccion } from "./navegacion";
+import type { Hecho } from "./PagoFechas";
 import { laQueTerminaAntes, tramosDeCompra, tramosDePrestamo } from "./planes";
+import { AccionesDeCuota, HojaBorrarPrestamo, HojaFormPrestamo, HojaTerminarPrestamo } from "./Prestamos";
 import { Desactualizado, NoCargo, ultimoPedido } from "./Shell";
 import { conComprador, DetalleVenta, FilaVenta, HojaBorrarVenta, HojaCobro, HojaFormVenta, useCompradores, type AccionesDeVenta, type Compradores } from "./Ventas";
 import "./cuotas.css";
@@ -54,6 +59,8 @@ interface Data {
   ventas: Ventas | null;
   /** Las tarjetas de crédito, para crear y editar compras. `null`: no se pudieron leer. */
   tarjetas?: TarjetaDeCuotas[] | null;
+  /** La categoría que se propone en un préstamo nuevo. */
+  subcategoria_prestamos?: string | null;
   avisos: string[];
   incompleto: boolean;
 }
@@ -291,7 +298,15 @@ function FilaPrestamoCal({ f, p, completa }: { f: CuotaDePrestamo; p: Prestamo; 
   );
 }
 
-function DetallePrestamo({ p }: { p: Prestamo }) {
+export interface AccionesDePrestamo {
+  editar: (p: Prestamo) => void;
+  terminar: (p: Prestamo) => void;
+  borrar: (p: Prestamo) => void;
+  /** Se pagó, se saltó o se reanudó la cuota que toca. */
+  hecho: (h: Hecho) => void;
+}
+
+function DetallePrestamo({ p, acciones }: { p: Prestamo; acciones: AccionesDePrestamo }) {
   const [todas, setTodas] = useState(false);
   const cal = useRef<HTMLOListElement>(null);
   // El botón desaparece al pulsarlo: el foco pasa a lo que abrió.
@@ -327,6 +342,7 @@ function DetallePrestamo({ p }: { p: Prestamo }) {
           <span>{p.cuenta ? tq.desde(dia(p.proxima.fecha), p.cuenta) : dia(p.proxima.fecha)}</span>
         </div>
       ) : null}
+      {fin ? null : <AccionesDeCuota p={p} onHecho={acciones.hecho} />}
       <Datos
         filas={
           fin
@@ -350,18 +366,42 @@ function DetallePrestamo({ p }: { p: Prestamo }) {
           {tq.verTodas(p.cuotas)}
         </button>
       ) : null}
+      {fin ? null : (
+        <div className="cuo-terminar">
+          <button className="btn-s cuo-quitar" type="button" onClick={() => acciones.terminar(p)}>
+            {tr.terminar}
+          </button>
+          <p className="fade small">{tr.terminarNota}</p>
+        </div>
+      )}
+      <div className="cuo-acc">
+        <button className="btn-s" type="button" onClick={() => acciones.editar(p)}>
+          <Pencil aria-hidden={true} focusable={false} />
+          {tr.editar}
+        </button>
+        <a className="btn-s" href={urlDelPago(p.id)} onClick={alNavegar(urlDelPago(p.id), () => nav().ir(urlDelPago(p.id)))}>
+          {tPagos.historial}
+        </a>
+        <button className="btn-s cuo-quitar" type="button" onClick={() => acciones.borrar(p)}>
+          {tr.eliminar}
+        </button>
+      </div>
     </>
   );
 }
 
+/** El mismo préstamo en Planificados: su historial de fechas y sus registros. */
+const urlDelPago = (id: string) => `/pagos/${encodeURIComponent(id)}`;
+
 const tituloDe = (e: Elegido | null) => (!e ? tq.chip : e.tipo === "compra" ? tq.compra : e.tipo === "prestamo" ? tq.prestamo : tq.venta);
 
 /** El detalle de lo que sea. Sin nada que enseñar (un enlace a algo que ya no está), lo dice. */
-function Ficha({ e, compradores, acciones, deCompra, deVenta }: {
+function Ficha({ e, compradores, acciones, deCompra, dePrestamo, deVenta }: {
   e: Elegido | null;
   compradores: Compradores;
   acciones?: ReactNode;
   deCompra: AccionesDeCompra | null;
+  dePrestamo: AccionesDePrestamo;
   deVenta: AccionesDeVenta;
 }) {
   return (
@@ -377,7 +417,7 @@ function Ficha({ e, compradores, acciones, deCompra, deVenta }: {
       ) : e.tipo === "compra" ? (
         <DetalleCompra c={e.de} acciones={deCompra} />
       ) : e.tipo === "prestamo" ? (
-        <DetallePrestamo key={e.de.id} p={e.de} />
+        <DetallePrestamo key={e.de.id} p={e.de} acciones={dePrestamo} />
       ) : (
         <DetalleVenta key={e.de.id} v={e.de} compradores={compradores} acciones={deVenta} />
       )}
@@ -394,13 +434,14 @@ export interface AccionesDeCompra {
 }
 
 type HojaAbierta =
-  | { tipo: "nueva"; que: "compra" | "venta" }
+  | { tipo: "nueva"; que: "compra" | "venta" | "prestamo" }
   | { tipo: "editar"; c: Compra }
   | { tipo: "quitar"; c: Compra }
   | { tipo: "adelantar"; c: Compra }
   | { tipo: "cobrar"; v: Venta; forma: "todo" | "parte" }
   | { tipo: "editar-venta"; v: Venta }
-  | { tipo: "borrar-venta"; v: Venta };
+  | { tipo: "borrar-venta"; v: Venta }
+  | { tipo: "editar-prestamo" | "terminar-prestamo" | "borrar-prestamo"; p: Prestamo };
 
 const SIN_DIAS: DiasTarjeta = { corte: null, pago: null };
 const diasDe = (t: TarjetaDeCuotas | undefined): DiasTarjeta => (t ? { corte: t.corte, pago: t.pago } : SIN_DIAS);
@@ -775,7 +816,7 @@ export function Cuotas({ dir, refresco, onCambio }: { dir: Direccion; refresco: 
   const ancho = useSyncExternalStore(seguirAncho, () => mq().matches);
   const reintentar = () => setIntento((n) => n + 1);
   const [hoja, setHoja] = useState<HojaAbierta | null>(null);
-  const [aviso, setAviso] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<{ texto: string; deshacer?: Hecho["deshacer"] } | null>(null);
   // Al abrir una venta su fila deja sitio al detalle: el foco va con él, y al cerrar vuelve a la fila.
   const costado = useRef<HTMLElement>(null);
   const par = useRef<HTMLDivElement>(null);
@@ -825,11 +866,24 @@ export function Cuotas({ dir, refresco, onCambio }: { dir: Direccion; refresco: 
     borrar: (v) => (setAviso(null), setHoja({ tipo: "borrar-venta", v })),
   };
   /** Cierra la hoja, lo dice y vuelve a leer; también los saldos y la Bandeja, que un cobro mueve. */
-  const hecho = (mensaje: string) => {
+  const hecho = (texto: string, deshacer?: Hecho["deshacer"]) => {
     setHoja(null);
-    setAviso(mensaje);
+    setAviso({ texto, deshacer });
     reintentar();
     onCambio();
+  };
+  const deshacer = () => {
+    const f = aviso?.deshacer;
+    setAviso(null);
+    f?.()
+      .catch((err: unknown) => setAviso({ texto: textoDeFallo(err, {}) }))
+      .finally(() => (reintentar(), onCambio()));
+  };
+  const dePrestamo: AccionesDePrestamo = {
+    editar: (p) => (setAviso(null), setHoja({ tipo: "editar-prestamo", p })),
+    terminar: (p) => (setAviso(null), setHoja({ tipo: "terminar-prestamo", p })),
+    borrar: (p) => (setAviso(null), setHoja({ tipo: "borrar-prestamo", p })),
+    hecho: (h) => hecho(h.texto, h.deshacer),
   };
   const deCompra: AccionesDeCompra | null = tarjetas
     ? {
@@ -858,6 +912,7 @@ export function Cuotas({ dir, refresco, onCambio }: { dir: Direccion; refresco: 
       compradores={compradores}
       deVenta={deVenta}
       deCompra={deCompra}
+      dePrestamo={dePrestamo}
       acciones={
         <button className="ib cerrar" type="button" onClick={cerrar} aria-label={t.app.cerrar}>
           <X aria-hidden={true} focusable={false} />
@@ -884,6 +939,7 @@ export function Cuotas({ dir, refresco, onCambio }: { dir: Direccion; refresco: 
           opciones={[
             { v: "compra", texto: tv.compre },
             { v: "venta", texto: tv.vendi },
+            { v: "prestamo", texto: tr.etiqueta },
           ]}
           valor={hoja.que}
           onChange={(que) => setHoja({ tipo: "nueva", que })}
@@ -893,8 +949,10 @@ export function Cuotas({ dir, refresco, onCambio }: { dir: Direccion; refresco: 
   const hojas = !hoja ? null : hoja.tipo === "nueva" ? (
     hoja.que === "compra" ? (
       <HojaFormCuotas c={null} tarjetas={tarjetas} selector={selector} onGuardado={alGuardar} {...deHoja} />
-    ) : (
+    ) : hoja.que === "venta" ? (
       <HojaFormVenta venta={null} compradores={compradores} selector={selector} onGuardado={alGuardar} {...deHoja} />
+    ) : (
+      <HojaFormPrestamo p={null} subcategoria={data.subcategoria_prestamos} selector={selector} onGuardado={alGuardar} {...deHoja} />
     )
   ) : hoja.tipo === "editar" ? (
     <HojaFormCuotas c={hoja.c} tarjetas={tarjetas} onGuardado={alGuardar} {...deHoja} />
@@ -906,17 +964,28 @@ export function Cuotas({ dir, refresco, onCambio }: { dir: Direccion; refresco: 
     <HojaFormVenta venta={hoja.v} compradores={compradores} onGuardado={alGuardar} {...deHoja} />
   ) : hoja.tipo === "cobrar" ? (
     <HojaCobro v={hoja.v} forma={hoja.forma} onCobrado={hecho} {...deHoja} />
-  ) : (
+  ) : hoja.tipo === "borrar-venta" ? (
     <HojaBorrarVenta v={hoja.v} onCerrar={deHoja.onCerrar} onBorrada={alQuitar} />
+  ) : hoja.tipo === "editar-prestamo" ? (
+    <HojaFormPrestamo p={hoja.p} onGuardado={alGuardar} {...deHoja} />
+  ) : hoja.tipo === "terminar-prestamo" ? (
+    <HojaTerminarPrestamo p={hoja.p} onCerrar={deHoja.onCerrar} onEditar={() => dePrestamo.editar(hoja.p)} onTerminado={(m) => hecho(m)} />
+  ) : (
+    <HojaBorrarPrestamo p={hoja.p} onCerrar={deHoja.onCerrar} onBorrado={alQuitar} />
   );
 
   return (
     <>
       {error ? <Desactualizado onRetry={reintentar} /> : null}
       {aviso ? (
-        <p className="note-y cuo-aviso" role="status">
-          {aviso}
-        </p>
+        <div className="note-y cuo-aviso" role="status">
+          {aviso.texto}
+          {aviso.deshacer ? (
+            <button className="btn-s btn-xs" type="button" onClick={deshacer}>
+              {tPagos.form.deshacer}
+            </button>
+          ) : null}
+        </div>
       ) : null}
       <div className="cuo-par" ref={par}>
         <div className="cuo-col">
@@ -962,7 +1031,7 @@ export function Cuotas({ dir, refresco, onCambio }: { dir: Direccion; refresco: 
           ) : null}
         </div>
         {ancho && dir.id !== null ? (
-          // Enfocable: un préstamo no tiene nada dentro que lo sea, y con el teclado no se podría desplazar.
+          // Enfocable: al abrir una, el foco viene aquí, y con el teclado se desplaza.
           <aside className="reg-det" aria-label={tituloDe(elegido)} tabIndex={0} ref={costado}>
             {ficha}
           </aside>

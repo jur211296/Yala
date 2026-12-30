@@ -567,7 +567,7 @@ async function leerPago(ctx: ToolContext, id: string): Promise<FilaPago | null> 
   return { ...f, ...extra };
 }
 
-/** De Grupos, préstamo o venta en cuotas: sus cuotas las lleva la app. */
+/** De Grupos, préstamo o venta en cuotas: los préstamos y las ventas se cambian en Cuotas (`escrituraPrestamos.ts`, `escrituraVentas.ts`). */
 export const pagoBloqueado = (f: Pick<FilaPago, "group_zone_id" | "loan_principal" | "sale_total" | "sale_person_zone_id">) =>
   !!f.group_zone_id || !!f.sale_person_zone_id || num(f.loan_principal ?? null) !== null || num(f.sale_total ?? null) !== null;
 
@@ -658,7 +658,9 @@ export async function guardarPago(p: PeticionDeEscritura, desde?: DesdeRegistro)
 
   const fila = idLeido.v ? await leerPago(p.lector, idLeido.v) : null;
   if (!nuevo && !fila) return { ok: false, error: "not_found" };
-  if (fila && pagoBloqueado(fila)) return { ok: false, error: "not_allowed" };
+  // De un préstamo en pausa solo se puede «Reanudar», como en su pantalla del iPhone; lo demás se cambia en Cuotas.
+  const reanudaPrestamo = fila && !fila.group_zone_id && num(fila.loan_principal ?? null) !== null && activo.v === true && Object.keys(o).every((k) => k === "id" || k === "activo");
+  if (fila && pagoBloqueado(fila) && !reanudaPrestamo) return { ok: false, error: "not_allowed" };
   const id = idLeido.v ?? crypto.randomUUID();
   const prefsP = loadPrefs(p.lector);
   const tz = (await zoneOf(p.lector, {}, prefsP)).tz;

@@ -43,7 +43,7 @@ const ES = {
     creado: "Pago creado",
     borrado: "Pago borrado",
     deshacer: "Deshacer",
-    bloqueado: "Este pago es de un grupo, un préstamo o una venta en cuotas: se cambia en tu iPhone.",
+    bloqueado: "Este pago es de un grupo: se cambia en tu iPhone.",
     nota: "Lo que crees o cambies aquí llega a tu iPhone.",
     errores: {
       monto: "Escribe un monto mayor que cero.",
@@ -149,7 +149,7 @@ const EN: typeof ES = {
     creado: "Payment created",
     borrado: "Payment deleted",
     deshacer: "Undo",
-    bloqueado: "This payment belongs to a group, a loan or an installment sale: change it on your iPhone.",
+    bloqueado: "This payment belongs to a group: change it on your iPhone.",
     nota: "What you create or change here reaches your iPhone.",
     errores: {
       monto: "Enter an amount greater than zero.",
@@ -253,7 +253,7 @@ const PT_BR: typeof ES = {
     creado: "Pagamento criado",
     borrado: "Pagamento excluído",
     deshacer: "Desfazer",
-    bloqueado: "Este pagamento é de um grupo, de um empréstimo ou de uma venda parcelada: mude-o no iPhone.",
+    bloqueado: "Este pagamento é de um grupo: mude-o no iPhone.",
     nota: "O que você criar ou mudar aqui chega ao seu iPhone.",
     errores: {
       monto: "Digite um valor maior que zero.",
@@ -358,7 +358,7 @@ const PT_PT: typeof ES = {
     creado: "Pagamento criado",
     borrado: "Pagamento eliminado",
     deshacer: "Anular",
-    bloqueado: "Este pagamento é de um grupo, de um empréstimo ou de uma venda a prestações: muda-o no iPhone.",
+    bloqueado: "Este pagamento é de um grupo: muda-o no iPhone.",
     nota: "O que criares ou mudares aqui chega ao teu iPhone.",
     errores: {
       monto: "Escreve um valor maior que zero.",
@@ -418,7 +418,7 @@ const FR: typeof ES = {
     creado: "Paiement créé",
     borrado: "Paiement supprimé",
     deshacer: "Annuler",
-    bloqueado: "Ce paiement appartient à un groupe, un prêt ou une vente à tempérament : modifie-le sur ton iPhone.",
+    bloqueado: "Ce paiement appartient à un groupe : modifie-le sur ton iPhone.",
     nota: "Ce que tu crées ou modifies ici arrive sur ton iPhone.",
     errores: {
       monto: "Saisis un montant supérieur à zéro.",
@@ -522,7 +522,7 @@ const DE: typeof ES = {
     creado: "Zahlung erstellt",
     borrado: "Zahlung gelöscht",
     deshacer: "Rückgängig",
-    bloqueado: "Diese Zahlung gehört zu einer Gruppe, einem Kredit oder einem Ratenverkauf: ändere sie auf dem iPhone.",
+    bloqueado: "Diese Zahlung gehört zu einer Gruppe: ändere sie auf dem iPhone.",
     nota: "Was du hier erstellst oder änderst, kommt auf dein iPhone.",
     errores: {
       monto: "Gib einen Betrag über null ein.",
@@ -626,7 +626,7 @@ const IT: typeof ES = {
     creado: "Pagamento creato",
     borrado: "Pagamento eliminato",
     deshacer: "Annulla",
-    bloqueado: "Questo pagamento è di un gruppo, un prestito o una vendita a rate: modificalo sul tuo iPhone.",
+    bloqueado: "Questo pagamento è di un gruppo: modificalo sul tuo iPhone.",
     nota: "Quello che crei o modifichi qui arriva sul tuo iPhone.",
     errores: {
       monto: "Inserisci un importo maggiore di zero.",
@@ -730,7 +730,7 @@ const NL: typeof ES = {
     creado: "Betaling aangemaakt",
     borrado: "Betaling verwijderd",
     deshacer: "Ongedaan maken",
-    bloqueado: "Deze betaling hoort bij een groep, een lening of een verkoop in termijnen: wijzig hem op je iPhone.",
+    bloqueado: "Deze betaling hoort bij een groep: wijzig hem op je iPhone.",
     nota: "Wat je hier maakt of wijzigt, komt op je iPhone.",
     errores: {
       monto: "Vul een bedrag groter dan nul in.",
@@ -834,7 +834,7 @@ const PL: typeof ES = {
     creado: "Płatność utworzona",
     borrado: "Płatność usunięta",
     deshacer: "Cofnij",
-    bloqueado: "Ta płatność dotyczy grupy, pożyczki lub sprzedaży ratalnej: zmień ją na iPhonie.",
+    bloqueado: "Ta płatność dotyczy grupy: zmień ją na iPhonie.",
     nota: "To, co tu utworzysz lub zmienisz, trafi na iPhone'a.",
     errores: {
       monto: "Wpisz kwotę większą od zera.",
@@ -938,7 +938,7 @@ const JA: typeof ES = {
     creado: "支払いを作成しました",
     borrado: "支払いを削除しました",
     deshacer: "元に戻す",
-    bloqueado: "この支払いはグループ、ローン、分割販売のものです。iPhoneで変更してください。",
+    bloqueado: "この支払いはグループのものです。iPhoneで変更してください。",
     nota: "ここで作成・変更した内容はiPhoneにも届きます。",
     errores: {
       monto: "0より大きい金額を入力してください。",
@@ -1042,7 +1042,7 @@ const ZH: typeof ES = {
     creado: "付款已创建",
     borrado: "付款已删除",
     deshacer: "撤销",
-    bloqueado: "此付款属于群组、贷款或分期销售：请在 iPhone 上修改。",
+    bloqueado: "此付款属于群组：请在 iPhone 上修改。",
     nota: "在这里创建或修改的内容会同步到 iPhone。",
     errores: {
       monto: "请输入大于零的金额。",

@@ -8,7 +8,8 @@
  *
  * Escritura directa, parte 5: «Editar» abre la hoja del pago (`HojaFormPago`, también la de «Nuevo pago» de la lista),
  * con pausar y los días en que se repite incluidos (el del mes, los de la semana y la fecha anual, YAL-823), y «Borrar» lo borra
- * con un segundo toque; directo en la nube. Los pagos de Grupos, los préstamos y las ventas en cuotas se editan en el iPhone.
+ * con un segundo toque; directo en la nube. Los pagos de Grupos se editan en el iPhone; los
+ * préstamos y las ventas en cuotas, en Cuotas (YAL-856): aquí solo sale su avance y el enlace.
  *
  * Desde YAL-851, arriba va la etiqueta de la fecha que toca con «Ya lo pagué» y «Saltar», cada fecha tiene su menú (`PagoFechas.tsx`,
  * `pagos/MenuDeFecha.tsx`) y «Pausar este pago» está abajo. El historial termina en el mes elegido en la lista.
@@ -19,6 +20,7 @@ import { STATIC_RATES_PER_USD } from "../../../../shared-core/src/logic/fx-stati
 import { maxDayOfMonth, repeatDaysFor, type RepeatDays } from "../../../../shared-core/src/logic/schedule";
 import { tCuentas } from "../i18n/areas/cuentas";
 import { locale, texts } from "../i18n";
+import { tPrestar as tr } from "../i18n/areas/cuotas";
 import { tPagos as tp } from "../i18n/areas/pagos";
 import { tFechas as tx } from "../i18n/areas/pagos-fechas";
 import type { DetalleDePago, FechaDelDetalle } from "../../worker/lecturas/pagos";
@@ -26,6 +28,8 @@ import { tAcciones as ta } from "../i18n/areas/registros-acciones";
 import { getJson, guardarPago, guardarRecurrente, leerEditable, saltarFecha, type DatosPago, type PagoDesdeRegistro, type PagoEditable } from "./api";
 import { BotonBorrar, Campo, Campos, Interruptor, numeroDe, Segmentos, textoDeFallo, useOpciones } from "./formulario";
 import "./formulario.css";
+import { alNavegar } from "./CuentaDetalle";
+import { textoDePrestamo } from "./cuotasPiezas";
 import { moneyCompleto, named } from "./format";
 import { usePreferencias } from "./preferencias";
 import { Hoja } from "./Hoja";
@@ -144,6 +148,10 @@ export function PagoDetalle({ id, mes, version = 0, lado, onClose, alCambiar, al
   const d = data?.pago;
   const ingreso = d?.movimiento === "ingreso";
 
+  /** Un préstamo o una venta: se edita, se termina y se elimina en Cuotas. */
+  const deCuotas = d ? d.prestamo !== undefined || d.venta : false;
+  const urlCuotas = escribirDireccion({ sec: "cuotas", id }, "panel");
+
   const titulo = d ? named(d.nombre) : tp.historial;
   const acciones = (h: FechaDelDetalle, primera: boolean) => (d && !d.de_grupo ? accionesDeFecha(h, { recurrente: d.tipo !== "unico", primera }) : []);
   const conMenu = (h: FechaDelDetalle, primera = false) => (acciones(h, primera).length > 0 ? (x: FechaDelDetalle, desde: HTMLElement) => setMenu((m) => (m?.desde === desde ? null : { h: x, desde, primera })) : null);
@@ -152,7 +160,7 @@ export function PagoDetalle({ id, mes, version = 0, lado, onClose, alCambiar, al
       <div className="det-h">
         <h2>{d ? named(d.nombre) : "\u00a0"}</h2>
         <span className="det-ib">
-          {d ? (
+          {d && !deCuotas ? (
             <button className="ib cerrar" type="button" onClick={() => setEditando(true)} aria-label={tcf.editar} title={tcf.editar}>
               <Pencil aria-hidden={true} focusable={false} />
             </button>
@@ -203,6 +211,22 @@ export function PagoDetalle({ id, mes, version = 0, lado, onClose, alCambiar, al
               {ingreso ? <span className="pest e-pagado">{t.pag.ingreso}</span> : null}
             </span>
           </div>
+          {deCuotas ? (
+            <div className="pdet-cuotas">
+              {d.prestamo ? (
+                <>
+                  <span className="amt-s">{textoDePrestamo(d.prestamo, d.divisa)}</span>
+                  <span className="bar" aria-hidden="true">
+                    <i style={{ width: `${d.prestamo.fraccion * 100}%` }} />
+                  </span>
+                </>
+              ) : null}
+              <p className="fade small">{tr.seCambiaEnCuotas}</p>
+              <a className="btn-s" href={urlCuotas} onClick={alNavegar(urlCuotas, () => nav().ir(urlCuotas))}>
+                {tr.verEnCuotas}
+              </a>
+            </div>
+          ) : null}
           <AccionesDeArriba d={d} ocupado={ocupado} onPagar={(dia) => setPagando({ dia, ahora: false })} onSaltar={saltar} onReanudar={() => pausar(true)} />
           <div className="det-list">
             {d.cuenta ? <Fila k={tp.cuenta} v={named(d.cuenta)} /> : null}
@@ -275,24 +299,26 @@ export function PagoDetalle({ id, mes, version = 0, lado, onClose, alCambiar, al
           </section>
           {data?.incompleto ? <p className="note-y">{t.est.incompleto}</p> : null}
           <p className="fade small">{tp.form.nota}</p>
-          <div className="pl-acciones">
-            {d.estado === "activo" && !d.de_grupo ? (
-              <button className="btn-s" type="button" disabled={ocupado} title={tx.pausarNota} onClick={() => pausar(false)}>
-                <Pause aria-hidden={true} focusable={false} />
-                {tx.pausar}
-              </button>
-            ) : null}
-            {/* Pide un segundo toque; hecho, el detalle se cierra y la lista ofrece «Deshacer» (`borradoAplazado.ts`). */}
-            <BotonBorrar
-              texto={tf.borrar}
-              seguro={tf.borrarSeguro}
-              ocupado={false}
-              onBorrar={() => {
-                alBorrar(id);
-                onClose();
-              }}
-            />
-          </div>
+          {deCuotas ? null : (
+            <div className="pl-acciones">
+              {d.estado === "activo" && !d.de_grupo ? (
+                <button className="btn-s" type="button" disabled={ocupado} title={tx.pausarNota} onClick={() => pausar(false)}>
+                  <Pause aria-hidden={true} focusable={false} />
+                  {tx.pausar}
+                </button>
+              ) : null}
+              {/* Pide un segundo toque; hecho, el detalle se cierra y la lista ofrece «Deshacer» (`borradoAplazado.ts`). */}
+              <BotonBorrar
+                texto={tf.borrar}
+                seguro={tf.borrarSeguro}
+                ocupado={false}
+                onBorrar={() => {
+                  alBorrar(id);
+                  onClose();
+                }}
+              />
+            </div>
+          )}
         </>
       ) : null}
     </>

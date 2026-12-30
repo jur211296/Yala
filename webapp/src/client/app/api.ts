@@ -1942,6 +1942,43 @@ export function borrarVenta(id: string, conCobros: boolean): Promise<{ id: strin
   return postJson("/api/ventas/borrar", { id, con_cobros: conCobros });
 }
 
+// ─── Préstamos del banco (YAL-856) ─────────────────────────────────────────────────────────────────────────────
+
+export interface DatosPrestamo {
+  nombre: string;
+  monto: number;
+  /** Fracción; 0 = sin intereses. */
+  tea: number;
+  cuotas: number;
+  /** El día del mes en que se paga, 1 a 31. */
+  dia: number;
+  /** «AAAA-MM-DD». */
+  primera: string;
+  pagadas: number;
+  /** La del banco; `null` si es la calculada. */
+  cuota: number | null;
+  cuenta: string;
+  subcategoria: string | null;
+  /** Solo al crear: el dinero recibido, como ingreso. */
+  desembolso?: { fecha: string; nota: string };
+  /** Al editar: la próxima fecha que se veía (`Prestamo.guardada`). Si se pagó una cuota mientras tanto, `conflicto`. */
+  visto?: string;
+}
+
+export function guardarPrestamo(id: string | null, datos: DatosPrestamo): Promise<{ id: string; creado?: boolean; sin_cambios?: boolean }> {
+  return postJson("/api/prestamos/guardar", id ? { id, ...datos } : datos);
+}
+
+/** Apunta hoy un gasto por lo que debes y da el préstamo por terminado. */
+export function terminarPrestamo(p: { id: string; visto: string; nota: string }): Promise<{ id: string; registro: string; terminado: true }> {
+  return postJson("/api/prestamos/terminar", p);
+}
+
+/** Elimina el préstamo. Los registros de sus cuotas se quedan. */
+export function borrarPrestamo(id: string): Promise<unknown> {
+  return postJson("/api/prestamos/borrar", { id });
+}
+
 /** La TEA escrita en % («45,5») a fracción (0,455). `null` si no es un número entre 0 y 1000. */
 export function teaDeTexto(texto: string): number | null {
   const limpio = texto.trim().replace(/\s|%/g, "").replace(",", ".");

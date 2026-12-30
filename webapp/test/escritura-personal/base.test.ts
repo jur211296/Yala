@@ -479,7 +479,7 @@ describe("app.ts · las rutas de escritura directa", () => {
       "/api/cuotas/cerrar",
       "/api/cuotas/adelantar",
       // Ventas en cuotas (YAL-855).
-      "/api/ventas/guardar", "/api/ventas/cobrar", "/api/ventas/borrar",
+      "/api/ventas/guardar", "/api/ventas/cobrar", "/api/ventas/borrar", "/api/prestamos/guardar", "/api/prestamos/terminar", "/api/prestamos/borrar",
       "/api/preferencias/guardar",
       "/api/correo/estado",
       "/api/correo/activar",
