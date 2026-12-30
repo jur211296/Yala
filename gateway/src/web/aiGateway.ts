@@ -34,6 +34,8 @@ export const WEB_AI_TASKS = [
   "chat.explore",
   "chat.suggestions",
   "photo.read",
+  // YAL-868: las fotos y las páginas escaneadas al conciliar con el banco.
+  "statement.read",
   "voice.transcribe",
   "text.parse",
   "receipt.photo",

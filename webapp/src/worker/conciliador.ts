@@ -54,7 +54,7 @@ import { canonico, DIAS_LIQUIDACION, esAjuste, pagoDelPeriodo, periodoPorDefecto
 import { LOTE_MAX_FILAS, NOTA_IMPORTADA_MAX } from "../client/app/importarArchivo";
 import { desdeDelHistorial, type ContextoDeCuotas } from "../client/app/conciliadorCuotas";
 import { columnas } from "./escrituraBandeja";
-import { subDelAjuste } from "./escrituraCatalogos";
+import { elegirSubDelAjuste } from "./escrituraCatalogos";
 import { claveDe, contexto, grupoMoney, instanteDe, KNOWN_CURRENCIES } from "./escrituraMovimientos";
 import { empaquetar, respuestaDeError, type EscrituraError } from "./escrituraPersonal";
 import { CONFIRMAR_IMPORTACION } from "./importar";
@@ -63,7 +63,7 @@ import { TEA_MAX } from "./escrituraCuotas";
 import { agrupar } from "./lecturas/cuentas";
 import { plan } from "./lecturas/plan";
 import { terminos } from "./lecturas/cuotasCalculo";
-import { conAdelantadas } from "./lecturas/registros";
+import { conAdelantadas, faltaColumna } from "./lecturas/registros";
 import type { PeticionDeEscritura, RespuestaDeEscritura, RutaDeEscritura } from "./rutasEscritura";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -187,8 +187,16 @@ function leerAjustesDelCierre(ctx: PeticionDeEscritura["lector"], cuentas: reado
       ],
       100,
     )
-    .catch(() => []);
+    .catch(siFaltaColumna([]));
 }
+
+/** Sin la columna no hay nada que leer; con cualquier otro fallo no se sabe, y conciliar como si no lo hubiera propone de más. */
+const siFaltaColumna =
+  <T>(vacio: T) =>
+  (e: unknown): T => {
+    if (faltaColumna(e)) return vacio;
+    throw e;
+  };
 
 /** El ajuste que compensó a un registro: el primero hecho después de apuntarlo y al que no se le ha deshecho ya. */
 export function ajusteQueCompenso<T extends Pick<AjusteFila, "created_at" | "meta_ref">>(creado: string | null, ajustes: readonly T[]): T | undefined {
@@ -292,7 +300,7 @@ async function analizar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
       ["installment_count", "not.is.null"],
       POR_ID,
     ]);
-  // Cada una de estas columnas llegó en su migración: si falta una, se concilia por mes y sin cuotas.
+  // Cada una de estas columnas llegó en su migración: si falta una, se concilia por mes y sin proponer cuotas. Otro fallo es un fallo.
   const [dias, txs, cuotas] = await Promise.all([
     tarjeta
       ? reader
@@ -301,12 +309,12 @@ async function analizar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
             [["select", "credit_card_statement_day,credit_card_payment_day"], NOT_DELETED, ["sync_id", `eq.${principal.sync_id}`]],
             1,
           )
-          .then((r) => r[0] ?? null, () => null)
+          .then((r) => r[0] ?? null, siFaltaColumna(null))
       : null,
     reader.all<TxFila>("tx_items", [["select", "sync_id,date,local_day,amount,note,subcategory_ref,account_ref,balance_adjustment_type,transfer_pair_id,split_expense_id,split_settlement_id,split_group_zone_id,created_at"], NOT_DELETED, ["account_ref", enLista], POR_ID]),
     tarjeta
-      ? conAdelantadas(leerCuotas).then((r) => r.rows, () => [] as CuotasFila[])
-      : ([] as CuotasFila[]),
+      ? conAdelantadas(leerCuotas).then((r) => r.rows, siFaltaColumna(null))
+      : null,
   ]);
   const corte = dias?.credit_card_statement_day ?? null;
   const hoy = dayInZone(new Date(p.nowMs), tz);
@@ -319,13 +327,13 @@ async function analizar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
     leerAjustesDelCierre(ctx, ids, periodo.desde, tz),
     leerComercios(ctx).catch(() => []),
     leerMemoria(p),
-    tarjeta ? leerIntereses(ctx, enLista).catch(() => new Map<string, { marca: number; numero: number }>()) : new Map<string, { marca: number; numero: number }>(),
+    tarjeta ? leerIntereses(ctx, enLista).catch(siFaltaColumna(new Map<string, { marca: number; numero: number }>())) : new Map<string, { marca: number; numero: number }>(),
     p.rpc("web_statement_draft_ready", {}),
   ]);
   const desdeHistorial = desdeDelHistorial(periodo.desde);
   const propias = new Set(ids.map((x) => x.toLowerCase()));
   const desdePrevios = addDays(periodo.desde, -DIAS_LIQUIDACION);
-  const deCuotas = new Map(cuotas.map((c) => [c.sync_id, c]));
+  const deCuotas = new Map((cuotas ?? []).map((c) => [c.sync_id, c]));
   const diaDe = (t: TxFila): Day | null => (t.date && Number.isFinite(Date.parse(t.date)) ? dayInZone(t.date, tz) : txDay(t, tz));
   const nombreDe = (t: TxFila) => t.note?.trim() || (t.subcategory_ref ? lookup.subcategories.get(t.subcategory_ref)?.name?.trim() : "") || "";
 
@@ -369,7 +377,7 @@ async function analizar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
     }
     return { id: a.sync_id, nombre: a.name?.trim() ?? "", divisa: (a.currency_code ?? "USD").toUpperCase(), saldo_inicial: redondear(inicial), registros, anteriores, previos,
       destinos: destinosDe([...lookup.accounts.values()], a, propias),
-      ...(tarjeta ? { contexto: { historial: historial.sort((x, y) => (x.dia < y.dia ? 1 : x.dia > y.dia ? -1 : 0)).slice(0, HISTORIAL_MAX), cuentaDesde, ultimoAjuste, propone: true } satisfies ContextoDeCuotas } : {}),
+      ...(tarjeta ? { contexto: { historial: historial.sort((x, y) => (x.dia < y.dia ? 1 : x.dia > y.dia ? -1 : 0)).slice(0, HISTORIAL_MAX), cuentaDesde, ultimoAjuste, propone: cuotas !== null } satisfies ContextoDeCuotas } : {}),
     };
   });
   const body: Analisis & { cupo: CupoConciliador } = {
@@ -746,7 +754,7 @@ async function aplicarNuevas(p: PeticionDeEscritura, n: Nuevas, o: { cuenta: Acc
 
   if (n.ajustar) {
     const [id, dia, monto, nota] = n.ajustar;
-    const ajuste = await subDelAjuste(ctx, "es");
+    const ajuste = elegirSubDelAjuste([...lookup.subcategories.values()], "es");
     // A mediodía en punto: es como la conciliación siguiente reconoce el ajuste con el que se cerró este período.
     const instante = new Date(zonedDayStartUtc(dia, c.tz).getTime() + 12 * 3_600_000).toISOString();
     const paquete = empaquetar("tx_items", {
@@ -789,7 +797,7 @@ async function deshacerAjustes(
   const c = await contexto(ctx, p.nowMs, [divisaDeLaCuenta]);
   const elegido = pares.map(([a]) => porId.get(a.toLowerCase())).find((a) => a?.date);
   // El mismo cierre: todos los ajustes de ese instante en la cuenta.
-  const cierre = elegido?.date ? await leerAjustesDelCierre(ctx, [linea], addDays(dayInZone(elegido.date, c.tz), 1), c.tz) : [];
+  const cierre = elegido?.date ? await leerAjustesDelCierre(ctx, [linea], addDays(dayInZone(elegido.date, c.tz), 1), c.tz).catch(() => []) : [];
   const ajustes = new Map(cierre.map((a) => [a.sync_id.toLowerCase(), { ...a, monto: num(a.amount) ?? 0, marcas: deshechosDe(a.meta_ref), tocado: false, cambia: false }]));
   for (const [ajusteId, registroId] of pares) {
     const ajuste = ajustes.get(ajusteId.toLowerCase());

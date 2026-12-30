@@ -365,7 +365,7 @@ describe("leer el PDF", () => {
   it("lo que no se puede leer lo dice", async () => {
     const motivo = async (b: Uint8Array) => leerPdf(b).then(() => "leído", (e: unknown) => (e instanceof PdfIlegible ? e.motivo : "otro"));
     expect(await motivo(bytesDe("no soy un pdf"))).toBe("no_es_pdf");
-    expect(await motivo(bytesDe("%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R /Encrypt 5 0 R >>\n%%EOF"))).toBe("cifrado");
+    expect(await motivo(bytesDe("%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R /Encrypt 5 0 R >>\n%%EOF"))).toBe("cifrado_raro");
     const escaneado = await hacerPdf([
       "<< /Type /Catalog /Pages 2 0 R >>",
       "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",

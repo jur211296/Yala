@@ -111,6 +111,27 @@ describe("aplicar", () => {
   });
 });
 
+describe("una lectura que falla no es «no hay»", () => {
+  /** La nube contesta `r` a lo que pida `columna` de los registros. */
+  const conFallo = async (columna: string, r: () => Response) => {
+    const { browser, supabase } = await abrir();
+    const suyo = supabase.fetcher;
+    (supabase as { fetcher: typeof suyo }).fetcher = async (input, init) => (decodeURIComponent(input instanceof Request ? input.url : String(input)).includes(columna) ? r() : suyo(input, init));
+    return post(browser, "/api/conciliador/analizar", { cuenta: VISA, periodo: "2026-11-10" });
+  };
+  const caida = () => Response.json({ message: "fuera de servicio" }, { status: 503 });
+
+  it.each(["installment_count=not.is.null", "meta_ref=not.is.null", "credit_card_statement_day"])("si se cae la lectura de %s, no se concilia a medias: propondría de más", async (columna) => {
+    expect((await conFallo(columna, caida)).status).toBeGreaterThanOrEqual(500);
+  });
+
+  it("si la nube aún no tiene las cuotas, se concilia sin proponerlas", async () => {
+    const r = await conFallo("installment_count", () => Response.json({ code: "42703", message: "column does not exist" }, { status: 400 }));
+    expect(r.status).toBe(200);
+    expect(((await r.json()) as Analisis).lineas[0]!.contexto).toMatchObject({ propone: false });
+  });
+});
+
 describe("los lotes de la página", () => {
   const f = (n: number, monto = -10): FilaBanco => ({ id: n, dia: "2026-11-10", monto, nombre: `Comercio ${n}`, crudo: `COMERCIO NUMERO ${n} LIMA PERU ${"X".repeat(120)}`, moneda: null });
 

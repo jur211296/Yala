@@ -8,6 +8,7 @@ import type { Alerta, DatoDeReporte, DiaDeReporte } from "../../worker/lecturas/
 import type { CuentaConReglas, ModoDeRegla, Regla, TipoDeRegla } from "../../worker/lecturas/reglasCaptura";
 import type { TipoDeReparto } from "../../worker/repartoDePago";
 import type { Parte } from "../../worker/miParte";
+import type { CuotaTabla, MovimientoLeido } from "./conciliadorCuotas";
 import type { PorQueCuenta } from "../../worker/lecturas/cuentaSola";
 import type { Diseno } from "../../worker/lecturas/disenoTarjeta";
 import type { NoSeVincula } from "../../worker/lecturas/lineasDeTarjeta";
@@ -1836,6 +1837,11 @@ export function capturaDeTexto(texto: string, idioma: string, zona: string | nul
 /** Lee una foto o boleta ya reducida en el navegador (`data:image/jpeg;base64,…`). */
 export function capturaDeFoto(imagen: string, idioma: string, zona: string | null): Promise<RespuestaDeCaptura> {
   return postJson("/api/ia/captura/foto", { imagen, idioma, zona });
+}
+
+/** Lee una foto o una página escaneada de un estado de cuenta, ya reducida. No guarda nada: `lecturaConIA.ts` junta las páginas. */
+export function paginaDeEstado(imagen: string, zona: string | null): Promise<{ movimientos: MovimientoLeido[]; cuotas: CuotaTabla[] }> {
+  return postJson("/api/ia/estado-de-cuenta", { imagen, zona });
 }
 
 /** Transcribe y lee una nota de voz. Va en `multipart/form-data`: el navegador pone el `Content-Type` con su frontera. */

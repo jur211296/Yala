@@ -26,6 +26,7 @@ import { pagos } from "./data";
 import { queuedWebDrafts } from "./drafts";
 import { aparece, claseDeCuenta, elegirCuenta, medioCitado, ultimos4DeCuenta, type PorQueCuenta } from "./lecturas/cuentaSola";
 import { claveDeComercio, habitualesDe, sinRepetidos, type Comparable } from "./lecturas/repetidosDeCaptura";
+import type { CuotaTabla, MovimientoLeido } from "../client/app/conciliadorCuotas";
 import { leerReglas, type Regla } from "./lecturas/reglasCaptura";
 import { compartidoDe, paraElSaldo } from "./lecturas/compartido";
 import { estadisticas } from "./lecturas/estadisticas";
@@ -47,6 +48,7 @@ export type TareaDeChat =
   | "chat.explore"
   | "chat.suggestions"
   | "photo.read"
+  | "statement.read"
   | "text.parse"
   | "receipt.photo"
   | "receipt.voice"
@@ -146,6 +148,8 @@ export const RUTAS_DE_IA: MapaDeIA = new Map<string, RutaDeIA>([
   // Parte 8: la captura inteligente. La foto llega en base64 dentro del JSON (un tercio más que sus bytes).
   ["/api/ia/captura/texto", { alcance: "completa", permiso: "captura", cuerpo: "json", maxBytes: 8 * 1024, manejar: (p) => manejarCapturaDeTexto(p) }],
   ["/api/ia/captura/foto", { alcance: "completa", permiso: "captura", cuerpo: "json", maxBytes: Math.ceil((FOTO_MAX_BYTES * 4) / 3) + 4 * 1024, manejar: (p) => manejarCapturaDeFoto(p) }],
+  // YAL-868: una foto o una página escaneada del estado de cuenta, para conciliar. No guarda nada: la página compara.
+  ["/api/ia/estado-de-cuenta", { alcance: "completa", permiso: "captura", cuerpo: "json", maxBytes: Math.ceil((FOTO_MAX_BYTES * 4) / 3) + 4 * 1024, manejar: (p) => manejarEstadoDeCuenta(p) }],
   ["/api/ia/captura/voz", { alcance: "completa", permiso: "captura", cuerpo: "audio", maxBytes: VOZ_MAX_BYTES + 16 * 1024, manejar: (p) => manejarCapturaDeVoz(p) }],
   // YAL-861: dictar en el chat. Solo transcribe: el texto vuelve a la caja y lo envía la persona.
   ["/api/ia/dictado", { alcance: "completa", permiso: "captura", cuerpo: "audio", maxBytes: VOZ_MAX_BYTES + 16 * 1024, manejar: (p) => manejarDictado(p) }],
@@ -1239,6 +1243,88 @@ async function manejarCapturaDeFoto(p: PeticionDeIA): Promise<RespuestaDeIA> {
   const json = jsonDeRespuesta(r.body);
   if (json === null) return { ok: false, error: "upstream", detail: "sin_json" };
   return { ok: true, body: respuestaDeCaptura("foto", propuestasDeFoto(json, c, hoy), c) };
+}
+
+/**
+ * Qué hacer con la tabla de compras en cuotas de un estado de cuenta: `ImageVisionService.installmentRules` del iPhone, tal cual
+ * (`test/paridad3-conciliar/lectura.test.ts` comprueba que son las mismas).
+ */
+export const REGLAS_DE_CUOTAS = [
+  "Some credit card statements also print a SEPARATE table of purchases paid in installments, with its own columns (original ",
+  "purchase date, original amount, installment number such as 03/12, principal, interest, amount due this month). Put each ",
+  'row of that table in an extra top-level key "installments", next to "transactions", and never copy those rows into ',
+  '"transactions". Its total rows are not rows. Each one is {"purchaseDate": "YYYY-MM-DD", "merchant": "...", ',
+  '"originalAmount": 0.00, "current": 3, "total": 12, "principal": 0.00, "interest": 0.00, "monthlyAmount": 0.00, ',
+  '"currency": "ISO code", "merchantKind": "..."}: amounts are POSITIVE, "originalAmount" is the whole purchase, ',
+  '"monthlyAmount" is what is charged this month (principal plus interest), and "merchant" and "merchantKind" follow the ',
+  "rules above. Use null for any column the table does not print; never calculate it. A row of the ordinary movements that ",
+  'only says "CUOTA 02/06" stays in "transactions", with those words copied in "note". If there is no such table, answer ',
+  '"installments": []. A page with only that table is still imageType "list".',
+].join("");
+
+/** Los movimientos de una página: más que esto no caben en una. */
+const FILAS_DE_PAGINA_MAX = 200;
+
+const textoCorto = (v: unknown, max = 120): string => (typeof v === "string" ? [...v.replace(/\s+/g, " ").trim()].slice(0, max).join("") : "");
+const numeroFinito = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) && Math.abs(v) <= 1_000_000_000 ? v : null);
+const diaValido = (v: unknown): string | null => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`)) && new Date(`${v}T00:00:00Z`).toISOString().slice(0, 10) === v ? v : null);
+
+/** De la respuesta de `statement.read` a los movimientos y las cuotas de esa página, para `filasDeLaLectura`. */
+export function lecturaDePagina(json: unknown): { movimientos: MovimientoLeido[]; cuotas: CuotaTabla[] } | null {
+  const o = json as { imageType?: unknown; transactions?: unknown; installments?: unknown } | null;
+  // Sin ninguna de sus dos listas no es una lectura: darla por buena sería decir que la página no trae nada.
+  if (!o || typeof o !== "object" || !(Array.isArray(o.transactions) || Array.isArray(o.installments))) return null;
+  const lista = (v: unknown) => (Array.isArray(v) ? v : []).filter((x): x is Record<string, unknown> => !!x && typeof x === "object").slice(0, FILAS_DE_PAGINA_MAX);
+  const movimientos = (o.imageType === "unknown" ? [] : lista(o.transactions)).flatMap((t): MovimientoLeido[] => {
+    const monto = numeroFinito(t.amount);
+    if (!monto) return [];
+    const comercio = textoCorto(t.merchant);
+    const nota = textoCorto(t.note);
+    return [{ dia: diaValido(t.date), monto, nombre: comercio || nota, crudo: nota.toLowerCase().includes(comercio.toLowerCase()) ? nota : [comercio, nota].filter(Boolean).join(" "), moneda: divisaDePropuesta(t.currency) }];
+  });
+  const cuotas = lista(o.installments).map(
+    (c): CuotaTabla => ({
+      fechaCompra: diaValido(c.purchaseDate),
+      comercio: textoCorto(c.merchant) || null,
+      original: numeroFinito(c.originalAmount),
+      numero: Number.isInteger(c.current) ? (c.current as number) : null,
+      de: Number.isInteger(c.total) ? (c.total as number) : null,
+      capital: numeroFinito(c.principal),
+      interes: numeroFinito(c.interest),
+      delMes: numeroFinito(c.monthlyAmount),
+      moneda: divisaDePropuesta(c.currency),
+    }),
+  );
+  return { movimientos, cuotas };
+}
+
+/** `POST /api/ia/estado-de-cuenta`: `{ imagen, zona? }`, una página. Responde `{ movimientos, cuotas }`. */
+async function manejarEstadoDeCuenta(p: PeticionDeIA): Promise<RespuestaDeIA> {
+  if (p.cuerpo.tipo !== "json") return { ok: false, error: "invalid" };
+  const pet = leerCapturaDeFoto(p.cuerpo.valor);
+  if (!pet.ok) return pet.motivo === "grande" ? { ok: false, error: "too_large" } : { ok: false, error: "invalid", detail: `foto_${pet.motivo}` };
+  const c = await catalogoDeCaptura(p, pet.zona);
+  const hoy = dayInZone(new Date(p.nowMs), c.zona);
+  const r = await p.chat({
+    task: "statement.read",
+    body: {
+      messages: [
+        // Sin las cuentas, como en la app: aquí ya se sabe de cuál es.
+        { role: "system", content: promptDeFoto({ ...c, cuentas: [] }, hoy) },
+        {
+          role: "user",
+          content: [
+            { type: "text", text: `Extract transactions from this image. Today is ${hoy}.\n\n${REGLAS_DE_CUOTAS}` },
+            { type: "image_url", image_url: { url: pet.dataUrl, detail: "high" } },
+          ],
+        },
+      ],
+    },
+    timeZone: c.zona,
+  });
+  if (!r.ok) return r;
+  const leida = lecturaDePagina(jsonDeRespuesta(r.body));
+  return leida ? { ok: true, body: leida } : { ok: false, error: "upstream", detail: "sin_json" };
 }
 
 /** El idioma de la transcripción: ISO 639-1 («es-PE» → «es»; el chino, «zh»). */

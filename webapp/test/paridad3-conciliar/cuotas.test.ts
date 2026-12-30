@@ -138,3 +138,12 @@ describe("la tabla de cuotas de una lectura con IA", () => {
     expect(filasDeLaLectura(filas, [], PERIODO, false)[1]).toMatchObject({ dia: "2026-09-09" });
   });
 });
+
+describe("el ajuste del cierre (CTA-08)", () => {
+  it("banco S/ 945 y Yala S/ 950: ofrece −S/ 5.00; con el monto del banco no hay nada que ajustar", () => {
+    const r = comparar([fila(1, "2026-11-06", -55, "WONG")], [reg("w", "2026-11-06", -50, "Wong")], { saldoInicial: 1000 });
+    expect([saldoDelBanco(r, todo(r)), saldoFinal(r, todo(r))]).toEqual([945, 950]);
+    expect(saldoDelBanco(r, todo(r)) - saldoFinal(r, todo(r))).toBe(-5);
+    expect(saldoFinal(r, todo(r, { corregidos: new Set([1]) }))).toBe(945);
+  });
+});

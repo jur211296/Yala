@@ -250,8 +250,8 @@ describe("WebAIGateway · plan de la cuenta y cuota compartida", () => {
 });
 
 describe("WebAIGateway · lista cerrada de tareas", () => {
-  it("las 14 tareas existen, se nombran por cabecera y ninguna es passthrough", () => {
-    expect(WEB_AI_TASKS).toHaveLength(14);
+  it("las 15 tareas existen, se nombran por cabecera y ninguna es passthrough", () => {
+    expect(WEB_AI_TASKS).toHaveLength(15);
     for (const t of WEB_AI_TASKS) {
       expect(isHeaderTask(t), t).toBe(true);
       expect(routeFor(t, true).mode, t).not.toBe("passthrough");
