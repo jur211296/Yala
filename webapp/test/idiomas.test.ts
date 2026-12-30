@@ -180,6 +180,9 @@ const SAME_AS_SPANISH = new Set([
   "paraGuardarFalta",
   "guardarCon",
   "guardarMarcados",
+  // «3 semanas» y «3 meses» son iguales en portugués (`stats.trends.insight.durationWeeks` y `durationMonths`; YAL-874).
+  "semanas",
+  "meses",
 ]);
 
 const ALL: Lang[] = LANGS.map((l) => l.code);

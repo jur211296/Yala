@@ -41,6 +41,8 @@ import { gastoDelMes } from "./lecturas/panel";
 import { detalleDePresupuesto } from "./lecturas/presupuestos";
 import { gastadoDelPeriodo, propuestasDePresupuesto } from "./lecturas/presupuestosAsistente";
 import { tendencias } from "./lecturas/tendencias";
+import { historiaDeTendencias } from "./lecturas/historiaDeTendencias";
+import { proyeccion } from "./lecturas/proyeccion";
 import { opcionesRegistros, registros, repetidos, resumenRegistros, seleccionables, ultimosRegistros } from "./lecturas/registros";
 
 /** Lo que una ruta de lectura recibe: siempre de la persona de la sesión. */
@@ -113,6 +115,8 @@ const RUTAS = new Map<string, RutaDeLectura>([
   ["/api/preferencias", completa((l) => preferencias(l.lector))],
   ["/api/ia/permisos", completa((l) => permisosDeIA(l.lector))],
   ["/api/estadisticas/tendencias", completa((l) => tendencias(l.lector, l.q))],
+  ["/api/estadisticas/tendencias/historia", completa((l) => historiaDeTendencias(l.lector, l.q))],
+  ["/api/estadisticas/proyeccion", completa((l) => proyeccion(l.lector, l.q, l.prestamos))],
   ["/api/estadisticas/flujo", completa((l) => flujo(l.lector, l.q))],
   ["/api/bandeja/repetidos", completa((l) => repetidosDeGrupo(l.lector))],
   ["/api/bandeja/archivados", completa((l) => archivados(l.lector))],

@@ -35,7 +35,7 @@ import { eligibleForStats, preferredAmount, storedConversionMissing } from "../.
 import { round2, type AccountRow, type CategoryRow, type SubcategoryRow } from "../../../../shared-core/src/logic/types";
 import { effectiveNeed, hexColor, loadGroupAdjustment, loadLookup, loadRates, loadTxInRange, resolvePreferredCurrency, sfSymbol, type ToolContext } from "../../../../shared-core/src/toolCore";
 import { paraEstadisticas } from "./compartido";
-import { anteriorA, filasDe, filtroDe } from "./estadisticas";
+import { conQueSeCompara, eligeContra, filasDe, filtroDe, type Contra } from "./estadisticas";
 import { escribirPeriodo, leerPeriodo, limites, type Calendario, type Limites, type Periodo } from "./periodos";
 import { calendarioDe, calendarioParaLaPagina } from "./registros";
 
@@ -58,7 +58,7 @@ export function leerNiveles(raw: string | null | undefined): Dimension[] | null 
   return ["tipo", ...elegidos];
 }
 
-export type Contra = "anterior" | "anio";
+export { conQueSeCompara, eligeContra, type Contra };
 
 // ─── Lo que se agrupa ──────────────────────────────────────────────────────────────────────────────────────────
 
@@ -293,12 +293,7 @@ export function netoDe(actual: readonly Mov[], anterior: readonly Mov[] | null):
   };
 }
 
-// ─── Con qué se compara ────────────────────────────────────────────────────────────────────────────────────────
-
-/** ¿Este período deja elegir con qué se compara? Los de año solo se comparan con el año anterior, como la app. */
-export function eligeContra(p: Periodo): boolean {
-  return p.tipo !== "anio" && p.tipo !== "anio_pasado" && p.tipo !== "todo";
-}
+// ─── La historia ───────────────────────────────────────────────────────────────────────────────────────────────
 
 /** Cuántos meses de historia lleva cada fila. */
 export const MESES = 6;
@@ -358,23 +353,6 @@ export function movDe(f: Fila, lookup: Lookup, groups: GroupAdjustment, tarjetas
     // La puesta a mano manda sobre la de la subcategoría (`PivotTableCalculator`, `effectiveNeed`).
     necesidad: effectiveNeed(f.tx.need_override, f.sub ?? undefined),
   };
-}
-
-// ─── El período con el que se compara ──────────────────────────────────────────────────────────────────────────
-
-/** El mismo día un año antes; el 29 de febrero cae en el 28. */
-function unAnioAntes(day: Day): Day {
-  const d = `${String(Number(day.slice(0, 4)) - 1).padStart(4, "0")}${day.slice(4)}`;
-  const fin = monthEnd(`${d.slice(0, 7)}-01`);
-  return d < fin ? d : fin;
-}
-
-/** Con qué días se compara, o `null` en «Todo el tiempo». */
-export function conQueSeCompara(p: Periodo, contra: Contra, cal: Calendario): Limites | null {
-  if (p.tipo === "todo") return null;
-  if (contra === "anterior" || !eligeContra(p)) return anteriorA(p, cal);
-  const { desde, hasta } = limites(p, cal);
-  return { desde: unAnioAntes(desde), hasta: unAnioAntes(hasta) };
 }
 
 // ─── La lectura ────────────────────────────────────────────────────────────────────────────────────────────────

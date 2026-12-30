@@ -1,11 +1,13 @@
 /**
  * Estadísticas › Tendencias, con el período y los filtros de la pantalla:
  *
- * 1. El saldo (o lo que entró, o lo que salió, acumulado) contra el período anterior entero, como «Gastos de diciembre».
+ * 1. El saldo (o lo que entró, o lo que salió, acumulado) contra el período anterior entero, como «Gastos de diciembre», o con lo que
+ *    se espera hasta que cierre («Ver proyectado», `worker/lecturas/proyeccion.ts`).
  * 2. «Entradas y salidas» de los últimos seis meses (en un período largo, sus propios meses o años), por cuenta y por moneda.
  * 3. «Día a día», el calendario de gasto; donde el servidor agrupa por meses o años, su lista.
  * 4. El gasto por día de la semana, con la espera de cuatro semanas y el día más caro de la app.
  * 5. Las necesidades de los últimos seis meses.
+ * 6. «Tu mes en pocas palabras»: una frase por gráfica (`hallazgos.ts`) y, si se pide, el resumen de Yala IA.
  *
  * Las cifras las calcula el servidor (`worker/lecturas/tendencias.ts` y, los seis meses, `estadisticas.ts`); aquí se pintan.
  */
@@ -13,32 +15,38 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { locale, texts } from "../../i18n";
 import { deArea, TEXTOS } from "../../i18n/areas/comun";
 import { tEstadisticas as te } from "../../i18n/areas/estadisticas";
+import { tFlujo } from "../../i18n/areas/flujo";
+import { tFrases as tf } from "../../i18n/areas/estadisticas-frases";
 import { tEstVistas as tv } from "../../i18n/areas/estadisticas-vistas";
 import { tTendencias as tt } from "../../i18n/areas/tendencias";
 import type { Agrupacion, SerieDe, Tendencias as Data, Tramo } from "../../../worker/lecturas/tendencias";
+import type { HistoriaDeTendencias } from "../../../worker/lecturas/historiaDeTendencias";
 import { escribirPeriodo, type Periodo } from "../../../worker/lecturas/periodos";
+import type { FuenteDeLaProyeccion, Proyeccion } from "../../../worker/lecturas/proyeccion";
+import { finDeLaProyeccion } from "../../../worker/lecturas/proyeccionDias";
 import { getJson, type Filtros } from "../api";
 import { COLOR_NECESIDAD } from "../FilaRegistro";
 import { money } from "../format";
 import { Monto } from "../Monto";
 import { Comparacion, tramosDe } from "../panel/GraficaGasto";
-import { acumulado, anteriorEntero, esUnMes } from "../panel/gasto";
-import { ResumenTendenciasIA } from "../panel/InsightsIA";
+import { acumulado, anteriorEntero, comoCurva, esUnMes } from "../panel/gasto";
+import { Punto, ResumenTendenciasIA } from "../panel/InsightsIA";
 import { mesEnFrase, prefs } from "../preferencias";
 import { cifraCorta } from "../registro";
 import { Desactualizado, NoCargo, ultimoPedido } from "../Shell";
-import { calendarioDeGasto } from "./calculos";
+import { calendarioDeGasto, prolongar } from "./calculos";
+import { enPocasPalabras, nombreDelAnterior, verElAnterior, type Contra } from "./contra";
 import { Cambio } from "./Distribucion";
 import { Apiladas, Barras, type Serie } from "./Grafica";
+import { MINIMO_DE_MOVIMIENTOS, pocasPalabras, type FraseDeTendencias, type Metrica } from "./hallazgos";
 import { LineaContra } from "./LineaContra";
-import { Chips, Tarjeta } from "./Piezas";
+import { Chips, Ir, Tarjeta } from "./Piezas";
 import type { Estadisticas } from "./tipos";
 import "./tendencias.css";
 
 const t = texts();
 const tc = deArea(TEXTOS);
 
-type Metrica = "saldo" | "ingresos" | "gastos";
 type Vista = "total" | "cuenta" | "divisa";
 /** Lo que Tendencias toma de la lectura de Estadísticas: los últimos seis meses. */
 export type SeisMeses = Pick<Estadisticas, "tendencias" | "necesidades_mes" | "tendencias_aproximado">;
@@ -68,7 +76,6 @@ export function nombres(tr: Pick<Tramo, "desde" | "hasta">, a: Agrupacion, conAn
 const diaSemana = (n: number, estilo: "long" | "short") => fmt({ weekday: estilo }).format(new Date(2026, 2, n));
 
 const sinMovimientos = (s: { tramos: readonly Tramo[] }) => s.tramos.every((x) => x.ingresos === 0 && x.gastos === 0);
-const manana = (dia: string) => new Date(Date.UTC(Number(dia.slice(0, 4)), Number(dia.slice(5, 7)) - 1, Number(dia.slice(8, 10)) + 1)).toISOString().slice(0, 10);
 
 function Skeleton() {
   return (
@@ -83,6 +90,8 @@ function Skeleton() {
 interface Entrada {
   periodo: Periodo;
   filtros: Filtros;
+  /** Con qué se compara. */
+  contra: Contra;
   /** `null` mientras llega. */
   seis: SeisMeses | null;
   /** Los registros de un día. */
@@ -107,7 +116,7 @@ export function Tendencias({ query, refresco, ...resto }: Entrada & { query: str
   const d = leido?.query === query ? leido.d : null;
   // La línea del anterior sigue más allá de hoy: es la misma lectura para ese período. Si no llega, queda la que ya trae.
   useEffect(() => {
-    const entero = d && anteriorEntero(resto.periodo, d.calendario);
+    const entero = d && anteriorEntero(resto.periodo, d.calendario, resto.contra);
     if (!entero) return;
     let vivo = true;
     getJson<Data>(`/api/estadisticas/tendencias?${new URLSearchParams({ periodo: escribirPeriodo(entero), ...resto.filtros })}`).then(
@@ -125,15 +134,15 @@ export function Tendencias({ query, refresco, ...resto }: Entrada & { query: str
   return (
     <>
       {error ? <Desactualizado onRetry={load} /> : null}
-      <Vista d={d} antes={antes?.de === query && antes.d.agrupacion === d.agrupacion ? antes.d : null} {...resto} />
-      {/* Parte 9 de la IA web: el resumen de Yala IA de estas gráficas, bajo demanda. */}
-      <ResumenTendenciasIA consulta={query} />
+      <Vista d={d} antes={antes?.de === query && antes.d.curva.agrupacion === d.curva.agrupacion ? antes.d : null} query={query} refresco={refresco} {...resto} />
     </>
   );
 }
 
-function Vista({ d, antes, periodo, filtros, seis, onDia }: Entrada & { d: Data; antes: Data | null }) {
+function Vista({ d, antes, periodo, filtros, contra, seis, onDia, query, refresco }: Entrada & { d: Data; antes: Data | null; query: string; refresco: number }) {
   const { soloGastos } = prefs();
+  const [elegida, setMetrica] = useState<Metrica>("saldo");
+  const metrica: Metrica = soloGastos ? "gastos" : elegida;
   const [vista, setVista] = useState<Vista>("total");
   const conAnio = d.limites.desde.slice(0, 4) !== d.limites.hasta.slice(0, 4);
   const n = d.total.tramos.map((x) => nombres(x, d.agrupacion, conAnio));
@@ -143,7 +152,7 @@ function Vista({ d, antes, periodo, filtros, seis, onDia }: Entrada & { d: Data;
 
   return (
     <div className="est-t">
-      <Grande d={d} antes={antes} periodo={periodo} filtros={filtros} />
+      <Grande d={comoCurva(d)} antes={antes && comoCurva(antes)} periodo={periodo} filtros={filtros} contra={contra} query={query} refresco={refresco} metrica={metrica} onMetrica={setMetrica} />
 
       <div className="est-par">
         <Tarjeta titulo={titulo} lado={<Chips<Vista> valor={vista} etiqueta={titulo} onChange={setVista} opciones={[["total", tt.total], ["cuenta", tt.porCuenta], ["divisa", tt.porMoneda]]} />}>
@@ -184,6 +193,8 @@ function Vista({ d, antes, periodo, filtros, seis, onDia }: Entrada & { d: Data;
         </Tarjeta>
       </div>
 
+      <PocasPalabras d={d} periodo={periodo} metrica={metrica} query={query} refresco={refresco} />
+
       {d.saldo.aproximado || d.total.aproximado || d.semana.cifra_aproximada || seis?.tendencias_aproximado ? <p className="note-y">{t.est.aproximado}</p> : null}
       {Math.max(d.sin_convertir, soloGastos ? 0 : d.saldo.sin_convertir) > 0 ? <p className="note-y">{tc.movSinConvertir(Math.max(d.sin_convertir, soloGastos ? 0 : d.saldo.sin_convertir))}</p> : null}
       {d.incompleto ? <p className="note-y">{t.est.incompleto}</p> : null}
@@ -196,29 +207,78 @@ function Vista({ d, antes, periodo, filtros, seis, onDia }: Entrada & { d: Data;
 const DE_CUENTA: readonly string[] = ["cuenta", "no_cuenta"];
 const saldoIgnora = (f: Filtros) => Object.keys(f).some((k) => !DE_CUENTA.includes(k));
 
-function Grande({ d, antes, periodo, filtros }: { d: Data; antes: Data | null; periodo: Periodo; filtros: Filtros }) {
+const FUENTE: Record<FuenteDeLaProyeccion, string> = { plan: tf.fuentePlan, ritmo: tf.fuenteRitmo, pagos: tf.fuentePagos, fijos: tf.fuenteFijos, ritmo_y_fijos: tf.fuenteRitmoYFijos };
+const AL_CIERRE: Record<Metrica, (dia: string) => string> = { saldo: tf.alCierre, ingresos: tf.ingresosAl, gastos: tf.gastosAl };
+
+/** Lo que se espera hasta que cierre el período: se pide al encender «Ver proyectado», que lee todos los registros. */
+function useProyeccion(query: string, refresco: number, pide: boolean) {
+  const clave = `${query}|${refresco}`;
+  const [leido, setLeido] = useState<{ clave: string; p: Proyeccion | null } | null>(null);
+  const [fallo, setFallo] = useState<string | null>(null);
+  const falta = pide && leido?.clave !== clave && fallo !== clave;
+  useEffect(() => {
+    if (!falta) return;
+    let vivo = true;
+    getJson<Proyeccion | null>(`/api/estadisticas/proyeccion?${query}`).then(
+      (p) => vivo && setLeido({ clave, p }),
+      () => vivo && setFallo(clave),
+    );
+    return () => {
+      vivo = false;
+    };
+  }, [falta, query, clave]);
+  const p = leido?.clave === clave ? leido.p : null;
+  return { p, cargando: falta, fallo: pide && !p && !falta, retry: () => (setFallo(null), setLeido(null)) };
+}
+
+interface EntradaGrande {
+  /** Con los tramos de la curva (`comoCurva`). */
+  d: Data;
+  antes: Data | null;
+  periodo: Periodo;
+  filtros: Filtros;
+  contra: Contra;
+  query: string;
+  refresco: number;
+  metrica: Metrica;
+  onMetrica: (m: Metrica) => void;
+}
+
+/** La línea del período anterior viene encendida, como en la maqueta de la web; en el iPhone se enciende a mano (EST-35). */
+const ANTERIOR_ENCENDIDO = true;
+
+function Grande({ d, antes, periodo, filtros, contra, query, refresco, metrica: m, onMetrica }: EntradaGrande) {
   const { soloGastos, variaciones } = prefs();
-  const [metrica, setMetrica] = useState<Metrica>("saldo");
-  const m: Metrica = soloGastos ? "gastos" : metrica;
+  const [verAntes, setVerAntes] = useState(ANTERIOR_ENCENDIDO);
+  const [proyectado, setProyectado] = useState(false);
+  const { hoy } = d.calendario;
+  const proyecta = proyectado && finDeLaProyeccion(periodo, d.calendario) !== null;
+  const { p, cargando, fallo, retry } = useProyeccion(query, refresco, proyecta);
+
   const titulo: Record<Metrica, string> = { saldo: tv.tuSaldo, ingresos: tv.loQueEntro, gastos: tv.loQueSalio };
   const tramosAntes = antes?.total.tramos ?? d.total_anterior?.tramos ?? [];
   const ahora = m === "saldo" ? d.saldo.valores : acumulado(d.total.tramos, m);
   const previa: readonly (number | null)[] = m === "saldo" ? (antes?.saldo ?? d.saldo_anterior)?.valores ?? [] : acumulado(tramosAntes, m);
-  const conPrevia = previa.some((v) => v !== null && v !== 0);
-  const vacia = m === "saldo" ? ahora.every((v) => v === null) : !conPrevia && ahora.every((v) => v === 0);
-  const n = Math.max(ahora.length, conPrevia ? previa.length : 0, 1);
+  const hayPrevia = previa.some((v) => v !== null && v !== 0);
+  const vacia = m === "saldo" ? ahora.every((v) => v === null) : !hayPrevia && ahora.every((v) => v === 0);
   const final = m === "saldo" ? d.saldo.final : d.total[m];
   const finalAntes = m === "saldo" ? d.saldo_anterior?.final : d.total_anterior?.[m];
 
-  // Con qué se empezó: lo que había al cerrar el anterior, si termina justo antes de este.
-  const cierre = antes ? { dia: antes.limites.hasta, saldo: antes.saldo } : d.anterior && d.saldo_anterior ? { dia: d.anterior.hasta, saldo: d.saldo_anterior } : null;
-  const inicio = m === "saldo" && cierre && manana(cierre.dia) === d.limites.desde && cierre.saldo.valores.some((v) => v !== null) ? money(cierre.saldo.final, d.divisa) : null;
-  const frase = inicio === null ? null : esUnMes(periodo, d.limites) ? tv.empezasteMes(mesEnFrase(fecha(d.limites.desde)), inicio) : tv.empezaste(inicio);
+  // Las dos líneas de más no salen a la vez, como en la app: la proyección tapa la del anterior mientras se ve.
+  const conPrevia = hayPrevia && verAntes && !proyecta;
+  const larga = p && proyecta ? prolongar({ agrupacion: d.curva.agrupacion, tramos: d.total.tramos }, ahora, m === "saldo" ? d.saldo.final : null, p.dias, p[m].mas, hoy) : null;
+  const n = Math.max(larga?.puntos.length ?? ahora.length, conPrevia ? previa.length : 0, 1);
+  const conTramos = larga ? { ...d, total: { ...d.total, tramos: larga.tramos.map((x) => ({ ...x, ingresos: 0, gastos: 0, neto: 0, neto_acumulado: 0 })) } } : d;
+
+  // Con qué se empezó: lo que había al cerrar el día de antes, y cuánto cambió desde entonces (EST-36).
+  const inicio = m === "saldo" ? d.saldo.inicio : null;
+  const frase = inicio === null ? null : esUnMes(periodo, d.limites) ? tv.empezasteMes(mesEnFrase(fecha(d.limites.desde)), money(inicio, d.divisa)) : tv.empezaste(money(inicio, d.divisa));
+  const ultimo = p?.dias.at(-1);
 
   return (
     <Tarjeta
       titulo={titulo[m]}
-      lado={soloGastos ? null : <Chips<Metrica> valor={m} etiqueta={titulo[m]} onChange={setMetrica} opciones={[["saldo", tt.saldo], ["ingresos", t.est.entradas], ["gastos", t.est.salidas]]} />}
+      lado={soloGastos ? null : <Chips<Metrica> valor={m} etiqueta={titulo[m]} onChange={onMetrica} opciones={[["saldo", tt.saldo], ["ingresos", t.est.entradas], ["gastos", t.est.salidas]]} />}
     >
       <div className="gg-cifra">
         <span className="amt gg-total">
@@ -226,25 +286,139 @@ function Grande({ d, antes, periodo, filtros }: { d: Data; antes: Data | null; p
           <Monto importe={final} divisa={d.divisa} tam="grande" />
         </span>
         {variaciones && !vacia && finalAntes != null ? <Cambio valor={variacion(final, finalAntes)} subir={m === "gastos" ? "peor" : "mejor"} /> : null}
-        {m === "saldo" ? frase && <p className="gg-contra amt-s">{frase}</p> : variaciones ? <Comparacion d={d} periodo={periodo} entero={antes ? (previa as number[]) : null} de={m} /> : null}
+        {m === "saldo" ? (
+          frase && (
+            <p className="gg-contra">
+              <span className="amt-s">{frase}</span> {inicio === null ? null : <Cambio valor={variacion(final, inicio)} subir="mejor" />}
+            </p>
+          )
+        ) : variaciones ? (
+          <Comparacion d={d} periodo={periodo} entero={antes ? (previa as number[]) : null} de={m} />
+        ) : null}
       </div>
+      {vacia ? null : (
+        <div className="est-chips tnd-ver" role="group" aria-label={titulo[m]}>
+          {hayPrevia ? (
+            <button type="button" aria-pressed={conPrevia} onClick={() => (setVerAntes(!conPrevia), setProyectado(false))}>
+              {verElAnterior(periodo, contra, d.calendario)}
+            </button>
+          ) : null}
+          {finDeLaProyeccion(periodo, d.calendario) ? (
+            <button type="button" aria-pressed={proyecta} aria-busy={cargando} onClick={() => setProyectado(!proyectado)}>
+              {tf.verProyectado}
+            </button>
+          ) : null}
+        </div>
+      )}
       {vacia ? (
         <p className="empty">{te.vacio}</p>
       ) : n === 1 ? null : (
         <LineaContra
           titulo={titulo[m]}
           columna={tt.periodo}
-          {...tramosDe(d, antes, periodo, n)}
-          ahora={ahora}
+          {...tramosDe(conTramos, conPrevia ? antes : null, periodo, n)}
+          ahora={larga?.ahora ?? ahora}
           previa={conPrevia ? previa : null}
+          proyectada={larga && { nombre: tFlujo.estimado, valores: larga.puntos }}
           formato={(v) => money(v, d.divisa)}
           alto={260}
           clase={m === "saldo" ? "saldo" : m === "ingresos" ? "in" : "out"}
           leyenda
         />
       )}
+      {larga && p && ultimo ? (
+        <div className="tnd-cierre" role="status">
+          <p>
+            {AL_CIERRE[m](fmt({ day: "numeric", month: "long", ...(ultimo.slice(0, 4) !== hoy.slice(0, 4) ? { year: "numeric" } : {}) }).format(fecha(ultimo)))}{" "}
+            <b className="amt">
+              {p[m].aproximado ? "≈ " : ""}
+              {money(larga.cierre, d.divisa)}
+            </b>
+          </p>
+          <p className="est-nota">{FUENTE[p[m].fuente]}</p>
+          {soloGastos ? null : <Ir href="/reportes?vista=flujo">{p.hay_plan ? tf.verPlan : tf.afinar}</Ir>}
+        </div>
+      ) : null}
+      {fallo && !vacia ? <NoCargo onRetry={retry} /> : null}
       {m === "saldo" && saldoIgnora(filtros) ? <p className="est-nota">{tt.saldoNoCambia}</p> : null}
     </Tarjeta>
+  );
+}
+
+const SUFIJO = { gastos: "Gastos", ingresos: "Ingresos", saldo: "Saldo" } as const;
+
+/** Cada hallazgo con las frases de la app (`TrendsTabView.findingText`). */
+function textoDe(f: FraseDeTendencias, m: Metrica, anterior: string, divisa: string): string {
+  const de = SUFIJO[m];
+  switch (f.de) {
+    case "racha":
+      return (f.sube ? tf[`rachaSube${de}`] : tf[`rachaBaja${de}`])(tf[f.unidad](f.periodos));
+    case "comparacion":
+      if (f.tipo === "sin_anterior") return tf.sinAnterior;
+      if (f.tipo === "sube") return tf[`sube${de}`](f.porcentaje, anterior);
+      if (f.tipo === "baja") return tf[`baja${de}`](f.porcentaje, anterior);
+      return tf[`estable${de}`];
+    case "flujo":
+      if (f.tipo === "sin_ingresos") return tf.sinIngresos;
+      return (f.tipo === "cubre" ? (f.enCurso ? tf.vaCubriendo : tf.cubre) : f.enCurso ? tf.noVaCubriendo : tf.noCubre)(f.porcentaje);
+    case "dia": {
+      const dia = diaSemana(f.dia, "long");
+      const importe = money(f.importe, divisa);
+      return f.tipo === "una" ? tt.masCaroUna(dia, importe) : f.tipo === "pocas" ? tt.masCaroPocas(dia, importe, f.veces) : tf.diaMasCaro(dia, importe);
+    }
+  }
+}
+
+/** «Tu mes en pocas palabras» (EST-13): por reglas para todos; con Pro, Yala IA lo redacta si se le pide. */
+function PocasPalabras({ d, periodo, metrica, query, refresco }: { d: Data; periodo: Periodo; metrica: Metrica; query: string; refresco: number }) {
+  const { soloGastos } = prefs();
+  const clave = `${query}|${refresco}`;
+  // Las rachas miran doce períodos atrás: llegan aparte y, si fallan, salen las demás frases.
+  const [leida, setLeida] = useState<{ clave: string; h: HistoriaDeTendencias | null } | null>(null);
+  useEffect(() => {
+    let vivo = true;
+    getJson<HistoriaDeTendencias>(`/api/estadisticas/tendencias/historia?${query}`).then(
+      (h) => vivo && setLeida({ clave, h }),
+      () => vivo && setLeida({ clave, h: null }),
+    );
+    return () => {
+      vivo = false;
+    };
+  }, [query, clave]);
+  if (d.movimientos < MINIMO_DE_MOVIMIENTOS) return <ResumenTendenciasIA consulta={query} />;
+  if (leida?.clave !== clave) return <Skeleton />;
+
+  const { hoy } = d.calendario;
+  const top = d.semana.espera ? null : d.semana.mas_caro;
+  const suyo = top && d.semana.dias.find((x) => x.dia === top.dia);
+  const saldoAntes = d.saldo_anterior && d.saldo_anterior.valores.some((v) => v !== null) ? d.saldo_anterior.final : null;
+  const frases = pocasPalabras({
+    metrica,
+    ahora: metrica === "saldo" ? d.saldo.final : d.total[metrica],
+    antes: metrica === "saldo" ? saldoAntes : (d.total_anterior?.[metrica] ?? null),
+    seCompara: d.anterior !== null,
+    historia: leida.h,
+    total: d.total,
+    enCurso: d.limites.desde <= hoy && hoy <= d.limites.hasta,
+    soloGastos,
+    dia: top && suyo ? { dia: top.dia, tipo: top.tipo, importe: top.tipo === "una" ? top.importe : suyo.promedio, veces: suyo.veces } : null,
+  });
+  if (frases.length === 0) return <ResumenTendenciasIA consulta={query} />;
+  const anterior = d.anterior ? nombreDelAnterior(periodo, d.anterior, d.calendario) : "";
+  return (
+    <ResumenTendenciasIA
+      consulta={query}
+      titulo={enPocasPalabras(periodo)}
+      reglas={
+        <ul className="iai-lista">
+          {frases.map((f) => (
+            <Punto key={f.de} tono="neutral">
+              <span className={f.de === "dia" ? "amt-s" : undefined}>{textoDe(f, metrica, anterior, d.divisa)}</span>
+            </Punto>
+          ))}
+        </ul>
+      }
+    />
   );
 }
 

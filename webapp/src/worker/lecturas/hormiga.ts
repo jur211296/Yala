@@ -17,8 +17,10 @@ import type { Hormiga } from "../../client/app/estadisticas/tipos";
 export const MIN_VECES = 3;
 /** Gastos mínimos para que la mediana diga algo. */
 const MIN_GASTOS = 6;
-/** Con más días, el total va también llevado a un mes de 30. */
-const DIAS_DE_UN_MES = 31;
+/** Días que tienen que haber pasado para hablar de ritmo: un café el día 1 no lo es (`AntExpensesPaceLogic`). */
+const DIAS_PARA_UN_RITMO = 3;
+/** Un período de entre 28 y 31 días ya es un mes: su total no se estima. */
+const COMO_UN_MES = [28, 31] as const;
 
 export interface GastoHormiga {
   tx: Pick<TxRow, "amount" | "note" | "scheduled_payment_ref" | "balance_adjustment_type">;
@@ -47,8 +49,19 @@ function mediana(v: number[]): number {
   return o.length % 2 === 0 ? (o[m - 1]! + o[m]!) / 2 : o[m]!;
 }
 
-/** `dias`: los del período, los mismos del gasto medio diario. */
-export function gastosHormiga(gastos: readonly GastoHormiga[], dias: number): Hormiga | null {
+/**
+ * A qué ritmo van (`AntExpensesPaceLogic.pace`): en el mes en curso (o en «Mi mes»), en cuánto cierran; en un período que no es un
+ * mes, lo que sale en 30 días. `delMes`: los días del mes entero si el período es el mes que corre, o `null`.
+ */
+export function ritmoHormiga(total: number, dias: number, delMes: number | null): Hormiga["ritmo"] {
+  if (!(total > 0) || dias < DIAS_PARA_UN_RITMO) return null;
+  if (delMes !== null) return dias < delMes ? { tipo: "cierra", importe: round2((total / dias) * delMes) } : null;
+  if (dias >= COMO_UN_MES[0] && dias <= COMO_UN_MES[1]) return null;
+  return { tipo: "al_mes", importe: round2((total / dias) * 30) };
+}
+
+/** `dias`: los del período, los mismos del gasto medio diario. `delMes`: el de `ritmoHormiga`. */
+export function gastosHormiga(gastos: readonly GastoHormiga[], dias: number, delMes: number | null = null): Hormiga | null {
   const compras = gastos.flatMap((g) => {
     const { tx } = g;
     if (g.ingreso || tx.balance_adjustment_type || tx.scheduled_payment_ref || (num(tx.amount) ?? 0) >= 0 || g.importe <= 0) return [];
@@ -74,13 +87,12 @@ export function gastosHormiga(gastos: readonly GastoHormiga[], dias: number): Ho
 
   const suma = (f: "total" | "veces" | "aprox") => repetidos.reduce((s, [, g]) => s + g[f], 0);
   const total = suma("total");
-  const d = Math.max(1, dias);
   return {
     total: round2(total),
     compras: suma("veces"),
     aproximado: marksApproximate(suma("aprox"), total),
     tope: round2(tope),
-    al_mes: d > DIAS_DE_UN_MES ? round2((total / d) * 30) : null,
+    ritmo: ritmoHormiga(total, dias, delMes),
     grupos: repetidos.map(([, g]) => ({ nombre: masUsada(g.nombres), veces: g.veces, total: round2(g.total), aproximado: marksApproximate(g.aprox, g.total), notas: [...g.notas].sort(), sub: g.sub })),
   };
 }

@@ -218,3 +218,19 @@
 .tg-p.antes {
   background: var(--ink2);
 }
+
+/* «Ver el mes anterior», «Ver proyectado» y en qué cierra. */
+.tnd-ver button[aria-busy="true"] {
+  opacity: 0.6;
+}
+.tnd-cierre {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+}
+.tnd-cierre p {
+  margin: 0;
+}
+.tnd-cierre b {
+  font-size: 17px;
+}

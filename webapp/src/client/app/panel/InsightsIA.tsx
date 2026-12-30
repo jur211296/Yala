@@ -98,7 +98,7 @@ export function ErrorDeIA({ error, onPedir }: { error: EstadoIA; onPedir: () => 
 }
 
 /** El marco de cada bloque: título con el destello, la entrada (texto y botón) y el resultado. */
-function Marco({ titulo, intro, boton, estado, onPedir, hoja, children }: { hoja: ReactNode; titulo: string; intro: string; boton: string; estado: Estado<unknown>; onPedir: () => void; children?: ReactNode }) {
+function Marco({ titulo, intro, reglas, boton, estado, onPedir, hoja, children }: { hoja: ReactNode; titulo: string; intro: string; /** Lo que Yala ya dice por reglas, para todos: sale en vez de `intro` hasta que contesta la IA. */ reglas?: ReactNode; boton: string; estado: Estado<unknown>; onPedir: () => void; children?: ReactNode }) {
   const cargando = estado.fase === "cargando";
   return (
     <section className="cd iai" aria-label={titulo} aria-busy={cargando}>
@@ -114,9 +114,10 @@ function Marco({ titulo, intro, boton, estado, onPedir, hoja, children }: { hoja
           </button>
         ) : null}
       </div>
+      {reglas && estado.fase !== "listo" ? reglas : null}
       {estado.fase === "inicial" ? (
         <div className="iai-entrada">
-          <p>{intro}</p>
+          {reglas ? null : <p>{intro}</p>}
           <button type="button" className="btn-s iai-btn" onClick={onPedir}>
             <Sparkles aria-hidden={true} focusable={false} />
             {boton}
@@ -142,7 +143,7 @@ function Marco({ titulo, intro, boton, estado, onPedir, hoja, children }: { hoja
   );
 }
 
-function Punto({ tono, children }: { tono: string; children: ReactNode }) {
+export function Punto({ tono, children }: { tono: string; children: ReactNode }) {
   return (
     <li className="iai-item" data-tono={tono}>
       <span className="iai-punto" aria-hidden="true" />
@@ -153,13 +154,16 @@ function Punto({ tono, children }: { tono: string; children: ReactNode }) {
 
 // ─── Panel: tarjetas, flujo del mes y desviaciones ───────────────────────────────────────────────────────────
 
-/** `consulta`: la de Estadísticas con el período y los filtros del Panel (`consultaDe` de `Tarjetas.tsx`). */
-export function InsightsIA({ consulta }: { consulta: string }) {
+/**
+ * `consulta`: la de Estadísticas con el período y los filtros del Panel (`consultaDe` de `Tarjetas.tsx`). `titulo` y `reglas`: en
+ * Estadísticas › Resumen es «Observaciones», con las que salen sin IA.
+ */
+export function InsightsIA({ consulta, titulo = ti.titulo, reglas }: { consulta: string; titulo?: string; reglas?: ReactNode }) {
   const { e, pedir, hoja } = useInsightsIA<RespuestaDeInsights>("insights", consulta);
   const d = e.fase === "listo" ? e.datos : null;
   const vacio = d && !d.tarjetas && !d.flujo && !d.desviaciones;
   return (
-    <Marco titulo={ti.titulo} intro={ti.introPanel} boton={ti.analizar} estado={e} onPedir={pedir} hoja={hoja}>
+    <Marco titulo={titulo} intro={ti.introPanel} reglas={reglas} boton={ti.analizar} estado={e} onPedir={pedir} hoja={hoja}>
       {vacio ? <p className="iai-vacio">{ti.sinNada}</p> : null}
       {d?.tarjetas ? (
         <>
@@ -216,13 +220,31 @@ export function InsightsIA({ consulta }: { consulta: string }) {
   );
 }
 
+/** «Tu mes de un vistazo» de Distribución: la frase por reglas y, si se pide, el titular del mismo análisis (como en la app). */
+export function VistazoIA({ consulta, titulo, reglas }: { consulta: string; titulo: string; reglas: ReactNode }) {
+  const { e, pedir, hoja } = useInsightsIA<RespuestaDeInsights>("insights", consulta);
+  const titular = e.fase === "listo" ? e.datos.tarjetas?.titular : null;
+  return (
+    <Marco titulo={titulo} intro={ti.introPanel} reglas={reglas} boton={ti.analizar} estado={e} onPedir={pedir} hoja={hoja}>
+      {titular ? (
+        <p className="iai-titular">
+          <ConNegritas texto={titular} />
+        </p>
+      ) : (
+        <p className="iai-vacio">{ti.sinNada}</p>
+      )}
+    </Marco>
+  );
+}
+
 // ─── Tendencias ───────────────────────────────────────────────────────────────────────────────────────────────
 
-export function ResumenTendenciasIA({ consulta }: { consulta: string }) {
+/** `titulo` y `reglas`: «Tu mes en pocas palabras», con las frases que salen sin IA. */
+export function ResumenTendenciasIA({ consulta, titulo = ti.titulo, reglas }: { consulta: string; titulo?: string; reglas?: ReactNode }) {
   const { e, pedir, hoja } = useInsightsIA<RespuestaDeTendencias>("tendencias", consulta);
   const d = e.fase === "listo" ? e.datos : null;
   return (
-    <Marco titulo={ti.titulo} intro={ti.introTendencias} boton={ti.analizar} estado={e} onPedir={pedir} hoja={hoja}>
+    <Marco titulo={titulo} intro={ti.introTendencias} reglas={reglas} boton={ti.analizar} estado={e} onPedir={pedir} hoja={hoja}>
       {d && d.puntos.length === 0 ? <p className="iai-vacio">{ti.sinNada}</p> : null}
       {d && d.puntos.length > 0 ? (
         <ul className="iai-lista">

@@ -32,6 +32,9 @@ function nombreDe(lim: { desde: string; hasta: string }, p: Periodo): string {
   return fmt({ day: "numeric", month: "short" }).formatRange(fecha(lim.desde), fecha(lim.hasta));
 }
 
+/** El mismo mes de otro año se nombra con su año: «diciembre» contra «diciembre» no diría nada. */
+const formaDelMes = (antes: { desde: string }, ahora: { desde: string }): Intl.DateTimeFormatOptions => ({ month: "long", ...(antes.desde.slice(5, 7) === ahora.desde.slice(5, 7) ? { year: "numeric" } : {}) });
+
 function etiqueta(x: Tramo, a: Agrupacion): string {
   switch (a) {
     case "dia":
@@ -56,7 +59,7 @@ export function Comparacion({ d, periodo, entero, de = "gastos" }: { d: Tendenci
   const c = contraElAnterior(d, entero, de);
   if (!c || !d.anterior) return null;
   const tc = tp.contra;
-  const mes = esUnMes(periodo, d.limites) ? mesEnFrase(fecha(d.anterior.desde)) : null;
+  const mes = esUnMes(periodo, d.limites) ? mesEnFrase(fecha(d.anterior.desde), formaDelMes(d.anterior, d.limites)) : null;
   const corre = enCurso(periodo);
   const con = mes !== null ? (corre ? tc.enMesHoy(mes) : tc.enMes(mes)) : corre ? tc.antesHoy : tc.antes;
   const frase = c.tipo === "igual" ? tc.igual(con) : tc[c.tipo](money(c.importe, d.divisa), con);
@@ -109,6 +112,6 @@ export function tramosDe(d: Tendencias, entero: Tendencias | null, periodo: Peri
     ejes: tramos.map((x) => (x ? eje(x, d.agrupacion, periodo) : "")),
     // Un mes marca los días 1, 7, 14, 21 y 28.
     marcas: mes && d.agrupacion === "dia" ? [0, 6, 13, 20, 27] : undefined,
-    nombres: [nombreDe(d.limites, periodo), limAntes ? (mes ? enMayuscula(fmt({ month: "long" }).format(fecha(limAntes.desde))) : nombreDe(limAntes, periodo)) : ""],
+    nombres: [nombreDe(d.limites, periodo), limAntes ? (mes ? enMayuscula(fmt(formaDelMes(limAntes, d.limites)).format(fecha(limAntes.desde))) : nombreDe(limAntes, periodo)) : ""],
   };
 }

@@ -84,6 +84,10 @@ export interface PresupuestoDeLaHoja {
   gastado: number;
   limite: number;
   divisa: string;
+  /** El último día de su período, y cuántos quedan con hoy (0: no está en curso). */
+  hasta: Day;
+  dias_restantes: number;
+  aproximado: boolean;
 }
 
 export interface PagoDeLaHoja {
@@ -314,7 +318,7 @@ export function calcularSalud(l: Leido): Omit<SaludFinanciera, "incompleto"> {
 
   const enLaHoja = (lista: { b: BudgetRow; e: ReturnType<typeof estado> }[]): PresupuestoDeLaHoja[] =>
     lista
-      .map(({ b, e }) => ({ id: b.sync_id, nombre: b.name?.trim() || "—", gastado: e.gastado, limite: e.limite, divisa: e.divisa }))
+      .map(({ b, e }) => ({ id: b.sync_id, nombre: b.name?.trim() || "—", gastado: e.gastado, limite: e.limite, divisa: e.divisa, hasta: e.periodo.hasta, dias_restantes: e.dias_restantes, aproximado: e.aproximado }))
       .sort((a, z) => z.gastado / (z.limite || 1) - a.gastado / (a.limite || 1) || a.nombre.localeCompare(z.nombre, "es"));
   // «Mi mes» en Estadísticas: lo de ahora, de cobro a cobro. Un ciclo cerrado no cambia hasta cuándo se paga.
   const ciclo = diaDeCobro && sigueElCobro(l.periodo, { hoy, primerDia, diaDeCobro }) ? (tipo === "cobro" ? payCycle(hoy, diaDeCobro) : mes) : null;

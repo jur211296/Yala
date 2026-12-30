@@ -11,6 +11,7 @@ import { localeNumeros, texts } from "../../i18n";
 import { TEXTOS as TEXTOS_BANDEJA } from "../../i18n/areas/bandeja";
 import { deArea } from "../../i18n/areas/comun";
 import { tEstadisticas as te } from "../../i18n/areas/estadisticas";
+import { tFrases as tf } from "../../i18n/areas/estadisticas-frases";
 import { tEstVistas as tv } from "../../i18n/areas/estadisticas-vistas";
 import { tRegistros as tr } from "../../i18n/areas/registros";
 import { tReportes } from "../../i18n/areas/reportes";
@@ -21,7 +22,9 @@ import { GotaDice } from "../mascota/GotaDice";
 import { COLOR_NECESIDAD } from "../FilaRegistro";
 import { Monto } from "../Monto";
 import { COLOR_POR_DEFECTO, colorSeguro, iconoLucide } from "../simbolos";
+import { VistazoIA } from "../panel/InsightsIA";
 import { magnitudDelCambio, textoDelCambio } from "./cambio";
+import { MINIMO_DE_MOVIMIENTOS, unVistazo, type Vistazo } from "./hallazgos";
 import { Chips, Tarjeta } from "./Piezas";
 import { Recorrido } from "./Sankey";
 import { DE_LA_LISTA, LADOS, repartoDe, type DeLaLista, type Dimension, type Estadisticas, type Lado, type Reparto, type Trozo } from "./tipos";
@@ -282,6 +285,26 @@ function PorEtiqueta({ lista, divisa, hayMovimientos }: { lista: readonly Trozo[
 /** Desde qué parte del gasto una sola cosa merece que la Gota la nombre. */
 const PESA = 25;
 
+/** Lo que dice la Gota de «Tu mes de un vistazo» (`CategoriesTabView.findingText`). */
+function fraseDelVistazo(v: Vistazo, anterior: string): string {
+  switch (v.tipo) {
+    case "sin_movimientos":
+      return tf.sinMovimientos;
+    case "nueva":
+      return tf.categoriaNueva(v.nombre);
+    case "sube":
+      return tf.categoriaSube(v.porcentaje, v.nombre, anterior);
+    case "baja":
+      return tf.categoriaBaja(v.porcentaje, v.nombre, anterior);
+    case "concentrado":
+      return tf.concentrado(v.porcentaje, v.nombre);
+    case "partida":
+      return tf.mayorPartida(v.porcentaje, v.nombre, v.de);
+    case "repartido":
+      return tf.repartido(v.porcentaje);
+  }
+}
+
 /** «Alquiler es el 45 % de tu gasto. Sin contarlo, lo que más pesa es Supermercado, con el 48 %.» */
 function LoQueMasPesa({ r }: { r: Reparto }) {
   const lista = r.subcategorias.filter((x) => x.id !== null && x.importe > 0);
@@ -302,6 +325,7 @@ export function Distribucion({
   lado,
   dim,
   contra,
+  vistazo,
   enCurso,
   soloGastos,
   query,
@@ -315,6 +339,8 @@ export function Distribucion({
   dim: Dimension;
   /** «frente a 1–16 nov», o `null` sin comparación. */
   contra: string | null;
+  /** «Tu mes de un vistazo» y cómo se llama el período con el que se compara. */
+  vistazo: { titulo: string; anterior: string | null };
   enCurso: boolean;
   soloGastos: boolean;
   query: string;
@@ -378,7 +404,19 @@ export function Distribucion({
           <Tarjeta titulo={tv.porEtiqueta} id="est-etiquetas">
             <PorEtiqueta lista={r.etiquetas} divisa={divisa} hayMovimientos={r.categorias.length > 0} />
           </Tarjeta>
-          {lado === "gasto" ? <LoQueMasPesa r={r} /> : null}
+          {lado !== "gasto" ? null : d.resumen.movimientos >= MINIMO_DE_MOVIMIENTOS ? (
+            <VistazoIA
+              consulta={query}
+              titulo={vistazo.titulo}
+              reglas={
+                <GotaDice estado="reposo">
+                  <span className="amt-s">{fraseDelVistazo(unVistazo(r, vistazo.anterior !== null), vistazo.anterior ?? "")}</span>
+                </GotaDice>
+              }
+            />
+          ) : (
+            <LoQueMasPesa r={r} />
+          )}
         </div>
       </div>
     </>

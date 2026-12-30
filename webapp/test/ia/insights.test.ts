@@ -340,7 +340,7 @@ describe("las piezas puras", () => {
   it("las respuestas de la IA sin forma no rompen nada", () => {
     expect(tarjetasDeRespuesta({ cards: [] })).toBeNull();
     expect(puntosDeTendencias({ bullets: "no" })).toEqual([]);
-    expect(hormigaDeRespuesta(null, { total: 0, compras: 0, aproximado: false, tope: 0, al_mes: null, grupos: [] })).toEqual({ consejo: null, uniones: [] });
+    expect(hormigaDeRespuesta(null, { total: 0, compras: 0, aproximado: false, tope: 0, ritmo: null, grupos: [] })).toEqual({ consejo: null, uniones: [] });
   });
 });
 

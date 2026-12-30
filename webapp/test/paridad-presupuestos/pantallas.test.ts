@@ -129,7 +129,7 @@ describe("el límite según lo que ganas (PRE-04)", () => {
   });
   it("la salud financiera usa ese mismo límite: no hay un presupuesto pasado", async () => {
     const con = await (await montar([conRegla], txs)).leer<SaludFinanciera>("/api/salud-financiera?periodo=mes");
-    expect(con.hoja.presupuestos).toEqual([{ id: SALIDAS, nombre: "Salidas", gastado: 900, limite: 1050, divisa: "PEN" }]);
+    expect(con.hoja.presupuestos).toEqual([{ id: SALIDAS, nombre: "Salidas", gastado: 900, limite: 1050, divisa: "PEN", hasta: "2026-12-31", dias_restantes: 3, aproximado: false }]);
     expect(con.alertas.presupuestosPasados).toHaveLength(0);
     const fijo = await (await montar([presupuesto()], txs)).leer<SaludFinanciera>("/api/salud-financiera?periodo=mes");
     expect(fijo.hoja.presupuestos[0]!.limite).toBe(800);

@@ -47,6 +47,28 @@
   stroke: var(--ant);
   stroke-width: 2;
 }
+/* Lo que se espera: la misma línea, punteada. */
+.gg-proyectada {
+  fill: none;
+  stroke: var(--fill);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-dasharray: 2 6;
+  stroke-linecap: round;
+}
+.gg.in .gg-proyectada {
+  stroke: var(--inb);
+}
+.gg .tg-punto.proyectada {
+  fill: var(--card);
+  stroke: var(--fill);
+  stroke-width: 2;
+}
+.gg .tg-p.proyectada {
+  height: 0;
+  border-top: 3px dotted var(--fill);
+  background: transparent;
+}
 .gg-area {
   fill: var(--fill);
   opacity: 0.08;

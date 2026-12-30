@@ -45,7 +45,7 @@ import { calendarioDePrefs, prefs, urlDePresupuestos, type WidgetPlanificacion, 
 import { urlRegistros } from "../Registros";
 import { NoCargo } from "../Shell";
 import { COLOR_POR_DEFECTO, colorSeguro } from "../simbolos";
-import { anteriorEntero } from "./gasto";
+import { anteriorEntero, comoCurva } from "./gasto";
 import { inicioDeMes } from "./inicioDeMes";
 import { GraficaGasto, tituloDelGasto } from "./GraficaGasto";
 import "../estadisticas/tendencias.css";
@@ -370,7 +370,7 @@ export function SeccionTendencias({ tarjetas, periodo, filtros, filtrosEst, cal,
                 {d.saldo.valores.every((v) => v === null) ? (
                   <p className="empty">{tp.sinDatos}</p>
                 ) : (
-                  <Lineas titulo={tt.saldo} columna={tt.periodo} etiquetas={ejes(d).map((x) => x.largo)} ejes={ejes(d).map((x) => x.corto)} series={[{ nombre: tt.saldo, valores: d.saldo.valores, clase: "saldo" }]} formato={(v) => money(v, d.divisa)} alto={200} ajustada />
+                  <Lineas titulo={tt.saldo} columna={tt.periodo} etiquetas={ejes(comoCurva(d)).map((x) => x.largo)} ejes={ejes(comoCurva(d)).map((x) => x.corto)} series={[{ nombre: tt.saldo, valores: d.saldo.valores, clase: "saldo" }]} formato={(v) => money(v, d.divisa)} alto={200} ajustada />
                 )}
               </>
             )

@@ -1633,7 +1633,7 @@ async function opcional<T>(evento: string, f: () => Promise<T>): Promise<T | nul
   }
 }
 
-const tieneFiltros = (q: URLSearchParams): boolean => [...q.keys()].some((k) => k !== "periodo");
+const tieneFiltros = (q: URLSearchParams): boolean => [...q.keys()].some((k) => k !== "periodo" && k !== "contra");
 
 async function manejarInsights(p: PeticionDeIA): Promise<RespuestaDeIA> {
   if (p.cuerpo.tipo !== "json") return { ok: false, error: "invalid" };

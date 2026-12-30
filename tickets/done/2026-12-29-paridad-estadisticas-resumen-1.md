@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-estadisticas-resumen-1
-status: backlog
+status: done
 priority: medium
 area: "web, statistics"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - webapp/src/client/app/estadisticas/Distribucion.tsx
@@ -41,3 +41,12 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-30, YAL-874)
+
+- **EST-13.** «Tu mes en pocas palabras» en Tendencias, por reglas y para todos: racha, comparación, ingresos frente a gastos y día más caro. Con cinco movimientos o más.
+- **EST-14.** «Tu mes de un vistazo» en Distribución, con las seis reglas de la app, en la tarjeta de la Gota.
+
+En las dos, Yala IA redacta el resumen si se le pide.
+
+Pruebas: `webapp/test/paridad3-estadisticas-resumen/`.

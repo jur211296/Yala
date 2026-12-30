@@ -142,3 +142,43 @@ export function colocar(r: Recorrido): { alto: number; centro: Caja; origen: Caj
   const baja = (cajas: Caja[], alto: number) => cajas.map((c) => ({ ...c, y: c.y + 4 + (dentro - alto) / 2 }));
   return { alto: dentro + 8, centro: { y: 4 + (dentro - deCentro) / 2, alto: deCentro }, origen: baja(izq.cajas, izq.alto), destino: baja(der.cajas, der.alto) };
 }
+
+// ─── «Ver proyectado» ──────────────────────────────────────────────────────────────────────────────────────────
+
+type Dias = { desde: string; hasta: string };
+
+export interface Prolongacion {
+  /** La línea de ahora, hasta hoy: lo fechado por delante pasa a la punteada. */
+  ahora: (number | null)[];
+  /** Un valor por tramo, desde el de hoy; `null` antes. */
+  puntos: (number | null)[];
+  /** Los tramos de la curva y los que añade la proyección. */
+  tramos: Dias[];
+  /** En qué cierra el último día proyectado. */
+  cierre: number;
+}
+
+/**
+ * La línea punteada (`ProjectedFlowCalculator.accumulate` y `bucketed`): sigue desde donde está hoy la de ahora, sumando lo de cada
+ * día. Con la curva por meses, un punto por mes con lo que habrá al cerrarlo; el de hoy conserva su valor.
+ */
+export function prolongar({ agrupacion, tramos }: { agrupacion: "dia" | "mes"; tramos: readonly Dias[] }, ahora: readonly (number | null)[], ancla: number | null, dias: readonly string[], mas: readonly number[], hoy: string): Prolongacion | null {
+  const i = tramos.findIndex((t) => t.desde <= hoy && hoy <= t.hasta);
+  if (i < 0 || dias.length === 0) return null;
+  const base = ancla ?? ahora[i] ?? 0;
+  const deHoy = tramos.slice(0, i + 1).map(({ desde, hasta }) => ({ desde, hasta }));
+  const nuevos = new Map<string, { t: Dias; valor: number }>();
+  dias.forEach((dia, k) => {
+    const clave = agrupacion === "dia" ? dia : dia.slice(0, 7);
+    if (agrupacion === "mes" && clave === hoy.slice(0, 7)) return;
+    const desde = nuevos.get(clave)?.t.desde ?? dia;
+    nuevos.set(clave, { t: { desde, hasta: dia }, valor: base + mas[k]! });
+  });
+  const lista = [...nuevos.values()];
+  return {
+    ahora: ahora.slice(0, i + 1),
+    puntos: [...Array.from({ length: i }, () => null), base, ...lista.map((x) => x.valor)],
+    tramos: [...deHoy, ...lista.map((x) => x.t)],
+    cierre: base + mas[mas.length - 1]!,
+  };
+}
