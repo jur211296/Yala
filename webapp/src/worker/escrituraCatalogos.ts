@@ -36,6 +36,7 @@ import { num } from "../../../shared-core/src/logic/types";
 import { loadRates, type ToolContext } from "../../../shared-core/src/toolCore";
 import type { CuentaEditable } from "../client/app/api";
 import { ETIQUETA_MAX, letras } from "../client/app/letras";
+import { frenarCuentas } from "./limitesDelPlan";
 import { empaquetar, type WebRpc } from "./escrituraPersonal";
 import { claveDe, contexto, grupoMoney } from "./escrituraMovimientos";
 import { NOMBRES_SEMILLA } from "./semillaCategorias";
@@ -159,6 +160,9 @@ interface FilaCuenta {
 const COLS_CUENTA = "sync_id,name,type,currency_code,color_hex,icon_name,is_archived,is_system_account,exclude_from_statistics,parent_account_id";
 const COLS_TARJETA = "credit_card_statement_day,credit_card_payment_day,credit_card_payment_reminder,credit_card_reminder_days_before,credit_limit";
 
+/** Una cuenta por nacer, para contarla con las demás: suelta y activa. */
+const CUENTA_NUEVA = { name: null, type: null, is_archived: false, is_system_account: false, exclude_from_statistics: false, parent_account_id: null } as const;
+
 async function leerCuentas(ctx: ToolContext): Promise<FilaCuenta[]> {
   return (await ctx.reader.all<FilaCuenta>("accounts", [["select", COLS_CUENTA], NOT_DELETED])).rows;
 }
@@ -272,6 +276,10 @@ async function guardarCuenta(p: PeticionDeEscritura): Promise<RespuestaDeEscritu
   // Entre las que no son de sistema: «Grupos PEN» no cuenta.
   const todas = await leerCuentas(ctx);
   if (todas.some((c) => c.sync_id.toLowerCase() !== id && c.is_system_account !== true && clave(c.name) === clave(nombreFinal))) return entrada("nombre_repetido");
+  if (nueva) {
+    const freno = await frenarCuentas(p, todas, [...todas, { ...CUENTA_NUEVA, sync_id: id, currency_code: divisa.v ?? null }]);
+    if (freno) return freno;
+  }
 
   const tipoFinal = tipo.v ?? fila?.type ?? "General";
   if (Object.keys(tarjeta.v).length > 0 && (tipoFinal !== TARJETA || !!fila?.parent_account_id)) return entrada("tarjeta");
@@ -357,6 +365,12 @@ async function archivarCuenta(p: PeticionDeEscritura): Promise<RespuestaDeEscrit
   const id = uuid(o?.id);
   if (!o || !id) return entrada("id");
   if (typeof o.archivada !== "boolean") return entrada("archivada");
+  if (!o.archivada) {
+    // Sacarla del archivo la suma a las activas, igual que crear una.
+    const todas = await leerCuentas(p.lector);
+    const freno = await frenarCuentas(p, todas, todas.map((c) => (c.sync_id.toLowerCase() === id ? { ...c, is_archived: false } : c)));
+    if (freno) return freno;
+  }
   // La base comprueba que exista, que no esté borrada y que no sea la cuenta del sistema.
   const r = await p.rpc("web_archive_account", { p_sync_id: id, p_archived: o.archivada, p_row_hlc: p.reloj.siguiente() });
   if (!r.ok) return r;

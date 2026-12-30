@@ -47,6 +47,8 @@ import { money, moneyCompleto, named } from "./format";
 import { Hoja } from "./Hoja";
 import { Monto, MontoCompleto } from "./Monto";
 import { capaDe, escribirDireccion, nav, usePaso, type Direccion } from "./navegacion";
+import { limiteAlGuardar, LimiteDelPlan, useLimite } from "./PlanGratis/LimiteDelPlan";
+import { LIMITE_CUENTAS } from "./planGratis";
 import { prefs, usePreferencias } from "./preferencias";
 import { recordar, urlRegistros } from "./Registros";
 import { nombrePeriodo, SelectorPeriodo } from "./RegistrosFiltros";
@@ -676,6 +678,10 @@ export function HojaFormCuenta({ id, divisa, onCerrar, onGuardado, onEliminada }
   const { soloGastos } = usePreferencias();
   const nombreRef = useRef<HTMLInputElement | null>(null);
   const uid = useId();
+  /** Al crear: con el plan gratis lleno, el candado ocupa el sitio del formulario. */
+  const alCrear = useLimite("cuentas", id === null);
+  const [frenada, setFrenada] = useState(false);
+  const limite = frenada ? LIMITE_CUENTAS : alCrear;
   // Lo que hay dentro. `null`: aún no llegó, o la nube no lo tiene todavía (web9_07); entonces no sale nada de esto.
   const [dentro, setDentro] = useState<ContenidoDeCuenta | null>(null);
   const [sinLeer, setSinLeer] = useState(false);
@@ -785,6 +791,7 @@ export function HojaFormCuenta({ id, divisa, onCerrar, onGuardado, onEliminada }
         setVez((n) => n + 1);
         if (motivoDeEscritura(err) === "conflicto") return setError(tc.eliminar.cambio);
       }
+      if (limiteAlGuardar(err)) return setFrenada(true);
       setError(errorDeFormulario(err));
     } finally {
       setOcupado(false);
@@ -852,7 +859,9 @@ export function HojaFormCuenta({ id, divisa, onCerrar, onGuardado, onEliminada }
           <X aria-hidden={true} focusable={false} />
         </button>
       </div>
-      {leida === "cargando" ? (
+      {typeof limite === "number" ? (
+        <LimiteDelPlan que="cuentas" hay={limite} onCerrar={cerrar} />
+      ) : leida === "cargando" || limite === "mirando" ? (
         <div aria-busy="true">
           <div className="skel" />
           <div className="skel" style={{ width: "60%" }} />
@@ -1021,6 +1030,7 @@ function AccionesDeCuenta({ c, onEditar, onCambio }: { c: GrupoDeCuentas; onEdit
   const [seguro, setSeguro] = useState(false);
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [lleno, setLleno] = useState(false);
   const archivar = async () => {
     if (!c.archivada && !seguro) return setSeguro(true);
     setOcupado(true);
@@ -1030,7 +1040,8 @@ function AccionesDeCuenta({ c, onEditar, onCambio }: { c: GrupoDeCuentas; onEdit
       setSeguro(false);
       onCambio(c.archivada ? f.desarchivadaOk : f.archivadaOk);
     } catch (err) {
-      setError(textoDeFallo(err, {}));
+      if (limiteAlGuardar(err)) setLleno(true);
+      else setError(textoDeFallo(err, {}));
     } finally {
       setOcupado(false);
     }
@@ -1047,6 +1058,7 @@ function AccionesDeCuenta({ c, onEditar, onCambio }: { c: GrupoDeCuentas; onEdit
           {c.archivada ? f.desarchivar : seguro ? f.archivarSeguro : f.archivar}
         </button>
       </div>
+      {lleno ? <LimiteDelPlan que="cuentas" hay={LIMITE_CUENTAS} onCerrar={() => setLleno(false)} /> : null}
       {error ? (
         <p className="fm-error" role="alert">
           {error}

@@ -13,6 +13,7 @@
  * (viñetas cortas con la cifra en negrita) y N26 (la cifra propuesta junto a lo que sueles gastar).
  */
 import { CandadoProIPhone } from "../CandadoProIPhone/CandadoProIPhone";
+import { limiteAlGuardar } from "../PlanGratis/LimiteDelPlan";
 import "./insights-ia.css";
 import { useEffect, useState, type ReactNode } from "react";
 import { Check, RefreshCw, Sparkles } from "lucide-react";
@@ -256,7 +257,7 @@ export function PresupuestosSugeridosIA({ onAplicado }: { onAplicado: () => void
   const { e, pedir } = useInsightsIA<RespuestaDePresupuestosSugeridos>("presupuestos-sugeridos", "");
   const [hechos, setHechos] = useState<Record<string, boolean>>({});
   const [guardando, setGuardando] = useState<string | null>(null);
-  const [fallo, setFallo] = useState<{ id: string; texto: string } | null>(null);
+  const [fallo, setFallo] = useState<{ id: string; texto: string; limite: boolean } | null>(null);
   const d = e.fase === "listo" ? e.datos : null;
 
   const aplicar = async (s: SugerenciaDePresupuesto) => {
@@ -271,7 +272,7 @@ export function PresupuestosSugeridosIA({ onAplicado }: { onAplicado: () => void
       olvidarCacheIA("presupuestos-sugeridos");
       onAplicado();
     } catch (err) {
-      setFallo({ id: s.id, texto: textoDeFallo(err, {}) });
+      setFallo({ id: s.id, texto: textoDeFallo(err, {}), limite: limiteAlGuardar(err) !== null });
     } finally {
       setGuardando(null);
     }
@@ -307,6 +308,7 @@ export function PresupuestosSugeridosIA({ onAplicado }: { onAplicado: () => void
                     {fallo.texto}
                   </span>
                 ) : null}
+                {fallo?.id === s.id && fallo.limite ? <CandadoProIPhone compacto /> : null}
               </div>
               {hechos[s.id] ? (
                 <span className="iai-s-hecho" role="status">

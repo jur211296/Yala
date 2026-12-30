@@ -76,6 +76,8 @@ export interface WebTranscriptionInput {
 export interface AIGatewayBinding {
   runChatTask(token: string, input: WebChatInput): Promise<WebAIResult>;
   runTranscriptionTask(token: string, input: WebTranscriptionInput): Promise<WebAIResult>;
+  /** Las campañas de Yala Pro que publica `/config` (YAL-860). Un gateway anterior no la tiene: la llamada falla. */
+  proCampaigns?(): Promise<unknown>;
 }
 
 // ─── Lo que ve una ruta de IA ─────────────────────────────────────────────────────────────────────────────────────

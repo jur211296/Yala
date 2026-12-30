@@ -4,7 +4,7 @@
  *
  *   0 · Bienvenida  → «Crear mi cuenta» activa la nube (`/api/onboarding/activar`)
  *   1 · Tu moneda principal (con buscador)
- *   2 · Tu primera cuenta: tipo, nombre y saldo inicial; «Agregar cuenta» suma hasta cinco
+ *   2 · Tu primera cuenta: tipo, nombre y saldo inicial; «Agregar cuenta» suma hasta cuatro, las del plan gratis
  *   3 · Categorías para empezar: las de siempre (recomendado) o ninguna
  *   4 · Lista → «Empezar a usar Yala» recarga y entra al Panel
  *
@@ -19,11 +19,11 @@ import { tCuentaYala } from "../i18n/areas/cuenta-yala";
 import { tOnboarding } from "../i18n/areas/onboarding";
 import { DIVISAS, divisaSugerida, leerSaldo, nombreDivisa, TIPOS_DEL_ALTA } from "./alta";
 import { ApiError, activarAlta, completarAlta, postJson, type CuentaDelAlta } from "./api";
+import { LIMITE_CUENTAS } from "./planGratis";
 import "./onboarding.css";
 
 const t = tOnboarding;
 
-const MAX_CUENTAS = 5;
 const PASOS = 3;
 
 function zona(): string {
@@ -262,7 +262,7 @@ function PasoCuentas({
           {t.nombreRepetido}
         </p>
       ) : null}
-      {cuentas.length < MAX_CUENTAS ? (
+      {cuentas.length < LIMITE_CUENTAS ? (
         <button type="button" className="ob-enlace ob-agregar" onClick={() => onCambiar([...cuentas, { nombre: "", tipo: "General", saldo: "" }])}>
           <Plus aria-hidden="true" />
           {t.agregarCuenta}

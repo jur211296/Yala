@@ -55,6 +55,7 @@ import { Apuntar, type InicialDeRegistro } from "./Apuntar";
 import { DividirBoleta } from "./DividirBoleta";
 import { Estadisticas } from "./Estadisticas";
 import { Reportes } from "./Reportes";
+import { AlTerminarPro } from "./PlanGratis/AlTerminarPro";
 import { Pagos } from "./Pagos";
 import { Cuotas } from "./Cuotas";
 import { Metas } from "./Metas";
@@ -876,6 +877,7 @@ export function Shell({ me }: { me: Me }) {
         )}
       </div>
 
+      {full ? <AlTerminarPro libre={paso.capas.length === 0 && cuentaEncima === null} onHecho={() => setRefresco((n) => n + 1)} /> : null}
       {cuentaEncima ? <HojaCuenta dir={cuentaEncima} refresco={refresco} /> : null}
       {porQue ? <PorQueEsteMonto data={saldoDelPanel.d} error={saldoDelPanel.fallo} reintentar={saldoDelPanel.reintentar} aproximado={panel?.mes.aproximado === true} /> : null}
       {hojaDividir ? (

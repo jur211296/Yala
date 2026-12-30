@@ -36,6 +36,9 @@ import { money, moneyCompleto, named } from "./format";
 import { Hoja } from "./Hoja";
 import { GotaDice } from "./mascota/GotaDice";
 import { Monto } from "./Monto";
+import { limiteAlGuardar, LimiteDelPlan, useLimite } from "./PlanGratis/LimiteDelPlan";
+import { CandadoProIPhone } from "./CandadoProIPhone/CandadoProIPhone";
+import { LIMITE_PRESUPUESTOS } from "./planGratis";
 import { NoCargo, ultimoPedido } from "./Shell";
 
 const t = texts();
@@ -929,6 +932,10 @@ export function HojaFormPresupuesto({ id, divisa, limitePropuesto, onCerrar, onG
   const nombreRef = useRef<HTMLInputElement | null>(null);
   const opciones = useOpciones();
   const uid = useId();
+  /** Al crear: con el plan gratis lleno, el candado ocupa el sitio del formulario. Al editar (activar), va debajo del error. */
+  const alCrear = useLimite("presupuestos", id === null);
+  const [frenado, setFrenado] = useState(false);
+  const limite = frenado && id === null ? LIMITE_PRESUPUESTOS : alCrear;
 
   useEffect(() => {
     if (!id) return;
@@ -966,10 +973,12 @@ export function HojaFormPresupuesto({ id, divisa, limitePropuesto, onCerrar, onG
     if (typeof datos === "string") return setError(datos === "porcentaje" ? tl.errorPorcentaje : tf.errores[datos]);
     setOcupado(true);
     setError(null);
+    setFrenado(false);
     try {
       const r = await guardarPresupuesto(id, datos);
       onGuardado(r.id, r.creada ? tf.creado : tcf.guardada);
     } catch (err) {
+      setFrenado(limiteAlGuardar(err) !== null);
       setError(textoDeFallo(err, { nombre: tcf.errores.nombre, limite: tf.errores.limite, porcentaje: tl.errorPorcentaje, divisa: tcf.errores.divisa, desde: tf.errores.desde, hasta: tf.errores.hasta }));
     } finally {
       setOcupado(false);
@@ -984,7 +993,9 @@ export function HojaFormPresupuesto({ id, divisa, limitePropuesto, onCerrar, onG
           <X aria-hidden={true} focusable={false} />
         </button>
       </div>
-      {estado === "cargando" ? (
+      {typeof limite === "number" ? (
+        <LimiteDelPlan que="presupuestos" hay={limite} onCerrar={onCerrar} />
+      ) : estado === "cargando" || limite === "mirando" ? (
         <div aria-busy="true">
           <div className="skel" />
           <div className="skel" style={{ width: "60%" }} />
@@ -1068,6 +1079,7 @@ export function HojaFormPresupuesto({ id, divisa, limitePropuesto, onCerrar, onG
               {error}
             </p>
           ) : null}
+          {frenado ? <CandadoProIPhone compacto /> : null}
           <div className="fm-acciones">
             <button className="btn-s" type="button" onClick={onCerrar}>
               {tcf.cancelar}

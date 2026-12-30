@@ -58,3 +58,47 @@ export async function plan(db: LectorD1, sub: string, nowMs: number): Promise<Pl
     .first<Fila>();
   return leerPlan(fila, nowMs);
 }
+
+// ─── La oferta de hoy (YAL-860) ────────────────────────────────────────────────────────────────────────────────
+
+/** Una campaña de Yala Pro para esta persona. La página la enseña solo entre sus dos días, en su calendario. */
+export interface OfertaPro {
+  /** Por idioma; `es` y `en` vienen siempre. */
+  titulo: Record<string, string>;
+  desde: string;
+  hasta: string;
+}
+
+const DIA = /^\d{4}-\d{2}-\d{2}$/;
+
+function leerOferta(c: unknown): OfertaPro | null {
+  if (!c || typeof c !== "object") return null;
+  const { title, audience, moments, startsOn, endsOn } = c as Record<string, unknown>;
+  const lista = (v: unknown, x: string) => Array.isArray(v) && v.includes(x);
+  if (!title || typeof title !== "object" || typeof startsOn !== "string" || typeof endsOn !== "string" || !DIA.test(startsOn) || !DIA.test(endsOn)) return null;
+  return lista(audience, "hadPro") && lista(moments, "proPage") ? { titulo: title as Record<string, string>, desde: startsOn, hasta: endsOn } : null;
+}
+
+/**
+ * Las ofertas que le tocan a quien ya tuvo Pro y hoy no, como la app (`ProCampaignLogic.publico`): a quien nunca lo tuvo le
+ * toca el mes gratis de siempre, y a quien se lo devolvieron, ninguna. Los precios no viajan: los pone la App Store en el
+ * iPhone, que es donde se compra. Si algo no se puede leer, no hay oferta que enseñar.
+ */
+export async function ofertaVigente(l: {
+  env: { DRAFTS_DB: LectorD1; GATEWAY_WEB_AI?: { proCampaigns?(): Promise<unknown> } };
+  sub: string;
+  nowMs: number;
+}): Promise<{ ofertas: OfertaPro[] }> {
+  try {
+    const fila = await l.env.DRAFTS_DB.prepare("SELECT entitlement_product, entitlement_expires_at FROM account_entitlements WHERE user_id = ?")
+      .bind(l.sub.toLowerCase())
+      .first<Fila>();
+    const vencio = Number(fila?.entitlement_expires_at ?? 0);
+    if (!l.env.GATEWAY_WEB_AI?.proCampaigns || vencio === 0 || vencio > l.nowMs) return { ofertas: [] };
+    const lista = await l.env.GATEWAY_WEB_AI.proCampaigns();
+    return { ofertas: Array.isArray(lista) ? lista.map(leerOferta).filter((o) => o !== null) : [] };
+  } catch (err) {
+    console.log(JSON.stringify({ evento: "web_oferta_pro", error: err instanceof Error ? err.name : "desconocido" }));
+    return { ofertas: [] };
+  }
+}

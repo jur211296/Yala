@@ -20,13 +20,15 @@
  */
 import { dayInZone, zonedDayStartUtc, type Day } from "../../../shared-core/src/logic/dates";
 import { STATIC_RATES_PER_USD } from "../../../shared-core/src/logic/fx-static";
+import { LIMITE_CUENTAS } from "../client/app/planGratis";
 import { nombreLimpio, NOMBRE_MAX, TIPOS_DE_CUENTA, TARJETA } from "./escrituraCatalogos";
 import { empaquetar, type EscrituraResult } from "./escrituraPersonal";
 import type { PeticionDeEscritura, RespuestaDeEscritura, RutaDeEscritura } from "./rutasEscritura";
 import { NOMBRES_SEMILLA, SEMILLA } from "./semillaCategorias";
 
 const KNOWN_CURRENCIES = new Set(Object.keys(STATIC_RATES_PER_USD));
-export const MAX_CUENTAS_ALTA = 5;
+/** Las del plan gratis, como en el iPhone: la cuenta acaba de nacer y no tiene Pro. */
+export const MAX_CUENTAS_ALTA = LIMITE_CUENTAS;
 const SALDO_MAX = 1_000_000_000_000;
 /** Los tipos que el alta ofrece: todos menos la tarjeta de crédito. */
 export const TIPOS_DEL_ALTA = TIPOS_DE_CUENTA.filter((t) => t !== TARJETA);
