@@ -78,6 +78,7 @@ export type MapaDeEscritura = ReadonlyMap<string, RutaDeEscritura>;
  * (`escrituraPlanificacion.ts`). Paridad 1: importar un archivo CSV o Excel, previsualizar y confirmar por lotes
  * (`importar.ts`). Paridad 2: conciliar una cuenta con su estado de cuenta, analizar y aplicar (`conciliador.ts`).
  * Paridad 3: listar, crear, editar, ordenar y borrar favoritos (`escrituraFavoritos.ts`, funciones de web7_01).
+ * YAL-849: ver, editar, deshacer y borrar varios registros a la vez, por las de web9_09 (`escrituraVarios.ts`).
  * Paridad 6: crear y editar una compra en cuotas y quitarle las cuotas (`escrituraCuotas.ts`); y adelantar cuotas
  * (YAL-606), por `web_adelantar_cuotas` de web8_02.
  * Paridad 7: guardar preferencias sincronizadas de la lista blanca (Panel, Personalización, tarjeta de perfil) por
@@ -86,8 +87,7 @@ export type MapaDeEscritura = ReadonlyMap<string, RutaDeEscritura>;
  * del gateway, las reglas de captura de cada cuenta por `web_upsert_account` (`correoBanco.ts`), y las alertas y
  * recordatorios por las funciones de web7_04 (`escrituraAlertas.ts`).
  * YAL-847: corregir el saldo de una cuenta, eliminarla y cambiar su moneda, por las funciones de web9_07
- * (`escrituraCuentas.ts`). YAL-849: ver, editar, deshacer y borrar varios registros a la vez, por las de web9_09
- * (`escrituraVarios.ts`). Las que terminan en `/ver` y `/api/cuentas/contenido` solo leen, por una función cerrada.
+ * (`escrituraCuentas.ts`). Las que terminan en `/ver` y `/api/cuentas/contenido` solo leen, por una función cerrada.
  */
 export const RUTAS_DE_ESCRITURA: MapaDeEscritura = new Map<string, RutaDeEscritura>([
   ["/api/movimientos/crear", CREAR_MOVIMIENTO],
