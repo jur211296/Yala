@@ -13,6 +13,7 @@
  *  - `/groups/pull` y `/groups/merkle` anuncian `manifest_version`.
  *  - v3 (g29_01, card xi74, 2026-11-02): `split_expenses.last_edited_by_member_key` y
  *    `split_settlements.recorded_by_member_key`; `v2` (y la ausencia de cabecera) no las bajan ni las hashean.
+ *  - v6 (prestamos_2_4, YAL-857): `split_settlements.is_loan` y `loan_due_date`;
  *  - v5 (g43_01, notificaciones 2.4 parte 3, 2026-12-09): `split_expenses.edited_at` y `split_settlements.recorded_at`;
  *    `v4` y anteriores no las bajan ni las hashean.
  *
@@ -187,8 +188,8 @@ afterEach(() => {
 });
 
 describe("capability-set de Grupos por versión del manifest", () => {
-  it("el manifest de Grupos va por la v5: el presupuesto en v2, los dos autores en v3, la marca de persona en v4 y las fechas del sistema en v5", () => {
-    expect(GROUP_MANIFEST_VERSION).toBe(5);
+  it("el manifest de Grupos va por la v6: el presupuesto en v2, los dos autores en v3, la marca de persona en v4, las fechas del sistema en v5 y los préstamos en v6", () => {
+    expect(GROUP_MANIFEST_VERSION).toBe(6);
     expect(GROUP_CAPABILITY_LEVEL_WITHOUT_HEADER).toBe(2);
     const later: string[] = [];
     for (const [entity, spec] of Object.entries(groupManifest.entities)) {
@@ -204,6 +205,8 @@ describe("capability-set de Grupos por versión del manifest", () => {
       "split_groups.is_person@4",
       "split_expenses.edited_at@5",
       "split_settlements.recorded_at@5",
+      "split_settlements.is_loan@6",
+      "split_settlements.loan_due_date@6",
     ].sort());
   });
 
@@ -231,8 +234,8 @@ describe("capability-set de Grupos por versión del manifest", () => {
     expect(groupColumnsUpTo(GROUP_CAPABILITY_LEVEL_WITHOUT_HEADER).split_groups.has("budget_limit_amount")).toBe(true);
   });
 
-  it("v5, vN mayor y full = set completo; v4 sin las fechas del sistema; v3 sin la marca de persona; v2 sin los autores; v0 se lee como v1; un valor ilegible = completo", () => {
-    for (const raw of ["v5", "v99", "full", "basura", "{no-json"]) {
+  it("v6, vN mayor y full = set completo; v5 sin los préstamos; v4 sin las fechas del sistema; v3 sin la marca de persona; v2 sin los autores; v0 se lee como v1; un valor ilegible = completo", () => {
+    for (const raw of ["v6", "v99", "full", "basura", "{no-json"]) {
       expect(resolveGroupCapabilitySet(raw)).toEqual({});
     }
     expect(resolveGroupCapabilitySet("v3")).toEqual({ columns: groupColumnsUpTo(3) });
@@ -244,6 +247,10 @@ describe("capability-set de Grupos por versión del manifest", () => {
     expect(groupColumnsUpTo(4).split_settlements.has("recorded_at")).toBe(false);
     expect(groupColumnsUpTo(5).split_expenses.has("edited_at")).toBe(true);
     expect(groupColumnsUpTo(5).split_settlements.has("recorded_at")).toBe(true);
+    expect(resolveGroupCapabilitySet("v5")).toEqual({ columns: groupColumnsUpTo(5) });
+    expect(groupColumnsUpTo(5).split_settlements.has("is_loan")).toBe(false);
+    expect(groupColumnsUpTo(6).split_settlements.has("is_loan")).toBe(true);
+    expect(groupColumnsUpTo(6).split_settlements.has("loan_due_date")).toBe(true);
     expect(resolveGroupCapabilitySet("v2")).toEqual({ columns: groupColumnsUpTo(2) });
     expect(resolveGroupCapabilitySet("v0")).toEqual({ columns: groupColumnsUpTo(1) });
   });
@@ -302,10 +309,10 @@ describe("capability-set de Grupos por versión del manifest", () => {
 });
 
 describe("las rutas de Grupos leen la cabecera y anuncian su versión", () => {
-  it("GET /groups/pull con v1 poda budget_limit_amount y anuncia manifest_version 5", async () => {
+  it("GET /groups/pull con v1 poda budget_limit_amount y anuncia manifest_version 6", async () => {
     stubUpstream();
     const body = await pull("v1");
-    expect(body.manifest_version).toBe(5);
+    expect(body.manifest_version).toBe(6);
     const delta = body.deltas.find((d) => d.entity_type === "split_groups");
     expect(delta).toBeDefined();
     expect(delta!.fields).not.toHaveProperty("budget_limit_amount");
@@ -317,7 +324,7 @@ describe("las rutas de Grupos leen la cabecera y anuncian su versión", () => {
     for (const capability of ["v2", undefined]) {
       stubUpstream();
       const body = await pull(capability);
-      expect(body.manifest_version).toBe(5);
+      expect(body.manifest_version).toBe(6);
       const delta = body.deltas.find((d) => d.entity_type === "split_groups");
       expect(delta?.fields.budget_limit_amount).toBe("1500.0000");
       expect(delta?.field_hlcs.budget_limit_amount).toBe(HLC);
@@ -325,10 +332,10 @@ describe("las rutas de Grupos leen la cabecera y anuncian su versión", () => {
     }
   });
 
-  it("GET /groups/merkle con v1 hashea split_groups sin budget_limit_amount y anuncia manifest_version 5", async () => {
+  it("GET /groups/merkle con v1 hashea split_groups sin budget_limit_amount y anuncia manifest_version 6", async () => {
     stubUpstream();
     const body = await merkle("v1");
-    expect(body.manifest_version).toBe(5);
+    expect(body.manifest_version).toBe(6);
     expect(body.entities.split_groups.hash).toBe(await splitGroupsHash(SPLIT_GROUPS_V1));
     // Control: el hash de v1 no es el de las 12 columnas (si coincidieran, el caso no mediría la poda).
     expect(body.entities.split_groups.hash).not.toBe(await splitGroupsHash([...SPLIT_GROUPS_V1, "budget_limit_amount"]));
@@ -340,7 +347,7 @@ describe("las rutas de Grupos leen la cabecera y anuncian su versión", () => {
     for (const capability of ["v2", undefined]) {
       stubUpstream();
       const body = await merkle(capability);
-      expect(body.manifest_version).toBe(5);
+      expect(body.manifest_version).toBe(6);
       expect(body.entities.split_groups.hash).toBe(full);
       roots.push(body.root);
       vi.unstubAllGlobals();

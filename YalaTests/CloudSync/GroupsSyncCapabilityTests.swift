@@ -118,8 +118,8 @@ struct GroupsSyncCapabilityTests {
     func unannounced_isLevelTwo_andAnnouncementsAreRecorded() throws {
         let previous = try isolateDefaults(); defer { GroupsSyncCapability.defaults = previous }
 
-        // Desde g43_01 (notificaciones 2.4 parte 3) el cliente entiende la v5; sin anuncio sigue declarando 2.
-        #expect(GroupsSyncCapability.clientManifestVersion == 5)
+        // Desde prestamos_2_4 (YAL-857) el cliente entiende la v6; sin anuncio sigue declarando 2.
+        #expect(GroupsSyncCapability.clientManifestVersion == 6)
         #expect(GroupsSyncCapability.levelWhenUnannounced == 2)
         #expect(GroupsSyncCapability.backendManifestVersion == 2)
         #expect(GroupsSyncCapability.declaredHeader == "v2")
@@ -133,7 +133,7 @@ struct GroupsSyncCapabilityTests {
 
         GroupsSyncCapability.recordBackendManifestVersion(7)
         #expect(GroupsSyncCapability.backendManifestVersion == 7)
-        #expect(GroupsSyncCapability.declaredLevel == 5)  // el cliente no entiende más que 5
+        #expect(GroupsSyncCapability.declaredLevel == 6)  // el cliente no entiende más que 6
 
         GroupsSyncCapability.recordBackendManifestVersion(0)
         #expect(GroupsSyncCapability.declaredLevel == 1)

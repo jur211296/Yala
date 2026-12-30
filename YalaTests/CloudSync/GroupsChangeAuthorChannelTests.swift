@@ -116,7 +116,8 @@ struct GroupsChangeAuthorChannelTests {
         #expect(GroupsSyncCapability.keptColumns(of: GroupEntityEmissionMap.splitExpense, level: 2)
                 == GroupEntityEmissionMap.splitExpense.columns.subtracting(["last_edited_by_member_key", "edited_at"]))
         #expect(GroupsSyncCapability.keptColumns(of: GroupEntityEmissionMap.splitSettlement, level: 2)
-                == GroupEntityEmissionMap.splitSettlement.columns.subtracting(["recorded_by_member_key", "recorded_at"]))
+                == GroupEntityEmissionMap.splitSettlement.columns.subtracting(
+                    ["recorded_by_member_key", "recorded_at", "is_loan", "loan_due_date"]))
         // Desde la v5 (g43_01) `edited_at` es posterior: v3 conserva el autor y solo le falta esa.
         #expect(GroupsSyncCapability.keptColumns(of: GroupEntityEmissionMap.splitExpense, level: 3)
                 == GroupEntityEmissionMap.splitExpense.columns.subtracting(["edited_at"]))
