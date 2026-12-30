@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-grupos-lista-y-textos-2
-status: backlog
+status: done
 priority: low
 area: "web, groups"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - webapp/src/client/app/GrupoGestion.tsx
@@ -60,3 +60,12 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución
+
+Terminado el 2026-12-30 (YAL-879). Pruebas en `webapp/test/paridad3-grupos-lista/`.
+
+- **GRU-38** La fila dice «Le debes a Ana» o «Bruno te debe» con su importe, «y N más», cuántos miembros hay y las solicitudes por aprobar.
+- **GRU-41** El grupo se elige entre los mismos íconos de la app, por temas, y admite un color propio.
+- **GRU-60** Un gasto sin categoría lleva el ícono de su tipo de reparto: partes iguales, porcentaje, monto exacto o por partes.
+- **GRU-64** El verde sobre la fila elegida pasa de 4,44 a más de 4,5 de contraste.

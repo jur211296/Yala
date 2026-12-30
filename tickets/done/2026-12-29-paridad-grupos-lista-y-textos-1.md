@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-grupos-lista-y-textos-1
-status: backlog
+status: done
 priority: medium
 area: "web, app, groups"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - Yala/App/Logic/BuscarEnGrupo/BuscarEnGrupoLogic.swift
@@ -72,3 +72,13 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución
+
+Terminado el 2026-12-30 (YAL-879). Pruebas en `webapp/test/paridad3-grupos-lista/` y `YalaTests/Paridad3GruposLista/`.
+
+- **GRU-28** Buscar en un grupo sigue la misma regla en los dos lados. La web busca también por importe y entre los pagos («120» encuentra la cena de S/ 120), y la app busca también por nota y categoría.
+- **GRU-36** La cabecera de Compartido enseña en grande el neto en tu moneda principal, debajo lo que te deben y lo que debes, y aparte lo de los grupos archivados. Sin tipo de cambio de una moneda, o en una cuenta solo de Grupos, no hay neto.
+- **GRU-32** El grupo se abre en Gastos, con Gastos · Saldos · Estadísticas. Los pagos confirmados van entre los gastos de su día y los que faltan por confirmar, arriba.
+- **GRU-33** «Compartido», «Para quedar a mano», «Miembros», «Quitar del grupo» y «No participaste», con el texto de la app en los 16 idiomas.
+- **GRU-37** Orden elegido para los dos: por nombre, sin mirar mayúsculas ni tildes, con los archivados al final. La deuda ya se ve en la fila.
