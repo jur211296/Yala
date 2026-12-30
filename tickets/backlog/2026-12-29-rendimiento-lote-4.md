@@ -10,6 +10,8 @@ toca: Yala/App/Views/Reports/FinancialReportView.swift, Yala/App/Views/Reports/R
 ---
 # Reportes: entrar a Flujo de caja y a Comparativa se siente lento
 
+**Decidido por Jürgen (30-dic-2026).** Los seis arreglos de fluidez se hacen en dos sesiones. Este va en la segunda sesión, con los otros cuatro (lotes 3 a 6).
+
 **Qué ve la persona.** Flujo de caja enseña una ruedita sobre la pantalla vacía unos 0,6 s. Comparativa se queda parada un momento antes de aparecer.
 
 La medición: `docs/rendimiento/2026-12-29-iphone14/` (iPhone 14, iOS 27.2, Yala Dev en Release-Dev, 3.100 movimientos de muestra, 29-dic-2026, todo por Wi-Fi). Las cifras son «peor congelamiento» del hilo principal.

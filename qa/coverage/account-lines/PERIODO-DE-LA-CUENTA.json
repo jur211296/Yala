@@ -1,0 +1,12 @@
+{
+  "scenarioIDs": [
+    "CTA-39"
+  ],
+  "coverage": "xcuitest:YalaUITests/PeriodoDeLaCuentaUITests#test_laHojaCambiaDePeriodo_yElPanelSigueEnElSuyo | unit:YalaTests/Paridad3CuentasTests — 2026-12-30 (YAL-869): la hoja de una cuenta abre en el período del Panel, se cambia ahí y el Panel sigue en el suyo.",
+  "lastVerified": "2026-12-30",
+  "codeGlobs": [
+    "Yala/App/Views/Panel/Sheets/HojaCuentaTarjeta/PeriodoDeLaCuenta.swift",
+    "Yala/App/Views/Panel/Sheets/AccountDetailSheet.swift",
+    "Yala/App/Views/Filters/PeriodSelectorComponents.swift"
+  ]
+}

@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-cuentas-lista-y-orden-2
-status: backlog
+status: done
 priority: low
 area: "web, app, accounts"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - Yala/App/Views/Panel/Sheets/AccountDetailSheet.swift
@@ -48,3 +48,11 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-30, YAL-869)
+
+- **CTA-37.** En Archivadas: «Seleccionar», «Seleccionar todo», «Desarchivar» y «Deshacer» durante seis segundos. Si no caben todas en el plan gratis, no sale ninguna.
+- **CTA-39.** La hoja de la cuenta del iPhone tiene su selector de período, que no mueve el del Panel. En la web, una cuenta abierta desde el Panel abre en el período del Panel.
+- **CTA-41.** «Filtrar por esta cuenta» deja el Panel de la web solo con ella.
+
+Pruebas: `webapp/test/paridad3-cuentas/`. Capturas: `capturas/2026-12-30-paridad3-cuentas/`. Se ve cuando Dan despliegue la web.

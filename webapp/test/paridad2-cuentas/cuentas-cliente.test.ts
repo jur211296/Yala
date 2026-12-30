@@ -24,7 +24,7 @@ describe("el límite de la tarjeta (CTA-30)", () => {
   it("la hoja no vuelve a cambiar la coma por un punto", () => {
     const hoja = fuente("src/client/app/CuentaDetalle.tsx");
     expect(hoja).not.toContain('.replace(",", ".")');
-    expect(hoja).toMatch(/const limite = b\.tipo === "Tarjeta de crédito" && !esLinea \? leerLimite\(b\.limite\) : null;/);
+    expect(fuente("src/client/app/cuentaBorrador.ts")).toMatch(/const limite = b\.tipo === "Tarjeta de crédito" && !esLinea \? leerLimite\(b\.limite\) : null;/);
   });
 });
 

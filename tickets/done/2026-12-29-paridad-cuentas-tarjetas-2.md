@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-cuentas-tarjetas-2
-status: backlog
+status: done
 priority: medium
 area: "web, accounts"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - webapp/src/client/app/Conciliador.tsx
@@ -60,3 +60,14 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-30, YAL-869)
+
+- **CTA-35.** La cuenta se abre con su tarjeta: plantilla, color, patrón, ícono, chip y últimos 4, con los mismos colores que en el iPhone (los mismos casos corren en las dos pruebas). «Diseñar tarjeta» la cambia. En la lista y en la tira del Panel se ve el diseño que la persona eligió; sin elegir ninguno, esas dos siguen como estaban.
+- **CTA-13.** Con saldo a favor, el conciliador dice «Tu saldo terminaría en S/ 120.00». La frase «Tu deuda en Yala» de «Listo» la trae el PR 1803.
+- **CTA-43.** Sin día de corte sale «Añadir fechas», que abre Editar.
+- **CTA-44.** El formulario explica el ciclo y dice qué día llega el aviso. Sin día de corte no ofrece días antes, y el servidor guarda «el mismo día».
+
+Necesita `webapp/supabase/web9_24_paridad_cuentas_orden_diseno.sql`. Sin ella, la web lee el orden, las cuentas elegidas y los diseños del iPhone, y al cambiarlos dice que todavía no está disponible.
+
+Pruebas: `webapp/test/paridad3-cuentas/`. Capturas: `capturas/2026-12-30-paridad3-cuentas/`. Se ve cuando Dan despliegue la web.

@@ -294,7 +294,11 @@ struct CustomPeriodPickerSheet: View {
     @State private var startDate: Date
     @State private var endDate: Date
 
-    init(minDate: Date, maxDate: Date, currentRange: DateInterval?) {
+    /// Con él, lo elegido no toca el período de toda la app: lo recibe quien abre la hoja (la de una cuenta, CTA-39).
+    private let onChoose: ((DateInterval) -> Void)?
+
+    init(minDate: Date, maxDate: Date, currentRange: DateInterval?, onChoose: ((DateInterval) -> Void)? = nil) {
+        self.onChoose = onChoose
         // Ensure minDate <= maxDate to prevent range crashes
         let bounds = Self.pickerBounds(firstRecord: minDate, lastRecord: maxDate)
         let safeMinDate = bounds.min
@@ -381,7 +385,11 @@ struct CustomPeriodPickerSheet: View {
 
         // Un rango propio es una elección de la persona: si un aviso había puesto su período para esa visita, deja de
         // valer (UX 2.2 · L11-2).
-        sessionState.choosePeriod(.custom, customRange: range)
+        if let onChoose {
+            onChoose(range)
+        } else {
+            sessionState.choosePeriod(.custom, customRange: range)
+        }
         dismiss()
     }
 }

@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "CTA-34"
+  ],
+  "coverage": "unit:YalaTests/Paridad3CuentasTests (2026-12-30, YAL-869): guardar en la app conserva el ícono elegido en Yala web y solo lo cambia si cambia el tipo; el diseño de tarjeta y «Tu dinero hoy» guardados por la web se leen igual, con los mismos colores.",
+  "lastVerified": "2026-12-30",
+  "codeGlobs": [
+    "Yala/App/ViewModels/Accounts/AccountFormViewModel.swift"
+  ]
+}

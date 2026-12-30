@@ -7,8 +7,9 @@
  * Los íconos son SF Symbols (lo que guarda la app) que `simbolos.ts` sabe pintar; los colores, los de la paleta de la app.
  */
 import { useEffect, useId, useState, type ReactNode } from "react";
-import { Check, Trash2 } from "lucide-react";
+import { Check, Pipette, Trash2 } from "lucide-react";
 import { tApuntar } from "../i18n/areas/apuntar";
+import { tTarjetas } from "../i18n/areas/tarjetas";
 import { getJson, motivoDeEscritura, type OpcionesRegistros } from "./api";
 import { limiteAlGuardar, textoDeLimite } from "./PlanGratis/LimiteDelPlan";
 import { colorSeguro, COLOR_POR_DEFECTO, iconoLucide } from "./simbolos";
@@ -16,8 +17,11 @@ import "./formulario.css";
 
 const I = { "aria-hidden": true, focusable: false } as const;
 
-/** La paleta de la app (colores del sistema de iOS y el índigo de Yala). */
-export const COLORES = ["#6366F1", "#007AFF", "#30B0C7", "#34C759", "#22C55E", "#FFCC00", "#FF9500", "#F59E0B", "#FF3B30", "#FF2D55", "#AF52DE", "#8E8E93"] as const;
+/** Los de categorías, etiquetas, metas y alertas (`IconColorPickerSheet.presetColors` de la app). */
+export const COLORES = ["#22C55E", "#16A34A", "#F59E0B", "#EAB308", "#0EA5E9", "#3B82F6", "#6366F1", "#8B5CF6", "#A855F7", "#D946EF", "#FF0080", "#EC4899", "#EF4444", "#F97316", "#475569"] as const;
+
+/** Los de una cuenta (`AccountFormViewModel.colorOptions`). */
+export const COLORES_CUENTA = ["#FF0080", "#D62246", "#FF7F11", "#4CB963", "#6366F1", "#1B065E", "#0F172A"] as const;
 
 export const ICONOS_CUENTA = [
   "building.columns.fill", "creditcard.fill", "banknote.fill", "wallet.bifold.fill", "dollarsign.circle.fill", "chart.line.uptrend.xyaxis",
@@ -80,18 +84,31 @@ export function Interruptor({ etiqueta, nota, valor, onChange, disabled }: { eti
   );
 }
 
-/** Las muestras de color, como un grupo de botones: el elegido lleva la marca. */
-export function SelectorColor({ etiqueta, valor, onChange }: { etiqueta: string; valor: string; onChange: (c: string) => void }) {
+/**
+ * Las muestras de color, como un grupo de botones: el elegido lleva la marca. Al final, «Otro color», como en la app; si el guardado no
+ * está entre las muestras, es él. `deSerie`: además, no elegir ninguno (el de la plantilla de una tarjeta).
+ */
+export function SelectorColor({ etiqueta, valor, onChange, colores = COLORES, deSerie }: { etiqueta: string; valor: string; onChange: (c: string) => void; colores?: readonly string[]; deSerie?: { texto: string; onElegir: () => void } }) {
   const actual = valor.toUpperCase();
+  const propio = actual !== "" && !colores.includes(actual);
   return (
     <div className="fm-campo fm-col">
       <span>{etiqueta}</span>
       <div className="fm-colores" role="radiogroup" aria-label={etiqueta}>
-        {COLORES.map((c) => (
+        {deSerie ? (
+          <button type="button" role="radio" aria-checked={actual === ""} className="de-serie" onClick={deSerie.onElegir}>
+            {deSerie.texto}
+          </button>
+        ) : null}
+        {colores.map((c) => (
           <button key={c} type="button" role="radio" aria-checked={actual === c} aria-label={c} style={{ background: c }} onClick={() => onChange(c)}>
             {actual === c ? <Check {...I} /> : null}
           </button>
         ))}
+        <label className={`otro${propio ? " on" : ""}`} style={propio ? { background: actual } : undefined} title={tTarjetas.diseno.otroColor}>
+          {propio ? <Check {...I} /> : <Pipette {...I} />}
+          <input type="color" value={colorSeguro(actual, COLOR_POR_DEFECTO)} aria-label={propio ? `${tTarjetas.diseno.otroColor}: ${actual}` : tTarjetas.diseno.otroColor} onChange={(e) => onChange(e.target.value.toUpperCase())} />
+        </label>
       </div>
     </div>
   );

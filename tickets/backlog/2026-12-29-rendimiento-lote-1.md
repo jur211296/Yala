@@ -10,6 +10,8 @@ toca: Yala/App/Views/Planning/BudgetsListView.swift, Yala/App/Views/Planning/Pre
 ---
 # Presupuestos: entrar congela casi un segundo y la lista sale vacía
 
+**Decidido por Jürgen (30-dic-2026).** Los seis arreglos de fluidez se hacen en dos sesiones. Este va en la primera sesión, con los dos de prioridad alta (lotes 1 y 2).
+
 **Qué ve la persona.** Toca «Presupuestos», aparece el encabezado con la pantalla vacía unos 0,7 s (0,72 s en el vídeo), la burbuja de la Gota cambia de texto en ese rato y después salen los presupuestos de golpe.
 
 La medición: `docs/rendimiento/2026-12-29-iphone14/` (iPhone 14, iOS 27.2, Yala Dev en Release-Dev, 3.100 movimientos de muestra, 29-dic-2026, todo por Wi-Fi). Las cifras son «peor congelamiento» del hilo principal.

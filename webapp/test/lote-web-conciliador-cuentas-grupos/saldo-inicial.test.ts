@@ -115,7 +115,7 @@ describe("la hoja de Nueva cuenta", () => {
   const hoja = readFileSync(new URL("../../src/client/app/CuentaDetalle.tsx", import.meta.url), "utf8");
   it("el campo solo sale al crear y fuera de «Solo gastos», y el saldo se manda solo al crear y si no es cero", () => {
     expect(hoja).toMatch(/\{id \|\| soloGastos \? null : \(\s*<>\s*<Campos>\s*<Campo etiqueta=\{`\$\{deTarjeta \? f\.debesHoy : f\.saldoInicial\} · \$\{b\.divisa\}`\}/);
-    expect(hoja).toMatch(/if \(!antes\) \{\s*todo\.divisa = b\.divisa;[\s\S]*?leerDeuda\(b\.saldo\) : leerSaldo\(b\.saldo\);[\s\S]*?if \(saldo !== 0\) \{\s*todo\.saldo = saldo;/);
+    expect(readFileSync(new URL("../../src/client/app/cuentaBorrador.ts", import.meta.url), "utf8")).toMatch(/if \(!antes\) \{\s*todo\.divisa = b\.divisa;[\s\S]*?leerDeuda\(b\.saldo\) : leerSaldo\(b\.saldo\);[\s\S]*?if \(saldo !== 0\) \{\s*todo\.saldo = saldo;/);
     expect(hoja).toContain('guardada.saldo === "no_guardado" ? f.creadaSinSaldo : f.creada');
   });
   it("lee el saldo con su signo y coma decimal, y rechaza lo que se lee de dos maneras", async () => {

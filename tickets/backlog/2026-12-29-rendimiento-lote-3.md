@@ -10,6 +10,8 @@ toca: Yala/Services/Spotlight/SpotlightIndexService.swift, Yala/App/Logic/FotoWi
 ---
 # Guardar un gasto: el Panel se congela justo mientras el gasto vuela a su fila
 
+**Decidido por Jürgen (30-dic-2026).** Los seis arreglos de fluidez se hacen en dos sesiones. Este va en la segunda sesión, con los otros cuatro (lotes 3 a 6).
+
 **Qué ve la persona.** Guarda un gasto, la fila vuela a «Últimos registros» y se ve bien, pero durante más de medio segundo la app no responde al dedo.
 
 La medición: `docs/rendimiento/2026-12-29-iphone14/` (iPhone 14, iOS 27.2, Yala Dev en Release-Dev, 3.100 movimientos de muestra, 29-dic-2026, todo por Wi-Fi). Las cifras son «peor congelamiento» del hilo principal.

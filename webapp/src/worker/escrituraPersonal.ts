@@ -148,8 +148,11 @@ export const WEB_RPCS_ALERTAS_DE_PRESUPUESTO = ["web_set_budget_alerts"] as cons
  */
 export const WEB_RPCS_PAGOS_DE_GRUPO = ["web_save_payment", "web_delete_shared_payment", "web_note_shared_payment"] as const;
 
+/** Las tres de web9_24 (YAL-869): el orden de las cuentas, cuáles suman en «Tu dinero hoy» y el diseño de una tarjeta. Sin ella aplicada, solo se leen. */
+export const WEB_RPCS_TARJETAS = ["web_set_accounts_order", "web_set_account_money", "web_set_account_design"] as const;
+
 /** Todas las funciones a las que la web puede llamar para escribir en la nube personal. */
-export const WEB_RPCS_TODAS = [...WEB_RPCS, ...WEB_RPCS_FAVORITOS, ...WEB_RPCS_PREFERENCIAS, ...WEB_RPCS_ALERTAS, ...WEB_RPCS_ALTA, ...WEB_RPCS_SALDO, ...WEB_RPCS_CUOTAS, ...WEB_RPCS_BANDEJA, ...WEB_RPCS_REGISTROS, ...WEB_RPCS_IMPORTAR_CONCILIAR, ...WEB_RPCS_PARTIR, ...WEB_RPCS_BANDEJA_GRUPOS, ...WEB_RPCS_PAGOS, ...WEB_RPCS_VENTAS, ...WEB_RPCS_PRESTAMOS, ...WEB_RPCS_DIVISAS, ...WEB_RPCS_FLUJO, ...WEB_RPCS_PERMISO_IA, ...WEB_RPCS_ALERTAS_DE_PRESUPUESTO, ...WEB_RPCS_PAGOS_DE_GRUPO] as const;
+export const WEB_RPCS_TODAS = [...WEB_RPCS, ...WEB_RPCS_FAVORITOS, ...WEB_RPCS_PREFERENCIAS, ...WEB_RPCS_ALERTAS, ...WEB_RPCS_ALTA, ...WEB_RPCS_SALDO, ...WEB_RPCS_CUOTAS, ...WEB_RPCS_BANDEJA, ...WEB_RPCS_REGISTROS, ...WEB_RPCS_IMPORTAR_CONCILIAR, ...WEB_RPCS_PARTIR, ...WEB_RPCS_BANDEJA_GRUPOS, ...WEB_RPCS_PAGOS, ...WEB_RPCS_VENTAS, ...WEB_RPCS_PRESTAMOS, ...WEB_RPCS_DIVISAS, ...WEB_RPCS_FLUJO, ...WEB_RPCS_PERMISO_IA, ...WEB_RPCS_ALERTAS_DE_PRESUPUESTO, ...WEB_RPCS_PAGOS_DE_GRUPO, ...WEB_RPCS_TARJETAS] as const;
 export type WebRpc = (typeof WEB_RPCS_TODAS)[number];
 
 /** Las tablas personales que la web escribe (las mismas que `web_personal_entities()` en la base). */

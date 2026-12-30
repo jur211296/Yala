@@ -16,6 +16,11 @@
  * El día de un movimiento es aquí el de su instante en la zona de la persona, no `local_day`: es el que decide el saldo
  * (`computeBalances`), y con otro el último punto de la línea no sería el saldo de la cuenta.
  *
+ * El orden es el que la persona dio en la app (`accountsSortOrderNames`: nombres separados por «|»; las que no están, detrás y por
+ * nombre). Cada cuenta trae además si es de sistema (las que Yala crea para tus grupos: solo para ver) y el diseño de su tarjeta
+ * (`accountCardDesigns`, `disenoTarjeta.ts`). El detalle trae «Entradas y salidas» y con qué comparar: el período anterior hasta hoy
+ * (`AccountAnalysisBuilder`).
+ *
  * Dos diferencias a propósito con la app: «En qué se fue» trae todas las categorías y «Sin categoría», para que sumen lo
  * gastado; y en un rango que pasa de hoy nada cuenta lo fechado después, tampoco las listas.
  */
@@ -42,12 +47,15 @@ import {
 import type { Movimiento } from "../../client/app/api";
 import type { Trozo } from "../../client/app/estadisticas/tipos";
 import { compartidoDe, sumaEnElSaldo } from "./compartido";
+import { anteriorA } from "./estadisticas";
 import { resumenDeCompras, terminos, type CompraLeida, type Terminos } from "./cuotasCalculo";
+import { leerDisenos, type Diseno } from "./disenoTarjeta";
 import { filtroDeCuentas } from "./panel";
 import { escribirPeriodo, leerPeriodo, limites, type Calendario, type Limites } from "./periodos";
 import { calendarioDe, calendarioParaLaPagina, conAdelantadas } from "./registros";
 import { soloGastosDe } from "./soloGastos";
 import { cicloDe, estadoDeCuenta, estadoDelPago, usoDeLinea, type Tarjeta } from "./tarjeta";
+import { serie, type Agrupacion, type Tramo } from "./tendencias";
 
 /** El tipo de una tarjeta de crédito, como lo guarda la app (`AccountType.creditCard`). */
 const TARJETA = "Tarjeta de crédito";
@@ -63,6 +71,8 @@ export interface CuentaVista {
   icono: string;
   color: string | null;
   archivada: boolean;
+  /** La crea Yala para tus grupos: solo para ver. */
+  sistema: boolean;
   /** Por qué no suma en «Tu saldo hoy», o `null` si suma. */
   fuera: "archivada" | "excluida" | null;
   /** Su saldo en la divisa principal, con la cuenta de «Tu saldo hoy». `null`: Yala no reconoce su divisa. */
@@ -75,6 +85,8 @@ export interface CuentaVista {
 
 /** Una cuenta, o una tarjeta con sus líneas en otra divisa. */
 export interface GrupoDeCuentas extends CuentaVista {
+  /** El diseño que eligió la persona para su tarjeta; `null`: el original. */
+  diseno: Diseno | null;
   lineas: CuentaVista[];
   /** Lo de todas sus divisas en la principal. Solo con líneas. */
   total: number | null;
@@ -84,8 +96,10 @@ export interface GrupoDeCuentas extends CuentaVista {
 
 export interface Cuentas {
   divisa: string;
-  /** Las activas y, detrás, las archivadas. */
+  /** Las activas en el orden de la persona y, detrás, las archivadas. */
   cuentas: GrupoDeCuentas[];
+  /** La cabecera de la lista: cuántas activas tuyas hay (una tarjeta con varias divisas es una) y cuánto suman, sin las excluidas. */
+  activas: { cuantas: number; importe: number; aproximado: boolean };
   saldo: { importe: number; aproximado: boolean };
   /** `null`: todo lo que suma es dinero para usar, y la cifra repetiría el saldo. */
   dinero: { importe: number; aproximado: boolean } | null;
@@ -99,6 +113,13 @@ export interface Cuentas {
 export interface PuntoDeSaldo {
   dia: Day;
   saldo: number;
+}
+
+/** «Entradas y salidas»: por día hasta un mes y por mes en adelante (`cashFlowGrouping`). En «Solo gastos», sin entradas. */
+export interface FlujoDeCuenta {
+  agrupacion: Agrupacion;
+  tramos: Pick<Tramo, "desde" | "hasta" | "ingresos" | "gastos">[];
+  neto: number;
 }
 
 /** Una divisa de la cuenta en el período. Todo en esa divisa. */
@@ -117,6 +138,10 @@ export interface MiembroDeCuenta {
   categorias: Trozo[];
   mayores: Movimiento[];
   ultimos: Movimiento[];
+  /** `null`: nada entró ni salió. Una transferencia o un ajuste no cuentan. */
+  flujo: FlujoDeCuenta | null;
+  /** El período anterior, hasta el día equivalente a hoy. `null` con «Todo el tiempo». */
+  antes: { neto: number; gastado: number } | null;
 }
 
 export interface DetalleDeCuenta {
@@ -180,6 +205,9 @@ export function esDinero(cuenta: AccountRow, cuentas: readonly AccountRow[], ele
 // ─── Los saldos ────────────────────────────────────────────────────────────────────────────────────────────────
 
 interface Contexto {
+  /** El lugar de cada nombre en el orden de la persona. */
+  orden: ReadonlyMap<string, number>;
+  disenos: ReadonlyMap<string, Diseno>;
   divisa: string;
   rates: RateBook;
   hoy: Day;
@@ -194,7 +222,7 @@ function saldos(cuentas: AccountRow[], txs: BalanceTx[], c: Contexto) {
 
 const sumaSiempre = (c: AccountRow): AccountRow => ({ ...c, is_archived: false, exclude_from_statistics: false });
 
-/** Las cuentas agrupadas, por nombre y con las archivadas detrás. `todas`: con las que se decide de quién es cada línea. */
+/** Las cuentas agrupadas, en el orden de la persona y con las archivadas detrás. `todas`: con las que se decide de quién es cada línea. */
 function vistas(todas: AccountRow[], porCuenta: ReadonlyMap<string, BalanceTx[]>, c: Contexto, cuales: (id: string) => boolean = () => true, gastado: ReadonlyMap<string, number> | null = null): GrupoDeCuentas[] {
   const vista = (a: AccountRow): CuentaVista => {
     const txs = porCuenta.get(a.sync_id) ?? [];
@@ -210,29 +238,43 @@ function vistas(todas: AccountRow[], porCuenta: ReadonlyMap<string, BalanceTx[]>
       icono: accountIcon(a),
       color: hexColor((a as { color_hex?: unknown }).color_hex),
       archivada: a.is_archived === true,
+      sistema: a.is_system_account === true,
       fuera: suma ? null : a.is_archived === true ? "archivada" : "excluida",
       en_principal: r.total.sin_convertir.length > 0 ? null : r.total.importe,
       dinero: suma && esDinero(a, todas, c.elegidas),
       ...(gastado ? { gastado: round2(gastado.get(a.sync_id) ?? 0) } : {}),
     };
   };
+  const lugar = (g: { nombre: string }) => c.orden.get(g.nombre) ?? c.orden.size;
   return agrupar(todas)
     .filter((g) => [g.cuenta, ...g.lineas].some((a) => cuales(a.sync_id)))
     .map(({ cuenta, lineas }) => {
-      const v = { ...vista(cuenta), lineas: lineas.map(vista) };
+      const v = { ...vista(cuenta), diseno: c.disenos.get(cuenta.sync_id.toLowerCase()) ?? null, lineas: lineas.map(vista) };
       const partes = [v, ...v.lineas].map((m) => m.en_principal);
       const sumar = (ps: (number | null)[]) => (lineas.length > 0 && ps.every((p) => p !== null) ? round2(ps.reduce((s: number, p) => s + p!, 0)) : null);
       if (!gastado) return { ...v, total: sumar(partes) };
       const gastos = [v, ...v.lineas].map((m) => convertOn(m.gastado ?? 0, m.divisa, c.divisa, c.hoyUtc, c.rates)?.value ?? null);
       return { ...v, total: sumar(partes), total_gastado: sumar(gastos) };
     })
-    .sort((a, b) => Number(a.archivada) - Number(b.archivada) || a.nombre.localeCompare(b.nombre, "es") || a.id.localeCompare(b.id));
+    .sort((a, b) => Number(a.archivada) - Number(b.archivada) || lugar(a) - lugar(b) || a.nombre.localeCompare(b.nombre, "es") || a.id.localeCompare(b.id));
 }
 
-/** Lo que la persona eligió. Si no se puede leer, lo de cada tipo. */
-async function elegidasDe(reader: YalaReader): Promise<Map<string, boolean>> {
-  const r = await reader.one<{ value: string | null }>("user_preferences", [["select", "value"], ["key", "eq.panelMoneyAccountOverrides"]], 1).catch(() => []);
-  return leerElegidas(r[0]?.value ?? null);
+/** «Sueldo|Efectivo|Ahorros» → el lugar de cada nombre. Con uno repetido manda el primero, como en la app. */
+export function leerOrden(guardado: string | null): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const n of (guardado ?? "").split("|").map((x) => x.trim()).filter(Boolean)) if (!out.has(n)) out.set(n, out.size);
+  return out;
+}
+
+const CLAVES = { dinero: "panelMoneyAccountOverrides", orden: "accountsSortOrderNames", disenos: "accountCardDesigns" } as const;
+
+/** Lo que la persona eligió de sus cuentas en la app. Si no se puede leer, lo de fábrica: por nombre, lo de cada tipo y sin diseño. */
+async function eleccionesDe(reader: YalaReader): Promise<Pick<Contexto, "elegidas" | "orden" | "disenos">> {
+  const filas = await reader
+    .one<{ key: string; value: string | null }>("user_preferences", [["select", "key,value"], ["key", `in.(${Object.values(CLAVES).join(",")})`]], 3)
+    .catch(() => []);
+  const de = (k: string) => filas.find((f) => f.key === k)?.value ?? null;
+  return { elegidas: leerElegidas(de(CLAVES.dinero)), orden: leerOrden(de(CLAVES.orden)), disenos: leerDisenos(de(CLAVES.disenos)) };
 }
 
 function agruparFilas<T extends { account_ref: string | null }>(filas: readonly T[]): Map<string, T[]> {
@@ -267,27 +309,32 @@ export async function cuentas(ctx: ToolContext, q: URLSearchParams = new URLSear
   const periodo = q.get("gastado") ? leerPeriodo(q.get("gastado")) : null;
   if (q.get("gastado") && !periodo) throw new InvalidInputError("gastado no es válido");
   const calP = calendarioDe(ctx);
-  const [cal, gastado, filas, txs, rates, elegidas, compartido] = await Promise.all([
+  const [cal, gastado, filas, txs, rates, elecciones, compartido] = await Promise.all([
     calP,
     periodo ? calP.then((cal) => gastadoPorCuenta(ctx, limites(periodo, cal), cal.tz)) : null,
     ctx.reader.all<AccountRow>("accounts", [["select", COLUMNS.accountsLook], NOT_DELETED, POR_ID]),
     ctx.reader.all<BalanceTx>("tx_items", [["select", COLUMNS.txBalance], NOT_DELETED, ["account_ref", "not.is.null"], POR_ID]),
     loadRates(ctx, todayUtcKey(ctx)),
-    elegidasDe(ctx.reader),
+    eleccionesDe(ctx.reader),
     compartidoDe(ctx.reader),
   ]);
   const todas = filas.rows;
   const divisa = resolvePreferredCurrency(cal.prefs, todas.map((a) => a.currency_code)).code;
-  const c: Contexto = { divisa, rates, hoy: cal.hoy, hoyUtc: todayUtcKey(ctx), tz: cal.tz, elegidas };
+  const c: Contexto = { divisa, rates, hoy: cal.hoy, hoyUtc: todayUtcKey(ctx), tz: cal.tz, ...elecciones };
   const total = ({ total: t }: ReturnType<typeof saldos>) => ({ importe: t.importe, aproximado: t.aproximado });
   const vale = filtroDeCuentas(q, todas);
   const conFiltro = !!q.get("cuenta") || !!q.get("no_cuenta");
   const suma = sumaEnElSaldo(compartido, q);
   const suman = todas.filter((a) => sumsInBalance(a) && suma(a) && vale(a.sync_id));
-  const usables = suman.filter((a) => esDinero(a, todas, elegidas));
+  const usables = suman.filter((a) => esDinero(a, todas, c.elegidas));
+  const agrupadas = vistas(todas, agruparFilas(txs.rows), c, undefined, gastado?.porCuenta ?? null);
   return {
     divisa,
-    cuentas: vistas(todas, agruparFilas(txs.rows), c, undefined, gastado?.porCuenta ?? null),
+    cuentas: agrupadas,
+    activas: {
+      cuantas: agrupadas.filter((g) => !g.archivada && !g.sistema).length,
+      ...total(saldos(todas.filter((a) => sumsInBalance(a) && a.is_archived !== true && a.is_system_account !== true), txs.rows, c)),
+    },
     saldo: total(saldos(suman, txs.rows, c)),
     dinero: usables.length === suman.length ? null : total(saldos(usables, txs.rows, c)),
     filtradas: conFiltro ? todas.filter((a) => vale(a.sync_id)).map((a) => a.sync_id) : null,
@@ -406,6 +453,14 @@ function trozos(categorias: ReturnType<typeof resumenDeApuntes>["categorias"], l
     .sort((a, b) => Math.abs(b.importe) - Math.abs(a.importe) || (a.nombre ?? "").localeCompare(b.nombre ?? "", "es"));
 }
 
+/** Lo que entró y salió por día o por mes. `lim` puede llegar más allá de hoy: lo de después no cuenta. */
+export function flujoDeApuntes(apuntes: readonly Apunte[], agrupacion: Agrupacion, lim: Limites, hoy: Day, primerDia: 1 | 2, soloGastos = false) {
+  const puntos = apuntes.flatMap((a) => (a.ajuste === null && a.dia !== null && a.dia <= hoy && !(soloGastos && a.ingreso) ? [{ dia: a.dia, ingreso: a.ingreso, valor: a.ingreso ? a.importe : 0 - a.importe, aprox: 0 }] : []));
+  return serie(puntos, agrupacion, { desde: lim.desde, hasta: minDay(lim.hasta, hoy) }, primerDia);
+}
+
+const POR_MES: readonly string[] = ["anio", "anio_pasado", "todo", "rango"];
+
 // ─── La lectura del detalle ────────────────────────────────────────────────────────────────────────────────────
 
 /** El importe en la divisa de la cuenta, con la regla de `computeBalances`. */
@@ -461,7 +516,7 @@ export async function detalleDeCuenta(original: ToolContext, q: URLSearchParams)
   const periodo = leerPeriodo(q.get("periodo") || "mes");
   if (!periodo) throw new InvalidInputError("periodo no es válido");
 
-  const [cal, lookup, rates, soloGastos] = await Promise.all([calendarioDe(ctx), loadLookup(ctx), loadRates(ctx, todayUtcKey(ctx)), soloGastosDe(reader)]);
+  const [cal, lookup, rates, soloGastos, elecciones] = await Promise.all([calendarioDe(ctx), loadLookup(ctx), loadRates(ctx, todayUtcKey(ctx)), soloGastosDe(reader), eleccionesDe(reader)]);
   const { hoy, tz } = cal;
   const lim = limites(periodo, cal);
   const todas = [...lookup.accounts.values()];
@@ -492,7 +547,7 @@ export async function detalleDeCuenta(original: ToolContext, q: URLSearchParams)
   ]);
 
   const porCuenta = agruparFilas(txs.rows);
-  const c: Contexto = { divisa, rates, hoy, hoyUtc: todayUtcKey(ctx), tz, elegidas: new Map() };
+  const c: Contexto = { divisa, rates, hoy, hoyUtc: todayUtcKey(ctx), tz, ...elecciones };
   const diaDe = (tx: TxRow): Day | null => (tx.date && Number.isFinite(Date.parse(tx.date)) ? dayInZone(tx.date, tz) : txDay(tx, tz));
   const apuntesDe = (a: AccountRow) =>
     (porCuenta.get(a.sync_id) ?? []).map((tx): Apunte => {
@@ -502,9 +557,16 @@ export async function detalleDeCuenta(original: ToolContext, q: URLSearchParams)
         ajuste: tx.balance_adjustment_type ?? (tx.transfer_pair_id ? "transfer" : null), ingreso: isIncomeOf(cat, tx), categoria: cat?.sync_id ?? null,
       };
     });
+  const agrupacion: Agrupacion = POR_MES.includes(periodo.tipo) ? "mes" : "dia";
+  const anterior = anteriorA(periodo, cal);
   const resumenes = suyas.map((a) => {
     const apuntes = apuntesDe(a);
-    return { apuntes, r: resumenDeApuntes(apuntes, lim, hoy, soloGastos) };
+    // «Todo el tiempo» empieza en su primer registro, no hace diez años.
+    const primero = apuntes.reduce<Day | null>((m, x) => (x.dia !== null && x.dia >= lim.desde && (m === null || x.dia < m) ? x.dia : m), null);
+    const f = flujoDeApuntes(apuntes, agrupacion, periodo.tipo === "todo" && primero ? { ...lim, desde: primero } : lim, hoy, cal.primerDia, soloGastos);
+    const flujo: FlujoDeCuenta | null = f.ingresos === 0 && f.gastos === 0 ? null : { agrupacion, neto: f.neto, tramos: f.tramos.map((x) => ({ desde: x.desde, hasta: x.hasta, ingresos: x.ingresos, gastos: x.gastos })) };
+    const de = anterior && flujoDeApuntes(apuntes, agrupacion, anterior, hoy, cal.primerDia, soloGastos);
+    return { apuntes, r: { ...resumenDeApuntes(apuntes, lim, hoy, soloGastos), flujo, antes: de && { neto: de.neto, gastado: de.gastos } } };
   });
   const gastado = soloGastos ? new Map(suyas.map((a, i) => [a.sync_id, resumenes[i]!.r.gastado])) : null;
   const cuenta = vistas(todas, porCuenta, c, (x) => x === grupo.cuenta.sync_id, gastado)[0]!;

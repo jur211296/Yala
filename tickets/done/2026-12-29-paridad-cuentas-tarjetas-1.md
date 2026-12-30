@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-cuentas-tarjetas-1
-status: backlog
+status: done
 priority: medium
 area: "web, accounts"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - webapp/src/client/app/CuentaDetalle.tsx
@@ -51,3 +51,11 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-30, YAL-869)
+
+- **CTA-22.** Al editar una tarjeta está «Otras divisas»: añadir una línea, vincular una cuenta que ya existe (con el motivo de las que no se pueden) y desvincularla. Al crear una tarjeta también se ofrece. Una línea no cuenta para el plan gratis; desvincularla sí.
+- **CTA-25.** Las cuentas de tus grupos van en «Sistema», solo para ver: sin «Editar», «Archivar» ni «¿No cuadra con tu banco?».
+- **CTA-26.** Archivar una tarjeta con líneas pregunta si archivarlas también. Renombrarla renombra sus líneas; una con nombre propio se queda.
+
+Pruebas: `webapp/test/paridad3-cuentas/`. Capturas: `capturas/2026-12-30-paridad3-cuentas/`. Se ve cuando Dan despliegue la web.

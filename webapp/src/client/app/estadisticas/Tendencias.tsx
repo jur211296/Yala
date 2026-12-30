@@ -50,7 +50,7 @@ const fecha = (dia: string) => new Date(Number(dia.slice(0, 4)), Number(dia.slic
 const fmt = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale(), o);
 
 /** Cómo se llama un tramo: entero (la cifra al tocar, la lista) y corto (el eje). */
-function nombres(tr: Pick<Tramo, "desde" | "hasta">, a: Agrupacion, conAnio: boolean): { largo: string; corto: string } {
+export function nombres(tr: Pick<Tramo, "desde" | "hasta">, a: Agrupacion, conAnio: boolean): { largo: string; corto: string } {
   const d = fecha(tr.desde);
   switch (a) {
     case "dia":

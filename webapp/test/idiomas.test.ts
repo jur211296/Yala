@@ -81,6 +81,13 @@ const SAME_AS_SPANISH = new Set([
   // Iguales en portugués en la app: `budgets.period.typeLabel`, `presupuestosIA.ajustes.inteligentes`, `settings.budgetsFavoritesReorder`
   // y `presupuestosIA.paraTi.ajustarN` (YAL-870).
   "tipoDePeriodo",
+  // Iguales en la app: `cardDesign.color.swatch` en inglés y portugués (YAL-869).
+  "diseno.colorN",
+  // Iguales en portugués (`cardDesign.chip` y `cardDesign.lastFour.title`; YAL-869).
+  "diseno.chip",
+  "diseno.ultimos4",
+  // «Oro rosa» es igual en italiano (`cardDesign.template.roseGold`; YAL-869).
+  "diseno.plantilla.roseGold",
   "inteligentes.titulo",
   "favoritos.orden",
   "paraTi.ajustar",

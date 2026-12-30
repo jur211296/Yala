@@ -1,0 +1,227 @@
+/* La tarjeta de una cuenta, su editor, sus otras divisas y «Nueva cuenta» paso a paso (YAL-869). Los colores de la tarjeta vienen en
+   línea: los elige la persona; lo demás, de `styles.css`. */
+
+/* ─── La cara ─── */
+.tj-cara {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  box-sizing: border-box;
+  width: min(340px, 100%);
+  aspect-ratio: 340 / 200;
+  padding: 18px;
+  border-radius: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: 0 8px 22px rgb(0 0 0 / 0.16);
+}
+/* Sin adornos encima del texto: el borde va por dentro. */
+.tj-cara::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 1px solid currentColor;
+  border-radius: inherit;
+  opacity: 0.12;
+}
+.tj-patron {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  opacity: 0.11;
+}
+.tj-arriba {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.tj-arriba b {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.tj-ic {
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, currentColor 16%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 22%, transparent);
+}
+.tj-chip {
+  width: 38px;
+  height: 28px;
+}
+.tj-chip rect {
+  fill: #dfb859;
+  stroke: rgb(0 0 0 / 0.2);
+  stroke-width: 0.6;
+}
+.tj-chip.plata rect {
+  fill: #d3d7dd;
+}
+.tj-chip path {
+  fill: none;
+  stroke: rgb(0 0 0 / 0.3);
+  stroke-width: 0.9;
+}
+.tj-pie {
+  margin-top: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  opacity: 0.85;
+}
+.tj-num {
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.tj-cara.mini {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border-radius: 10px;
+  box-shadow: none;
+}
+
+/* ─── El editor ─── */
+.sheet.tj-editor {
+  width: min(560px, 100%);
+}
+.tj-vista {
+  display: grid;
+  justify-items: center;
+}
+.tj-grupo h4 {
+  margin: 0 0 8px;
+  color: var(--ink2);
+  font-size: 13px;
+  font-weight: 600;
+}
+.tj-galeria {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 12px;
+}
+.tj-galeria button {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  background: none;
+  color: var(--ink2);
+  font: inherit;
+  font-size: 13px;
+  text-align: center;
+  cursor: pointer;
+}
+.tj-galeria button > span:last-child {
+  overflow-wrap: anywhere;
+}
+.tj-galeria button[aria-checked="true"] {
+  color: var(--ink);
+  font-weight: 600;
+}
+.tj-galeria button[aria-checked="true"] .tj-cara {
+  box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--acc);
+}
+.tj-galeria button:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 3px;
+}
+.tj-original {
+  align-self: center;
+}
+
+/* ─── Otras divisas ─── */
+.tj-divisas {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tj-divisas li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  min-height: 48px;
+  padding: 6px 14px;
+}
+.tj-divisas li + li {
+  border-top: 1px solid var(--line);
+}
+.tj-divisas li > span {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+.tj-divisas small {
+  color: var(--ink2);
+  font-size: 13px;
+}
+.tj-enlace {
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: var(--acc);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tj-enlace:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.tj-enlace:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.tj-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tj-nota {
+  margin: 0;
+  color: var(--ink2);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+/* ─── En el Panel: la cápsula con los colores de su diseño ─── */
+.cuenta.tj-capsula {
+  border-color: transparent;
+}
+.tj-capsula .cuenta-ic {
+  background: color-mix(in srgb, currentColor 16%, transparent);
+  color: inherit;
+}
+.finanzas .tj-capsula .cuenta-amt,
+.finanzas .tj-capsula .cuenta-amt * {
+  color: inherit;
+}

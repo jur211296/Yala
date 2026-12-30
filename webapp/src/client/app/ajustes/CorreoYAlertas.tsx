@@ -295,7 +295,8 @@ function filaDeRegla(r: Regla): string {
 
 const aDatos = (r: Regla): DatosRegla => ({ id: r.id, tipo: r.tipo, valor: r.valor, modo: r.modo });
 
-function HojaReglas({ cuenta, onCerrar, onGuardadas }: { cuenta: CuentaConReglas; onCerrar: () => void; onGuardadas: (r: Regla[]) => void }) {
+/** También la abre «Editar cuenta» (`CuentaDetalle.tsx`). */
+export function HojaReglas({ cuenta, onCerrar, onGuardadas }: { cuenta: CuentaConReglas; onCerrar: () => void; onGuardadas: (r: Regla[]) => void }) {
   const [editando, setEditando] = useState<Regla | "nueva" | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<string | null>(null);

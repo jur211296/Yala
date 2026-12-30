@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-cuentas-formulario-y-detalle-2
-status: backlog
+status: done
 priority: low
 area: "web, accounts"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - webapp/src/client/app/CuentaDetalle.tsx
@@ -64,3 +64,13 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-30, YAL-869)
+
+- **CTA-32.** Decidido por Jürgen (30-dic-2026): sí. «Nueva cuenta» va paso a paso, con las mismas preguntas del iPhone, desde Cuentas y desde el Panel. «Usar formulario» lleva al de siempre, y Apuntar y Yala IA siguen abriendo el formulario, como en la app.
+- **CTA-33.** Los siete colores de la app y «Otro color». Las categorías y etiquetas también tienen los suyos (15) y el propio.
+- **CTA-46.** Las monedas llevan nombre, con las tuyas arriba. Tras guardar en otra moneda se ofrece verla en tu Panel.
+- **CTA-48.** Los textos son los de la app.
+- **CTA-49.** Archivar explica qué pasa antes del segundo toque.
+
+Pruebas: `webapp/test/paridad3-cuentas/`. Capturas: `capturas/2026-12-30-paridad3-cuentas/`. Se ve cuando Dan despliegue la web.

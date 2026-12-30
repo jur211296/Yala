@@ -23,6 +23,10 @@
  * y con la nota de la app. Si no se guarda (web8_01 sin aplicar, la nube caída), la cuenta queda creada y la respuesta lo
  * dice (`saldo: "no_guardado"`). Corregir el saldo después, eliminar la cuenta y cambiar su moneda: `escrituraCuentas.ts`.
  *
+ * Paridad 3 (YAL-869): el número de la cuenta (sus últimos 4 eligen la cuenta al leer capturas); renombrar una tarjeta renombra sus
+ * líneas en otra divisa, como `AccountLineService.renameLines`; sin día de corte el aviso es el mismo día del pago; y archivar o
+ * sacar del archivo varias a la vez (`ids`). El orden, el diseño y las otras divisas: `escrituraTarjetas.ts`.
+ *
  * Un nombre repetido (sin distinguir mayúsculas, entre las del mismo lado o la misma categoría) se rechaza con
  * `campo: nombre_repetido`: en los selectores de Apuntar dos iguales no se distinguen.
  *
@@ -30,6 +34,7 @@
  * límite de la tarjeta tal cual, que el detalle no trae así.
  */
 import { NOT_DELETED } from "../../../shared-core/src/data";
+import { lineNode, resolveLines } from "../../../shared-core/src/logic/accountLines";
 import { dayInZone, InvalidInputError, zonedDayStartUtc, type Day } from "../../../shared-core/src/logic/dates";
 import { STATIC_RATES_PER_USD } from "../../../shared-core/src/logic/fx-static";
 import { num } from "../../../shared-core/src/logic/types";
@@ -41,6 +46,8 @@ import { empaquetar, type WebRpc } from "./escrituraPersonal";
 import { claveDe, contexto, grupoMoney } from "./escrituraMovimientos";
 import { NOMBRES_SEMILLA } from "./semillaCategorias";
 import type { PeticionDeEscritura, RespuestaDeEscritura, RutaDeEscritura } from "./rutasEscritura";
+import { divisasOcupadas, lineaRenombrada, lineasDe, porQueNoSeVincula, puedeTenerLineas } from "./lecturas/lineasDeTarjeta";
+import { leerReglas } from "./lecturas/reglasCaptura";
 import { deSistema } from "./subcategoriasDeSistema";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -61,6 +68,8 @@ const LIMITE_MAX = 1_000_000_000;
 /** El del alta de la web (`onboarding.ts`). */
 const SALDO_MAX = 1_000_000_000_000;
 const ORDEN_MAX = 500;
+/** El número de cuenta: libre, como en la app. */
+const NUMERO_MAX = 60;
 
 type Fallo = { ok: false; error: "invalid" | "not_found" | "not_allowed"; campo?: string };
 const entrada = (campo: string): Fallo => ({ ok: false, error: "invalid", campo });
@@ -139,7 +148,7 @@ async function guardar(p: PeticionDeEscritura, fn: WebRpc, entidad: string, id: 
 
 // ─── Cuentas ───────────────────────────────────────────────────────────────────────────────────────────────────
 
-interface FilaCuenta {
+export interface FilaCuenta {
   sync_id: string;
   name: string | null;
   type: string | null;
@@ -155,15 +164,17 @@ interface FilaCuenta {
   credit_card_payment_reminder?: boolean | null;
   credit_card_reminder_days_before?: number | null;
   credit_limit?: number | string | null;
+  account_number?: string | null;
+  capture_rules_raw?: string | null;
 }
 
 const COLS_CUENTA = "sync_id,name,type,currency_code,color_hex,icon_name,is_archived,is_system_account,exclude_from_statistics,parent_account_id";
-const COLS_TARJETA = "credit_card_statement_day,credit_card_payment_day,credit_card_payment_reminder,credit_card_reminder_days_before,credit_limit";
+const COLS_TARJETA = "credit_card_statement_day,credit_card_payment_day,credit_card_payment_reminder,credit_card_reminder_days_before,credit_limit,account_number,capture_rules_raw";
 
 /** Una cuenta por nacer, para contarla con las demás: suelta y activa. */
 const CUENTA_NUEVA = { name: null, type: null, is_archived: false, is_system_account: false, exclude_from_statistics: false, parent_account_id: null } as const;
 
-async function leerCuentas(ctx: ToolContext): Promise<FilaCuenta[]> {
+export async function leerCuentas(ctx: ToolContext): Promise<FilaCuenta[]> {
   return (await ctx.reader.all<FilaCuenta>("accounts", [["select", COLS_CUENTA], NOT_DELETED])).rows;
 }
 
@@ -181,7 +192,7 @@ async function leerCuenta(ctx: ToolContext, id: string): Promise<FilaCuenta | nu
 export async function cuentaEditable(ctx: ToolContext, q: URLSearchParams): Promise<{ cuenta: CuentaEditable | null }> {
   const id = uuid(q.get("id"));
   if (!id) throw new InvalidInputError("id no es válido");
-  const f = await leerCuenta(ctx, id);
+  const [f, todas] = await Promise.all([leerCuenta(ctx, id), leerCuentas(ctx)]);
   if (!f) return { cuenta: null };
   const limite = num(f.credit_limit);
   return {
@@ -203,7 +214,34 @@ export async function cuentaEditable(ctx: ToolContext, q: URLSearchParams): Prom
         dias_antes: f.credit_card_reminder_days_before ?? 0,
         limite: limite !== null && limite > 0 ? limite : null,
       },
+      numero: f.account_number?.trim() || null,
+      reglas: leerReglas(f.capture_rules_raw).reglas,
+      divisas: divisasDe(f, todas),
     },
+  };
+}
+
+/** «Otras divisas»: lo que la cuenta es (una línea, una tarjeta con líneas) y lo que puede hacer (`AccountFormViewModel+Lines`). */
+function divisasDe(f: FilaCuenta, todas: FilaCuenta[]): CuentaEditable["divisas"] {
+  const id = f.sync_id.toLowerCase();
+  const nodos = todas.map(lineNode);
+  const rol = resolveLines(nodos).get(id);
+  const de = rol?.kind === "line" ? todas.find((c) => c.sync_id.toLowerCase() === rol.principalId) : undefined;
+  const puede = puedeTenerLineas(lineNode(f));
+  const nombre = (c: FilaCuenta) => c.name?.trim() ?? "";
+  const una = (c: FilaCuenta) => ({ id: c.sync_id.toLowerCase(), nombre: nombre(c), divisa: (c.currency_code ?? "USD").toUpperCase() });
+  const lineas = new Set(lineasDe(id, nodos).filter((n) => !n.isArchived).map((n) => n.id));
+  const candidatas = !puede ? [] : todas
+    .filter((c) => c.sync_id.toLowerCase() !== id && c.is_archived !== true && c.is_system_account !== true && !lineas.has(c.sync_id.toLowerCase()))
+    .map((c) => ({ ...una(c), motivo: porQueNoSeVincula(c.sync_id.toLowerCase(), id, nodos) }))
+    .sort((a, b) => Number(a.motivo !== null) - Number(b.motivo !== null) || a.nombre.localeCompare(b.nombre, "es"));
+  return {
+    linea_de: de ? { id: de.sync_id.toLowerCase(), nombre: nombre(de) } : null,
+    rota: !!f.parent_account_id && !de,
+    puede,
+    lineas: todas.filter((c) => lineas.has(c.sync_id.toLowerCase())).map(una).sort((a, b) => a.divisa.localeCompare(b.divisa)),
+    ocupadas: [...divisasOcupadas(id, nodos)],
+    candidatas,
   };
 }
 
@@ -238,6 +276,16 @@ function leerTarjeta(v: unknown): Leido<Record<string, unknown>> {
   return { ok: true, v: out };
 }
 
+/** Un saldo inicial: con dos decimales como mucho. */
+export const esSaldo = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && Math.abs(v) <= SALDO_MAX && Math.abs(Math.round(v * 100) - v * 100) <= 1e-6;
+
+/** El número de cuenta tal como se escribe; «» lo quita. */
+function leerNumero(v: unknown): string | null {
+  if (typeof v !== "string") return null;
+  const s = v.replace(UNSAFE_CHARS, "").trim();
+  return s.length <= NUMERO_MAX ? s : null;
+}
+
 async function guardarCuenta(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
   const o = objeto(p.cuerpo);
   if (!o) return entrada("cuerpo");
@@ -261,9 +309,11 @@ async function guardarCuenta(p: PeticionDeEscritura): Promise<RespuestaDeEscritu
   const tarjeta = o.tarjeta === undefined ? ({ ok: true, v: {} } as const) : leerTarjeta(o.tarjeta);
   if (!tarjeta.ok) return tarjeta;
   if (nueva && !divisa.v) return entrada("divisa");
-  // El saldo inicial, solo al crear; con dos decimales como mucho.
+  const numero = opcional(o, "numero", leerNumero);
+  if (!numero.ok) return numero;
+  // El saldo inicial, solo al crear.
   const saldo = o.saldo === undefined || o.saldo === null ? 0 : o.saldo;
-  if (typeof saldo !== "number" || !Number.isFinite(saldo) || Math.abs(saldo) > SALDO_MAX || Math.abs(Math.round(saldo * 100) - saldo * 100) > 1e-6) return entrada("saldo");
+  if (!esSaldo(saldo)) return entrada("saldo");
   if (!nueva && saldo !== 0) return entrada("saldo");
 
   const fila = idLeido.v === null ? null : await leerCuenta(ctx, idLeido.v);
@@ -290,6 +340,12 @@ async function guardarCuenta(p: PeticionDeEscritura): Promise<RespuestaDeEscritu
   if (color.v !== undefined) deseado.color_hex = color.v;
   if (icono.v !== undefined) deseado.icon_name = icono.v;
   if (excluida.v !== undefined) deseado.exclude_from_statistics = excluida.v;
+  if (numero.v !== undefined) deseado.account_number = numero.v || null;
+  // Sin día de corte no hay «días antes»: la app avisa el mismo día del pago (`effectiveCreditCardReminderDaysBefore`).
+  if (tipoFinal === TARJETA && Object.keys(tarjeta.v).length > 0) {
+    const corte = "credit_card_statement_day" in tarjeta.v ? tarjeta.v.credit_card_statement_day : (fila?.credit_card_statement_day ?? null);
+    if (corte === null) deseado.credit_card_reminder_days_before = 0;
+  }
   // Dejó de ser tarjeta: sin límite, ni corte, ni aviso, como al guardar en la app (`applyBaseAccountProperties`).
   if (fila && tipoFinal !== TARJETA && (fila.type === TARJETA || fila.credit_card_payment_reminder === true || fila.credit_card_statement_day != null || fila.credit_limit != null)) {
     Object.assign(deseado, { credit_card_statement_day: null, credit_card_payment_day: 1, credit_card_payment_reminder: false, credit_card_reminder_days_before: 0, credit_limit: null });
@@ -310,11 +366,30 @@ async function guardarCuenta(p: PeticionDeEscritura): Promise<RespuestaDeEscritu
       deseado.credit_card_payment_reminder ??= false;
     }
   }
+  // Sus líneas primero: si algo falla, la tarjeta sigue con su nombre y guardar otra vez lo termina.
+  if (fila && nombre !== undefined && nombre !== fila.name && !fila.parent_account_id) {
+    const fallo = await renombrarLineas(p, todas, id, fila.name ?? "", nombre);
+    if (fallo) return fallo;
+  }
   const r = await guardar(p, "web_upsert_account", "accounts", id, fila, deseado);
   if (!r.ok || !nueva || saldo === 0) return r;
   const idioma = typeof o.idioma === "string" && Object.hasOwn(NOMBRES_SEMILLA, o.idioma) ? o.idioma : "es";
   const puesto = await ponerSaldoInicial(p, id, divisa.v!, saldo, idioma);
   return { ...r, body: { ...(r.body as Record<string, unknown>), saldo: puesto ? "guardado" : "no_guardado" } };
+}
+
+async function renombrarLineas(p: PeticionDeEscritura, todas: FilaCuenta[], tarjeta: string, antes: string, ahora: string): Promise<RespuestaDeEscritura | null> {
+  const usados = new Map(todas.map((c) => [c.sync_id, c.sync_id.toLowerCase() === tarjeta ? ahora : (c.name ?? "")]));
+  const suyas = todas.filter((c) => c.parent_account_id?.toLowerCase() === tarjeta && c.is_system_account !== true).sort((a, b) => a.sync_id.localeCompare(b.sync_id));
+  for (const c of suyas) {
+    const otros = [...usados].filter(([id]) => id !== c.sync_id).map(([, n]) => n);
+    const nombre = lineaRenombrada(c.name ?? "", antes, ahora, (c.currency_code ?? "USD").toUpperCase(), otros);
+    if (!nombre || [...nombre].length > NOMBRE_MAX.cuenta) continue;
+    const fallo = await escribir(p, "web_upsert_account", "accounts", c.sync_id.toLowerCase(), { name: nombre });
+    if (fallo) return fallo;
+    usados.set(c.sync_id, nombre);
+  }
+  return null;
 }
 
 /** El instante y el día del saldo inicial: el día 1 del mes en curso, a medianoche de tu zona (`fechaDelSaldo` del alta). */
@@ -337,7 +412,7 @@ export async function subDelAjuste(ctx: ToolContext, idioma: string): Promise<{ 
 }
 
 /** Escribe el saldo inicial de la cuenta recién creada. `false` si no se pudo (la cuenta ya existe igual). */
-async function ponerSaldoInicial(p: PeticionDeEscritura, cuenta: string, divisa: string, saldo: number, idioma: string): Promise<boolean> {
+export async function ponerSaldoInicial(p: PeticionDeEscritura, cuenta: string, divisa: string, saldo: number, idioma: string): Promise<boolean> {
   const ctx = p.lector;
   const [c, ajuste] = await Promise.all([contexto(ctx, p.nowMs, [divisa]), subDelAjuste(ctx, idioma)]);
   const { date, local_day } = fechaDelSaldoInicial(p.nowMs, c.tz);
@@ -360,21 +435,30 @@ async function ponerSaldoInicial(p: PeticionDeEscritura, cuenta: string, divisa:
   return r.ok;
 }
 
+/** Una (`id`) o varias (`ids`): una tarjeta con sus líneas, o las elegidas en Archivadas. */
 async function archivarCuenta(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
   const o = objeto(p.cuerpo);
-  const id = uuid(o?.id);
-  if (!o || !id) return entrada("id");
+  const una = uuid(o?.id);
+  const ids = o && "ids" in o ? leerOrden(o.ids) : una ? [una] : null;
+  if (!o || !ids) return entrada("id");
   if (typeof o.archivada !== "boolean") return entrada("archivada");
-  if (!o.archivada) {
-    // Sacarla del archivo la suma a las activas, igual que crear una.
+  const { archivada } = o;
+  let orden = ids;
+  if (!archivada || ids.length > 1) {
     const todas = await leerCuentas(p.lector);
-    const freno = await frenarCuentas(p, todas, todas.map((c) => (c.sync_id.toLowerCase() === id ? { ...c, is_archived: false } : c)));
+    const linea = new Set(todas.filter((c) => c.parent_account_id).map((c) => c.sync_id.toLowerCase()));
+    // Sacarlas del archivo las suma a las activas, igual que crearlas: caben todas o no sale ninguna.
+    const freno = archivada ? null : await frenarCuentas(p, todas, todas.map((c) => (ids.includes(c.sync_id.toLowerCase()) ? { ...c, is_archived: false } : c)));
     if (freno) return freno;
+    // La tarjeta, la última en archivarse y la primera en volver: a medias, sus líneas nunca quedan sueltas.
+    orden = [...ids].sort((a, b) => (Number(linea.has(b)) - Number(linea.has(a))) * (archivada ? 1 : -1));
   }
-  // La base comprueba que exista, que no esté borrada y que no sea la cuenta del sistema.
-  const r = await p.rpc("web_archive_account", { p_sync_id: id, p_archived: o.archivada, p_row_hlc: p.reloj.siguiente() });
-  if (!r.ok) return r;
-  return { ok: true, status: 200, body: { id, archivada: o.archivada } };
+  for (const id of orden) {
+    // La base comprueba que exista, que no esté borrada y que no sea la cuenta del sistema.
+    const r = await p.rpc("web_archive_account", { p_sync_id: id, p_archived: archivada, p_row_hlc: p.reloj.siguiente() });
+    if (!r.ok) return r;
+  }
+  return { ok: true, status: 200, body: { ...(una ? { id: una } : { ids }), archivada } };
 }
 
 // ─── Categorías y subcategorías ────────────────────────────────────────────────────────────────────────────────
