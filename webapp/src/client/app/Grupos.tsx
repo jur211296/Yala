@@ -332,9 +332,11 @@ export interface GastoInicial {
   fecha: string;
 }
 
-export function ExpenseSheet({ data, inicial, onClose, onDone }: {
+export function ExpenseSheet({ data, inicial, preparar, onClose, onDone }: {
   data: GrupoDetalle;
   inicial?: GastoInicial;
+  /** Lo que se comprueba antes de crear el gasto: da el id que llevará, o por qué no se puede. */
+  preparar?: () => Promise<{ gasto: string } | { error: string }>;
   onClose: () => void;
   /** `id`: el del gasto creado. */
   onDone: (msg: string, id: string) => void | Promise<void>;
@@ -365,14 +367,19 @@ export function ExpenseSheet({ data, inicial, onClose, onDone }: {
     if (ordered.length === 0) return setError(t.grp.errores.participantes!);
     setSending(true);
     setError(null);
-    const cuerpo = { grupo: data.id, id, descripcion: descripcion.trim(), importe: n, divisa, pagadoPor, fecha: instantFor(fecha), participantes: ordered };
+    const listo = preparar ? await preparar() : { gasto: id };
+    if ("error" in listo) {
+      setError(listo.error);
+      return setSending(false);
+    }
+    const cuerpo = { grupo: data.id, id: listo.gasto, descripcion: descripcion.trim(), importe: n, divisa, pagadoPor, fecha: instantFor(fecha), participantes: ordered };
     await enviarDesdeHoja({
       viva,
       titulo: t.grp.nuevoGasto,
       detalle: `${cuerpo.descripcion} · ${moneyCompleto(n, divisa)}`,
       enviar: async () => {
         await postJson("/api/grupos/gasto", cuerpo);
-        await onDone(t.grp.gastoHecho, id);
+        await onDone(t.grp.gastoHecho, cuerpo.id);
       },
       alFallar: (err) => setError(errorText(err)),
       textoDe: errorText,

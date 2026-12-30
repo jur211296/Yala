@@ -94,9 +94,15 @@ security definer
 set search_path = public
 as $$
 declare
-  v_row jsonb := public.web_personal_row('inbox_drafts', p_sync_id);
+  v_row jsonb;
   v_kind text;
 begin
+  -- Dos borradores del mismo gasto no se resuelven a la vez desde dos pestañas. El candado del gasto va antes que el de la
+  -- fila: al revés, cada pestaña esperaría la fila de la otra.
+  perform pg_advisory_xact_lock(hashtextextended((select auth.uid())::text || coalesce((
+    select lower(coalesce(d.split_expense_id, d.split_settlement_id)) from public.inbox_drafts d
+     where d.user_id = (select auth.uid()) and d.sync_id = p_sync_id), ''), 0));
+  v_row := public.web_personal_row('inbox_drafts', p_sync_id);
   if v_row is null or coalesce((v_row ->> 'deleted')::boolean, false) then
     raise exception 'yala_not_found' using errcode = 'P0001';
   end if;
@@ -110,9 +116,6 @@ begin
      or not public.is_group_writer(v_row ->> 'split_group_zone_id') then
     raise exception 'yala_not_allowed' using errcode = 'P0001';
   end if;
-  -- Dos borradores del mismo gasto no se resuelven a la vez desde dos pestañas.
-  perform pg_advisory_xact_lock(hashtextextended(
-    (select auth.uid())::text || lower(coalesce(v_row ->> 'split_expense_id', v_row ->> 'split_settlement_id', '')), 0));
   return v_row || jsonb_build_object('kind', v_kind);
 end;
 $$;
@@ -610,6 +613,10 @@ declare
   v_rest jsonb;
 begin
   perform public.web_personal_write_guard();
+  -- Los dos borradores se toman en orden de id: la misma transferencia, guardada a la vez desde sus dos mitades, se espera.
+  if public.web_draft_group_uuid(p_partner ->> 'id') < p_draft_id then
+    perform public.web_personal_row('inbox_drafts', (p_partner ->> 'id')::uuid);
+  end if;
   v_row := public.web_inbox_pending(p_draft_id);
   if p_own is null or p_own not in ('out', 'in') then
     raise exception 'yala_bad_request' using errcode = 'P0001';

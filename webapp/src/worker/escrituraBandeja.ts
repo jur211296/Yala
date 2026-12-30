@@ -164,6 +164,16 @@ export async function pendiente(ctx: ToolContext, id: string): Promise<{ ok: tru
   return { ok: true, b };
 }
 
+/** 409 `cambio`: no se guardó nada porque algo cambió mientras se miraba, y el pendiente sigue en la Bandeja. */
+export const CAMBIO: RespuestaDeEscritura = { ok: true, status: 409, body: { error: "cambio" } };
+
+/** Un `conflict` o `not_found` puede ser del pendiente o de lo que se eligió con él: si sigue ahí, es `cambio`. */
+export async function algoCambio(ctx: ToolContext, id: string, r: Extract<RespuestaDeEscritura, { ok: false }>): Promise<RespuestaDeEscritura> {
+  if (r.error !== "conflict" && r.error !== "not_found") return r;
+  const b = await borradorPorId(ctx, id);
+  return b && (b.status_raw ?? "pending") === "pending" ? CAMBIO : r;
+}
+
 // ─── El pago del que sale ─────────────────────────────────────────────────────────────────────────────────────
 
 /** El lazo de un borrador. `undefined`: la nube aún no tiene `web9_01`. */

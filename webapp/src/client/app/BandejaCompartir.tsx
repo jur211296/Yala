@@ -6,18 +6,20 @@ import { useEffect, useState } from "react";
 import { Plus, UserRound, Users } from "lucide-react";
 import { texts } from "../i18n";
 import { tBandejaGrupos as tg } from "../i18n/areas/bandeja-grupos";
-import { getJson, llevarAGrupo, type GrupoDetalle } from "./api";
+import { getJson, prepararParaGrupo, type GrupoDetalle } from "./api";
+import { creados, quitarElPendiente } from "./compartirMotor";
 import { NuevoGrupoHoja } from "./GrupoGestion";
 import { ExpenseSheet, Sheet, type GastoInicial, type ListaGrupos } from "./Grupos";
 import { colorSeguro, COLOR_POR_DEFECTO, iconoLucide } from "./simbolos";
 
 const t = texts();
 
-export function CompartirPendiente({ id, inicial, antes, onClose, onHecho }: {
+export function CompartirPendiente({ id, inicial, antes, textoDeFallo, onClose, onHecho }: {
   id: string;
   inicial: GastoInicial;
   /** Lo que haya que guardar del pendiente antes de llevarlo (lo corregido y sin guardar). */
   antes: () => Promise<unknown>;
+  textoDeFallo: (err: unknown) => string;
   onClose: () => void;
   onHecho: (mensaje: string, resuelto: boolean) => void;
 }) {
@@ -29,6 +31,13 @@ export function CompartirPendiente({ id, inicial, antes, onClose, onHecho }: {
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     let vigente = true;
+    const hecho = creados.get(id);
+    if (hecho) {
+      void quitarElPendiente(id, hecho.grupo, hecho.gasto).then((ido) => vigente && onHecho(ido ? t.grp.gastoHecho : tg.pendienteSigue, ido));
+      return () => {
+        vigente = false;
+      };
+    }
     getJson<ListaGrupos>("/api/grupos").then(
       (r) => vigente && setLista(r),
       () => vigente && setError(t.grp.noDisponible),
@@ -57,15 +66,17 @@ export function CompartirPendiente({ id, inicial, antes, onClose, onHecho }: {
         data={grupo}
         inicial={inicial}
         onClose={onClose}
-        onDone={async (mensaje, gasto) => {
-          // El gasto ya está en el grupo: si esto falla, se dice y no se vuelve a crear.
+        preparar={async () => {
           try {
             await antes();
-            await llevarAGrupo(id, grupo.id, gasto);
-            onHecho(mensaje, true);
-          } catch {
-            onHecho(tg.pendienteSigue, false);
+            return await prepararParaGrupo(id, grupo.id);
+          } catch (err) {
+            return { error: textoDeFallo(err) };
           }
+        }}
+        onDone={async (mensaje, gasto) => {
+          const ido = await quitarElPendiente(id, grupo.id, gasto);
+          onHecho(ido ? mensaje : tg.pendienteSigue, ido);
         }}
       />
     );

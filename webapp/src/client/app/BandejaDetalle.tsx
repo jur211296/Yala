@@ -42,6 +42,7 @@ import { MARCAS, TEXTOS, type TextosBandeja } from "../i18n/areas/bandeja";
 import { tApuntar } from "../i18n/areas/apuntar";
 import { tCompartido as tco } from "../i18n/areas/compartido";
 import { tBandejaGrupos as tg } from "../i18n/areas/bandeja-grupos";
+import { tAjustes } from "../i18n/areas/ajustes";
 import { tCuentas } from "../i18n/areas/cuentas";
 import { tRegistros } from "../i18n/areas/registros";
 import { texts } from "../i18n";
@@ -164,6 +165,7 @@ export function textoDeFallo(err: unknown): string {
   const m = motivoDeEscritura(err);
   if (m === "conflicto") return tb.yaResuelto;
   if (m === "no_existe") return tb.yaNoEsta;
+  if (m === "cambio") return tAjustes.eliminar.cambio;
   if (m === "campo:fecha") return tb.fechaHasta;
   const clave = (m.startsWith("campo:") ? m.slice(6) : m) as keyof typeof tApuntar.noGuardado;
   return tApuntar.noGuardado[clave] ?? tApuntar.noGuardado.otro;
@@ -559,7 +561,11 @@ function EditorBorrador({
       const otra = otraParteDe(err);
       if (gemelo) setParecido(gemelo);
       else if (otra) setOtraParte(otra);
-      else if (yaNoPendiente(err)) onHecho(textoDeFallo(err), true);
+      else if (motivoDeEscritura(err) === "cambio") {
+        // La otra parte ya no es la que se enseñó: el pendiente sigue, y se pregunta otra vez con lo de ahora.
+        setPareja(undefined);
+        onHecho(textoDeFallo(err), false);
+      } else if (yaNoPendiente(err)) onHecho(textoDeFallo(err), true);
       else setError(textoDeFallo(err));
     } finally {
       setOcupado(null);
@@ -751,6 +757,7 @@ function EditorBorrador({
         id={b.sync_id}
         inicial={{ importe: v.importe, divisa: cuentas?.find((c) => c.id.toLowerCase() === v.cuenta)?.divisa ?? b.divisa, descripcion: v.nota.trim(), fecha: v.fecha }}
         antes={async () => (sucio ? editarBorrador(b.sync_id, cambios) : undefined)}
+        textoDeFallo={textoDeFallo}
         onClose={() => setCompartiendo(false)}
         onHecho={(mensaje, resuelto) => {
           setCompartiendo(false);

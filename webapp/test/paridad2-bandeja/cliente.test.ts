@@ -1,6 +1,7 @@
 /** La Bandeja en la página (YAL-852): qué se manda, qué falta, qué se ofrece y los textos de la app. */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { quitarElPendiente } from "../../src/client/app/compartirMotor";
 import { aprobacionDe, completos, faltaAhora, sePuedeCompartir, transferenciaDe } from "../../src/client/app/bandejaMotor";
 import { CLAVES, TEXTOS } from "../../src/client/i18n/areas/bandeja-grupos";
 import type { Borrador } from "../../src/worker/lecturas/bandeja";
@@ -39,6 +40,32 @@ describe("lo que se manda", () => {
     expect(sePuedeCompartir(b(), "ingreso")).toBe(false);
     expect(sePuedeCompartir(b({ esDeGrupo: true }), "gasto")).toBe(false);
     expect(sePuedeCompartir(b({ source_type_raw: "bankStatement" }), "gasto")).toBe(false);
+  });
+});
+
+describe("el gasto ya está en el grupo y falta quitar el pendiente", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const contestar = (...estados: [number, unknown][]) => {
+    const pedidos: unknown[] = [];
+    vi.stubGlobal("fetch", async (_u: string, init: RequestInit) => {
+      pedidos.push(JSON.parse(String(init.body)));
+      const [status, body] = estados[Math.min(pedidos.length, estados.length) - 1]!;
+      return Response.json(body, { status });
+    });
+    return pedidos;
+  };
+  const ya = async () => undefined;
+  it("un fallo de red se reintenta con el mismo gasto", async () => {
+    const pedidos = contestar([503, { error: "no_disponible" }], [200, { id: "d" }]);
+    expect(await quitarElPendiente("d", "g", "e", ya)).toBe(true);
+    expect(pedidos).toEqual([{ id: "d", grupo: "g", gasto: "e" }, { id: "d", grupo: "g", gasto: "e" }]);
+  });
+  it("a la tercera se dice que sigue ahí; si otro lo resolvió, ya no está", async () => {
+    const pedidos = contestar([503, { error: "no_disponible" }]);
+    expect(await quitarElPendiente("d", "g", "e", ya)).toBe(false);
+    expect(pedidos).toHaveLength(3);
+    contestar([409, { error: "conflicto" }]);
+    expect(await quitarElPendiente("d", "g", "e", ya)).toBe(true);
   });
 });
 

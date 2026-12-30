@@ -91,7 +91,11 @@ export function CompletarDeGrupo({
     } catch (err) {
       const m = motivoDeEscritura(err);
       if (m === "no_existe" || (m === "conflicto" && o.clase !== "change")) onHecho(textoDeFallo(err), true);
-      else setError(m === "conflicto" ? tg.cambioPerdido : textoDeFallo(err));
+      else {
+        // Algo cambió mientras se miraba: se enseña lo de ahora, y se decide otra vez.
+        if (m === "cambio") opcionesDeGrupo(b.sync_id).then(setO, () => {});
+        setError(m === "conflicto" ? tg.cambioPerdido : textoDeFallo(err));
+      }
     } finally {
       setOcupado(false);
     }
@@ -112,11 +116,11 @@ export function CompletarDeGrupo({
         <p>{!cifras ? tg.cambioPerdido : !o.persona ? tg.cambioSinNombre(o.grupo, ...cifras) : o.importe > 0 ? tg.cambioRecibido(o.persona, o.grupo, ...cifras) : tg.cambioEnviado(o.persona, o.grupo, ...cifras)}</p>
         {fallo}
         <div className="bd-acciones bd-largas">
-          <button className="btn-s" type="button" disabled={ocupado} onClick={() => void correr(() => montoDeGrupo(b.sync_id, false), tb.cambiosGuardados)}>
+          <button className="btn-s" type="button" disabled={ocupado} onClick={() => void correr(() => montoDeGrupo(b.sync_id, false, o.importe), tb.cambiosGuardados)}>
             {c ? tg.dejarEn(dinero(c.registrado)) : t.app.descartar}
           </button>
           {c ? (
-            <button className="btn-p" type="button" disabled={ocupado} aria-busy={ocupado} onClick={() => void correr(() => montoDeGrupo(b.sync_id, true), tb.cambiosGuardados)}>
+            <button className="btn-p" type="button" disabled={ocupado} aria-busy={ocupado} onClick={() => void correr(() => montoDeGrupo(b.sync_id, true, o.importe), tb.cambiosGuardados)}>
               {tg.ajustarA(dinero(o.importe))}
             </button>
           ) : null}
@@ -148,7 +152,7 @@ export function CompletarDeGrupo({
       aria-labelledby={`${id}-t`}
       onSubmit={(e) => {
         e.preventDefault();
-        if (listo) void correr(() => completarDeGrupo(b.sync_id, { ...(pideCuenta ? { cuenta } : {}), ...(o.pideCategoria ? { subcategoria: elegida } : {}) }), tb.aprobado);
+        if (listo) void correr(() => completarDeGrupo(b.sync_id, { visto: o.importe, ...(pideCuenta ? { cuenta } : {}), ...(o.pideCategoria ? { subcategoria: elegida } : {}) }), tb.aprobado);
       }}
     >
       <div className="bd-bloque">
@@ -161,7 +165,7 @@ export function CompletarDeGrupo({
           <h4 id={`${id}-ya`}>{tg.yaApuntado}</h4>
           <p className="bd-pista">{tg.yaApuntadoNota}</p>
           {o.candidatos.map((c) => (
-            <button key={c.id} type="button" className="bd-cand" disabled={ocupado} onClick={() => void correr(() => enlazarDeGrupo(b.sync_id, c.id), tb.aprobado)}>
+            <button key={c.id} type="button" className="bd-cand" disabled={ocupado} onClick={() => void correr(() => enlazarDeGrupo(b.sync_id, c.id, o.importe), tb.aprobado)}>
               <Link2 aria-hidden={true} focusable={false} />
               <span className="fila-t">
                 <b>{c.nota ?? tb.sinDescripcion}</b>

@@ -41,8 +41,8 @@ describe("los pendientes de grupo", () => {
     expect(body).toMatchObject({ clase: "account", importe: -90, tuParte: 30, yaRegistrado: false, pideCategoria: true });
     // Solo tus cuentas en soles: ni la de dólares ni la de Grupos.
     expect(body.cuentas.map((c: { nombre: string }) => c.nombre)).toEqual(["Ahorros", "BCP"]);
-    for (const cuenta of [C.dolares, "", undefined]) expect(await post("/api/bandeja/grupo/completar", { id: D.taxi, cuenta, subcategoria: S.mercado })).toMatchObject({ status: 400, body: { campo: "cuenta" } });
-    expect((await post("/api/bandeja/grupo/completar", { id: D.taxi, cuenta: C.bcp, subcategoria: S.mercado })).status).toBe(200);
+    for (const cuenta of [C.dolares, "", undefined]) expect(await post("/api/bandeja/grupo/completar", { id: D.taxi, visto: -90, cuenta, subcategoria: S.mercado })).toMatchObject({ status: 400, body: { campo: "cuenta" } });
+    expect((await post("/api/bandeja/grupo/completar", { id: D.taxi, visto: -90, cuenta: C.bcp, subcategoria: S.mercado })).status).toBe(200);
     const a = ultima("web_draft_group_account")!;
     expect(plano(a.p_fields)).toMatchObject({ amount: -90, currency_code: "PEN", account_ref: C.bcp, subcategory_ref: S.mercado, note: "Taxi al aeropuerto", local_day: "2026-12-27" });
     expect(a.p_loan.id).toBe(TX.miParteTaxi);
@@ -53,7 +53,7 @@ describe("los pendientes de grupo", () => {
     const { post, ultima } = await montar();
     const { body } = await post("/api/bandeja/grupo", { id: D.taxi });
     expect(body.candidatos.map((c: { nota: string }) => c.nota)).toEqual(["Taxi"]);
-    expect((await post("/api/bandeja/grupo/enlazar", { id: D.taxi, registro: TX.taxiApuntado })).status).toBe(200);
+    expect((await post("/api/bandeja/grupo/enlazar", { id: D.taxi, registro: TX.taxiApuntado, visto: -90 })).status).toBe(200);
     expect(ultima("web_draft_group_link")).toMatchObject({ p_draft_id: D.taxi, p_tx_id: TX.taxiApuntado, p_loan: { id: TX.miParteTaxi } });
   });
 
@@ -70,8 +70,8 @@ describe("los pendientes de grupo", () => {
   it("un pago del grupo entra en la cuenta elegida, con lo que trae el pendiente", async () => {
     const { post, ultima } = await montar();
     expect((await post("/api/bandeja/grupo", { id: D.pago })).body).toMatchObject({ clase: "settlement", importe: 35, persona: "Lucía", pideCategoria: false });
-    expect((await post("/api/bandeja/grupo/completar", { id: D.pago, cuenta: C.dolares })).status).toBe(400);
-    expect((await post("/api/bandeja/grupo/completar", { id: D.pago, cuenta: C.ahorros })).status).toBe(200);
+    expect((await post("/api/bandeja/grupo/completar", { id: D.pago, visto: 35, cuenta: C.dolares })).status).toBe(400);
+    expect((await post("/api/bandeja/grupo/completar", { id: D.pago, visto: 35, cuenta: C.ahorros })).status).toBe(200);
     const a = ultima("web_draft_group_settle")!;
     expect(plano(a.p_fields)).toMatchObject({ amount: 35, account_ref: C.ahorros, subcategory_ref: S.sueldo, note: "Pago de Lucía" });
     expect(a.p_cols).toMatchObject({ account_ref: C.ahorros, cached_account_name: "Ahorros" });
@@ -81,7 +81,7 @@ describe("los pendientes de grupo", () => {
     const { post, ultima } = await montar();
     expect((await post("/api/bandeja/grupo", { id: D.cambio })).body).toMatchObject({ clase: "change", importe: 35, cambio: { antes: 25, registrado: 25, cuenta: C.bcp } });
     expect((await post("/api/bandeja/grupo/monto", { id: D.cambio })).status).toBe(400);
-    expect((await post("/api/bandeja/grupo/monto", { id: D.cambio, ajustar: true })).status).toBe(200);
+    expect((await post("/api/bandeja/grupo/monto", { id: D.cambio, ajustar: true, visto: 35 })).status).toBe(200);
     expect(plano({ money: ultima("web_draft_group_change")!.p_money }).amount).toBe(35);
     await post("/api/bandeja/grupo/monto", { id: D.cambio, ajustar: false });
     expect(ultima("web_draft_group_change")!.p_money).toBeNull();
@@ -89,7 +89,7 @@ describe("los pendientes de grupo", () => {
 
   it("lo que manda la página no cambia el monto, y de un grupo que no es tuyo no se lee nada", async () => {
     const { post, ultima, gs } = await montar();
-    await post("/api/bandeja/grupo/completar", { id: D.taxi, cuenta: C.bcp, subcategoria: S.mercado, importe: 1, descripcion: "x" });
+    await post("/api/bandeja/grupo/completar", { id: D.taxi, visto: -90, cuenta: C.bcp, subcategoria: S.mercado, importe: 1, descripcion: "x" });
     expect(plano(ultima("web_draft_group_account")!.p_fields)).toMatchObject({ amount: -90, note: "Taxi al aeropuerto" });
     gs.splice(0);
     expect((await post("/api/bandeja/grupo", { id: D.cena })).status).toBe(403);
@@ -178,6 +178,70 @@ describe("llevar uno a un grupo", () => {
     const { browser } = await montar();
     const { personas } = (await (await browser.request("/api/grupos")).json()) as { personas: Record<"activas" | "liquidadas", { nombre: string; propio: string | null }[]> };
     expect([...personas.activas, ...personas.liquidadas].map((p) => [p.nombre, p.propio])).toContainEqual(["Lucía", G.lucia]);
+  });
+});
+
+describe("algo cambió mientras se miraba", () => {
+  const gasto = { grupo: G.cusco, descripcion: "Cena en Maido", importe: 180, divisa: "PEN", pagadoPor: "yo", fecha: "2026-12-28T01:00:00.000Z", participantes: ["yo", "lucia", "beto"] };
+  const falla = (de: string, message: string) => ({ fn }: { fn: string }) => (fn === de ? Response.json({ code: "P0001", message }, { status: 400 }) : undefined);
+
+  it("antes de crear el gasto se mira si el pendiente sigue ahí, y el gasto lleva siempre el mismo id", async () => {
+    const { post, llamadas, tabla } = await montar();
+    const uno = await post("/api/bandeja/a-grupo", { id: D.apple, grupo: G.cusco });
+    expect(uno.status).toBe(200);
+    expect(uno.body.gasto).toMatch(/^[0-9a-f-]{36}$/);
+    expect(uno.body.gasto).not.toBe(D.apple);
+    expect((await post("/api/bandeja/a-grupo", { id: D.apple, grupo: G.cusco })).body.gasto).toBe(uno.body.gasto);
+    expect(llamadas).toHaveLength(0);
+    // Guardado en el iPhone: se dice antes de tocar el grupo.
+    tabla("inbox_drafts").find((x) => x.sync_id === D.apple)!.status_raw = "approved";
+    expect(await post("/api/bandeja/a-grupo", { id: D.apple, grupo: G.cusco })).toMatchObject({ status: 409, body: { error: "conflicto" } });
+    expect((await post("/api/bandeja/a-grupo", { id: D.sale, grupo: "ajeno" })).status).toBe(403);
+  });
+
+  it("si el iPhone ya dejó tu parte del gasto, esa fila pasa a ser el préstamo", async () => {
+    const { post, ultima } = await montar({
+      cambiar: (sb) => (sb as any).tables.set("tx_items", [{ user_id: (sb as any).tables.get("accounts")[0].user_id, sync_id: TX.suParte, date: "2026-12-28T01:00:00Z", amount: -60, currency_code: "PEN", account_ref: C.grupos, split_expense_id: G.nuevo.toUpperCase(), deleted: false }]),
+    });
+    await post("/api/grupos/gasto", { ...gasto, id: G.nuevo });
+    expect((await post("/api/bandeja/a-grupo", { id: D.apple, grupo: G.cusco, gasto: G.nuevo })).status).toBe(200);
+    const a = ultima("web_draft_to_group")!;
+    expect(a.p_loan.id).toBe(TX.suParte);
+    expect(plano(a.p_loan.fields).amount).toBe(120);
+  });
+
+  it("si aun así no cuadra, el pendiente se va y la cuenta la pregunta el iPhone", async () => {
+    const { post, llamadas } = await montar({ responder: ({ fn, args }) => (fn === "web_draft_to_group" && args.p_fields ? Response.json({ code: "P0001", message: "yala_conflict" }, { status: 400 }) : undefined) });
+    await post("/api/grupos/gasto", { ...gasto, id: G.nuevo });
+    expect((await post("/api/bandeja/a-grupo", { id: D.apple, grupo: G.cusco, gasto: G.nuevo })).status).toBe(200);
+    expect(llamadas.map((l) => !!l.args.p_fields)).toEqual([true, true, false]);
+  });
+
+  it("un importe que ya no es el que se vio no se guarda", async () => {
+    const { post, llamadas } = await montar();
+    const cambio = { status: 409, body: { error: "cambio" } };
+    expect(await post("/api/bandeja/grupo/monto", { id: D.cambio, ajustar: true, visto: 30 })).toMatchObject(cambio);
+    expect(await post("/api/bandeja/grupo/completar", { id: D.pago, cuenta: C.bcp, visto: 30 })).toMatchObject(cambio);
+    expect(await post("/api/bandeja/grupo/completar", { id: D.taxi, cuenta: C.bcp, subcategoria: S.mercado, visto: -80 })).toMatchObject(cambio);
+    expect(await post("/api/bandeja/grupo/enlazar", { id: D.taxi, registro: TX.taxiApuntado, visto: -80 })).toMatchObject(cambio);
+    expect(llamadas).toHaveLength(0);
+  });
+
+  it("lo que cambió fue el registro o la otra parte: el pendiente sigue y no se da por resuelto", async () => {
+    const enlazar = await montar({ responder: falla("web_draft_group_link", "yala_not_found") });
+    expect(await enlazar.post("/api/bandeja/grupo/enlazar", { id: D.taxi, registro: TX.taxiApuntado, visto: -90 })).toMatchObject({ status: 409, body: { error: "cambio" } });
+    const datos = { id: D.sale, importe: 500, cuenta: C.bcp, cuenta_destino: C.ahorros, fecha: "2026-12-28", pareja: D.entra };
+    const sin = await montar();
+    sin.tabla("inbox_drafts").find((x) => x.sync_id === D.entra)!.status_raw = "approved";
+    expect(await sin.post("/api/bandeja/transferir", datos)).toMatchObject({ status: 409, body: { error: "cambio" } });
+    const aLaVez = await montar({ responder: falla("web_draft_to_transfer", "yala_conflict") });
+    expect(await aLaVez.post("/api/bandeja/transferir", datos)).toMatchObject({ status: 409, body: { error: "cambio" } });
+  });
+
+  it("sin nada tuyo aún de ese gasto, lo pagado va con su préstamo", async () => {
+    const { post, ultima } = await montar({ cambiar: (_sb, _g, o) => o[D.taxi]!.legs.splice(0) });
+    await post("/api/bandeja/grupo/completar", { id: D.taxi, visto: -90, cuenta: C.bcp, subcategoria: S.mercado });
+    expect(plano(ultima("web_draft_group_account")!.p_loan.fields).amount).toBe(60);
   });
 });
 

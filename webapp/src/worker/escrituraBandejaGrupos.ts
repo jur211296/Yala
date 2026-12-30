@@ -17,9 +17,10 @@ import { LOAN_TO_GROUPS_NAMES } from "../../../shared-core/src/logic/groups";
 import { utcDateKey } from "../../../shared-core/src/logic/fx";
 import { num } from "../../../shared-core/src/logic/types";
 import { loadRates, type ToolContext } from "../../../shared-core/src/toolCore";
-import { columnas, contexto, efectivaMs, entrada, leerCuenta, leerSubcategoria, pendiente, uuid, type Contexto, type CuentaFila, type Fallo } from "./escrituraBandeja";
+import { algoCambio, CAMBIO, columnas, contexto, efectivaMs, entrada, leerCuenta, leerSubcategoria, pendiente, uuid, type Contexto, type CuentaFila, type Fallo } from "./escrituraBandeja";
 import { grupoMoney, instanteGuardable } from "./escrituraMovimientos";
 import { empaquetar } from "./escrituraPersonal";
+import { idDeParte } from "./groupsWrite";
 import { gastoDelGrupo, nombreDelGrupo, pagoDelGrupo, type WebGroupRows } from "./groups";
 import { borradorPorId, type ClaseDeGrupo, type OpcionesDeGrupo } from "./lecturas/bandeja";
 import type { PeticionDeEscritura, RespuestaDeEscritura, RutaDeEscritura } from "./rutasEscritura";
@@ -204,13 +205,20 @@ async function categoriaDeGasto(ctx: ToolContext, id: string) {
 const enDivisa = (cuenta: CuentaFila | null, divisa: string): cuenta is CuentaFila =>
   !!cuenta && cuenta.is_archived !== true && cuenta.is_system_account !== true && (cuenta.currency_code ?? "").toUpperCase() === divisa;
 
+/** Lo que la hoja enseñaba es lo que hay ahora: el iPhone o el grupo pudieron cambiarlo mientras se miraba. */
+const esLoVisto = (visto: unknown, ahora: number | string | null) => typeof visto === "number" && Math.abs(visto - (num(ahora) ?? 0)) < 0.005;
+
+/** El préstamo que falta al dejar lo pagado en tu cuenta; con el puente encendido ya está. */
+const elPrestamo = (ctx: ToolContext, nowMs: number, c: Contexto, e: GastoDeGrupo, legs: readonly Pata[]) =>
+  legs.some((l) => l.role === "loan") ? ({ ok: true, loan: null } as const) : prestamoDe(ctx, nowMs, c, e, legs.find((l) => l.role === "share") ?? null);
+
 const hecho = (id: string, r: { value: Record<string, unknown> }): RespuestaDeEscritura => ({
   ok: true,
   body: { id, ...(r.value.already === true ? { ya: true } : {}) },
 });
 
 async function completar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
-  const cuerpo = (p.cuerpo ?? {}) as { id?: unknown; cuenta?: unknown; subcategoria?: unknown };
+  const cuerpo = (p.cuerpo ?? {}) as { id?: unknown; cuenta?: unknown; subcategoria?: unknown; visto?: unknown };
   const id = uuid(cuerpo.id);
   if (!id) return entrada("id");
   const leido = await leerOpciones(p, id);
@@ -219,7 +227,7 @@ async function completar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> 
   const ctx = p.lector;
   const subId = cuerpo.subcategoria == null || cuerpo.subcategoria === "" ? null : uuid(cuerpo.subcategoria);
   if (o.kind === "change") return { ok: false, error: "not_allowed" };
-  if (o.kind === "settlement") return registrarPago(p, id, o, cuerpo.cuenta);
+  if (o.kind === "settlement") return esLoVisto(cuerpo.visto, o.amount) ? registrarPago(p, id, o, cuerpo.cuenta) : CAMBIO;
 
   // Ya está en una de tus cuentas: la base solo quita el pendiente.
   if (o.kind === "account" && yaEsta(o)) {
@@ -239,6 +247,7 @@ async function completar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> 
   const e = gastoDelGrupo(g, o.expense_id ?? "");
   if (!e) return { ok: false, error: "not_found" };
   if (!e.pagasteTu || !(e.importe > 0)) return { ok: false, error: "not_allowed" };
+  if (!esLoVisto(cuerpo.visto, -e.importe)) return CAMBIO;
   const cuentaId = uuid(cuerpo.cuenta);
   const cuenta = cuentaId ? await leerCuenta(ctx, cuentaId) : null;
   // Como el selector del iPhone: solo las cuentas en la moneda del gasto.
@@ -246,8 +255,7 @@ async function completar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> 
   const c = await contexto(ctx, p.nowMs, [cuenta.currency_code]);
   const real = await registroDe(ctx, p.nowMs, c, e, -e.importe, { cuenta: cuentaId!, categoria: sub?.categoria ?? null, subcategoria: sub?.id ?? null });
   if (!real.ok) return real;
-  const mia = (o.legs ?? []).find((l) => l.role === "share") ?? null;
-  const prestamo = mia ? await prestamoDe(ctx, p.nowMs, c, e, mia) : ({ ok: true, loan: null } as const);
+  const prestamo = await elPrestamo(ctx, p.nowMs, c, e, o.legs ?? []);
   if (!prestamo.ok) return prestamo;
   const r = await p.rpc("web_draft_group_account", {
     p_draft_id: id,
@@ -256,12 +264,12 @@ async function completar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> 
     p_loan: prestamo.loan,
     p_row_hlc: p.reloj.siguiente(),
   });
-  return r.ok ? hecho(id, r) : r;
+  return r.ok ? hecho(id, r) : algoCambio(ctx, id, r);
 }
 
 /** «¿Ya lo apuntaste?»: el registro que ya estaba pasa a ser el del gasto. */
 async function enlazar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
-  const cuerpo = (p.cuerpo ?? {}) as { id?: unknown; registro?: unknown };
+  const cuerpo = (p.cuerpo ?? {}) as { id?: unknown; registro?: unknown; visto?: unknown };
   const [id, registro] = [uuid(cuerpo.id), uuid(cuerpo.registro)];
   if (!id) return entrada("id");
   if (!registro) return entrada("registro");
@@ -270,12 +278,12 @@ async function enlazar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
   const { o, g } = leido;
   const e = gastoDelGrupo(g, o.expense_id ?? "");
   if (o.kind !== "account" || !e || !e.pagasteTu) return { ok: false, error: "not_allowed" };
-  const mia = (o.legs ?? []).find((l) => l.role === "share") ?? null;
+  if (!esLoVisto(cuerpo.visto, -e.importe)) return CAMBIO;
   const c = await contexto(p.lector, p.nowMs, []);
-  const prestamo = mia ? await prestamoDe(p.lector, p.nowMs, c, e, mia) : ({ ok: true, loan: null } as const);
+  const prestamo = await elPrestamo(p.lector, p.nowMs, c, e, o.legs ?? []);
   if (!prestamo.ok) return prestamo;
   const r = await p.rpc("web_draft_group_link", { p_draft_id: id, p_tx_id: registro, p_loan: prestamo.loan, p_row_hlc: p.reloj.siguiente() });
-  return r.ok ? hecho(id, r) : r;
+  return r.ok ? hecho(id, r) : algoCambio(p.lector, id, r);
 }
 
 // ─── Los pagos ────────────────────────────────────────────────────────────────────────────────────────────────
@@ -322,12 +330,12 @@ async function registrarPago(p: PeticionDeEscritura, id: string, o: Opciones, el
     p_cols: pinta.cols,
     p_row_hlc: p.reloj.siguiente(),
   });
-  return r.ok ? hecho(id, r) : r;
+  return r.ok ? hecho(id, r) : algoCambio(ctx, id, r);
 }
 
 /** «Ajustar a S/ 35» o «Dejar en S/ 25». */
 async function monto(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
-  const cuerpo = (p.cuerpo ?? {}) as { id?: unknown; ajustar?: unknown };
+  const cuerpo = (p.cuerpo ?? {}) as { id?: unknown; ajustar?: unknown; visto?: unknown };
   const id = uuid(cuerpo.id);
   if (!id) return entrada("id");
   if (typeof cuerpo.ajustar !== "boolean") return entrada("ajustar");
@@ -338,6 +346,7 @@ async function monto(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
     const o = leido.value as unknown as Opciones;
     const importe = num(o.amount);
     if (o.kind !== "change" || !o.target || !importe) return { ok: false, error: "conflict" };
+    if (!esLoVisto(cuerpo.visto, importe)) return CAMBIO;
     const instante = new Date(o.target.date).toISOString();
     const [c, book] = await Promise.all([contexto(p.lector, p.nowMs, []), loadRates(p.lector, utcDateKey(instante) ?? instante.slice(0, 10))]);
     money = grupoMoney(importe, o.target.currency, c.preferida, instante, book);
@@ -348,49 +357,74 @@ async function monto(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
 
 // ─── Llevar un pendiente a un grupo ───────────────────────────────────────────────────────────────────────────
 
+/** Tu parte de ese gasto en «Grupos», si el iPhone ya la dejó; o que no hay que crear préstamo, porque ya está. */
+async function patasDelGasto(ctx: ToolContext, gasto: string, divisa: string): Promise<Pata[]> {
+  const [filas, sistema] = await Promise.all([
+    ctx.reader.one<{ sync_id: string; amount: number | string; account_ref: string | null }>(
+      "tx_items",
+      [["select", "sync_id,amount,account_ref"], NOT_DELETED, ["split_expense_id", `in.(${gasto.toUpperCase()},${gasto.toLowerCase()})`], ["order", "sync_id.asc"]],
+      20,
+    ),
+    ctx.reader.all<{ sync_id: string }>("accounts", [["select", "sync_id"], NOT_DELETED, ["is_system_account", "is.true"], ["currency_code", `eq.${divisa}`], ["order", "sync_id.asc"]]),
+  ]);
+  const deGrupos = new Set(sistema.rows.map((a) => a.sync_id.toLowerCase()));
+  return filas.map((t) => ({ id: t.sync_id, amount: t.amount, classified: false, role: !deGrupos.has(t.account_ref?.toLowerCase() ?? "") ? "real" : (num(t.amount) ?? 0) < 0 ? "share" : "loan" }));
+}
+
 /**
- * El gasto de grupo ya está creado (`/api/grupos/gasto`): el pendiente se va, como `handleDraftConvertedToGroupExpense`. Si
- * pagaste tú y el pendiente tenía una cuenta en esa moneda, lo pagado queda en ella; si no, el iPhone pregunta la cuenta.
+ * Llevar un pendiente a un grupo va en dos pasos, porque el gasto va cifrado y lo escribe el gateway:
+ * 1. Sin `gasto`: ¿sigue pendiente? Contesta el id que tendrá el gasto, siempre el mismo para ese pendiente: repetirlo, o
+ *    hacerlo desde dos pestañas, no crea dos gastos en el grupo.
+ * 2. Con `gasto`, ya creado por `/api/grupos/gasto`: el pendiente se va, como `handleDraftConvertedToGroupExpense`. Si pagaste
+ *    tú y tenía una cuenta en esa moneda, lo pagado queda en ella; si no, el iPhone pregunta la cuenta.
  */
 async function llevarAGrupo(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
   const cuerpo = (p.cuerpo ?? {}) as { id?: unknown; grupo?: unknown; gasto?: unknown };
   const [id, gasto] = [uuid(cuerpo.id), uuid(cuerpo.gasto)];
   if (!id) return entrada("id");
-  if (!gasto) return entrada("gasto");
+  if (!gasto && cuerpo.gasto !== undefined) return entrada("gasto");
   if (typeof cuerpo.grupo !== "string" || !cuerpo.grupo) return entrada("grupo");
   const ctx = p.lector;
   const r0 = await pendiente(ctx, id);
   if (!r0.ok) return r0;
   const b = r0.b;
   const g = p.grupo ? await p.grupo(cuerpo.grupo) : null;
+  if (!gasto) return g ? { ok: true, body: { id, gasto: await idDeParte(id, 1) } } : { ok: false, error: "not_allowed" };
   const e = g && gastoDelGrupo(g, gasto);
   if (!e) return { ok: false, error: "not_found" };
 
-  let campos: Campos | null = null;
-  let loan: { id: string; fields: Campos } | null = null;
   const cuentaId = uuid(b.account_ref);
   const cuenta = e.pagasteTu && cuentaId ? await leerCuenta(ctx, cuentaId) : null;
-  if (enDivisa(cuenta, e.divisa)) {
+  /** Lo pagado y su préstamo, con lo que haya ahora; `null`: que la cuenta la pregunte el iPhone. */
+  const enTuCuenta = async (): Promise<{ campos: Campos; loan: { id: string; fields: Campos } | null } | null> => {
+    if (!enDivisa(cuenta, e.divisa)) return null;
     const c = await contexto(ctx, p.nowMs, [cuenta.currency_code]);
     const subId = uuid(b.subcategory_ref);
     const sub = subId ? await categoriaDeGasto(ctx, subId) : null;
     const etiquetas = (b.tag_refs ?? []).map(uuid).filter((t): t is string => !!t);
     const [real, prestamo] = await Promise.all([
       registroDe(ctx, p.nowMs, c, e, -e.importe, { cuenta: cuentaId!, categoria: sub?.categoria ?? null, subcategoria: sub?.id ?? null, etiquetas }),
-      prestamoDe(ctx, p.nowMs, c, e, null),
+      patasDelGasto(ctx, gasto, e.divisa).then((patas) => elPrestamo(ctx, p.nowMs, c, e, patas)),
     ]);
-    // Sin dónde dejar el préstamo, el gasto contaría entero: mejor que la cuenta la pregunte el iPhone.
-    if (real.ok && prestamo.ok) [campos, loan] = [real.campos, prestamo.loan];
-  }
-  const r = await p.rpc("web_draft_to_group", {
-    p_draft_id: id,
-    p_group_id: cuerpo.grupo,
-    p_expense_id: gasto,
-    p_tx_id: campos ? crypto.randomUUID() : null,
-    p_fields: campos,
-    p_loan: loan,
-    p_row_hlc: p.reloj.siguiente(),
-  });
+    // Sin dónde dejar el préstamo, el gasto contaría entero.
+    return real.ok && prestamo.ok ? { campos: real.campos, loan: prestamo.loan } : null;
+  };
+  const mandar = (x: Awaited<ReturnType<typeof enTuCuenta>>) =>
+    p.rpc("web_draft_to_group", {
+      p_draft_id: id,
+      p_group_id: cuerpo.grupo,
+      p_expense_id: gasto,
+      p_tx_id: x ? crypto.randomUUID() : null,
+      p_fields: x?.campos ?? null,
+      p_loan: x?.loan ?? null,
+      p_row_hlc: p.reloj.siguiente(),
+    });
+  const primero = await enTuCuenta();
+  let r = await mandar(primero);
+  // El iPhone, abierto a la vez, pudo dejar tu parte entre la lectura y la escritura: se vuelve a leer. Si aun así no cuadra,
+  // el gasto ya está en el grupo y lo que importa es que el pendiente se vaya: la cuenta la pregunta el iPhone.
+  if (!r.ok && r.error === "conflict" && primero) r = await mandar(await enTuCuenta());
+  if (!r.ok && (r.error === "conflict" || r.error === "not_allowed") && primero) r = await mandar(null);
   return r.ok ? { ok: true, body: { id } } : r;
 }
 

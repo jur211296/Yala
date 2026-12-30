@@ -16,6 +16,8 @@ import { num } from "../../../shared-core/src/logic/types";
 import { loadRates, type ToolContext } from "../../../shared-core/src/toolCore";
 import { alGuardar, type CambioDePago } from "./bandejaPagos";
 import {
+  algoCambio,
+  CAMBIO,
   calendario,
   columnas,
   contexto,
@@ -117,7 +119,7 @@ async function transferir(p: PeticionDeEscritura): Promise<RespuestaDeEscritura>
   if (candidata && !pareja) {
     return { ok: true, status: 409, body: { error: "otra_parte", pareja: { id: candidata.id, importe: candidata.importe, divisa: divEnfrente, cuenta: enfrente.name ?? "" } } };
   }
-  if (cuerpo.pareja !== undefined && !respondida && !pareja) return { ok: false, error: "conflict" };
+  if (cuerpo.pareja !== undefined && !respondida && !pareja) return CAMBIO;
 
   const book = await loadRates(ctx, utcDateKey(instante) ?? instante.slice(0, 10));
   const otro = divPropia === divEnfrente ? d.importe : pareja ? Math.abs(pareja.importe) : convertir(d.importe, divPropia, divEnfrente, instante, book);
@@ -194,7 +196,7 @@ async function transferir(p: PeticionDeEscritura): Promise<RespuestaDeEscritura>
     p_payment: movimientoDePago(pago, cambio),
     p_row_hlc: p.reloj.siguiente(),
   });
-  return r.ok ? { ok: true, body: { id, ids: [idSale, idEntra], transferencia: par, ...(pareja ? { pareja: pareja.id } : {}) } } : r;
+  return r.ok ? { ok: true, body: { id, ids: [idSale, idEntra], transferencia: par, ...(pareja ? { pareja: pareja.id } : {}) } } : algoCambio(ctx, id, r);
 }
 
 export const TRANSFERIR_BORRADOR: RutaDeEscritura = { escribir: transferir };

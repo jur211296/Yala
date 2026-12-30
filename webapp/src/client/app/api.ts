@@ -399,18 +399,23 @@ export function opcionesDeGrupo(id: string): Promise<OpcionesDeGrupo> {
 /** `ya`: ese gasto o ese pago ya estaba en tus cuentas, y solo se quitó el pendiente. */
 type HechoDeGrupo = Promise<{ id: string; ya?: boolean }>;
 
-export function completarDeGrupo(id: string, datos: { cuenta?: string; subcategoria?: string }): HechoDeGrupo {
+export function completarDeGrupo(id: string, datos: { cuenta?: string; subcategoria?: string; visto?: number }): HechoDeGrupo {
   return postJson("/api/bandeja/grupo/completar", { id, ...datos });
 }
 
 /** «¿Ya lo apuntaste?»: `registro` pasa a ser el de ese gasto. */
-export function enlazarDeGrupo(id: string, registro: string): HechoDeGrupo {
-  return postJson("/api/bandeja/grupo/enlazar", { id, registro });
+export function enlazarDeGrupo(id: string, registro: string, visto: number): HechoDeGrupo {
+  return postJson("/api/bandeja/grupo/enlazar", { id, registro, visto });
 }
 
 /** Ajustar el registro al monto nuevo, o dejarlo como está. */
-export function montoDeGrupo(id: string, ajustar: boolean): HechoDeGrupo {
-  return postJson("/api/bandeja/grupo/monto", { id, ajustar });
+export function montoDeGrupo(id: string, ajustar: boolean, visto: number): HechoDeGrupo {
+  return postJson("/api/bandeja/grupo/monto", { id, ajustar, visto });
+}
+
+/** Antes de crear el gasto: ¿el pendiente sigue ahí? Da el id del gasto, siempre el mismo para ese pendiente. */
+export function prepararParaGrupo(id: string, grupo: string): Promise<{ gasto: string }> {
+  return postJson("/api/bandeja/a-grupo", { id, grupo });
 }
 
 /** El gasto ya está creado en el grupo: el pendiente se va. */
@@ -879,6 +884,7 @@ export function motivoDeEscritura(err: unknown): string {
     no_permitido: "no_permitido",
     sin_permiso_de_escritura: "permiso",
     conflicto: "conflicto",
+    cambio: "cambio",
     duplicado: "duplicado",
     limite: "limite",
   };

@@ -107,3 +107,6 @@ Por qué: el despliegue de la web y el del SQL no son a la vez. Alternativa desc
 
 **D12 · Detalles que salieron al construir** → (a) Un gasto o pago que ya está en tus cuentas no se registra otra vez: se quita el pendiente y se avisa. (b) Un pendiente de grupo no se descarta en la web, como hasta hoy. (c) Las cuentas que se ofrecen las decide el servidor: misma moneda, sin archivadas ni la de «Grupos»; tampoco se transfiere a esa. (d) «Compartido» ofrece las personas con las que ya tienes un grupo de dos; una nueva se añade en el iPhone. (e) Si el grupo no usa la moneda del pendiente, el monto se escribe a mano.
 Por qué: son las reglas del iPhone o las que la web ya tenía. Alternativa descartada: relajarlas solo en la web.
+
+**D13 · Revisor con contexto limpio antes del PR** → Se pasó, aunque la checklist del gate no aplica a `webapp/`, porque el cambio mueve dinero. Encontró ocho fallos; siete se arreglaron. Los dos graves: «Compartido» creaba el gasto sin mirar si el pendiente seguía ahí, y reintentarlo lo creaba dos veces.
+Queda uno, menor: si un gasto de grupo cambió y el iPhone no ha pasado todavía, el préstamo que ya estaba en «Grupos» sigue con el importe viejo hasta que pase. Le ocurre igual a cualquier gasto de grupo editado, no solo desde la Bandeja.
