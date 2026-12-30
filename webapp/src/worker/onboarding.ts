@@ -232,8 +232,8 @@ export const COMPLETAR_ALTA: RutaDeEscritura = { escribir: completar };
  */
 export async function estadoDelAlta(
   llamar: (fn: "web_onboarding_state", args: Record<string, unknown>) => Promise<EscrituraResult>,
-): Promise<{ disponible: boolean; pendiente: boolean }> {
+): Promise<{ disponible: boolean; pendiente: boolean; completa: boolean }> {
   const r = await llamar("web_onboarding_state", {});
-  if (!r.ok) return { disponible: false, pendiente: false };
-  return { disponible: true, pendiente: r.value.pendiente === true };
+  if (!r.ok) return { disponible: false, pendiente: false, completa: false };
+  return { disponible: true, pendiente: r.value.pendiente === true, completa: r.value.kind === "complete" };
 }

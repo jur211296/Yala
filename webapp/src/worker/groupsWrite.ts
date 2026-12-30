@@ -123,6 +123,8 @@ export interface WebMemberInput {
 export interface GroupsWriterBinding {
   addExpense(token: string, input: WebExpenseInput | WebExactExpenseCall): Promise<WebWriteResult>;
   addSettlement(token: string, input: WebSettlementInput): Promise<WebWriteResult>;
+  /** YAL-859: elimina la cuenta entera y sale de sus grupos. En un gateway anterior, la llamada falla. */
+  deleteAccount?(token: string): Promise<WebWriteResult>;
   createInvite(token: string, groupId: string): Promise<WebInviteResult>;
   moveRecord?(token: string, input: WebMoveRecordInput): Promise<WebWriteResult>;
   createGroup?(token: string, input: WebCreateGroupInput): Promise<WebCreateGroupResult>;

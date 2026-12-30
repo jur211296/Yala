@@ -225,6 +225,20 @@ un permiso propio de la web, por el gateway, solo en staging hasta una revisión
   `bash test/paridad2-pagos-metas/sql/correr.sh`. Sin aplicarla lo demás funciona igual, y ese pendiente lo crea el iPhone al abrirse.
 - **Queda en el iPhone:** los pagos de Grupos y los registros de un grupo, que la base no deja enlazar desde la web.
 
+## Tu moneda y tu cuenta, en Ajustes (YAL-859)
+
+- **Moneda principal y secundarias** (`/api/divisas/guardar`, `src/worker/escrituraDivisas.ts`; hojas en `ElegirMoneda.tsx`): solo
+  cambia la preferencia. Ningún registro se reescribe: la app y la web reconvierten cada uno con la tasa de su día.
+- **Eliminar la cuenta** (`/api/cuenta/eliminar`, `CuentaYala.tsx`) pasa por el gateway (`WebGroupsWriter.deleteAccount`), que tiene la
+  llave de los nombres de Grupos y limpia lo que vive en Cloudflare. En la base es una sola transacción: sale de los grupos y borra la
+  cuenta, o no hace nada. Si un iPhone está llevando o trayendo los datos, se rechaza. Después se cierran todas las sesiones web.
+- **De solo Grupos a Yala completo** (`/api/cuenta/activar-completo`): abre el alta de siempre. Hasta su primer paso nada cambia y
+  «Ahora no» devuelve a Grupos (`/api/cuenta/seguir-en-grupos`).
+- **Vaciar datos** sigue solo en el iPhone: `tickets/backlog/2026-12-30-web-vaciar-datos.md`.
+- **SQL:** `supabase/web9_18_paridad_ajustes.sql`, después de web6_01 y web9_01, con las tablas de Grupos. Prueba:
+  `bash test/paridad2-ajustes/sql/correr.sh`. Sin aplicarla, o con el gateway anterior, las secundarias y eliminar la cuenta dicen que no
+  están disponibles; cambiar la principal y pasar a Yala completo funcionan.
+
 ## Préstamos del banco: crear, terminar y eliminar (YAL-856)
 
 - **Un préstamo** es un pago planificado mensual de gasto con las columnas `loan_*` (`/api/prestamos/guardar`, `/terminar` y `/borrar`,

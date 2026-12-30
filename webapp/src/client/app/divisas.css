@@ -215,3 +215,83 @@ button.aj-fila.dv-abrir:focus-visible {
   color: var(--ink2);
   font-size: 13.5px;
 }
+
+/* ── Elegir tus monedas (YAL-859) ── */
+.dv-hoja .dv-lista > li + li {
+  border-top: 1px solid var(--line);
+}
+.dv-lista > li > button.aj-fila.dv-elegir {
+  border-top: 0;
+  font-size: 15px;
+}
+button.dv-elegir:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--acc) 7%, transparent);
+}
+button.dv-elegir:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.dv-ok {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+  color: var(--acc);
+}
+.dv-cambio {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 14px 16px;
+  border-radius: var(--radio-tarjeta);
+  background: color-mix(in srgb, var(--acc) 16%, transparent);
+}
+.dv-cambio p {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
+}
+.dv-cambio p > span:first-child {
+  color: var(--ink2);
+  font-size: 13px;
+}
+.dv-cambio svg {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  color: var(--ink2);
+}
+.dv-efectos {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+}
+.dv-efectos li {
+  display: flex;
+  gap: 10px;
+}
+.dv-efectos svg {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  margin-top: 1px;
+  color: var(--acc);
+}
+/* «Guardar» queda a la vista con la lista larga detrás. */
+.dv-guardar {
+  position: sticky;
+  bottom: -18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 -18px -18px;
+  padding: 10px 18px 18px;
+  border-top: 1px solid var(--line);
+  background: var(--sheet);
+}

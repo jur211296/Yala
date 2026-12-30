@@ -38,7 +38,7 @@ export const ES_AR: TextsPatch = {
     sesionesNota: "Al cerrar una, esa pestaña se vacía en menos de un minuto. También podés cerrarlas desde tu iPhone: Ajustes › Tu cuenta de Yala › Navegadores conectados.",
     noCargo: "No se pudo cargar. Volvé a intentarlo.",
     recogidoToast: "Tu iPhone ya lo recogió: lo vas a ver en su Bandeja.",
-    soloGruposCuerpo: "Tu cuenta usa Yala solo para Grupos. Para ver acá tus cuentas, registros y estadísticas, elegí «Activar Yala completo» en la app de Yala en tu iPhone.",
+    soloGruposCuerpo: "Tu cuenta usa Yala solo para Grupos. Para ver acá tus cuentas, registros y estadísticas, activá Yala completo.",
   },
   est: {
     nota: "Las mismas cifras que Estadísticas en tu iPhone. Para filtrar por cuenta o etiqueta, usá tu iPhone.",

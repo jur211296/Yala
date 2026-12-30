@@ -44,6 +44,7 @@ import {
   type WebChatInput,
   type WebTranscriptionInput,
 } from "./web/aiGateway";
+import { deleteWebAccount } from "./web/accountDelete";
 import { activateWebMail, getWebMailState, type WebMailResult } from "./web/mailSettings";
 
 export { default } from "./index";
@@ -132,6 +133,11 @@ export class WebGroupsWriter extends WorkerEntrypoint<Env> {
 
   async revokeInvite(token: string, input: { groupId: string; token: string }): Promise<WebWriteResult> {
     return revokeWebInvite(this.env, this.tok(token), input);
+  }
+
+  /** YAL-859: eliminar la cuenta desde la web (`webapp/supabase/web9_18_paridad_ajustes.sql`). Ver `src/web/accountDelete.ts`. */
+  async deleteAccount(token: string): Promise<WebWriteResult> {
+    return deleteWebAccount(this.env, this.tok(token));
   }
 }
 

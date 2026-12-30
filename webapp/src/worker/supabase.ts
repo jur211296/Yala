@@ -267,17 +267,21 @@ export function refreshTokens(env: Env, fetcher: Fetcher, refresh: string): Prom
 export interface Account {
   nombre: string;
   correo: string | null;
+  /** Con qué se creó la cuenta (`app_metadata.provider`), si es una de las tres puertas de Yala. Lo pide activar Yala completo. */
+  proveedor?: "apple" | "google" | "email";
 }
 
 /** Qué se enseña como nombre: el de Apple o Google si lo dieron; si no, el correo; si tampoco, «Tu cuenta». */
-export function accountFrom(user: { email?: unknown; user_metadata?: Record<string, unknown> | null }): Account {
+export function accountFrom(user: { email?: unknown; user_metadata?: Record<string, unknown> | null; app_metadata?: Record<string, unknown> | null }): Account {
   const meta = user.user_metadata ?? {};
   const correo = typeof user.email === "string" && user.email ? user.email : null;
+  const p = user.app_metadata?.provider;
+  const con = p === "apple" || p === "google" || p === "email" ? { proveedor: p as "apple" | "google" | "email" } : {};
   for (const key of ["full_name", "name"]) {
     const v = meta[key];
-    if (typeof v === "string" && v.trim()) return { nombre: v.trim(), correo };
+    if (typeof v === "string" && v.trim()) return { nombre: v.trim(), correo, ...con };
   }
-  return { nombre: correo ?? "", correo };
+  return { nombre: correo ?? "", correo, ...con };
 }
 
 /**

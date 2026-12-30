@@ -23,6 +23,8 @@
  *   POST /api/grupos/gasto-exacto   un gasto con cuotas exactas por persona (dividir una boleta, paridad 4/9)
  *   GET  /api/sesiones          las sesiones web de la cuenta
  *   POST /api/sesiones/cerrar   cierra otra sesión web de la cuenta ({id}); `cerrar-otras` cierra todas menos esta
+ *   POST /api/cuenta/activar-completo  una cuenta «solo Grupos» pasa al alta (YAL-859); `seguir-en-grupos` vuelve antes de crear nada
+ *   POST /api/cuenta/eliminar   elimina la cuenta ({confirmado: true}): sale de sus grupos y borra todo, por el gateway
  *   GET  /api/dispositivo/sesiones          el iPhone («Navegadores conectados»), con el token de su sesión
  *   POST /api/dispositivo/sesiones/cerrar   ídem, una ({id}) o `cerrar-todas`
  *   POST /auth/start            verifica Turnstile y manda al login de Apple o Google (vía Supabase)
@@ -56,6 +58,7 @@ import {
   pkceLogin,
   refreshTokens,
   socialAuthorizeUrl,
+  type Account,
   type NormalSession,
 } from "./supabase";
 import { verifyTurnstile } from "./turnstile";
@@ -293,6 +296,9 @@ async function route(request: Request, url: URL, ctx: Ctx): Promise<Response> {
     // El alta desde la web (paridad 9/9): solo con la marca de alta en la sesión.
     const alta = rutaDeEscritura(path, RUTAS_DE_ALTA);
     if (alta) return withLive(request, ctx, (live) => altaWrite(request, ctx, live, alta, path));
+    if (path === "/api/cuenta/eliminar") return withLive(request, ctx, (live) => eliminarCuenta(request, ctx, live));
+    if (path === "/api/cuenta/activar-completo") return withLive(request, ctx, (live) => activarCompleto(ctx, live));
+    if (path === "/api/cuenta/seguir-en-grupos") return withLive(request, ctx, (live) => Promise.resolve(seguirEnGrupos(live)));
     if (path === "/api/sesiones/cerrar-otras") return withLive(request, ctx, (live) => closeAll(ctx, live.session.sub, live.session.access, live.session.pid));
     // Escritura directa en la nube personal (`rutasEscritura.ts`): solo con la nube completa.
     const escritura = rutaDeEscritura(path, ctx.escritura);
@@ -511,9 +517,11 @@ function unauthorized(hadCookie: boolean): Response {
 interface Live {
   token: string;
   session: Session;
-  account: { nombre: string; correo: string | null };
+  account: Account;
   /** El handler renovó los tokens (escribir en Grupos con un token de antes de web3_02): hay que guardarlos. */
   refreshed?: boolean;
+  /** La cuenta se eliminó: esta sesión ya no se guarda ni renueva su cookie. */
+  cerrada?: boolean;
 }
 
 /** Borra una sesión que ya no sirve: la del KV y su entrada en la lista. */
@@ -571,6 +579,7 @@ async function withLive(request: Request, ctx: Ctx, handler: (live: Live) => Pro
 
   const live: Live = { token, session, account: user.account };
   const res = await handler(live);
+  if (live.cerrada) return res;
   const wrote = await saveSession(env.WEB_KV, token, session, now, changed || live.refreshed === true);
   if (wrote && session.pid) await touchEntry(ctx, session).catch(() => undefined);
   if (wrote && !session.shared) res.headers.append("Set-Cookie", sessionCookie(token, false, remainingSeconds(session, now)));
@@ -849,6 +858,9 @@ async function altaWrite(request: Request, ctx: Ctx, live: Live, ruta: RutaDeEsc
   const res = await personalWrite(request, ctx, live, ruta, { alta: { proveedor, dispositivo: `web:${live.session.pid}` } });
   if (!res.ok) return res;
   if (path === "/api/onboarding/activar") {
+    // Quien venía de solo Grupos ya tiene la cuenta completa: desde aquí no se vuelve atrás.
+    live.session.soloGrupos = false;
+    live.refreshed = true;
     // Activada y aún vacía: si cierra el navegador ahora, la próxima entrada la devuelve al alta y no a un Panel vacío.
     await ctx.env.WEB_KV.put(altaKey(live.session.sub), proveedor, { expirationTtl: ALTA_TTL_SECONDS });
   } else if (path === "/api/onboarding/completar") {
@@ -858,6 +870,107 @@ async function altaWrite(request: Request, ctx: Ctx, live: Live, ruta: RutaDeEsc
     log("web_alta_completada");
   }
   return res;
+}
+
+// ─── La cuenta (YAL-859): activar Yala completo y eliminarla ─────────────────────────────────────────────────────
+
+/** El estado de la cuenta en la base, con el rol que escribe: un token de antes de web3_02 se renueva una vez. */
+function estadoDeLaCuenta(ctx: Ctx, live: Live) {
+  return estadoDelAlta((fn, args) =>
+    conRenovacion(live.session.access, (token) => llamarRpc(ctx.env, ctx.fetcher, token, fn, args), async () => {
+      const fresh = await ensureFresh(ctx, live.session, true);
+      if (!fresh.ok || !fresh.changed) return null;
+      live.refreshed = true;
+      return live.session.access;
+    }),
+  );
+}
+
+/**
+ * `POST /api/cuenta/activar-completo`: una sesión «solo Grupos» pasa al alta que ya existe. Aquí no se escribe nada en la cuenta:
+ * eso lo hace el primer paso del alta, y hasta entonces se puede volver (`seguir-en-grupos`). Si la cuenta ya se completó en
+ * otro sitio, la sesión entra directa.
+ */
+async function activarCompleto(ctx: Ctx, live: Live): Promise<Response> {
+  if (!live.session.soloGrupos) return json({ estado: "completa" });
+  const estado = await estadoDeLaCuenta(ctx, live);
+  if (!estado.disponible) return json({ error: "escritura_apagada" }, 409);
+  live.refreshed = true;
+  if (estado.completa && !estado.pendiente) {
+    live.session.soloGrupos = false;
+    live.session.alta = null;
+    log("web_activar_completo", { estado: "completa" });
+    return json({ estado: "completa" });
+  }
+  if (!live.account.proveedor) return json({ error: "escritura_apagada" }, 409);
+  live.session.alta = live.account.proveedor;
+  log("web_activar_completo", { estado: "alta" });
+  return json({ estado: "alta" });
+}
+
+/** `POST /api/cuenta/seguir-en-grupos`: «Ahora no» en el alta de quien venía de solo Grupos, mientras no haya activado nada. */
+function seguirEnGrupos(live: Live): Response {
+  if (!live.session.soloGrupos) return json({ error: "conflicto" }, 409);
+  live.session.alta = null;
+  live.refreshed = true;
+  return json({ estado: "grupos" });
+}
+
+/**
+ * `POST /api/cuenta/eliminar` `{confirmado: true}`: elimina la cuenta como «Eliminar mi cuenta» del iPhone. Lo hace el gateway
+ * (`WebGroupsWriter.deleteAccount`): sale de los grupos y borra todo en una transacción, y limpia lo que vive en Cloudflare.
+ * Un gateway anterior no conoce el método, y una base sin web9_18 contesta `disabled`: las dos, `escritura_apagada`.
+ *
+ * Si la respuesta no aclara qué pasó, se pregunta por la cuenta: una que ya no existe es que se eliminó. Al terminar se cierran
+ * aquí todas sus sesiones web; las de Supabase se van con la cuenta.
+ */
+async function eliminarCuenta(request: Request, ctx: Ctx, live: Live): Promise<Response> {
+  const { env, fetcher } = ctx;
+  const body = (await readJson(request)) as { confirmado?: unknown } | null;
+  if (body?.confirmado !== true) return json({ error: "entrada", campo: "confirmado" }, 400);
+  const writer = env.GATEWAY_GROUPS_WRITER;
+  if (!writer || typeof writer.deleteAccount !== "function") return json({ error: "escritura_apagada" }, 409);
+  const pedir = async (): Promise<WebWriteResult> => {
+    try {
+      return await writer.deleteAccount!(live.session.access);
+    } catch (err) {
+      const motivo = String(err).slice(0, 120);
+      log("web_eliminar_cuenta_error", { motivo });
+      return { ok: false, error: /does not implement/i.test(motivo) ? "disabled" : "upstream" };
+    }
+  };
+  let r = await pedir();
+  if (!r.ok && r.error === "role") {
+    const fresh = await ensureFresh(ctx, live.session, true);
+    if (fresh.ok && fresh.changed) {
+      live.refreshed = true;
+      r = await pedir();
+    }
+  }
+  if (!r.ok && (r.error === "upstream" || r.error === "token") && (await currentUser(env, fetcher, live.session.access)).status === "gone") {
+    r = { ok: true, status: "already" };
+  }
+  if (!r.ok) {
+    log("web_eliminar_cuenta_rechazada", { motivo: r.error });
+    const { status, body: out } = writeErrorResponse(r);
+    return json(out, status, status === 503 ? { "Retry-After": "30" } : {});
+  }
+  log("web_cuenta_eliminada");
+  live.cerrada = true;
+  const { sub } = live.session;
+  try {
+    const lista = sessionIndex(env, sub);
+    for (const e of await lista.list(ctx.now)) {
+      await deleteSessionByKey(env.WEB_KV, e.k);
+      await lista.remove(e.pid);
+    }
+    await deleteSession(env.WEB_KV, live.token);
+    await env.WEB_KV.delete(altaKey(sub));
+  } catch (err) {
+    // La cuenta ya no existe: una sesión que quede no lee nada (`GET /user` la da por muerta) y caduca sola.
+    log("web_eliminar_cuenta_sesiones", { motivo: String(err).slice(0, 80) });
+  }
+  return json({ estado: "eliminada" }, 200, { "Set-Cookie": clearSessionCookie() });
 }
 
 /** La marca de «activó la cuenta desde la web y no terminó el alta». Vale 30 días; la base además se niega a sembrar

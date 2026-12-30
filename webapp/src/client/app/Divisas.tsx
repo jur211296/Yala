@@ -1,8 +1,8 @@
 /**
- * Tus divisas y el tipo de cambio (lote 23 de la auditoría del 16-dic-2026). Tres piezas, en solo lectura:
+ * Tus divisas y el tipo de cambio (lote 23 de la auditoría del 16-dic-2026). Tres piezas:
  *
- * - **«Moneda y tipo de cambio» en Ajustes** (`SeccionMonedas`): la principal, las secundarias y la tabla de tasas en su
- *   hoja (`ExchangeRatesSheet` de la app), con buscador, la fecha de la última actualización y el porqué de cada «≈».
+ * - **«Moneda y tipo de cambio» en Ajustes** (`SeccionMonedas`): la principal y las secundarias, que se eligen en sus hojas
+ *   (`ElegirMoneda.tsx`, YAL-859), y la tabla de tasas en la suya (`ExchangeRatesSheet` de la app), con buscador, la fecha de la última actualización y el porqué de cada «≈».
  * - **La tarjeta «Tipo de cambio» del Panel** (`TarjetaTipoCambio`, `ExchangeRateWidget`): la tasa de hoy de cada divisa
  *   y su gráfica en el período del Panel. Con una sola divisa no sale.
  * - **La ganancia o pérdida por tipo de cambio** (`TarjetaCambiaria`, `FXPnLCard`), debajo del saldo, y su detalle por
@@ -17,11 +17,14 @@ import { lang, locale, localeNumeros, texts } from "../i18n";
 import { tDivisas as td } from "../i18n/areas/divisas";
 import type { ResumenCambio } from "../../worker/lecturas/cambio";
 import type { Divisas as DatosDivisas, Motivo, SerieDivisas, Tasa } from "../../worker/lecturas/divisas";
+import type { Preferencias } from "../../worker/lecturas/preferencias";
 import { escribirPeriodo, type Periodo } from "../../worker/lecturas/periodos";
 import { getJson } from "./api";
 import { money } from "./format";
+import { HojaPrincipal, HojaSecundarias } from "./ElegirMoneda";
 import { Hoja } from "./Hoja";
 import { capaDe, nav, usePaso } from "./navegacion";
+import { fijarPreferencias } from "./preferencias";
 import { NoCargo } from "./Shell";
 import "./divisas.css";
 
@@ -135,11 +138,17 @@ function Cuadro({ color, children }: { color: string; children: ReactNode }) {
   );
 }
 
-/** La sección de Ajustes. Solo lectura: lo que se elige, se elige en el iPhone, y el pie lo dice. */
-export function SeccionMonedas() {
+/** La sección de Ajustes. `onCambio`: cambió la principal, y la web vuelve a pedir las cifras. */
+export function SeccionMonedas({ onCambio }: { onCambio: () => void }) {
   const l = useLectura<DatosDivisas>("/api/divisas");
   const paso = usePaso();
   const d = l.d;
+  /** Lo guardado se vuelve a leer aquí y en las preferencias, que dicen en qué moneda se escribe. */
+  const guardado = async () => {
+    await getJson<Preferencias>("/api/preferencias").then(fijarPreferencias, () => undefined);
+    l.retry();
+    onCambio();
+  };
   return (
     <section aria-labelledby="aj-monedas">
       <h2 className="aj-h" id="aj-monedas">
@@ -159,7 +168,7 @@ export function SeccionMonedas() {
           </div>
         ) : (
           <>
-            <div className="aj-fila">
+            <button type="button" className="aj-fila dv-abrir" aria-haspopup="dialog" onClick={() => nav().abrir({ tipo: "moneda" })}>
               <Cuadro color="#34C759">
                 <Coins {...I} />
               </Cuadro>
@@ -174,14 +183,16 @@ export function SeccionMonedas() {
               <span className="aj-v">
                 {tituloDivisa(d.principal)} ({d.principal})
               </span>
-            </div>
-            <div className="aj-fila">
+              <ChevronRight className="dv-chev" {...I} />
+            </button>
+            <button type="button" className="aj-fila dv-abrir" aria-haspopup="dialog" onClick={() => nav().abrir({ tipo: "monedas-secundarias" })}>
               <Cuadro color="#30B0C7">
                 <Globe2 {...I} />
               </Cuadro>
               <span className="aj-t">{td.secundarias}</span>
               <span className="aj-v">{d.secundarias.length > 0 ? d.secundarias.join(", ") : td.ninguna}</span>
-            </div>
+              <ChevronRight className="dv-chev" {...I} />
+            </button>
             <button type="button" className="aj-fila dv-abrir" aria-haspopup="dialog" onClick={() => nav().abrir({ tipo: "tasas" })}>
               <Cuadro color="#5856D6">
                 <ArrowLeftRight {...I} />
@@ -199,9 +210,8 @@ export function SeccionMonedas() {
           </>
         )}
       </div>
-      <p className="aj-pie">
-        {td.seEligenEn} {td.rutaAjustes}
-      </p>
+      {d && capaDe(paso, "moneda") ? <HojaPrincipal d={d} onClose={() => nav().cerrar()} onListo={guardado} /> : null}
+      {d && capaDe(paso, "monedas-secundarias") ? <HojaSecundarias d={d} onClose={() => nav().cerrar()} onListo={guardado} /> : null}
       {d && capaDe(paso, "tasas") ? <HojaTasas d={d} onClose={() => nav().cerrar()} /> : null}
     </section>
   );

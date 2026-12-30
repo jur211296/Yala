@@ -1,7 +1,7 @@
 /**
  * Ajustes (antes «Configurar») en la beta: la cuenta, las sesiones web (cerrar las demás), ocultar montos al abrir, el
  * tema (Como el sistema, Claro, Oscuro o Liquid Glass; lote 1 de «Yala web como la app»), el idioma (los 16 de la app,
- * lote 2b) y salir. Divisas, avisos y Pro se cambian en el iPhone; las cuentas, en Cuentas.
+ * lote 2b) y salir. Yala Pro se cambia en el iPhone; las cuentas, en Cuentas.
  *
  * Lote 17 de la auditoría del 16-dic-2026 (`ajustes/Listas.tsx`): «Organización» arriba, como en la app (Yala Pro,
  * Categorías y Etiquetas, Exportar datos), y «¿Necesitas ayuda?» y «Legal» antes de salir. Desde la escritura directa
@@ -14,10 +14,13 @@
  * Paridad 3/9: bajo «Organización», «Favoritos» abre su hoja (`Favoritos.tsx`) para crearlos, editarlos, ordenarlos,
  * borrarlos o registrar uno en un toque, como Ajustes → Favoritos en la app. Es una capa (`favoritos`): Atrás la cierra.
  *
+ * YAL-859: elegir la moneda principal y las secundarias (`ElegirMoneda.tsx`), y activar Yala completo, cerrar las demás sesiones con
+ * confirmación y eliminar la cuenta (`CuentaYala.tsx`).
+ *
  * «En esta web» lleva también el interruptor de la mascota (`mascota/`): se guarda en este navegador, como el tema.
  */
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { ArrowDownRight, Bell, CalendarDays, CalendarRange, ChartColumn, ChevronRight, Cloud, Coins, Droplet, EyeOff, Globe, Hash, Languages, List, Check, LogOut, Mail, Monitor, Palette, Pencil, Sparkles, Star, TrendingUp, UserRound, Wallet, X } from "lucide-react";
+import { ArrowDownRight, Bell, CalendarDays, CalendarRange, ChartColumn, ChevronRight, Cloud, Coins, Droplet, EyeOff, Globe, Hash, Languages, List, Check, LogOut, Mail, Monitor, Palette, Pencil, Sparkles, Star, Trash2, TrendingUp, UserRound, Wallet, X } from "lucide-react";
 import { chosenLang, LANGS, setChosenLang, texts, type Lang } from "../i18n";
 import { deArea, TEXTOS } from "../i18n/areas/comun";
 import { aplicarTema, guardarTema, temaElegido, TEMAS, type Tema } from "../tema";
@@ -49,6 +52,8 @@ import { Campo, Campos, SelectorIcono, Segmentos, textoDeFallo } from "./formula
 import { iconoLucide } from "./simbolos";
 import { tAjustes } from "../i18n/areas/ajustes";
 import { SeccionMonedas } from "./Divisas";
+import { HojaActivar, HojaEliminar, PreguntaCerrarDemas } from "./CuentaYala";
+import { tCuentaYala } from "../i18n/areas/cuenta-yala";
 import { tPreferencias as tp } from "../i18n/areas/preferencias";
 import { tRegistros as tr } from "../i18n/areas/registros";
 import { tCompartido as tco } from "../i18n/areas/compartido";
@@ -169,6 +174,8 @@ export function Configurar({ me, onToast, refresco, onCambio }: { me: Me; onToas
   const conGota = useGotaVisible();
   /** Lo que se pregunta antes de cambiar «Solo gastos»: encenderlo, apagarlo o nada. */
   const [preguntaSoloGastos, setPreguntaSoloGastos] = useState<boolean | null>(null);
+  /** «¿Cerrar las demás sesiones web?», con los textos de la app. */
+  const [preguntaCerrar, setPreguntaCerrar] = useState(false);
   const paso = usePaso();
   const hojaFavoritos = capaDe(paso, "favoritos");
   const hojaPerfil = capaDe(paso, "editar-perfil");
@@ -323,6 +330,16 @@ export function Configurar({ me, onToast, refresco, onCambio }: { me: Me; onToas
             <span className="aj-t">{t.app.datos}</span>
             <span className="aj-v">{t.app.datosValor}</span>
           </div>
+          {me.soloGrupos ? (
+            <button className="aj-fila aj-ir" type="button" aria-haspopup="dialog" onClick={() => nav().abrir({ tipo: "activar-completo" })}>
+              <Cuadro color="#5E5CE6">
+                <Sparkles {...I} />
+              </Cuadro>
+              <span className="aj-t">{tCuentaYala.actTitulo}</span>
+              <span className="aj-v">{tCuentaYala.soloGrupos}</span>
+              <ChevronRight className="aj-chev" {...I} />
+            </button>
+          ) : null}
         </div>
         {me.equipoCompartido ? <p className="note-y">{t.equipoCompartido}</p> : null}
       </section>
@@ -380,10 +397,19 @@ export function Configurar({ me, onToast, refresco, onCambio }: { me: Me; onToas
           {sesiones && others.length === 0 ? <p className="aj-fila empty">{t.app.soloEsta}</p> : null}
           {others.length > 1 ? (
             <div className="aj-fila">
-              <button className="danger aj-todo" type="button" disabled={busy !== null} onClick={() => void close(null)}>
+              <button className="danger aj-todo" type="button" disabled={busy !== null} onClick={() => setPreguntaCerrar(true)}>
                 {t.app.cerrarLasDemas}
               </button>
             </div>
+          ) : null}
+          {preguntaCerrar ? (
+            <PreguntaCerrarDemas
+              onNo={() => setPreguntaCerrar(false)}
+              onSi={() => {
+                setPreguntaCerrar(false);
+                void close(null);
+              }}
+            />
           ) : null}
         </div>
         <p className="aj-pie">{t.app.sesionesNota}</p>
@@ -476,7 +502,7 @@ export function Configurar({ me, onToast, refresco, onCambio }: { me: Me; onToas
         </section>
       )}
       {/* «Moneda y tipo de cambio»: las secundarias pasaron aquí desde Personalización, como en la app. */}
-      {me.soloGrupos ? null : <SeccionMonedas />}
+      {me.soloGrupos ? null : <SeccionMonedas onCambio={onCambio} />}
 
       <section aria-labelledby="aj-web">
         <h2 className="aj-h" id="aj-web">
@@ -571,6 +597,18 @@ export function Configurar({ me, onToast, refresco, onCambio }: { me: Me; onToas
           <span className="aj-t">{t.app.salirDeYala}</span>
         </button>
       </form>
+      <div className="aj-grupo">
+        <button className="aj-fila aj-salir" type="button" aria-haspopup="dialog" onClick={() => nav().abrir({ tipo: "eliminar-cuenta" })}>
+          <Cuadro color="#FF453A">
+            <Trash2 {...I} />
+          </Cuadro>
+          <span className="aj-t">{tCuentaYala.eliminar}</span>
+        </button>
+      </div>
+      {capaDe(paso, "activar-completo") && me.soloGrupos ? <HojaActivar onClose={() => nav().cerrar()} /> : null}
+      {capaDe(paso, "eliminar-cuenta") ? (
+        <HojaEliminar soloGrupos={me.soloGrupos === true} onClose={() => nav().cerrar()} onGrupos={() => nav().ir("/grupos", { reemplazar: true })} />
+      ) : null}
     </div>
   );
 }

@@ -221,3 +221,25 @@
   margin: 0 0 18px;
   color: var(--ink2);
 }
+
+/* Eliminar la cuenta y activar Yala completo (YAL-859) */
+.aj-alcance {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding-left: 20px;
+  font-size: 15px;
+}
+.aj-deudas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.aj-deudas > span {
+  flex: 1 1 220px;
+}
+.aj-solo {
+  justify-content: flex-start;
+}

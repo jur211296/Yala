@@ -8,6 +8,7 @@ import { lang, texts, privacyUrl, turnstileLang } from "./i18n";
 import { Shell } from "./app/Shell";
 import { Onboarding } from "./app/Onboarding";
 import { Gota } from "./app/mascota/Gota";
+import { tCuentaYala } from "./i18n/areas/cuenta-yala";
 import { tEntrada } from "./i18n/areas/entrada";
 import { QrLogin } from "./QrLogin";
 import { temaEsOscuro } from "./tema";
@@ -77,7 +78,7 @@ export function App() {
   if (state.kind === "dentro" && state.me.alta)
     return (
       <Entrada>
-        <Onboarding />
+        <Onboarding deGrupos={state.me.soloGrupos === true} />
       </Entrada>
     );
   if (state.kind === "dentro" && !aviso) return <Shell me={state.me} />;
@@ -104,6 +105,11 @@ export function App() {
         <SinNube titulo={t.soloGruposTitulo} cuerpo={t.soloGrupos} />
       ) : (
         <>
+          {aviso === "eliminada" ? (
+            <p className="e-aviso ok" role="status">
+              {tCuentaYala.eliHecho}
+            </p>
+          ) : null}
           {aviso && Object.hasOwn(t.avisos, aviso) ? (
             <p className={`e-aviso ${aviso === "salida" ? "ok" : ""}`} role="status">
               {t.avisos[aviso]}

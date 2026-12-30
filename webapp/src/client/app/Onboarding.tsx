@@ -14,9 +14,11 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { ArrowLeft, Check, Plus, Search, Trash2 } from "lucide-react";
 import { lang } from "../i18n";
+import { tApuntar } from "../i18n/areas/apuntar";
+import { tCuentaYala } from "../i18n/areas/cuenta-yala";
 import { tOnboarding } from "../i18n/areas/onboarding";
 import { DIVISAS, divisaSugerida, leerSaldo, nombreDivisa, TIPOS_DEL_ALTA } from "./alta";
-import { ApiError, activarAlta, completarAlta, type CuentaDelAlta } from "./api";
+import { ApiError, activarAlta, completarAlta, postJson, type CuentaDelAlta } from "./api";
 import "./onboarding.css";
 
 const t = tOnboarding;
@@ -50,7 +52,8 @@ function mensaje(err: unknown): string {
   return t.error;
 }
 
-export function Onboarding() {
+/** `deGrupos`: viene de una cuenta solo de Grupos (YAL-859), que hasta el primer paso puede volver a ella en vez de salir. */
+export function Onboarding({ deGrupos = false }: { deGrupos?: boolean }) {
   const [paso, setPaso] = useState(0);
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -66,6 +69,18 @@ export function Onboarding() {
     } catch (err) {
       setError(mensaje(err));
     } finally {
+      setOcupado(false);
+    }
+  }
+
+  async function volverAGrupos() {
+    setOcupado(true);
+    setError(null);
+    try {
+      await postJson("/api/cuenta/seguir-en-grupos", {});
+      window.location.replace("/");
+    } catch {
+      setError(tApuntar.noGuardado.otro);
       setOcupado(false);
     }
   }
@@ -123,7 +138,12 @@ export function Onboarding() {
           {error}
         </p>
       ) : null}
-      {paso === 0 ? (
+      {paso === 0 && deGrupos ? (
+        <button type="button" className="ob-enlace" disabled={ocupado} onClick={() => void volverAGrupos()}>
+          {tCuentaYala.ahoraNo}
+        </button>
+      ) : null}
+      {paso === 0 && !deGrupos ? (
         <form method="post" action="/auth/logout">
           <button type="submit" className="ob-enlace">
             {t.salir}
