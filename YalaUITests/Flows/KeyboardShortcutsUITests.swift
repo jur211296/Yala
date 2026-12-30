@@ -62,6 +62,8 @@ final class KeyboardShortcutsUITests: XCTestCase {
         // con Escape antes, ⌘F también. No siempre: ese mismo día la suite entera pasó una vez sin esto, y las sondas
         // fallaron al primer ⌘F 5 de 5. Escape no hace nada en el Panel. Si pasa también en un iPad real con teclado es una card de
         // producto aparte («El primer ⌘F tras abrir Yala se pierde en iPad»): cuando se arregle, esta línea sobra.
+        // Escape no lo evita del todo: el 2026-12-30 (iPad Pro 13, iOS 27.2) falló 3 de 19 con el menú de antes de ⌘K y 6 de
+        // 17 con el de ahora; ⌘K, 0 de 6.
         app.typeKey(XCUIKeyboardKey.escape.rawValue, modifierFlags: [])
 
         app.typeKey("f", modifierFlags: .command)
@@ -70,6 +72,18 @@ final class KeyboardShortcutsUITests: XCTestCase {
         XCTAssertTrue(
             app.navigationBars["Buscar"].waitForExistence(timeout: 5),
             "⌘F no dejó Buscar delante.")
+    }
+
+    /// ⌘K también busca, como en Yala web (decisión 11 de Jürgen, 29-dic-2026). Antes abría Yala IA.
+    func test_commandK_opensSearch() throws {
+        try requirePad()
+        let app = launch()
+        XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 15))
+        app.typeKey(XCUIKeyboardKey.escape.rawValue, modifierFlags: [])
+
+        app.typeKey("k", modifierFlags: .command)
+
+        XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 10), "⌘K no abrió Buscar.")
     }
 
     /// ⌘1…⌘6 siguen el orden de la barra lateral: con la configuración de fábrica, ⌘4 es Registros y ⌘1 el Panel.

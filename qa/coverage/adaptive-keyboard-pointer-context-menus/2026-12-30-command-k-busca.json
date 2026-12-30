@@ -1,0 +1,7 @@
+{
+  "scenarioIDs": [
+    "2026-12-30-command-k-busca"
+  ],
+  "coverage": "xcuitest:YalaUITests/KeyboardShortcutsUITests#test_commandK_opensSearch (iPad) + unit:YalaTests/Paridad3RegistrosFiltros/Paridad3RegistrosFiltrosTests — 2026-12-30 (YAL-864, PANEL-42): ⌘K abre la búsqueda en la app y en la web; ⌘F sigue abriéndola y Yala IA pasa a ⇧⌘K.",
+  "lastVerified": "2026-12-30"
+}

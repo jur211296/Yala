@@ -219,6 +219,11 @@ forma de la hoja de «Más filtros» (aplicado a cada toque, el Panel deducía �
 dejaría pasar nada (`RecordsQuickCategorySelectionLogic.committed`). Una cápsula nueva va dentro de la banda, no en otro
 carrusel horizontal. Pin: `RecordsQuickFilters23Tests`, `RecordsQuickFiltersMultiSelectTests`,
 `RecordsQuickFilters23UITests`, `RecordsQuickFiltersRowUITests`.
+**La categoría entera es todo lo suyo, también lo oculto y lo que no tiene subcategoría (YAL-864, 30-dic-2026), aquí y en
+Yala web.** «Más filtros» escribe con la misma función que los chips (`committed`; lo oculto, `committedHidden`), nunca la
+lista de subcategorías visibles: así la misma categoría daba dos cifras. **Y «Gastos», «Ingresos» o «Solo gastos» dejan fuera
+transferencias, ajustes, saldos iniciales y lo que te deben de una venta de grupo** (`FilterService.isInternalMovement`). Pin: `YalaTests/Paridad3RegistrosFiltros/` y
+`webapp/test/paridad3-registros-filtros/`.
 
 ## El período predeterminado se lee y se escribe por `DefaultPeriodStorage`
 

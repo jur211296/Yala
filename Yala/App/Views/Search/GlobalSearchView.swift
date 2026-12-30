@@ -75,7 +75,7 @@ struct GlobalSearchView: View {
                 isSearchActive = true
             }
         }
-        // ⌘F (iPad con teclado): enfoca el campo aunque Buscar ya estuviera delante.
+        // ⌘K o ⌘F (iPad con teclado): enfoca el campo aunque Buscar ya estuviera delante.
         .onChange(of: navigation.keyboardSearchRequest) { _, _ in isSearchActive = true }
     }
 }
@@ -111,7 +111,7 @@ struct SearchContentView: View {
 
     // MARK: - Filtered Results
 
-    /// «Todo» busca con la regla de `RecordsListSearchLogic`: nota, categoría, subcategoría, cuenta, etiquetas e importe,
+    /// «Todo» busca con la regla de `RecordsListSearchLogic`: nota, categoría, subcategoría, cuenta, necesidad, etiquetas e importe,
     /// sin mayúsculas ni tildes. Es la que tenía «Buscar en Registros», la barra de la lista que se quitó el 20-nov-2026
     /// porque esta pestaña cumple esa función: lo que aquélla encontraba (un «45,90», «alimentacion»), lo encuentra Buscar.
     /// Los chips de un solo campo comparan igual, sin mayúsculas ni tildes.
@@ -127,6 +127,7 @@ struct SearchContentView: View {
                 category: transaction.category?.name,
                 subcategory: transaction.subcategory?.name,
                 account: transaction.account?.name,
+                need: needName(transaction),
                 tags: tagNames(transaction),
                 signedAmount: transaction.amount
             )
@@ -140,11 +141,16 @@ struct SearchContentView: View {
         case .account:
             return casa(transaction.account?.name)
         case .need:
-            // La puesta a mano manda (YAL-567), como el punto de la fila de Registros.
-            return casa(transaction.subcategory == nil && transaction.needOverride == nil ? nil : transaction.effectiveNeed.displayName)
+            return casa(needName(transaction))
         case .tag:
             return tagNames(transaction).contains { $0.localizedStandardContains(text) }
         }
+    }
+
+    /// La necesidad con su nombre. La puesta a mano manda (YAL-567), como el punto de la fila de Registros; sin subcategoría ni
+    /// necesidad puesta, ninguna.
+    private func needName(_ transaction: TransactionItem) -> String? {
+        transaction.subcategory == nil && transaction.needOverride == nil ? nil : transaction.effectiveNeed.displayName
     }
 
     /// CSV-mirror SSOT: los nombres de sus etiquetas por el catálogo, no por la M2M `tx.tags`, que puede no estar
