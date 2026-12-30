@@ -671,13 +671,6 @@
   outline: 2px solid var(--acc);
   outline-offset: 1px;
 }
-.ia-miniatura {
-  max-width: 100%;
-  max-height: 220px;
-  border-radius: var(--radio-fila);
-  box-shadow: var(--sombra);
-  object-fit: contain;
-}
 .ia-cap .btn-p,
 .ia-cap .btn-s {
   display: inline-flex;
@@ -826,12 +819,6 @@
   color: var(--ok);
   font-weight: 700;
   font-size: 15px;
-}
-.ia-guardar {
-  align-self: flex-end;
-}
-.ia-otra {
-  align-self: center;
 }
 .ia-amano {
   align-self: center;
@@ -1082,4 +1069,306 @@
 .ia-dividir:focus-visible {
   outline: 2px solid var(--acc);
   outline-offset: 2px;
+}
+
+/* ─── Los campos y remates de la app en Nuevo registro (YAL-867) ─── */
+.nr-pregunta {
+  color: var(--ink2);
+  font-size: 15px;
+  text-align: center;
+}
+.nr-recuperado {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 8px 8px 14px;
+  border-radius: 14px;
+  background: var(--tinte);
+  font-size: 15px;
+}
+.nr-atajos {
+  margin: -6px 0 0;
+}
+/* La pista de los atajos solo se ve con el foco en la descripción. */
+.nr-desc:not(:focus) + .nr-atajos {
+  display: none;
+}
+.nr-menciones {
+  margin-top: -6px;
+}
+.nr-falta {
+  margin: 0;
+  color: var(--ink2);
+  font-size: 15px;
+  text-align: center;
+}
+.hideamt .nr-tapa {
+  filter: blur(6px);
+}
+/* La cápsula de una cuenta, a todo el ancho de su columna; su lista se abre debajo. */
+.nr-dos .nr-campo {
+  align-items: stretch;
+}
+.nr-dos .cap-sel.cap-cta {
+  max-width: none;
+}
+.nr-dos .cap-sel.cap-cta .cap-txt {
+  flex: 1;
+  text-align: start;
+}
+.nr-dos .cap-sel.cap-cta .nr-chip-ic svg {
+  color: #fff;
+}
+.nr-dos .nr-cats {
+  flex: none;
+}
+/* El foco está en la lista: lo dice la fila activa. */
+.nr-cats-lista:focus-visible {
+  outline: none;
+}
+.nr-menciones .nr-cats-op::after {
+  content: none;
+}
+.nr-cats-op.nr-linea {
+  padding-inline-start: 30px;
+}
+.nr-cats-nota {
+  margin-inline-start: auto;
+  color: var(--ink2);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.nr-cats-op[aria-selected="true"]:has(.nr-cats-nota)::after {
+  margin-left: 0;
+}
+.nr-cats-nueva {
+  width: 100%;
+  border: 0;
+  background: none;
+  color: var(--acc);
+  font-family: inherit;
+  text-align: start;
+}
+.nr-cats-nueva:hover {
+  background: var(--tinte);
+}
+.nr-cats-nueva:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: -2px;
+}
+
+/* ─── Varias fotos, PDF y marcar cuáles guardar (YAL-867) ─── */
+.ia-foto {
+  width: 100%;
+}
+.ia-fotos {
+  width: 100%;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 8px;
+}
+.ia-fotos li {
+  position: relative;
+  box-shadow: 0 0 0 1px var(--line);
+  aspect-ratio: 3 / 4;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--suave);
+}
+.ia-fotos img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ia-fotos li.leida img,
+.ia-fotos li.leyendo img {
+  opacity: 0.45;
+}
+.ia-fotos li.no,
+.ia-fotos li.fuera {
+  box-shadow: 0 0 0 2px var(--bad);
+}
+.ia-fotos li button {
+  position: absolute;
+  top: 0;
+  inset-inline-end: 0;
+  width: 36px;
+  height: 36px;
+  padding: 7px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.ia-fotos li button svg {
+  width: 22px;
+  height: 22px;
+  padding: 4px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.62);
+  color: #fff;
+}
+.ia-fotos li button:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: -3px;
+}
+.ia-foto-e {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 4px;
+  background: var(--bad);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+}
+.ia-foto-g {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 26px;
+  height: 26px;
+  color: var(--acc);
+  animation: ia-gira 0.9s linear infinite;
+}
+@keyframes ia-gira {
+  to {
+    rotate: 360deg;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ia-foto-g {
+    animation: none;
+  }
+}
+.ia-clave {
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--suave);
+}
+.ia-clave p {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ia-clave p svg {
+  width: 18px;
+  height: 18px;
+  color: var(--acc);
+}
+.ia-clave small {
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.ia-clave > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ia-clave input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 17px;
+}
+.ia-clave input:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 1px;
+}
+.ia-clave input[aria-invalid="true"] {
+  border-color: var(--bad);
+}
+.ia-faltan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--bad) 10%, transparent);
+  font-size: 15px;
+}
+.ia-faltan p {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ia-faltan p svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--bad);
+}
+.ia-total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+.ia-total p {
+  margin: 0;
+  display: grid;
+}
+.ia-total p > span {
+  color: var(--ink2);
+  font-size: 13px;
+}
+.ia-total p > b {
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+.ia-total .ia-pista {
+  flex: 1 1 100%;
+  text-align: start;
+}
+.ia-dia h4 {
+  margin: 6px 4px 0;
+  color: var(--ink2);
+  font-size: 15px;
+  font-weight: 600;
+}
+.ia-marca {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--fill);
+  cursor: pointer;
+}
+.ia-tarjeta.fuera > :not(.ia-fila:first-child) {
+  opacity: 0.55;
+}
+.ia-tarjeta.falta {
+  border-color: var(--amb);
+}
+.ia-acciones,
+.ia-otras {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ia-acciones button,
+.ia-otras button {
+  flex: 1 1 140px;
 }

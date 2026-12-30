@@ -4,7 +4,8 @@
  * navegador, que no enseñaba ni íconos ni colores y no se podía buscar.
  *
  * Teclado: la cápsula lo abre (Intro o espacio); en el buscador, flechas para moverse, Intro elige y Esc cierra el panel
- * (no la hoja). Con `ninguna`, la primera opción la deja sin categoría.
+ * (no la hoja). Con `ninguna`, la primera opción la deja sin categoría. Sin buscar, arriba salen hasta ocho «Recientes», y
+ * al buscar valen también las palabras de cada día («taxi» → Transporte por app; `palabras.ts`), como en la app.
  *
  * Es un `combobox` con `listbox` (patrón de ARIA): el foco se queda en el buscador y la opción activa va en
  * `aria-activedescendant`, así que un lector de pantalla la anuncia sin perder lo escrito.
@@ -15,6 +16,8 @@ import { texts } from "../../i18n";
 import { tApuntar } from "../../i18n/areas/apuntar";
 import type { Categoria } from "../api";
 import { COLOR_POR_DEFECTO, colorSeguro, iconoLucide } from "../simbolos";
+import { tNuevo } from "../../i18n/areas/nuevo-registro";
+import { casaPorPalabra } from "./palabras";
 import { normalizar } from "./sugerencias";
 
 const t = texts();
@@ -25,6 +28,8 @@ interface Opcion {
   grupo: string;
   icono: string | null;
   color: string | null;
+  /** Sale en «Recientes», además de en su sitio. */
+  reciente?: boolean;
 }
 
 /** Las subcategorías visibles, con el ícono y el color con que las pinta la app (los de su categoría si no tienen). */
@@ -34,11 +39,11 @@ export function opcionesDe(grupos: readonly Categoria[]): Opcion[] {
   );
 }
 
-/** Lo que casa con lo buscado: el nombre de la subcategoría o el de su categoría, sin mayúsculas ni tildes. */
+/** Lo que casa con lo buscado: el nombre de la subcategoría, el de su categoría o una de sus palabras, sin mayúsculas ni tildes. */
 export function filtrar(opciones: readonly Opcion[], q: string): Opcion[] {
   const n = normalizar(q);
   if (!n) return [...opciones];
-  return opciones.filter((o) => normalizar(o.nombre).includes(n) || normalizar(o.grupo).includes(n));
+  return opciones.filter((o) => normalizar(o.nombre).includes(n) || normalizar(o.grupo).includes(n) || casaPorPalabra(o.nombre, q));
 }
 
 export function SelectorCategoria({
@@ -50,6 +55,8 @@ export function SelectorCategoria({
   falta = false,
   siempreAbierto = false,
   vacio,
+  recientes = [],
+  onAbrir,
 }: {
   grupos: readonly Categoria[];
   valor: string;
@@ -63,6 +70,10 @@ export function SelectorCategoria({
   siempreAbierto?: boolean;
   /** Lo que dice la cápsula sin elegir nada. */
   vacio?: string;
+  /** Las que más se usan últimamente, de la más reciente a la más antigua. */
+  recientes?: readonly string[];
+  /** Se abrió la lista: el momento de pedir las recientes. */
+  onAbrir?: () => void;
 }) {
   const [abierto, setAbierto] = useState(siempreAbierto);
   const [q, setQ] = useState("");
@@ -76,7 +87,8 @@ export function SelectorCategoria({
   const elegida = opciones.find((o) => o.id === valor);
   const vistas = useMemo(() => filtrar(opciones, q), [opciones, q]);
   // La primera fila es «sin categoría»; solo sale sin buscar.
-  const filas: (Opcion | null)[] = q.trim() || ninguna === undefined ? vistas : [null, ...vistas];
+  const deSiempre = q.trim() ? [] : recientes.flatMap((r) => opciones.find((o) => o.id === r) ?? []).map((o) => ({ ...o, grupo: tNuevo.recientes, reciente: true }));
+  const filas: (Opcion | null)[] = [...(q.trim() || ninguna === undefined ? [] : [null]), ...deSiempre, ...vistas];
 
   useEffect(() => {
     if (abierto) buscador.current?.focus();
@@ -99,6 +111,7 @@ export function SelectorCategoria({
     const i = filas.findIndex((f) => (f?.id ?? "") === valor);
     setActiva(Math.max(0, i));
     setAbierto(true);
+    onAbrir?.();
   };
 
   const alTeclear = (e: KeyboardEvent<HTMLInputElement>) => {
@@ -190,7 +203,7 @@ export function SelectorCategoria({
                 // El nombre de la categoría solo cuando cambia, como el encabezado de una sección.
                 const grupo = o && (i === 0 || filas[i - 1]?.grupo !== o.grupo) ? o.grupo : null;
                 return (
-                  <div key={o?.id ?? "-"} className="nr-cats-fila">
+                  <div key={o ? `${o.reciente ? "r-" : ""}${o.id}` : "-"} className="nr-cats-fila">
                     {grupo ? (
                       <p className="nr-cats-grupo" aria-hidden="true">
                         {grupo}

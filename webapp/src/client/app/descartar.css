@@ -1,0 +1,35 @@
+/* «¿Descartar cambios?», encima de la hoja que se quiere cerrar. */
+.sheet.desc-hoja {
+  width: min(360px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 22px;
+  text-align: start;
+}
+.desc-hoja h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.desc-hoja p {
+  margin: 0;
+  color: var(--ink2);
+  font-size: 15px;
+}
+.desc-b {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.desc-b button {
+  flex: 1 1 130px;
+  min-height: 44px;
+  justify-content: center;
+}
+/* En el móvil, de lado a lado, como las demás hojas. */
+@media (max-width: 899px) {
+  .sheet.desc-hoja {
+    width: 100%;
+  }
+}

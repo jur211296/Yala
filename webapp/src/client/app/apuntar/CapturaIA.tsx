@@ -9,18 +9,25 @@
  * Structured (tarjeta propuesta por la IA con el aviso de que puede equivocarse) y Lifesum (la cámara y el micrófono junto
  * al campo de texto). Encajado en la hoja «Nuevo registro» con sus mismas piezas (`nr-dia-b`, `cap-sel`, `btn-p`).
  *
- * - La foto se reduce en el navegador antes de subir: lado mayor 1536 px (el `maxEdge` de `photo.read`) y JPEG. Nunca
- *   se amplía. Lo que el navegador no sabe abrir (un HEIC en Chrome) se dice sin gastar una lectura.
+ * - Hasta 10 fotos o páginas de PDF por tanda (`fotos.ts`), leídas de una en una. Cada una se reduce en el navegador antes de
+ *   subir (`imagen.ts`); un PDF se abre aquí, también con contraseña (`pdf.ts`). Lo que el navegador no sabe abrir (un HEIC en
+ *   Chrome) se dice sin gastar una lectura, y de una tanda a medias se reintenta solo lo que faltó.
  * - La voz se graba con `MediaRecorder` si el navegador lo permite, hasta 2 minutos; si no, se sube un audio.
+ * - Otra foto, otra grabación u otra frase suman a lo ya leído. Con varios, se marca cuáles guardar, con su total y por días, y lo
+ *   desmarcado va a la Bandeja, como en la app.
+ * - «Compartido» convierte un gasto leído en el gasto de un grupo.
  * - 403 dice el plan (o la prueba agotada) y 429 el cupo, con el texto de la captura (`tCaptura`).
  */
 import { CandadoProIPhone } from "../CandadoProIPhone/CandadoProIPhone";
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
-import { Bookmark, Camera, Check, ChevronDown, CreditCard, FileAudio, Inbox, Mic, PenLine, ReceiptText, RotateCcw, Sparkles, Square, Trash2, X } from "lucide-react";
+import { Bookmark, Camera, Check, ChevronDown, CreditCard, FileAudio, Images, Inbox, LoaderCircle, LockKeyhole, Mic, PenLine, Plus, ReceiptText, RotateCcw, Sparkles, Square, Trash2, TriangleAlert, Users, X } from "lucide-react";
 import { lang, texts } from "../../i18n";
 import { tApuntar } from "../../i18n/areas/apuntar";
 import { tCaptura } from "../../i18n/areas/ia";
+import { tNuevo } from "../../i18n/areas/nuevo-registro";
 import { tRegistros } from "../../i18n/areas/registros";
+import { tAcciones as ta } from "../../i18n/areas/registros-acciones";
+import { NOTA_MAX } from "../../../worker/topes";
 import { reglaParaRecordar } from "../../../worker/lecturas/cuentaSola";
 import { STATIC_RATES_PER_USD } from "../../../../../shared-core/src/logic/fx-static";
 import {
@@ -44,61 +51,31 @@ import {
   type RespuestaDeCaptura,
 } from "../api";
 import { enviarDesdeHoja } from "../envioDesdeHoja";
-import { moneyCompleto, todayKey } from "../format";
+import { dayLabel, moneyCompleto, todayKey } from "../format";
+import { CompartirNuevo } from "../BandejaCompartir";
 import { usePreferencias } from "../preferencias";
 import { propuestaALaVista } from "../soloGastos";
 import { importeDeLaCuenta } from "../importe";
 import { usePermiso } from "../yala-ia/Permiso";
 import { recordarCuenta } from "./cuentas";
-import { esNecesidad, SelectorEtiquetas, SelectorNecesidad } from "./edicion";
-import { alCerrar, borradorDe, cuerpoDeBandeja, recordarEn, sinGuardar, type Borrador } from "./propuestas";
+import { esNecesidad, SelectorNecesidad } from "./edicion";
+import { SelectorEtiquetas } from "./SelectorEtiquetas";
+import { avisoDeFaltantes, esHeic, esPdf, FOTOS_MAX, leerTanda, porLeer, type Foto } from "./fotos";
+import { fotoReducida } from "./imagen";
+import { abrirPdf } from "./pdf";
+import { alCerrar, borradorDe, cuerpoDeBandeja, estaCompleta, marcadas, porDia, recordarEn, sinGuardar, sumaDe, sumarLectura, type Borrador } from "./propuestas";
 
 const t = texts();
 
 export type ModoCaptura = "texto" | "foto" | "voz";
 
-/** Lado mayor de la foto que sube (el `maxEdge` de `photo.read`) y su calidad JPEG. */
-export const FOTO_LADO_MAX = 1536;
-const FOTO_CALIDAD = 0.85;
-/** El tope del Worker es de 4 MB decodificados: por encima de esto, se vuelve a comprimir más. */
-const FOTO_MAX_DATAURL = 5_000_000;
 /** La nota de voz más larga que se graba. */
 export const VOZ_MAX_SEGUNDOS = 120;
+/** Desde cuándo se avisa de que se acaba. */
+const VOZ_AVISO_SEGUNDOS = 15;
 const TEXTO_MAX = 1000;
 
 const DIVISAS: readonly string[] = Object.keys(STATIC_RATES_PER_USD);
-
-/** Las medidas reducidas para que el lado mayor no pase de `max`. Nunca se amplía. */
-export function medidasReducidas(ancho: number, alto: number, max = FOTO_LADO_MAX): { ancho: number; alto: number } {
-  const mayor = Math.max(ancho, alto);
-  if (mayor <= max || mayor <= 0) return { ancho, alto };
-  const k = max / mayor;
-  return { ancho: Math.max(1, Math.round(ancho * k)), alto: Math.max(1, Math.round(alto * k)) };
-}
-
-/** La foto elegida, reducida y en JPEG (`data:image/jpeg;base64,…`). `null`: el navegador no pudo abrirla. */
-export async function fotoReducida(archivo: File): Promise<string | null> {
-  let imagen: ImageBitmap;
-  try {
-    imagen = await createImageBitmap(archivo);
-  } catch {
-    return null;
-  }
-  const { ancho, alto } = medidasReducidas(imagen.width, imagen.height);
-  const lienzo = document.createElement("canvas");
-  lienzo.width = ancho;
-  lienzo.height = alto;
-  const ctx = lienzo.getContext("2d");
-  if (!ctx) return null;
-  // Fondo blanco: un PNG con transparencia saldría negro en JPEG.
-  ctx.fillStyle = "#fff";
-  ctx.fillRect(0, 0, ancho, alto);
-  ctx.drawImage(imagen, 0, 0, ancho, alto);
-  imagen.close();
-  let url = lienzo.toDataURL("image/jpeg", FOTO_CALIDAD);
-  if (url.length > FOTO_MAX_DATAURL) url = lienzo.toDataURL("image/jpeg", 0.6);
-  return url.startsWith("data:image/jpeg;base64,") ? url : null;
-}
 
 export function zonaDelNavegador(): string | null {
   try {
@@ -195,7 +172,22 @@ export function CapturaIA({
 }) {
   const { soloGastos } = usePreferencias();
   const [texto, setTexto] = useState("");
-  const [foto, setFoto] = useState<string | null>(null);
+  const [fotos, setFotos] = useState<Foto[]>([]);
+  const fotosAhora = useRef(fotos);
+  fotosAhora.current = fotos;
+  const claveDeFoto = useRef(0);
+  /** Por qué se quedaron fotos sin leer en la última tanda. */
+  const [falloFotos, setFalloFotos] = useState<EstadoCaptura | null>(null);
+  /** «Leyendo 2 de 4». */
+  const [progreso, setProgreso] = useState<{ n: number; de: number } | null>(null);
+  const [preparando, setPreparando] = useState(false);
+  /** Un PDF que pide contraseña, y lo elegido con él que aún no se preparó. */
+  const [conClave, setConClave] = useState<{ archivo: File; resto: File[]; mala: boolean } | null>(null);
+  /** Lo que no se pudo abrir o no cupo, archivo por archivo. */
+  const [deArchivos, setDeArchivos] = useState<string[]>([]);
+  /** Se está añadiendo otra lectura a lo ya leído: se ve la entrada, y lo leído espera. */
+  const [sumando, setSumando] = useState(false);
+  const [topeDeVoz, setTopeDeVoz] = useState(false);
   const [audio, setAudio] = useState<Blob | null>(null);
   const [grabando, setGrabando] = useState(false);
   const [segundos, setSegundos] = useState(0);
@@ -240,16 +232,29 @@ export function CapturaIA({
   /** Las creadas en esta hoja, por nombre: la misma dicha en dos movimientos se crea una vez. */
   const creadas = useRef(new Map<string, Promise<string>>());
 
-  const reiniciar = () => {
-    setRespuesta(null);
-    setBorradores([]);
+  const limpiarAviso = () => {
     setAviso(null);
     setAvisoPro(false);
   };
+  const reiniciar = () => {
+    setRespuesta(null);
+    setBorradores([]);
+    setFotos([]);
+    setFalloFotos(null);
+    setDeArchivos([]);
+    setConClave(null);
+    setAudio(null);
+    setSumando(false);
+    limpiarAviso();
+  };
+  const claveDeBorrador = useRef(Math.max(-1, ...(chat?.borradores ?? []).map((b) => b.clave)) + 1);
 
   const cambiarModo = (m: ModoCaptura) => {
     if (m === modo) return;
     if (grabando) parar(true);
+    limpiarAviso();
+    // Añadiendo a lo leído se puede pasar de la voz a la foto: lo leído se queda.
+    if (sumando) return onModo(m);
     ponerASalvo(() => {
       reiniciar();
       onModo(m);
@@ -257,49 +262,126 @@ export function CapturaIA({
   };
 
   // ─── Leer ─────────────────────────────────────────────────────────────────────────────────────────────────
+  /** Una lectura más: sus tarjetas van debajo de las que ya hay, sin repetir. */
+  const sumar = (rs: readonly RespuestaDeCaptura[]) => {
+    let lista = borradores;
+    const repetidos = { ...(respuesta?.repetidos ?? { lectura: 0, bandeja: 0 }) };
+    for (const r of rs) {
+      const nuevas = r.propuestas.map((p) => borradorDe(propuestaALaVista(p, soloGastos), claveDeBorrador.current++, { cuentas: cuentasVisibles, subcategorias: subVisibles }));
+      const suma = sumarLectura(lista, nuevas);
+      lista = suma.borradores;
+      repetidos.lectura += r.repetidos.lectura + suma.repetidos;
+      repetidos.bandeja += r.repetidos.bandeja;
+    }
+    setBorradores(lista);
+    const dicho = [respuesta?.transcripcion, ...rs.map((r) => r.transcripcion)].filter(Boolean).join(" · ");
+    setRespuesta({ repetidos, ...(dicho ? { transcripcion: dicho } : {}) });
+    setSumando(false);
+  };
+  const decirFallo = (e: EstadoCaptura) => {
+    setAviso(textoDeEstadoCaptura(e));
+    setAvisoPro(e === "pro" || e === "prueba");
+  };
+
   const leer = async () => {
-    if (leyendo) return;
+    if (leyendo || preparando) return;
     const idioma = lang();
     const zona = zonaDelNavegador();
-    let pedido: () => Promise<RespuestaDeCaptura>;
-    if (modo === "texto") {
-      if (!texto.trim()) return;
-      pedido = () => capturaDeTexto(texto.trim(), idioma, zona);
-    } else if (modo === "foto") {
-      if (!foto) return;
-      pedido = () => capturaDeFoto(foto, idioma, zona);
-    } else {
-      if (!audio) return;
-      pedido = () => capturaDeVoz(audio, nombreDeAudio(audio.type), idioma, zona);
-    }
+    if (modo === "texto" ? !texto.trim() : modo === "foto" ? porLeer(fotosAhora.current).length === 0 : !audio) return;
     setLeyendo(true);
-    reiniciar();
+    limpiarAviso();
     try {
-      const r = await pedido();
-      setRespuesta(r);
-      setBorradores(r.propuestas.map((p, i) => borradorDe(propuestaALaVista(p, soloGastos), i, { cuentas: cuentasVisibles, subcategorias: subVisibles })));
+      if (modo === "foto") {
+        await leerFotos(idioma, zona);
+        return;
+      }
+      const r = modo === "texto" ? await capturaDeTexto(texto.trim(), idioma, zona) : await capturaDeVoz(audio!, nombreDeAudio(audio!.type), idioma, zona);
+      sumar([r]);
+      // Lo leído ya está en las tarjetas: la siguiente frase o grabación empieza en blanco.
+      setTexto("");
+      setAudio(null);
+      setTopeDeVoz(false);
     } catch (err) {
       if (permiso.falta(err, () => void leer())) return;
-      const e = estadoDeCaptura(err);
-      setAviso(textoDeEstadoCaptura(e));
-      setAvisoPro(e === "pro" || e === "prueba");
+      decirFallo(estadoDeCaptura(err));
     } finally {
       setLeyendo(false);
     }
   };
 
-  // ─── Foto ─────────────────────────────────────────────────────────────────────────────────────────────────
-  const alElegirFoto = async (archivo: File | undefined) => {
-    if (!archivo) return;
-    reiniciar();
-    const url = await fotoReducida(archivo);
-    if (!url) {
-      setFoto(null);
-      setAviso(tCaptura.fotoNoLeida);
-      return;
-    }
-    setFoto(url);
+  const leerFotos = async (idioma: string, zona: string | null) => {
+    const de = porLeer(fotosAhora.current).length;
+    let n = 0;
+    const { leidas, fallo } = await leerTanda(
+      fotosAhora.current,
+      (f) => capturaDeFoto(f.url, idioma, zona),
+      (clave, estado) => {
+        if (estado === "leyendo") setProgreso({ n: ++n, de });
+        setFotos((fs) => fs.map((f) => (f.clave === clave ? { ...f, estado } : f)));
+      },
+    );
+    setProgreso(null);
+    setFalloFotos(fallo?.estado ?? null);
+    if (leidas.length > 0) sumar(leidas.map((l) => l.r));
+    if (!fallo) return;
+    if (permiso.falta(fallo.err, () => void leer())) return;
+    // De una sola foto se dice por qué falló; de varias, cuántas faltan (`faltantes`), y el plan o el cupo si fue eso.
+    if (de === 1 || fallo.estado === "pro" || (leidas.length === 0 && fallo.estado === "prueba")) decirFallo(fallo.estado);
   };
+
+  // ─── Fotos y PDF ──────────────────────────────────────────────────────────────────────────────────────────
+  /** Prepara lo elegido, en orden. Un PDF con contraseña la pide y deja el resto esperando. */
+  const preparar = async (archivos: readonly File[], clave: string | null = null) => {
+    setPreparando(true);
+    limpiarAviso();
+    const avisos: string[] = [];
+    const meter = (url: string, nombre: string) => {
+      const foto: Foto = { clave: claveDeFoto.current++, url, nombre, estado: "lista" };
+      fotosAhora.current = [...fotosAhora.current, foto];
+      setFotos(fotosAhora.current);
+    };
+    let pide: typeof conClave = null;
+    for (const [i, archivo] of archivos.entries()) {
+      const hueco = FOTOS_MAX - fotosAhora.current.length;
+      if (hueco <= 0) {
+        avisos.push(tNuevo.demasiadas(FOTOS_MAX));
+        break;
+      }
+      if (!esPdf(archivo)) {
+        const url = await fotoReducida(archivo);
+        if (url) meter(url, tNuevo.fotoN(fotosAhora.current.length + 1));
+        else avisos.push(esHeic(archivo) ? tNuevo.heic(archivo.name) : tNuevo.noAbre(archivo.name));
+        continue;
+      }
+      let r: Awaited<ReturnType<typeof abrirPdf>>;
+      try {
+        r = await abrirPdf(archivo, i === 0 ? clave : null, hueco);
+      } catch {
+        // No bajó el lector de PDF (sin conexión, o la web se actualizó): se dice como un archivo que no abre.
+        r = { que: "malo" };
+      }
+      if (r.que === "clave" || r.que === "claveMala") {
+        pide = { archivo, resto: archivos.slice(i + 1), mala: r.que === "claveMala" };
+        break;
+      }
+      if (r.que === "malo") {
+        avisos.push(tNuevo.noAbre(archivo.name));
+        continue;
+      }
+      for (const [n, url] of r.paginas.entries()) meter(url, tNuevo.paginaN(n + 1, archivo.name));
+      const fuera = r.total - r.paginas.length;
+      if (fuera > 0) avisos.push(fuera === 1 ? tNuevo.paginaFuera(FOTOS_MAX) : tNuevo.paginasFuera(fuera, FOTOS_MAX));
+    }
+    setConClave(pide);
+    // Con la contraseña mala o en espera, lo que ya se dijo de otros archivos sigue a la vista.
+    setDeArchivos((antes) => [...(clave || conClave ? antes : []), ...avisos]);
+    setPreparando(false);
+  };
+  const alElegirFotos = (lista: FileList | null) => {
+    const archivos = [...(lista ?? [])];
+    if (archivos.length > 0) void preparar(archivos);
+  };
+  const faltantes = fotos.length > 1 ? avisoDeFaltantes(fotos, falloFotos, textoDeEstadoCaptura) : null;
 
   // ─── Voz ──────────────────────────────────────────────────────────────────────────────────────────────────
   function parar(soltar = false) {
@@ -316,8 +398,9 @@ export function CapturaIA({
   }
 
   const grabar = async () => {
-    reiniciar();
+    limpiarAviso();
     setAudio(null);
+    setTopeDeVoz(false);
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -341,13 +424,17 @@ export function CapturaIA({
     temporizador.current = window.setInterval(() => {
       const s = Math.floor((Date.now() - inicio) / 1000);
       setSegundos(s);
-      if (s >= VOZ_MAX_SEGUNDOS) parar();
+      if (s >= VOZ_MAX_SEGUNDOS) {
+        setTopeDeVoz(true);
+        parar();
+      }
     }, 250);
   };
 
   const alElegirAudio = (archivo: File | undefined) => {
     if (!archivo) return;
-    reiniciar();
+    limpiarAviso();
+    setTopeDeVoz(false);
     setAudio(archivo);
   };
 
@@ -430,11 +517,27 @@ export function CapturaIA({
     else onGuardado();
   };
 
-  const guardarTodos = async () => {
-    let todos = true;
-    // De uno en uno: el límite de escritura de la nube es por ráfaga, y así cada tarjeta dice lo suyo.
-    for (const b of pendientes) if (!(await guardarUno(b))) todos = false;
-    if (todos) onTerminado();
+  const paraGuardar = marcadas(borradores);
+  const incompletas = paraGuardar.some((b) => !estaCompleta(b));
+  const suma = sumaDe(paraGuardar, divisaDe);
+  /** Guarda las marcadas. Las desmarcadas van a la Bandeja, como en la app; en el chat se quedan en la conversación. */
+  const guardarMarcadas = async () => {
+    let todas = true;
+    // De una en una: el límite de escritura de la nube es por ráfaga, y así cada tarjeta dice lo suyo.
+    for (const b of paraGuardar) if (!(await guardarUno(b))) todas = false;
+    const fuera = pendientes.filter((b) => b.fuera);
+    if (!todas || (chat && fuera.length > 0)) return onGuardado();
+    if (fuera.length === 0) return onTerminado();
+    onGuardado();
+    ponerASalvo(onTerminado, fuera);
+  };
+
+  /** «Compartido» de una tarjeta: el gasto se crea en el grupo, y la tarjeta queda guardada. */
+  const [compartiendo, setCompartiendo] = useState<Borrador | null>(null);
+  const alCompartir = (b: Borrador) => {
+    setCompartiendo(null);
+    poner(b.clave, { estado: "guardado", error: null });
+    if (pendientes.length <= 1) onTerminado();
     else onGuardado();
   };
 
@@ -460,9 +563,9 @@ export function CapturaIA({
    * Manda a la Bandeja lo que queda sin guardar y sigue con `despues`. Lo que no tiene monto no cabe en la Bandeja: la
    * primera vez se marca y la hoja se queda; la segunda, se deja ir. Si la Bandeja no lo acepta, la hoja sigue abierta.
    */
-  const ponerASalvo = (despues: () => void) => {
+  const ponerASalvo = (despues: () => void, cuales: readonly Borrador[] = borradores) => {
     if (ocupado) return;
-    const { aBandeja, sinMonto } = alCerrar(borradores);
+    const { aBandeja, sinMonto } = alCerrar(cuales);
     if (aBandeja.length === 0 && (sinMonto.length === 0 || avisadoSinMonto)) return despues();
     setGuardandoTodo(true);
     void (async () => {
@@ -540,7 +643,24 @@ export function CapturaIA({
   };
 
   // ─── La vista ─────────────────────────────────────────────────────────────────────────────────────────────
-  const listo = modo === "texto" ? !!texto.trim() : modo === "foto" ? !!foto : !!audio && !grabando;
+  const listo = modo === "texto" ? !!texto.trim() : modo === "foto" ? porLeer(fotos).length > 0 && !preparando && !conClave : !!audio && !grabando;
+  const quedanDeVoz = VOZ_MAX_SEGUNDOS - segundos;
+  const varios = borradores.length > 1;
+  const dias = porDia(borradores);
+  const loQueFalta = faltantes ? (
+    <div className="ia-faltan" role="status">
+      <p>
+        <TriangleAlert aria-hidden={true} focusable={false} />
+        {faltantes}
+      </p>
+      {respuesta !== null && !sumando ? (
+        <button type="button" className="btn-s" onClick={() => void permiso.con(() => void leer())} disabled={leyendo || ocupado}>
+          <RotateCcw aria-hidden={true} focusable={false} />
+          {progreso ? tNuevo.leyendoFoto(progreso.n, progreso.de) : tNuevo.reintentarNoLeidas}
+        </button>
+      ) : null}
+    </div>
+  ) : null;
   const modos: { m: ModoCaptura; nombre: string; Icono: typeof PenLine }[] = [
     { m: "texto", nombre: tCaptura.modoTexto, Icono: PenLine },
     { m: "foto", nombre: tCaptura.modoFoto, Icono: Camera },
@@ -559,8 +679,20 @@ export function CapturaIA({
         ))}
       </div>}
 
-      {respuesta === null ? (
+      {compartiendo ? (
+        <CompartirNuevo
+          inicial={{ importe: importeDeLaCuenta(compartiendo.importe)?.toFixed(2) ?? "", divisa: divisaDe(compartiendo), descripcion: compartiendo.descripcion.trim().slice(0, 120), fecha: compartiendo.fecha }}
+          onClose={() => setCompartiendo(null)}
+          onHecho={() => alCompartir(compartiendo)}
+        />
+      ) : null}
+      {respuesta === null || sumando ? (
         <div className="ia-entrada">
+          {sumando ? (
+            <button type="button" className="btn-s btn-xs" onClick={() => (grabando ? parar(true) : undefined, setSumando(false))} disabled={leyendo}>
+              {tNuevo.volverALoLeido}
+            </button>
+          ) : null}
           {modo === "texto" ? (
             <label className="ia-texto">
               <span>{tCaptura.textoEtiqueta}</span>
@@ -581,22 +713,60 @@ export function CapturaIA({
             </label>
           ) : modo === "foto" ? (
             <div className="ia-foto">
-              {foto ? <img src={foto} alt="" className="ia-miniatura" /> : null}
-              <button type="button" className="btn-s" onClick={() => entradaFoto.current?.click()} disabled={leyendo}>
-                <Camera aria-hidden={true} focusable={false} />
-                {foto ? tCaptura.otraFoto : tCaptura.elegirFoto}
-              </button>
+              {fotos.length > 0 ? (
+                <ul className="ia-fotos">
+                  {fotos.map((f) => (
+                    <li key={f.clave} className={f.estado}>
+                      <img src={f.url} alt={f.nombre} />
+                      {f.estado === "no" || f.estado === "fuera" ? <span className="ia-foto-e">{tNuevo.noLeida}</span> : null}
+                      {f.estado === "leyendo" ? <LoaderCircle className="ia-foto-g" aria-hidden={true} focusable={false} /> : null}
+                      {leyendo ? null : (
+                        <button type="button" onClick={() => setFotos(fotos.filter((x) => x.clave !== f.clave))} aria-label={tNuevo.quitar(f.nombre)}>
+                          <X aria-hidden={true} focusable={false} />
+                        </button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              {conClave ? (
+                <ClaveDePdf
+                  key={conClave.archivo.name}
+                  nombre={conClave.archivo.name}
+                  mala={conClave.mala}
+                  ocupado={preparando}
+                  onAbrir={(clave) => void preparar([conClave.archivo, ...conClave.resto], clave)}
+                  onDejar={() => {
+                    const { resto } = conClave;
+                    setConClave(null);
+                    if (resto.length > 0) void preparar(resto);
+                  }}
+                />
+              ) : null}
+              {fotos.length < FOTOS_MAX ? (
+                <button type="button" className="btn-s" onClick={() => entradaFoto.current?.click()} disabled={leyendo || preparando} aria-busy={preparando}>
+                  <Images aria-hidden={true} focusable={false} />
+                  {preparando ? tNuevo.preparando : fotos.length > 0 ? tNuevo.agregarFotos : tNuevo.elegirFotos}
+                </button>
+              ) : null}
               <input
                 ref={entradaFoto}
                 type="file"
-                accept="image/*"
+                accept="image/*,.heic,.heif,application/pdf,.pdf"
+                multiple
                 hidden
                 onChange={(e) => {
-                  void alElegirFoto(e.target.files?.[0]);
+                  alElegirFotos(e.target.files);
                   e.target.value = "";
                 }}
               />
-              <small>{tCaptura.fotoPista}</small>
+              <small>{tNuevo.fotosPista}</small>
+              {deArchivos.map((x, i) => (
+                <p key={i} className="ia-pista ia-no-abre" role="alert">
+                  {x}
+                </p>
+              ))}
+              {loQueFalta}
               {onDividir ? (
                 <button type="button" className="ia-dividir" onClick={onDividir} disabled={leyendo}>
                   <ReceiptText aria-hidden={true} focusable={false} />
@@ -641,12 +811,27 @@ export function CapturaIA({
                   e.target.value = "";
                 }}
               />
-              {audio && !grabando ? <p className="ia-listo">✓ {tCaptura.audioListo}</p> : <small>{tCaptura.vozPista}</small>}
+              {grabando ? (
+                <small role="status">{quedanDeVoz <= VOZ_AVISO_SEGUNDOS ? tNuevo.vozQuedan(Math.max(0, quedanDeVoz)) : tNuevo.vozHasta}</small>
+              ) : audio ? (
+                <>
+                  <p className="ia-listo">✓ {tCaptura.audioListo}</p>
+                  {topeDeVoz ? (
+                    <p className="ia-pista" role="status">
+                      {tNuevo.vozTope}
+                    </p>
+                  ) : null}
+                </>
+              ) : (
+                <small>
+                  {tCaptura.vozPista} {tNuevo.vozHasta}
+                </small>
+              )}
             </div>
           )}
           <button type="button" className="btn-p ia-leer" onClick={() => void permiso.con(() => void leer())} disabled={!listo || leyendo}>
             <Sparkles aria-hidden={true} focusable={false} />
-            {leyendo ? tCaptura.leyendo : tCaptura.leer}
+            {progreso && progreso.de > 1 ? tNuevo.leyendoFoto(progreso.n, progreso.de) : leyendo ? tCaptura.leyendo : tCaptura.leer}
           </button>
         </div>
       ) : (
@@ -658,25 +843,48 @@ export function CapturaIA({
           ) : null}
           {respuesta.repetidos.lectura > 0 ? <p className="ia-pista">{tCaptura.repetidos(respuesta.repetidos.lectura)}</p> : null}
           {respuesta.repetidos.bandeja > 0 ? <p className="ia-pista">{tCaptura.repetidosBandeja(respuesta.repetidos.bandeja)}</p> : null}
+          {loQueFalta}
           {borradores.length === 0 ? (
             chat || respuesta.repetidos.bandeja > 0 ? null : <p className="ia-pista">{tCaptura.nada}</p>
           ) : (
             <>
               <div className="ia-cabecera">
-                <h3>{tCaptura.encontrados(borradores.length)}</h3>
-                {pendientes.length > 1 ? (
-                  <button type="button" className="btn-p" onClick={() => void guardarTodos()} disabled={ocupado}>
-                    <Check aria-hidden={true} focusable={false} />
-                    {tCaptura.guardarTodos(pendientes.length)}
+                <h3>{varios ? tNuevo.leiVarios(borradores.length) : tCaptura.encontrados(borradores.length)}</h3>
+                {varios && pendientes.length > 1 ? (
+                  <button type="button" className="btn-s btn-xs" disabled={ocupado} onClick={() => setBorradores((bs) => bs.map((b) => (sinGuardar(b) ? { ...b, fuera: paraGuardar.length > 0 } : b)))}>
+                    {paraGuardar.length > 0 ? tNuevo.quitarTodos : tNuevo.marcarTodos}
                   </button>
                 ) : null}
               </div>
+              {varios && pendientes.length > 0 ? (
+                <div className="ia-total">
+                  <p>
+                    <span>
+                      {tNuevo.total} · {tNuevo.marcados(paraGuardar.length, pendientes.length)}
+                    </span>
+                    {suma ? <b className="nr-tapa">{moneyCompleto(suma.total, suma.divisa)}</b> : null}
+                  </p>
+                  <button type="button" className="btn-p" onClick={() => void guardarMarcadas()} disabled={ocupado || paraGuardar.length === 0 || incompletas}>
+                    <Check aria-hidden={true} focusable={false} />
+                    {suma && paraGuardar.length > 0 ? <span className="nr-tapa">{tNuevo.guardarMarcados(paraGuardar.length, moneyCompleto(suma.total, suma.divisa))}</span> : tCaptura.guardarTodos(paraGuardar.length)}
+                  </button>
+                  {incompletas ? <p className="ia-pista">{tNuevo.completa}</p> : null}
+                </div>
+              ) : null}
               <p className="ia-aviso">
                 <Sparkles aria-hidden={true} focusable={false} />
                 {tCaptura.revisa}
               </p>
               <ul className="ia-lista">
-                {borradores.map((b) => (
+                {dias.flatMap(({ fecha, suyas }) => [
+                  ...(dias.length > 1
+                    ? [
+                        <li key={fecha} className="ia-dia">
+                          <h4>{dayLabel(fecha)}</h4>
+                        </li>,
+                      ]
+                    : []),
+                  ...suyas.map((b) => (
                   <TarjetaPropuesta
                     key={b.clave}
                     b={b}
@@ -691,10 +899,14 @@ export function CapturaIA({
                       cambiar(b.clave, c);
                       if ("cuenta" in c) setRecuerdos(({ [b.clave]: _, ...otros }) => otros);
                     }}
+                    onEtiqueta={(e) => setCatalogo((c) => [...(c ?? []), e])}
+                    conMarca={varios}
                     onGuardar={() => void guardar(b)}
                     onDescartar={() => descartar(b.clave)}
+                    onCompartir={chat ? undefined : () => setCompartiendo(b)}
                   />
-                ))}
+                  )),
+                ])}
               </ul>
               {pendientes.length > 0 && !chat ? (
                 <p className="ia-aviso">
@@ -705,10 +917,27 @@ export function CapturaIA({
             </>
           )}
           {chat ? null : (
-            <button type="button" className="btn-s ia-otra" onClick={() => ponerASalvo(reiniciar)} disabled={ocupado}>
-              <RotateCcw aria-hidden={true} focusable={false} />
-              {tCaptura.otraVez}
-            </button>
+            <div className="ia-otras">
+              <button
+                type="button"
+                className="btn-s"
+                onClick={() => {
+                  limpiarAviso();
+                  setDeArchivos([]);
+                  // Las que no se leyeron siguen ahí para otro intento.
+                  setFotos(porLeer(fotos));
+                  setSumando(true);
+                }}
+                disabled={ocupado || leyendo}
+              >
+                <Plus aria-hidden={true} focusable={false} />
+                {modo === "voz" ? tNuevo.sumarVoz : modo === "foto" ? tNuevo.sumarFoto : tNuevo.sumarTexto}
+              </button>
+              <button type="button" className="btn-s" onClick={() => ponerASalvo(reiniciar)} disabled={ocupado || leyendo}>
+                <RotateCcw aria-hidden={true} focusable={false} />
+                {tCaptura.otraVez}
+              </button>
+            </div>
           )}
         </div>
       )}
@@ -729,6 +958,56 @@ export function CapturaIA({
   );
 }
 
+/** Un PDF con contraseña: se escribe aquí, abre el archivo en el navegador y no se guarda ni se envía. */
+function ClaveDePdf({ nombre, mala, ocupado, onAbrir, onDejar }: { nombre: string; mala: boolean; ocupado: boolean; onAbrir: (clave: string) => void; onDejar: () => void }) {
+  const [clave, setClave] = useState("");
+  const abrir = () => {
+    if (clave && !ocupado) onAbrir(clave);
+  };
+  return (
+    <div className="ia-clave" role="group" aria-label={tNuevo.claveTitulo}>
+      <p>
+        <LockKeyhole aria-hidden={true} focusable={false} />
+        <b>{tNuevo.claveTitulo}</b>
+      </p>
+      <small>
+        {nombre}. {tNuevo.claveNota}
+      </small>
+      <div>
+        <input
+          type="password"
+          aria-label={tNuevo.claveCampo}
+          placeholder={tNuevo.claveCampo}
+          aria-invalid={mala}
+          autoComplete="off"
+          autoFocus
+          value={clave}
+          onChange={(e) => setClave(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+            // La hoja entera es un formulario: Intro abre el PDF, no guarda.
+            e.preventDefault();
+            abrir();
+          }}
+        />
+        <button type="button" className="btn-p" onClick={abrir} disabled={!clave || ocupado} aria-busy={ocupado}>
+          {tNuevo.claveAbrir}
+        </button>
+        <button type="button" className="ib" onClick={onDejar} disabled={ocupado} aria-label={tNuevo.quitar(nombre)}>
+          <X aria-hidden={true} focusable={false} />
+        </button>
+      </div>
+      {mala ? (
+        <p className="err" role="alert">
+          {tNuevo.claveMala}
+        </p>
+      ) : (
+        <small>{tNuevo.clavePista}</small>
+      )}
+    </div>
+  );
+}
+
 function TarjetaPropuesta({
   b,
   soloGastos,
@@ -739,8 +1018,11 @@ function TarjetaPropuesta({
   recuerdo,
   onRecordar,
   onCambio,
+  onEtiqueta,
+  conMarca,
   onGuardar,
   onDescartar,
+  onCompartir,
 }: {
   b: Borrador;
   soloGastos: boolean;
@@ -754,8 +1036,14 @@ function TarjetaPropuesta({
   /** `pasar`: la regla estaba en otra cuenta y la persona dijo que la pase. */
   onRecordar: (pasar?: boolean) => void;
   onCambio: (c: Partial<Borrador>) => void;
+  /** Se creó una etiqueta desde la tarjeta. */
+  onEtiqueta: (e: { id: string; nombre: string }) => void;
+  /** Con varias, cada una se marca o se desmarca. */
+  conMarca: boolean;
   onGuardar: () => void;
   onDescartar: () => void;
+  /** «Compartido». Sin él no sale (en el chat). */
+  onCompartir?: () => void;
 }) {
   const guardado = b.estado === "guardado" || b.estado === "bandeja";
   const bloqueado = guardado || b.estado === "guardando";
@@ -769,8 +1057,18 @@ function TarjetaPropuesta({
   const yaSeReconoce = b.cuentaPor !== null && ["regla", "digitos", "nombre"].includes(b.cuentaPor.motivo);
   const regla = cuenta && !yaSeReconoce && !guardado ? reglaParaRecordar(b.pago) : null;
   return (
-    <li className={`ia-tarjeta${guardado ? " guardada" : ""}${b.tipo === "ingreso" ? " in" : ""}`}>
+    <li className={`ia-tarjeta${guardado ? " guardada" : ""}${b.tipo === "ingreso" ? " in" : ""}${conMarca && b.fuera && !guardado ? " fuera" : ""}${conMarca && !b.fuera && !guardado && !estaCompleta(b) ? " falta" : ""}`}>
       <div className="ia-fila">
+        {conMarca && !guardado ? (
+          <input
+            type="checkbox"
+            className="ia-marca"
+            checked={!b.fuera}
+            disabled={bloqueado}
+            aria-label={tNuevo.incluir(b.descripcion.trim() || (b.tipo === "gasto" ? t.app.gasto : t.app.ingreso))}
+            onChange={(e) => onCambio({ fuera: !e.target.checked })}
+          />
+        ) : null}
         {soloGastos ? (
           <span />
         ) : (
@@ -832,7 +1130,7 @@ function TarjetaPropuesta({
         aria-label={t.app.descripcion}
         value={b.descripcion}
         placeholder={t.app.descripcionEj}
-        maxLength={120}
+        maxLength={NOTA_MAX}
         disabled={bloqueado}
         onChange={(e) => onCambio({ descripcion: e.target.value })}
       />
@@ -908,7 +1206,7 @@ function TarjetaPropuesta({
               ))}
             </div>
           ) : null}
-          {catalogo?.length === 0 && b.etiquetasNuevas.length ? null : <SelectorEtiquetas catalogo={catalogo} elegidas={b.etiquetas} onCambio={(etiquetas) => onCambio({ etiquetas })} />}
+          <SelectorEtiquetas catalogo={catalogo} elegidas={b.etiquetas} onCambio={(etiquetas) => onCambio({ etiquetas })} onCrear={onEtiqueta} />
         </fieldset>
       )}
 
@@ -919,10 +1217,18 @@ function TarjetaPropuesta({
       ) : null}
 
       {guardado ? null : (
-        <button type="button" className="btn-p ia-guardar" onClick={onGuardar} disabled={bloqueado}>
-          <Check aria-hidden={true} focusable={false} />
-          {b.estado === "guardando" ? tApuntar.guardando : tCaptura.guardar}
-        </button>
+        <div className="ia-acciones">
+          {onCompartir && b.tipo === "gasto" ? (
+            <button type="button" className="btn-s" onClick={onCompartir} disabled={bloqueado || importeDeLaCuenta(b.importe) === null}>
+              <Users aria-hidden={true} focusable={false} />
+              {ta.compartido}
+            </button>
+          ) : null}
+          <button type="button" className={conMarca ? "btn-s" : "btn-p"} onClick={onGuardar} disabled={bloqueado}>
+            <Check aria-hidden={true} focusable={false} />
+            {b.estado === "guardando" ? tApuntar.guardando : tCaptura.guardar}
+          </button>
+        </div>
       )}
     </li>
   );

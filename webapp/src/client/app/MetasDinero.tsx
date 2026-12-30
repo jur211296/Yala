@@ -8,6 +8,7 @@
  *
  * Referencia de Mobbin: la hoja corta de Bonsai («Receive Payment»), con el monto arriba y lo que pasará debajo.
  */
+import { NOTA_MAX } from "../../worker/topes";
 import { useId, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { interesDelMes, interesHastaVencer } from "../../worker/lecturas/metasCalculo";
@@ -113,7 +114,7 @@ export function HojaUsar({ m, hoy, onCerrar, onHecho }: { m: MetaLeida; hoy: str
             <input id={`${uid}-m`} ref={montoRef} inputMode="decimal" value={monto} placeholder="0.00" autoComplete="off" aria-invalid={excede} aria-describedby={`${uid}-d`} onChange={(e) => setMonto(e.target.value)} />
           </Campo>
           <Campo etiqueta={td.descripcion} htmlFor={`${uid}-n`}>
-            <input id={`${uid}-n`} value={nota} maxLength={120} placeholder={td.descripcionEj} autoComplete="off" onChange={(e) => setNota(e.target.value)} />
+            <input id={`${uid}-n`} value={nota} maxLength={NOTA_MAX} placeholder={td.descripcionEj} autoComplete="off" onChange={(e) => setNota(e.target.value)} />
           </Campo>
           <Campo etiqueta={tm.moveAccount} htmlFor={`${uid}-c`}>
             <select id={`${uid}-c`} value={cuenta} onChange={(e) => setCuenta(e.target.value)}>

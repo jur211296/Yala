@@ -1124,6 +1124,22 @@
   max-width: calc(100% - 32px);
   text-align: center;
 }
+/* Con botones: «Editar» y «Deshacer» de un registro recién creado. */
+.toast-acc {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  padding: 8px 8px 8px 16px;
+  text-align: start;
+}
+.toast-acc > span:first-child {
+  margin-inline-end: 6px;
+}
+.toast-acc .btn-s {
+  flex: none;
+  min-height: 36px;
+}
 .skel {
   height: 14px;
   border-radius: 6px;

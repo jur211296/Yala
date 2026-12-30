@@ -1,6 +1,8 @@
 /**
  * «Compartido» en un pendiente (YAL-852), como el acceso de la app (`AccesoCompartido`): se elige un grupo o una persona, o se
  * crea un grupo, y se abre el gasto de grupo con lo que trae el pendiente. Al guardarlo, el pendiente se va.
+ *
+ * `ConQuien` y `CompartirNuevo` sirven también a «Compartido» en un registro nuevo (YAL-867): ahí no hay nada guardado que quitar.
  */
 import { useEffect, useState } from "react";
 import { Plus, UserRound, Users } from "lucide-react";
@@ -23,21 +25,57 @@ export function CompartirPendiente({ id, inicial, antes, textoDeFallo, onClose, 
   onClose: () => void;
   onHecho: (mensaje: string, resuelto: boolean) => void;
 }) {
+  const [grupo, setGrupo] = useState<GrupoDetalle | null>(null);
+  // El gasto ya se creó y el pendiente no se fue: solo falta quitarlo.
+  const [hecho] = useState(() => creados.get(id));
+  useEffect(() => {
+    if (!hecho) return;
+    let vigente = true;
+    void quitarElPendiente(id, hecho.grupo, hecho.gasto).then((ido) => vigente && onHecho(ido ? t.grp.gastoHecho : tg.pendienteSigue, ido));
+    return () => {
+      vigente = false;
+    };
+  }, []);
+
+  if (!grupo) return <ConQuien espera={hecho !== undefined} onClose={onClose} onGrupo={setGrupo} />;
+  return (
+    <ExpenseSheet
+      data={grupo}
+      inicial={inicial}
+      onClose={onClose}
+      preparar={async () => {
+        try {
+          await antes();
+          return await prepararParaGrupo(id, grupo.id);
+        } catch (err) {
+          return { error: textoDeFallo(err) };
+        }
+      }}
+      onDone={async (mensaje, gasto) => {
+        const ido = await quitarElPendiente(id, grupo.id, gasto);
+        onHecho(ido ? mensaje : tg.pendienteSigue, ido);
+      }}
+    />
+  );
+}
+
+/** «Compartido» en un registro nuevo (NUEVO-07): con quién, y el gasto de grupo con lo escrito. El registro personal no se guarda. */
+export function CompartirNuevo({ inicial, onClose, onHecho }: { inicial: GastoInicial; onClose: () => void; onHecho: (mensaje: string) => void }) {
+  const [grupo, setGrupo] = useState<GrupoDetalle | null>(null);
+  if (!grupo) return <ConQuien onClose={onClose} onGrupo={setGrupo} />;
+  return <ExpenseSheet data={grupo} inicial={inicial} onClose={onClose} onDone={onHecho} />;
+}
+
+/** «¿Con quién lo compartes?»: un grupo, una persona o un grupo nuevo. `espera`: aún no se pregunta. */
+function ConQuien({ espera = false, onClose, onGrupo }: { espera?: boolean; onClose: () => void; onGrupo: (g: GrupoDetalle) => void }) {
   const [lista, setLista] = useState<ListaGrupos | null>(null);
   const [lado, setLado] = useState<"grupo" | "persona">("grupo");
   const [creando, setCreando] = useState(false);
-  const [grupo, setGrupo] = useState<GrupoDetalle | null>(null);
   const [abriendo, setAbriendo] = useState(false);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
+    if (espera) return;
     let vigente = true;
-    const hecho = creados.get(id);
-    if (hecho) {
-      void quitarElPendiente(id, hecho.grupo, hecho.gasto).then((ido) => vigente && onHecho(ido ? t.grp.gastoHecho : tg.pendienteSigue, ido));
-      return () => {
-        vigente = false;
-      };
-    }
     getJson<ListaGrupos>("/api/grupos").then(
       (r) => vigente && setLista(r),
       () => vigente && setError(t.grp.noDisponible),
@@ -51,7 +89,7 @@ export function CompartirPendiente({ id, inicial, antes, textoDeFallo, onClose, 
     setAbriendo(true);
     setError(null);
     try {
-      setGrupo(await getJson<GrupoDetalle>(`/api/grupos/detalle?id=${encodeURIComponent(g)}`));
+      onGrupo(await getJson<GrupoDetalle>(`/api/grupos/detalle?id=${encodeURIComponent(g)}`));
     } catch {
       setError(t.grp.noDisponible);
     } finally {
@@ -60,26 +98,6 @@ export function CompartirPendiente({ id, inicial, antes, textoDeFallo, onClose, 
     }
   };
 
-  if (grupo)
-    return (
-      <ExpenseSheet
-        data={grupo}
-        inicial={inicial}
-        onClose={onClose}
-        preparar={async () => {
-          try {
-            await antes();
-            return await prepararParaGrupo(id, grupo.id);
-          } catch (err) {
-            return { error: textoDeFallo(err) };
-          }
-        }}
-        onDone={async (mensaje, gasto) => {
-          const ido = await quitarElPendiente(id, grupo.id, gasto);
-          onHecho(ido ? mensaje : tg.pendienteSigue, ido);
-        }}
-      />
-    );
   if (creando) return <NuevoGrupoHoja miNombre={lista?.miNombre ?? null} onClose={() => setCreando(false)} onDone={(g) => void elegir(g)} />;
 
   const grupos = (lista?.grupos ?? []).filter((g) => !g.archivado);

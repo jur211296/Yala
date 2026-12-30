@@ -38,6 +38,7 @@ import {
   type Necesidad,
 } from "../api";
 import { Campo, Campos, ICONOS_CATEGORIA, Interruptor, SelectorColor, SelectorIcono, textoDeFallo, Vista } from "../formulario";
+import { useDescartar } from "../Descartar";
 import { Hoja } from "../Hoja";
 import { capaDe, nav, usePaso } from "../navegacion";
 import { usePreferencias } from "../preferencias";
@@ -479,11 +480,13 @@ export function HojaCatalogo({ que, datos, reintentar }: { que: "categorias" | "
 const ERRORES_DE_NOMBRE = { nombre: ed.errores.nombre, nombre_repetido: ed.errores.nombre_repetido, subcategoria: ta.eliminar.faltaSub };
 
 /** Lo común de las tres hojas: título, ✕, el formulario, el error y Cancelar / Guardar. */
-function HojaDeEdicion({ titulo, nuevo, ocupado, error, onCerrar, onEnviar, inicial, extra, eliminar, children }: {
+function HojaDeEdicion({ titulo, nuevo, ocupado, error, hayCambios, onCerrar: salir, onEnviar, inicial, extra, eliminar, children }: {
   titulo: string;
   nuevo: boolean;
   ocupado: boolean;
   error: string | null;
+  /** Lo escrito ya no es como llegó: antes de cerrar se pregunta (CTA-45). */
+  hayCambios: boolean;
   onCerrar: () => void;
   onEnviar: () => void;
   inicial: RefObject<HTMLInputElement | null>;
@@ -493,7 +496,9 @@ function HojaDeEdicion({ titulo, nuevo, ocupado, error, onCerrar, onEnviar, inic
   children: ReactNode;
 }) {
   const uid = useId();
+  const { intentar: onCerrar, pregunta } = useDescartar(hayCambios, salir);
   return (
+    <>
     <Hoja className="det-sheet fm-hoja" etiquetadaPor={`${uid}-t`} onClose={onCerrar} onSubmit={onEnviar} inicial={inicial}>
       <div className="det-h">
         <h2 id={`${uid}-t`}>{titulo}</h2>
@@ -520,8 +525,13 @@ function HojaDeEdicion({ titulo, nuevo, ocupado, error, onCerrar, onEnviar, inic
         </div>
       </div>
     </Hoja>
+    {pregunta}
+    </>
   );
 }
+
+/** ¿Dice lo mismo el formulario que al abrirlo? */
+const iguales = <T extends object>(a: T, b: T): boolean => (Object.keys(a) as (keyof T)[]).every((k) => a[k] === b[k]);
 
 /** Guarda con `enviar`; si falla, el texto del motivo. */
 function useEnvio(onGuardado: (mensaje: string) => void) {
@@ -574,6 +584,7 @@ export function HojaFormCategoria({ c, inicial, onCerrar, onGuardado, onNuevaSub
   return (
     <HojaDeEdicion
       titulo={c ? ed.editarCategoria : ed.nuevaCategoria}
+      hayCambios={!iguales(v, inicio) || ingreso !== (c?.es_ingreso ?? false) || primera !== (inicial?.primera ?? "")}
       nuevo={!c}
       ocupado={envio.ocupado}
       error={envio.error}
@@ -651,6 +662,7 @@ export function HojaFormSubcategoria({ c, s, inicial = "", onCerrar, onGuardado 
   return (
     <HojaDeEdicion
       titulo={s ? ed.editarSubcategoria : ed.nuevaSubcategoria}
+      hayCambios={!iguales(v, inicio)}
       nuevo={!s}
       ocupado={envio.ocupado}
       error={envio.error}
@@ -713,6 +725,7 @@ function HojaFormEtiqueta({ e, onCerrar, onGuardado }: { e: EtiquetaDeCatalogo |
   return (
     <HojaDeEdicion
       titulo={e ? ed.editarEtiqueta : ed.nuevaEtiqueta}
+      hayCambios={!iguales(v, inicio)}
       nuevo={!e}
       ocupado={envio.ocupado}
       error={envio.error}

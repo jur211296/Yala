@@ -118,7 +118,8 @@ export interface EditarAjuste {
   fecha: string;
 }
 
-export function crearMovimiento(datos: DatosRegistro): Promise<{ id: string }> {
+/** `ids`: las filas creadas (las dos patas de una transferencia). */
+export function crearMovimiento(datos: DatosRegistro): Promise<{ id: string; ids?: string[] }> {
   return postJson("/api/movimientos/crear", datos);
 }
 
@@ -292,6 +293,15 @@ export function moverFavorito(lista: readonly Favorito[], id: string, paso: -1 |
   return out;
 }
 
+/** Lleva el favorito `id` a la posición `a` (arrastrarlo). Fuera de la lista, al borde. */
+export function llevarFavorito(lista: readonly Favorito[], id: string, a: number): Favorito[] {
+  const suyo = lista.find((f) => f.id === id);
+  if (!suyo) return [...lista];
+  const out = lista.filter((f) => f.id !== id);
+  out.splice(Math.max(0, Math.min(out.length, a)), 0, suyo);
+  return out;
+}
+
 /** Los favoritos que ofrece la fila de Nuevo registro: solo los del tipo elegido (decisión 69 de la revisión 2.3). */
 export function favoritosDelTipo(lista: readonly Favorito[], tipo: Favorito["tipo"]): Favorito[] {
   return lista.filter((f) => f.tipo === tipo);
@@ -345,6 +355,7 @@ export function registroDeFavorito(
     nota,
     fecha: hoy,
     ...(f.etiquetas.length > 0 ? { etiquetas: f.etiquetas } : {}),
+    ...(f.tipo === "gasto" && f.naturaleza ? { necesidad: f.naturaleza } : {}),
   };
 }
 
