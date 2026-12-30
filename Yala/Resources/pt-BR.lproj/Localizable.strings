@@ -1402,7 +1402,7 @@
 "iconPicker.education" = "Educação";
 "iconPicker.work" = "Trabalho";
 "iconPicker.pets" = "Animais";
-"iconPicker.need" = "Necessidade";
+"iconPicker.need" = "Natureza";
 "iconPicker.tech" = "Tecnologia";
 "iconPicker.travel" = "Viagens";
 "iconPicker.communication" = "Comunicação";
@@ -7183,6 +7183,7 @@
 "currencyPicker.secondaryFull" = "Você pode escolher 2. Tire uma para escolher outra.";
 "category.useWhenRecording" = "Usar ao registrar";
 "category.useWhenRecording.footer" = "Se você desligar, ela deixa de aparecer ao registrar. Seus registros não mudam.";
+"category.nameTaken" = "Já existe uma com esse nome.";
 "category.hideAction" = "Ocultar";
 "category.moveRecordsAction" = "Mover os registros…";
 "category.cannotDelete.choiceMessage" = "%@ Você pode ocultá-la: ela deixa de aparecer ao registrar e o histórico fica. Ou mover os registros para outra categoria e excluí-la.";

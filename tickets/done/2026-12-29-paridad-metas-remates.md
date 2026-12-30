@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-metas-remates
-status: backlog
+status: done
 priority: low
 area: "web, budgets"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - webapp/src/client/app/Metas.tsx
@@ -71,3 +71,18 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (30-dic-2026, YAL-871)
+
+Los seis arreglos están hechos en la web; en la app no cambió nada de Metas. Ninguno venía hecho de otra ola.
+
+- **PRE-44:** bajo «De lo que entre, al mes», el formulario dice «Te faltan S/ 416.67 al mes para enero de 2028.» con el cálculo del detalle, y
+  explica qué dinero no se reparte. Cuenta lo que apartas para empezar, también en otra moneda.
+- **PRE-47:** «Agregar» se apaga con la meta cumplida; tampoco se llega a él desde la hoja de «Retirar».
+- **PRE-48:** el ejemplo (1 de enero de 2020) ya no se guarda: lo frenan el campo y el servidor. Al activar «Con fecha» propone dentro de un año.
+  Una meta que ya tenía la fecha pasada se puede seguir editando.
+- **PRE-49:** «En tus metas» lleva su barra, una por moneda.
+- **PRE-51:** los textos son los de `Metas24.strings` en los 16 idiomas, con la explicación de Retirar y Usar; una prueba los compara.
+- **PRE-52:** sin cuentas propias dice «Agrega una cuenta», con un botón a Cuentas.
+
+Pruebas: `webapp/test/paridad3-metas-categorias/metas.test.ts`. Capturas: `capturas/2026-12-30-paridad3-metas-categorias/`.

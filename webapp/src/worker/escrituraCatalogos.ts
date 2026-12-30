@@ -14,8 +14,8 @@
  *   lugar (`sort_order`). Una nueva va al final, y nace con su primera subcategoría. Las de sistema («Grupos») no se tocan.
  * - subcategoría: nombre (80), su categoría (solo al crear), necesidad (`SubcategoryNeed`), ícono, oculta y su lugar
  *   entre sus hermanas. Su color es siempre el de su categoría.
- * - etiqueta: nombre (20 letras, `TagNameLimit`), color, ícono y activa. Las etiquetas no tienen orden en la nube (el manifest no trae columna):
- *   la app las lista por nombre.
+ * - etiqueta: nombre (20 letras, `TagNameLimit`), color, ícono y activa. Su orden no es una columna: es la preferencia
+ *   `tagsSortOrderNames`, los nombres de las activas separados por «|», que la app sincroniza (YAL-871, web9_25).
  *
  * El saldo inicial, solo al crear (YAL-596): en la app es un registro de ajuste (`balanceAdjustmentType =
  * "initial_balance"`) que web6_01 no deja escribir; lo escribe `web_set_initial_balance` (web8_01) justo después de crear
@@ -28,7 +28,8 @@
  * sacar del archivo varias a la vez (`ids`). El orden, el diseño y las otras divisas: `escrituraTarjetas.ts`.
  *
  * Un nombre repetido (sin distinguir mayúsculas, entre las del mismo lado o la misma categoría) se rechaza con
- * `campo: nombre_repetido`: en los selectores de Apuntar dos iguales no se distinguen.
+ * `campo: nombre_repetido`: en los selectores de Apuntar dos iguales no se distinguen. Una categoría o subcategoría que ya estaba
+ * repetida se sigue editando mientras no se toque su nombre, como en la app.
  *
  * Aquí vive también la lectura de lo editable de una cuenta (`/api/cuentas/editable`): el formulario necesita los días y el
  * límite de la tarjeta tal cual, que el detalle no trae así.
@@ -524,6 +525,9 @@ async function reordenar(
   return { ok: true, status: 200, body: { ordenadas: n } };
 }
 
+/** ¿Llega un nombre distinto del guardado? Una fila nueva, siempre. */
+const cambiaElNombre = (nombre: string | undefined, fila: { name: string | null } | null) => nombre !== undefined && (!fila || clave(nombre) !== clave(fila.name));
+
 async function guardarCategoria(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
   const o = objeto(p.cuerpo);
   if (!o) return entrada("cuerpo");
@@ -559,8 +563,7 @@ async function guardarCategoria(p: PeticionDeEscritura): Promise<RespuestaDeEscr
   if (fila && ingreso.v !== undefined && ingreso.v !== (fila.is_income === true)) return entrada("ingreso");
   const id = idLeido.v ?? crypto.randomUUID();
   const esIngreso = ingreso.v ?? fila?.is_income === true;
-  const nombreFinal = nombre ?? fila?.name ?? "";
-  if (todas.some((c) => c.sync_id.toLowerCase() !== id && (c.is_income === true) === esIngreso && clave(c.name) === clave(nombreFinal))) return entrada("nombre_repetido");
+  if (cambiaElNombre(nombre, fila) && todas.some((c) => c.sync_id.toLowerCase() !== id && (c.is_income === true) === esIngreso && clave(c.name) === clave(nombre))) return entrada("nombre_repetido");
 
   const deseado: Record<string, unknown> = {};
   if (nombre !== undefined) deseado.name = nombre;
@@ -669,8 +672,7 @@ async function guardarSubcategoria(p: PeticionDeEscritura): Promise<RespuestaDeE
   if (fila && nombre !== undefined && nombre !== fila.name && deSistema(fila)) return { ok: false, error: "not_allowed" };
   const id = idLeido.v ?? crypto.randomUUID();
   const hermanas = todas.filter((s) => s.category_ref?.toLowerCase() === categoria);
-  const nombreFinal = nombre ?? fila?.name ?? "";
-  if (hermanas.some((s) => s.sync_id.toLowerCase() !== id && clave(s.name) === clave(nombreFinal))) return entrada("nombre_repetido");
+  if (cambiaElNombre(nombre, fila) && hermanas.some((s) => s.sync_id.toLowerCase() !== id && clave(s.name) === clave(nombre))) return entrada("nombre_repetido");
 
   const deseado: Record<string, unknown> = {};
   if (nombre !== undefined) deseado.name = nombre;
@@ -700,9 +702,25 @@ interface FilaEtiqueta {
   is_active?: boolean | null;
 }
 
+/** `orden` trae los ids de las activas en su orden nuevo; una que nació mientras tanto va al final (`TagsSettingsListViewModel.moveTag`). */
+async function ordenarEtiquetas(p: PeticionDeEscritura, orden: string[]): Promise<RespuestaDeEscritura> {
+  const activas = new Map((await leerTabla<FilaEtiqueta>(p.lector, "tags", "sync_id,name,is_active")).filter((t) => t.is_active !== false).map((t) => [t.sync_id.toLowerCase(), t.name ?? ""]));
+  if (orden.some((id) => !activas.has(id))) return entrada("orden");
+  const nombres = [...orden, ...[...activas.keys()].filter((id) => !orden.includes(id))].map((id) => activas.get(id)!.trim()).filter((n) => n && !n.includes("|"));
+  if (nombres.length === 0) return entrada("orden");
+  const r = await p.rpc("web_set_tags_order", { p_names: nombres.join("|"), p_hlc: p.reloj.siguiente() });
+  if (!r.ok) return r;
+  // El iPhone las ordenó después: manda lo suyo y se vuelve a leer.
+  return r.value.applied === false ? { ok: false, error: "conflict" } : { ok: true, status: 200, body: { ordenadas: orden.length } };
+}
+
 async function guardarEtiqueta(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
   const o = objeto(p.cuerpo);
   if (!o) return entrada("cuerpo");
+  if ("orden" in o) {
+    const orden = leerOrden(o.orden);
+    return orden ? ordenarEtiquetas(p, orden) : entrada("orden");
+  }
   const idLeido = leerId(o);
   if (!idLeido.ok) return idLeido;
   const nueva = idLeido.v === null;

@@ -1,0 +1,13 @@
+{
+  "scenarioIDs": [
+    "CTA-58"
+  ],
+  "coverage": "unit:YalaTests/NombreRepetidoTests + ui:YalaUITests/NombreRepetidoUITests (2026-12-30, YAL-871): una categoría con el nombre de otra de su lado, o una subcategoría con el de una hermana, no se guarda y la pantalla dice por qué; dos que ya eran iguales se siguen editando.",
+  "lastVerified": "2026-12-30",
+  "codeGlobs": [
+    "Yala/App/Logic/CategoryNameLogic.swift",
+    "Yala/App/ViewModels/CategoryDetailViewModel.swift",
+    "Yala/App/Views/Categories/CategoryDetailView.swift",
+    "Yala/App/Views/Categories/SubcategoryDetailView.swift"
+  ]
+}

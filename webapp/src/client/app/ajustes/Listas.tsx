@@ -8,7 +8,7 @@
  *   persona (`enlacesDeAyuda`, en `i18n/areas/ajustes.ts`).
  *
  * Escritura directa, parte 4: las categorías, sus subcategorías y las etiquetas se crean, se editan, se ocultan y se
- * ordenan aquí, directo en la nube (`HojaCatalogo` y sus hojas de edición). El plan sigue en el iPhone. YAL-848: también se
+ * ordenan (también las etiquetas, YAL-871) aquí, directo en la nube (`HojaCatalogo` y sus hojas de edición). El plan sigue en el iPhone. YAL-848: también se
  * eliminan (`EliminarCatalogo.tsx`), y las que Yala usa para los grupos van aparte, solo para ver.
  */
 import { CandadoProIPhone } from "../CandadoProIPhone/CandadoProIPhone";
@@ -28,6 +28,7 @@ import {
   guardarSubcategoria,
   mover,
   ordenarCategorias,
+  ordenarEtiquetas,
   ordenarSubcategorias,
   poner,
   type DatosCategoria,
@@ -37,14 +38,14 @@ import {
   type Guardado,
   type Necesidad,
 } from "../api";
-import { Campo, Campos, ICONOS_CATEGORIA, Interruptor, SelectorColor, SelectorIcono, textoDeFallo, Vista } from "../formulario";
+import { Campo, Campos, COLORES_ETIQUETA, Interruptor, SelectorColor, SelectorIcono, siguienteColorDeEtiqueta, textoDeFallo, Vista } from "../formulario";
 import { useDescartar } from "../Descartar";
 import { Hoja } from "../Hoja";
 import { capaDe, nav, usePaso } from "../navegacion";
 import { usePreferencias } from "../preferencias";
 import { ETIQUETA_AVISO, ETIQUETA_MAX, letras, recortar } from "../letras";
 import { urlRegistros } from "../Registros";
-import { colorSeguro, COLOR_POR_DEFECTO, iconoLucide } from "../simbolos";
+import { colorSeguro, COLOR_POR_DEFECTO, GRUPOS_DE_ICONOS, iconoLucide } from "../simbolos";
 import { BotonEliminar, HojaEliminarCategoria, HojaEliminarEtiqueta, useEliminable, useEtiquetaEliminable } from "./EliminarCatalogo";
 import "./ajustes.css";
 
@@ -190,6 +191,8 @@ function Enlace({ nombre, color, icono, ir, extra, sub, lado }: { nombre: string
 }
 
 const ed = ta.edicion;
+/** Los íconos de la app, con los títulos de sus grupos. */
+const ICONOS = GRUPOS_DE_ICONOS.map((g) => ({ titulo: ed.gruposDeIconos[g.grupo], iconos: g.iconos }));
 
 /** El lápiz de una fila. */
 function Lapiz({ nombre, onClick }: { nombre: string; onClick: () => void }) {
@@ -288,7 +291,7 @@ function Categoria({ c, ordenando, i, total, onMover, onMoverSub, onEditar }: {
   );
 }
 
-function Etiqueta({ e, onEditar }: { e: EtiquetaDeCatalogo; onEditar: (x: Edicion) => void }) {
+function Etiqueta({ e, flechas, onEditar }: { e: EtiquetaDeCatalogo; /** Al ordenar, en vez del lápiz. */ flechas?: ReactNode; onEditar: (x: Edicion) => void }) {
   return (
     <li>
       <Enlace
@@ -296,7 +299,7 @@ function Etiqueta({ e, onEditar }: { e: EtiquetaDeCatalogo; onEditar: (x: Edicio
         color={colorSeguro(e.color, "#AF52DE")}
         icono={e.icono ?? "number"}
         ir={aRegistros(poner({}, "etiqueta", [e.id]))}
-        lado={<Lapiz nombre={e.nombre} onClick={() => onEditar({ que: "etiqueta", e })} />}
+        lado={flechas ?? <Lapiz nombre={e.nombre} onClick={() => onEditar({ que: "etiqueta", e })} />}
       />
     </li>
   );
@@ -328,8 +331,8 @@ function conOrden(cats: readonly CategoriaDeCatalogo[], orden: Readonly<Record<s
 
 /**
  * La hoja de Categorías o Etiquetas. Escritura directa, parte 4: «Nueva…» arriba, el lápiz de cada fila abre su hoja de
- * edición encima y, en Categorías, «Ordenar» cambia los lápices por flechas (las subcategorías se ordenan dentro de su
- * categoría). El orden se pinta al momento y se guarda detrás; si falla, se vuelve a leer y se dice.
+ * edición encima y «Ordenar» cambia los lápices por flechas (las subcategorías se ordenan dentro de su categoría; de las
+ * etiquetas, las activas, como en la app). El orden se pinta al momento y se guarda detrás; si falla, se vuelve a leer y se dice.
  */
 export function HojaCatalogo({ que, datos, reintentar }: { que: "categorias" | "etiquetas"; datos: Catalogos | null | "error"; reintentar: () => void }) {
   const cerrar = () => nav().cerrar();
@@ -365,6 +368,16 @@ export function HojaCatalogo({ que, datos, reintentar }: { que: "categorias" | "
     const ids = mover(c.subcategorias, j, paso).map((s) => s.id);
     setOrden((o) => ({ ...o, [c.id]: ids }));
     ordenarSubcategorias(c.id, ids).then(() => setAviso({ texto: ed.ordenGuardado }), fallo);
+  };
+  /** Lo guardado de las etiquetas, con el orden que se acaba de dar hasta que llegue la lectura nueva. */
+  const etiquetas = datos && datos !== "error" ? (datos.etiquetas ?? []) : [];
+  const sueltas = etiquetas.filter((e) => e.activa);
+  const puestas = orden.etiquetas?.flatMap((id) => sueltas.find((e) => e.id === id) ?? []) ?? [];
+  const activasE = puestas.length === sueltas.length ? puestas : sueltas;
+  const moverEtiqueta = (i: number, paso: -1 | 1) => {
+    const ids = mover(activasE, i, paso).map((e) => e.id);
+    setOrden((o) => ({ ...o, etiquetas: ids }));
+    ordenarEtiquetas(ids).then(() => setAviso({ texto: ed.ordenGuardado }), fallo);
   };
 
   let cuerpo: ReactNode;
@@ -413,15 +426,13 @@ export function HojaCatalogo({ que, datos, reintentar }: { que: "categorias" | "
         </>
       );
   } else {
-    const lista = datos.etiquetas ?? [];
-    const activasE = lista.filter((e) => e.activa);
-    const inactivas = lista.filter((e) => !e.activa);
+    const inactivas = etiquetas.filter((e) => !e.activa);
     cuerpo =
-      lista.length === 0 ? (
+      etiquetas.length === 0 ? (
         <p className="empty">{ta.sinEtiquetas}</p>
       ) : (
         <>
-          {activasE.length > 0 ? <Bloque titulo={ta.activas}>{activasE.map((e) => <Etiqueta key={e.id} e={e} onEditar={setEdicion} />)}</Bloque> : null}
+          {activasE.length > 0 ? <Bloque titulo={ta.activas}>{activasE.map((e, i) => <Etiqueta key={e.id} e={e} flechas={ordenando ? <Flechas nombre={e.nombre} i={i} total={activasE.length} onMover={(paso) => moverEtiqueta(i, paso)} /> : undefined} onEditar={setEdicion} />)}</Bloque> : null}
           {inactivas.length > 0 ? <Bloque titulo={ta.inactivas}>{inactivas.map((e) => <Etiqueta key={e.id} e={e} onEditar={setEdicion} />)}</Bloque> : null}
         </>
       );
@@ -436,7 +447,7 @@ export function HojaCatalogo({ que, datos, reintentar }: { que: "categorias" | "
         </button>
       </div>
       <div className="cat-barra">
-        {que === "categorias" && cats.length - deSistema.length > 1 ? (
+        {(que === "categorias" ? cats.length - deSistema.length : activasE.length) > 1 ? (
           <button className="btn-s" type="button" aria-pressed={ordenando} onClick={() => setOrdenando((v) => !v)}>
             {ordenando ? <Check {...I} /> : <ArrowUpDown {...I} />}
             {ordenando ? ed.listo : ed.ordenar}
@@ -454,7 +465,7 @@ export function HojaCatalogo({ que, datos, reintentar }: { que: "categorias" | "
           </button>
         )}
       </div>
-      <p className="aj-pie cat-nota">{ordenando ? ed.ordenNota : que === "etiquetas" ? `${ed.nota} ${ed.etiquetasPorNombre}` : ed.nota}</p>
+      <p className="aj-pie cat-nota">{ordenando ? (que === "etiquetas" ? ed.ordenNotaEtiquetas : ed.ordenNota) : ed.nota}</p>
       {aviso ? (
         <p className={aviso.error ? "fm-error cat-aviso" : "aj-pie cat-aviso"} role={aviso.error ? "alert" : "status"}>
           {aviso.texto}
@@ -470,7 +481,7 @@ export function HojaCatalogo({ que, datos, reintentar }: { que: "categorias" | "
         />
       ) : null}
       {edicion?.que === "subcategoria" ? <HojaFormSubcategoria c={edicion.c} s={edicion.s} onCerrar={() => setEdicion(null)} onGuardado={guardado} /> : null}
-      {edicion?.que === "etiqueta" ? <HojaFormEtiqueta e={edicion.e} onCerrar={() => setEdicion(null)} onGuardado={guardado} /> : null}
+      {edicion?.que === "etiqueta" ? <HojaFormEtiqueta e={edicion.e} enUso={etiquetas.map((e) => e.color)} onCerrar={() => setEdicion(null)} onGuardado={guardado} /> : null}
     </Hoja>
   );
 }
@@ -628,10 +639,10 @@ export function HojaFormCategoria({ c, inicial, onCerrar, onGuardado, onNuevaSub
       <p className="fm-nota">{ed.ladoFijo}</p>
       <Campos>
         <SelectorColor etiqueta={ed.color} valor={v.color} onChange={(x) => setV({ ...v, color: x })} />
-        <SelectorIcono etiqueta={ed.icono} valor={v.icono} opciones={ICONOS_CATEGORIA} color={v.color} onChange={(x) => setV({ ...v, icono: x })} />
+        <SelectorIcono etiqueta={ed.icono} valor={v.icono} grupos={ICONOS} color={v.color} onChange={(x) => setV({ ...v, icono: x })} />
       </Campos>
       <Campos>
-        <Interruptor etiqueta={ed.ocultar} nota={ed.ocultarNota} valor={v.oculta} onChange={(x) => setV({ ...v, oculta: x })} />
+        <Interruptor etiqueta={ed.usar} nota={ed.usarNota} valor={!v.oculta} onChange={(x) => setV({ ...v, oculta: !x })} />
       </Campos>
     </HojaDeEdicion>
   );
@@ -684,7 +695,7 @@ export function HojaFormSubcategoria({ c, s, inicial = "", onCerrar, onGuardado 
         </Campo>
         {c.es_ingreso ? null : (
           <Campo etiqueta={ed.necesidad} htmlFor={`${uid}-nec`}>
-            <select id={`${uid}-nec`} value={v.necesidad} onChange={(e) => setV({ ...v, necesidad: e.target.value as Necesidad })}>
+            <select id={`${uid}-nec`} aria-describedby={`${uid}-nd`} value={v.necesidad} onChange={(e) => setV({ ...v, necesidad: e.target.value as Necesidad })}>
               {NECESIDADES.map((n) => (
                 <option key={n} value={n}>
                   {NOMBRE_NECESIDAD[n]}
@@ -694,18 +705,23 @@ export function HojaFormSubcategoria({ c, s, inicial = "", onCerrar, onGuardado 
           </Campo>
         )}
       </Campos>
+      {c.es_ingreso ? null : (
+        <p className="fm-nota" id={`${uid}-nd`} aria-live="polite">
+          <b>{ed.necesidadDe[v.necesidad]}</b> {ed.necesidadPara}
+        </p>
+      )}
       <Campos>
-        <SelectorIcono etiqueta={ed.icono} valor={v.icono} opciones={ICONOS_CATEGORIA} color={color} onChange={(x) => setV({ ...v, icono: x })} />
+        <SelectorIcono etiqueta={ed.icono} valor={v.icono} grupos={ICONOS} color={color} onChange={(x) => setV({ ...v, icono: x })} />
       </Campos>
       <Campos>
-        <Interruptor etiqueta={ed.ocultar} nota={ed.ocultarNota} valor={v.oculta} onChange={(x) => setV({ ...v, oculta: x })} />
+        <Interruptor etiqueta={ed.usar} nota={ed.usarNota} valor={!v.oculta} onChange={(x) => setV({ ...v, oculta: !x })} />
       </Campos>
     </HojaDeEdicion>
   );
 }
 
-function HojaFormEtiqueta({ e, onCerrar, onGuardado }: { e: EtiquetaDeCatalogo | null; onCerrar: () => void; onGuardado: (m: string) => void }) {
-  const inicio = { nombre: e?.nombre ?? "", color: colorSeguro(e?.color, "#AF52DE").toUpperCase(), icono: e?.icono || "tag.fill", activa: e?.activa ?? true };
+function HojaFormEtiqueta({ e, enUso, onCerrar, onGuardado }: { e: EtiquetaDeCatalogo | null; /** Los colores de las que ya hay: una nueva propone el siguiente libre. */ enUso: readonly (string | null)[]; onCerrar: () => void; onGuardado: (m: string) => void }) {
+  const [inicio] = useState(() => ({ nombre: e?.nombre ?? "", color: e ? colorSeguro(e.color, "#AF52DE").toUpperCase() : siguienteColorDeEtiqueta(enUso), icono: e?.icono || "tag.fill", activa: e?.activa ?? true }));
   const [v, setV] = useState(inicio);
   const [eliminando, setEliminando] = useState(false);
   const registros = useEtiquetaEliminable(e?.id ?? null);
@@ -747,8 +763,8 @@ function HojaFormEtiqueta({ e, onCerrar, onGuardado }: { e: EtiquetaDeCatalogo |
         {largo >= ETIQUETA_MAX ? ta.eliminar.letrasTope(largo, ETIQUETA_MAX) : largo >= ETIQUETA_AVISO ? ta.eliminar.letras(largo, ETIQUETA_MAX) : null}
       </p>
       <Campos>
-        <SelectorColor etiqueta={ed.color} valor={v.color} onChange={(x) => setV({ ...v, color: x })} />
-        <SelectorIcono etiqueta={ed.icono} valor={v.icono} opciones={ICONOS_CATEGORIA} color={v.color} onChange={(x) => setV({ ...v, icono: x })} />
+        <SelectorColor etiqueta={ed.color} valor={v.color} colores={COLORES_ETIQUETA} onChange={(x) => setV({ ...v, color: x })} />
+        <SelectorIcono etiqueta={ed.icono} valor={v.icono} grupos={ICONOS} color={v.color} onChange={(x) => setV({ ...v, icono: x })} />
       </Campos>
       <Campos>
         <Interruptor etiqueta={ed.activa} nota={ed.activaNota} valor={v.activa} onChange={(x) => setV({ ...v, activa: x })} />

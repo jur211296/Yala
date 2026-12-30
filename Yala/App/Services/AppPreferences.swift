@@ -204,14 +204,18 @@ final class AppPreferences {
         }
     }
 
-    /// Pipe-separated list of tag names in sort order.
+    /// Pipe-separated list of tag names in sort order. Viaja en la cuenta desde YAL-871, como el de las cuentas.
     /// NOTE: pipe (`|`) chosen for the same reason as `accountsSortOrderNames` — tag names may
     /// legitimately contain commas (e.g. "Comida, casa") but never pipes, so this separator is
     /// collision-safe. Legacy comma-separated data is read transparently in the load path below.
     var tagsSortOrderNames: [String] = [] {
         didSet {
             guard oldValue != tagsSortOrderNames else { return }
-            persistString(tagsSortOrderNames.joined(separator: "|"), forKey: Keys.tagsSortOrderNames, synced: false)
+            persistString(tagsSortOrderNames.joined(separator: "|"), forKey: Keys.tagsSortOrderNames, synced: true)
+            // Ordenar ya lo sube: `TagOrderUpload` no tiene que repetirlo. Sin sesión en la nube no salió nada y le toca a él.
+            if publishesToSync, !isLoadingFromDefaults {
+                TagOrderUpload.noteOrderSaved(defaults: defaults, sent: PreferenceSyncService.shared.canPublish)
+            }
         }
     }
 
@@ -1527,6 +1531,7 @@ final class AppPreferences {
         defaultPeriod = .thisMonth
         firstWeekday = .monday
         accountsSortOrderNames = []
+        tagsSortOrderNames = []
 
         // Widget / Trend
         showVariations = true

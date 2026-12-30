@@ -48,3 +48,8 @@ repite lo principal en WebKit.
 **Con pagos planificados y un grupo (30-dic-2026, YAL-872, Mini):** `~/Claude/entregas/Yala--paridad3-pagos-cuotas/material/arnes/`. Guarda
 los pagos sobre las tablas del fake, sube fotos a un Storage de mentira y crea el gasto en el grupo; `SIN_SQL=1` contesta como si `web9_23`
 no estuviera aplicada. Las direcciones de la web son `/pagos`, `/cuotas`…, sin `/app`.
+
+**Con metas, etiquetas y categorías que se guardan (30-dic-2026, YAL-871, Max):** `~/Claude/entregas/Yala--paridad3-metas-categorias/arnes/`.
+`ir.sh <antes|despues> <dist> [puerto] [VAR=1…]` enciende el Worker, captura y lo apaga; `PLAN='[…]'` cambia el guion; `SIN_METAS=1 SIN_CUENTAS=1`
+deja la cuenta vacía. Ajustes es `/configurar`. Si el paso anterior dejó una hoja abierta en la misma dirección, vuelve a salir: limpia
+`sessionStorage` y pasa por otra dirección.

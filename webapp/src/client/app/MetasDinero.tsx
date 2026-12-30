@@ -146,7 +146,7 @@ export function HojaUsar({ m, hoy, onCerrar, onHecho }: { m: MetaLeida; hoy: str
           </Campo>
         </Campos>
         <p className={`fm-nota amt-s${excede ? " met-excede" : ""}`} id={`${uid}-d`}>
-          {tf.disponible(moneyCompleto(tope, divisa))}
+          {td.hasta(moneyCompleto(tope, divisa))}
         </p>
         <p className="fm-nota">{td.usarNota}</p>
         <Fallo texto={error} />
@@ -367,7 +367,7 @@ export function ParaEmpezar({ cuentas, textos, onChange }: { cuentas: readonly (
             <div className="fm-campo met-empezar" key={c.id}>
               <label htmlFor={`${uid}-${c.id}`}>
                 {td.de(named(c.nombre))}
-                <small className={`amt-s${excede ? " met-excede" : ""}`}>{tf.disponible(moneyCompleto(c.disponible, c.divisa))}</small>
+                <small className={`amt-s${excede ? " met-excede" : ""}`}>{td.hasta(moneyCompleto(c.disponible, c.divisa))}</small>
               </label>
               <input id={`${uid}-${c.id}`} inputMode="decimal" value={textos[c.id] ?? ""} placeholder="0.00" autoComplete="off" aria-invalid={excede} disabled={c.disponible <= 0} onChange={(e) => onChange(c.id, e.target.value)} />
             </div>

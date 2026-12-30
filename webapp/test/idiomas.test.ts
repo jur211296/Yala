@@ -88,6 +88,9 @@ const SAME_AS_SPANISH = new Set([
   "diseno.ultimos4",
   // «Oro rosa» es igual en italiano (`cardDesign.template.roseGold`; YAL-869).
   "diseno.plantilla.roseGold",
+  // Iguales en portugués de Portugal: `metas.detail.delete` («Eliminar meta») y su aviso (YAL-871).
+  "form.borrar",
+  "form.borrada",
   "inteligentes.titulo",
   "favoritos.orden",
   "paraTi.ajustar",
