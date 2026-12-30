@@ -2,11 +2,12 @@
 
 <!-- INDICE:inicio — generado por scripts/indexar_doc.py, no editar a mano -->
 
-## Índice (178 entradas)
+## Índice (179 entradas)
 
-> **No hace falta leer este fichero entero** — son 402 KB. Localiza la entrada
+> **No hace falta leer este fichero entero** — son 403 KB. Localiza la entrada
 > aquí y salta a ella.
 
+- `2026-12-30` [Devoluciones de un gasto: se ligan desde el ingreso (propuesta E)](#2026-12-30-devoluciones-de-un-gasto-se-ligan-desde-el-ingreso-propuesta-e)
 - `2026-12-30` [Los seis arreglos de fluidez del iPhone 14 van en dos sesiones](#2026-12-30-los-seis-arreglos-de-fluidez-del-iphone-14-van-en-dos-sesiones)
 - `2026-12-30` [Dividir una boleta: la IA interpreta el dictado completo, y un descuento a toda la cuenta](#2026-12-30-dividir-una-boleta-la-ia-interpreta-el-dictado-completo-y-un-descuento-a-toda-la-cuenta)
 - `2026-12-29` [Paridad entre la app y la web: doce decisiones, y una sola regla para una categoría que no existe](#2026-12-29-paridad-entre-la-app-y-la-web-doce-decisiones-y-una-sola-regla-para-una-categora-que-no-existe)
@@ -204,6 +205,14 @@ Cada decisión sigue esta estructura:
 ---
 
 ## Decisiones Activas
+
+### [2026-12-30] Devoluciones de un gasto: se ligan desde el ingreso (propuesta E)
+
+**Decisión** (Jürgen, 30-dic, 11:08; `01MB3VAPQRR8BBCAAPNGYE0TAQ`). El gasto se guarda entero y no se toca. En la hoja Categoría de un
+ingreso, un botón grande abre un buscador completo para ligar la devolución a un gasto, y el detalle de ese gasto enseña «Mi
+parte». Se descartan A, B y C. Se construye para la 2.4.
+
+**Dónde está el detalle.** `tickets/backlog/implementar-devoluciones-de-gasto.md`.
 
 ### [2026-12-30] Los seis arreglos de fluidez del iPhone 14 van en dos sesiones
 
