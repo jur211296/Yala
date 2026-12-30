@@ -3,8 +3,8 @@
  * cambio» de Ajustes, la tarjeta «Tipo de cambio» del Panel y la de ganancia o pérdida por tipo de cambio con su hoja.
  *
  * Los de la app, en los 16 idiomas, salen de `Localizable.strings` (`exchangeRate.*`, `settings.*`, `panel.fxPnL.*`,
- * `common.lastUpdate`, `l15.rates.search` y `panel.widgetInfo.exchangeRate.balanceImpactA`). Propios de la web: la nota
- * de solo lectura, la tabla (tuyas, todas, sin coincidencias, sin tasa), el porqué del «≈» y `notaFifo`, que sustituye a
+ * `common.lastUpdate`, `l15.rates.search` y `panel.widgetInfo.exchangeRate.balanceImpactA`). Propios de la web:
+ * la tabla (tuyas, todas, sin coincidencias, sin tasa), el porqué del «≈» y `notaFifo`, que sustituye a
  * `panel.fxPnL.averageNote` de la app: el cálculo es por lotes y esa nota habla de un promedio de todos los registros.
  */
 import { deArea, type PorIdioma } from "./comun";
@@ -32,7 +32,6 @@ export interface DivisasTextos {
   filaTasas: (a: string, b: string) => string;
   notaEstimada: string;
   impactoSaldo: string;
-  seEligenEn: string;
   ninguna: string;
   deducida: string;
   tuyas: string;
@@ -72,7 +71,6 @@ const L_es: DivisasTextos = {
   filaTasas: (a, b) => `Entró a ${a} · hoy a ${b}`,
   notaEstimada: `Alguna conversión usó un tipo de cambio que no era el de hoy, así que estas cifras son aproximadas.`,
   impactoSaldo: `Yala calcula tu saldo en tu moneda principal usando el tipo de cambio actual sobre el saldo de cada cuenta. Por eso, si el tipo de cambio cambia y no apuntas nada, tu saldo puede subir o bajar.`,
-  seEligenEn: `Se eligen en el iPhone:`,
   ninguna: `Ninguna`,
   deducida: `Según tus cuentas`,
   tuyas: `Tus monedas`,
@@ -112,7 +110,6 @@ const L_es_419: DivisasTextos = {
   filaTasas: (a, b) => `Entró a ${a} · hoy a ${b}`,
   notaEstimada: `Alguna conversión usó un tipo de cambio que no era el de hoy, así que estas cifras son aproximadas.`,
   impactoSaldo: `Yala calcula tu saldo en tu moneda principal usando el tipo de cambio actual sobre el saldo de cada cuenta. Por eso, si el tipo de cambio cambia y no apuntas nada, tu saldo puede subir o bajar.`,
-  seEligenEn: `Se eligen en el iPhone:`,
   ninguna: `Ninguna`,
   deducida: `Según tus cuentas`,
   tuyas: `Tus monedas`,
@@ -152,7 +149,6 @@ const L_es_AR: DivisasTextos = {
   filaTasas: (a, b) => `Entró a ${a} · hoy a ${b}`,
   notaEstimada: `Alguna conversión usó un tipo de cambio que no era el de hoy, así que estas cifras son aproximadas.`,
   impactoSaldo: `Yala calcula tu saldo en tu moneda principal usando el tipo de cambio actual sobre el saldo de cada cuenta. Por eso, si el tipo de cambio cambia y no apuntás nada, tu saldo puede subir o bajar.`,
-  seEligenEn: `Se eligen en el iPhone:`,
   ninguna: `Ninguna`,
   deducida: `Según tus cuentas`,
   tuyas: `Tus monedas`,
@@ -192,7 +188,6 @@ const L_es_ES: DivisasTextos = {
   filaTasas: (a, b) => `Entró a ${a} · hoy a ${b}`,
   notaEstimada: `Alguna conversión usó un tipo de cambio que no era el de hoy, así que estas cifras son aproximadas.`,
   impactoSaldo: `Yala calcula tu saldo en tu moneda principal usando el tipo de cambio actual sobre el saldo de cada cuenta. Por eso, si el tipo de cambio cambia y no apuntas nada, tu saldo puede subir o bajar.`,
-  seEligenEn: `Se eligen en el iPhone:`,
   ninguna: `Ninguna`,
   deducida: `Según tus cuentas`,
   tuyas: `Tus monedas`,
@@ -232,7 +227,6 @@ const L_en: DivisasTextos = {
   filaTasas: (a, b) => `Came in at ${a} · today at ${b}`,
   notaEstimada: `Some conversion used a rate that wasn't today's, so these figures are approximate.`,
   impactoSaldo: `Yala calculates your balance in your main currency using the current exchange rate on each account's balance. So if the rate changes and you add no records, your balance can still go up or down.`,
-  seEligenEn: `You choose them on your iPhone:`,
   ninguna: `None`,
   deducida: `Based on your accounts`,
   tuyas: `Your currencies`,
@@ -272,7 +266,6 @@ const L_en_GB: DivisasTextos = {
   filaTasas: (a, b) => `Came in at ${a} · today at ${b}`,
   notaEstimada: `Some conversion used a rate that wasn't today's, so these figures are approximate.`,
   impactoSaldo: `Yala calculates your balance in your main currency using the current exchange rate on each account's balance. So if the rate changes and you add no records, your balance can still go up or down.`,
-  seEligenEn: `You choose them on your iPhone:`,
   ninguna: `None`,
   deducida: `Based on your accounts`,
   tuyas: `Your currencies`,
@@ -312,7 +305,6 @@ const L_de: DivisasTextos = {
   filaTasas: (a, b) => `Eingang zu ${a} · heute zu ${b}`,
   notaEstimada: `Eine Umrechnung nutzte einen Kurs, der nicht der von heute war. Diese Zahlen sind daher ungefähr.`,
   impactoSaldo: `Yala berechnet deinen Kontostand in deiner Hauptwährung mit dem aktuellen Wechselkurs auf den Saldo jedes Kontos. Wenn sich der Kurs ändert und du keine Einträge machst, kann dein Kontostand trotzdem steigen oder fallen.`,
-  seEligenEn: `Du wählst sie auf deinem iPhone:`,
   ninguna: `Keine`,
   deducida: `Nach deinen Konten`,
   tuyas: `Deine Währungen`,
@@ -352,7 +344,6 @@ const L_fr: DivisasTextos = {
   filaTasas: (a, b) => `Arrivé à ${a} · aujourd'hui à ${b}`,
   notaEstimada: `Une conversion a utilisé un taux qui n'était pas celui du jour : ces chiffres sont donc approximatifs.`,
   impactoSaldo: `Yala calcule ton solde dans ta devise principale en utilisant le taux de change actuel sur le solde de chaque compte. Ainsi, si le taux change et que tu n'ajoutes aucun enregistrement, ton solde peut quand même monter ou descendre.`,
-  seEligenEn: `Tu les choisis sur ton iPhone :`,
   ninguna: `Aucune`,
   deducida: `Selon tes comptes`,
   tuyas: `Tes devises`,
@@ -392,7 +383,6 @@ const L_it: DivisasTextos = {
   filaTasas: (a, b) => `Entrato a ${a} · oggi a ${b}`,
   notaEstimada: `Una conversione ha usato un tasso che non era quello di oggi, quindi queste cifre sono approssimative.`,
   impactoSaldo: `Yala calcola il tuo saldo nella tua valuta principale usando il tasso di cambio attuale sul saldo di ogni conto. Quindi, se il tasso cambia e non aggiungi registrazioni, il tuo saldo può comunque salire o scendere.`,
-  seEligenEn: `Le scegli sul tuo iPhone:`,
   ninguna: `Nessuna`,
   deducida: `In base ai tuoi conti`,
   tuyas: `Le tue valute`,
@@ -432,7 +422,6 @@ const L_ja: DivisasTextos = {
   filaTasas: (a, b) => `入金時 ${a} · 本日 ${b}`,
   notaEstimada: `一部の換算に本日以外のレートを使用したため、これらの数値は概算です。`,
   impactoSaldo: `Yalaは、各口座の残高に現在の為替レートを適用して、メイン通貨での残高を計算します。そのため、レートが変動して記録を追加しなくても、残高は上下することがあります。`,
-  seEligenEn: `iPhoneで選びます：`,
   ninguna: `なし`,
   deducida: `口座から判断`,
   tuyas: `あなたの通貨`,
@@ -472,7 +461,6 @@ const L_nl: DivisasTextos = {
   filaTasas: (a, b) => `Binnengekomen op ${a} · vandaag op ${b}`,
   notaEstimada: `Een omrekening gebruikte een koers die niet die van vandaag was, dus deze cijfers zijn bij benadering.`,
   impactoSaldo: `Yala berekent je saldo in je voorkeursvaluta met de huidige wisselkoers op het saldo van elke rekening. Dus als de koers verandert en je doet geen bewegingen, kan je saldo toch stijgen of dalen.`,
-  seEligenEn: `Je kiest ze op je iPhone:`,
   ninguna: `Geen`,
   deducida: `Op basis van je rekeningen`,
   tuyas: `Jouw valuta`,
@@ -512,7 +500,6 @@ const L_pl: DivisasTextos = {
   filaTasas: (a, b) => `Wpłynęło po ${a} · dziś po ${b}`,
   notaEstimada: `Któreś przeliczenie użyło kursu innego niż dzisiejszy, więc te liczby są przybliżone.`,
   impactoSaldo: `Yala oblicza saldo w preferowanej walucie używając bieżącego kursu wymiany na saldzie każdego konta. Dlatego, jeśli kurs się zmienia i nie wykonujesz operacji, saldo i tak może wzrosnąć lub spaść.`,
-  seEligenEn: `Wybierasz je na iPhonie:`,
   ninguna: `Brak`,
   deducida: `Na podstawie twoich kont`,
   tuyas: `Twoje waluty`,
@@ -552,7 +539,6 @@ const L_pt: DivisasTextos = {
   filaTasas: (a, b) => `Entrou a ${a} · hoje a ${b}`,
   notaEstimada: `Alguma conversão usou um câmbio que não era o de hoje, então estes valores são aproximados.`,
   impactoSaldo: `O Yala calcula seu saldo na sua moeda principal usando a taxa de câmbio atual sobre o saldo de cada conta. Por isso, se a taxa muda e você não faz registros, seu saldo pode subir ou cair.`,
-  seEligenEn: `Você escolhe no seu iPhone:`,
   ninguna: `Nenhuma`,
   deducida: `Pelas suas contas`,
   tuyas: `Suas moedas`,
@@ -592,7 +578,6 @@ const L_pt_BR: DivisasTextos = {
   filaTasas: (a, b) => `Entrou a ${a} · hoje a ${b}`,
   notaEstimada: `Alguma conversão usou um câmbio que não era o de hoje, então estes valores são aproximados.`,
   impactoSaldo: `O Yala calcula seu saldo na sua moeda principal usando a taxa de câmbio atual sobre o saldo de cada conta. Por isso, se a taxa muda e você não faz registros, seu saldo pode subir ou cair.`,
-  seEligenEn: `Você escolhe no seu iPhone:`,
   ninguna: `Nenhuma`,
   deducida: `Pelas suas contas`,
   tuyas: `Suas moedas`,
@@ -632,7 +617,6 @@ const L_pt_PT: DivisasTextos = {
   filaTasas: (a, b) => `Entrou a ${a} · hoje a ${b}`,
   notaEstimada: `Alguma conversão usou um câmbio que não era o de hoje, por isso estes valores são aproximados.`,
   impactoSaldo: `O Yala calcula o teu saldo na tua moeda principal usando a taxa de câmbio atual sobre o saldo de cada conta. Por isso, se a taxa muda e não fazes registos, o teu saldo pode subir ou cair.`,
-  seEligenEn: `Escolhes no teu iPhone:`,
   ninguna: `Nenhuma`,
   deducida: `Pelas tuas contas`,
   tuyas: `As tuas moedas`,
@@ -672,7 +656,6 @@ const L_zh_Hans: DivisasTextos = {
   filaTasas: (a, b) => `入账 ${a} · 今日 ${b}`,
   notaEstimada: `某次换算使用的不是今天的汇率，因此这些数字为近似值。`,
   impactoSaldo: `Yala 使用当前汇率对每个账户的余额计算你的主要货币总余额。所以,即使你不添加任何记录,只要汇率变动,你的余额也可能上升或下降。`,
-  seEligenEn: `在 iPhone 上选择：`,
   ninguna: `无`,
   deducida: `根据你的账户`,
   tuyas: `你的货币`,

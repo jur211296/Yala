@@ -163,6 +163,8 @@ export interface TestUser {
   password: string;
   name?: string;
   kind: "complete" | "groups_only" | null;
+  /** Con qué entró (`app_metadata.provider` de `GET /user`). Sin él, no se dice. */
+  provider?: string;
 }
 
 interface Sess {
@@ -448,7 +450,7 @@ export class FakeSupabase {
       const s = this.sessions.get(claims.session_id ?? "");
       if (!s) return Response.json({ error_code: "session_not_found" }, { status: 403 });
       const user = [...this.users.values()].find((u) => u.id === s.userId)!;
-      return Response.json({ id: user.id, email: user.email, user_metadata: user.name ? { full_name: user.name } : {} });
+      return Response.json({ id: user.id, email: user.email, user_metadata: user.name ? { full_name: user.name } : {}, ...(user.provider ? { app_metadata: { provider: user.provider } } : {}) });
     }
 
     if (method === "POST" && path === "/auth/v1/logout") {

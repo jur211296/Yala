@@ -164,7 +164,7 @@ export const NL: Texts = {
     temaLiquid: "Liquid Glass",
     idioma: "Taal",
     idiomaAuto: "Zoals de browser",
-    configurarNota: "Categorieën, rekeningen, valuta's, meldingen en Yala Pro wijzig je op je iPhone.",
+    configurarNota: "Yala Pro wijzig je op je iPhone.",
     salirDeYala: "Afmelden bij Yala web",
     noCargo: "Laden is niet gelukt. Probeer het opnieuw.",
     reintentar: "Opnieuw",
@@ -179,7 +179,7 @@ export const NL: Texts = {
     descartadoToast: "Concept verwijderd",
     recogidoToast: "Je iPhone heeft het al opgehaald: je vindt het in de Inbox daar.",
     soloGruposTitulo: "Dit hoort bij volledige Yala",
-    soloGruposCuerpo: "Je account gebruikt Yala alleen voor Groepen. Wil je hier je rekeningen, boekingen en statistieken zien, kies dan ‘Volledige Yala activeren’ in de Yala-app op je iPhone.",
+    soloGruposCuerpo: "Je account gebruikt Yala alleen voor Groepen. Wil je hier je rekeningen, boekingen en statistieken zien, activeer dan de volledige Yala.",
     irAGrupos: "Mijn groepen bekijken",
   },
   est: {

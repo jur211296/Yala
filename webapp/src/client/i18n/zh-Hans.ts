@@ -164,7 +164,7 @@ export const ZH_HANS: Texts = {
     temaLiquid: "液态玻璃",
     idioma: "语言",
     idiomaAuto: "跟随浏览器",
-    configurarNota: "类别、账户、货币、通知和 Yala Pro 需在 iPhone 上更改。",
+    configurarNota: "Yala Pro 需在 iPhone 上更改。",
     salirDeYala: "退出 Yala web",
     noCargo: "无法加载。请重试。",
     reintentar: "重试",
@@ -179,7 +179,7 @@ export const ZH_HANS: Texts = {
     descartadoToast: "草稿已丢弃",
     recogidoToast: "你的 iPhone 已经收到了：你会在它的收件箱中看到。",
     soloGruposTitulo: "这属于完整 Yala",
-    soloGruposCuerpo: "你的账户只将 Yala 用于群组。要在这里查看你的账户、记录和统计，请在 iPhone 上的 Yala 应用中选择“激活完整 Yala”。",
+    soloGruposCuerpo: "你的账户只将 Yala 用于群组。要在这里查看你的账户、记录和统计，请激活完整 Yala。",
     irAGrupos: "查看我的群组",
   },
   est: {

@@ -164,7 +164,7 @@ export const JA: Texts = {
     temaLiquid: "リキッドグラス",
     idioma: "言語",
     idiomaAuto: "ブラウザと同じ",
-    configurarNota: "カテゴリー、口座、通貨、通知、Yala Pro は iPhone で変更します。",
+    configurarNota: "Yala Pro は iPhone で変更します。",
     salirDeYala: "Yala web からログアウト",
     noCargo: "読み込めませんでした。もう一度お試しください。",
     reintentar: "再試行",
@@ -179,7 +179,7 @@ export const JA: Texts = {
     descartadoToast: "ドラフトを破棄しました",
     recogidoToast: "すでに iPhone が受け取りました。iPhone の受信箱で確認できます。",
     soloGruposTitulo: "これは Yala の全機能の一部です",
-    soloGruposCuerpo: "このアカウントは Yala をグループだけに使っています。ここで口座、記録、統計を見るには、iPhone の Yala アプリで「Yalaの全機能を有効化」を選んでください。",
+    soloGruposCuerpo: "このアカウントは Yala をグループだけに使っています。ここで口座、記録、統計を見るには、Yala の全機能を有効にしてください。",
     irAGrupos: "グループを見る",
   },
   est: {

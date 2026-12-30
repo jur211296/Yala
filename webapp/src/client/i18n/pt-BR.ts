@@ -164,7 +164,7 @@ export const PT_BR: Texts = {
     temaLiquid: "Liquid Glass",
     idioma: "Idioma",
     idiomaAuto: "Igual ao navegador",
-    configurarNota: "Categorias, contas, moedas, notificações e o Yala Pro são alterados no seu iPhone.",
+    configurarNota: "O Yala Pro é alterado no seu iPhone.",
     salirDeYala: "Sair do Yala web",
     noCargo: "Não foi possível carregar. Tente de novo.",
     reintentar: "Tentar de novo",
@@ -179,7 +179,7 @@ export const PT_BR: Texts = {
     descartadoToast: "Rascunho descartado",
     recogidoToast: "Seu iPhone já pegou: você vai encontrá-lo na Caixa de Entrada dele.",
     soloGruposTitulo: "Isto é do Yala completo",
-    soloGruposCuerpo: "Sua conta usa o Yala só para Grupos. Para ver aqui suas contas, registros e estatísticas, escolha “Ativar Yala completo” no app Yala do seu iPhone.",
+    soloGruposCuerpo: "Sua conta usa o Yala só para Grupos. Para ver aqui suas contas, registros e estatísticas, ative o Yala completo.",
     irAGrupos: "Ver meus grupos",
   },
   est: {

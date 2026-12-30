@@ -36,11 +36,13 @@ import { COLOR_POR_DEFECTO, colorSeguro, iconoLucide } from "./simbolos";
 import { Desactualizado, ultimoPedido } from "./Shell";
 import { enOrden, equalSplit } from "../../../../shared-core/src/logic/groupSplit";
 import { tBoleta, tGestion, tGrupos as tg } from "../i18n/areas/grupos";
+import { HojaActivar } from "./CuentaYala";
 import { DividirBoleta } from "./DividirBoleta";
 import { GastoGrupoHoja } from "./GastoGrupo";
 import { AccionesDeGasto, AjustesHoja, BorrarPago, BotonAjustes, Confirmar, EditarGastoHoja, MiembrosDelGrupo, NuevoGrupoHoja } from "./GrupoGestion";
 import { EstadisticasDelGrupo, PresupuestoDelGrupo } from "./GrupoEstadisticas";
 import { ResumenHoja } from "./GrupoResumen";
+import { tCuentaYala } from "../i18n/areas/cuenta-yala";
 import { tGrupoEst } from "../i18n/areas/grupo-estadisticas";
 import { tSaldos as ts } from "../i18n/areas/grupos-saldos";
 import { Avatar } from "./Avatar";
@@ -1355,13 +1357,20 @@ export function Grupos({ dir, home, refresco, lista }: { dir: Direccion; home: S
 
 /** Lo que ve una cuenta «solo Grupos» en las secciones de la nube completa (lote 3, decisión D3). */
 export function SoloGrupos({ onGroups }: { onGroups: () => void }) {
+  const activando = capaDe(usePaso(), "activar-completo");
   return (
     <section className="cd">
       <h2>{t.app.soloGruposTitulo}</h2>
       <p className="empty">{t.app.soloGruposCuerpo}</p>
-      <button className="btn-p" type="button" onClick={onGroups}>
-        {t.app.irAGrupos}
-      </button>
+      <div className="fm-acciones aj-solo">
+        <button className="btn-s" type="button" onClick={onGroups}>
+          {t.app.irAGrupos}
+        </button>
+        <button className="btn-p" type="button" aria-haspopup="dialog" onClick={() => nav().abrir({ tipo: "activar-completo" })}>
+          {tCuentaYala.actTitulo}
+        </button>
+      </div>
+      {activando ? <HojaActivar onClose={() => nav().cerrar()} /> : null}
     </section>
   );
 }
