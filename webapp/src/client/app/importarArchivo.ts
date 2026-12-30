@@ -12,6 +12,10 @@
  *     el archivo y uno en la cuenta → uno es duplicado y el otro entra.
  *  5. `armarLotes`: el envío al Worker en lotes que caben en su tope de 4 KB por petición.
  *
+ * Desde YAL-865 `prepararArchivo` dice también lo que falta crear —cuentas, categorías y subcategorías, con las reglas de
+ * `ImportAccountResolver` y `CategoryImportNatureLogic`—, qué importes se podían leer de dos formas (`ImportAmountParser`) y qué
+ * filas son de una fecha futura. Lo que aún no existe lleva un id propio («nueva:…») hasta que se crea al importar.
+ *
  * Desde YAL-822 un archivo exportado por Yala entra igual que en el iPhone (`TransactionCSVImportService`): el signo es el del
  * archivo (una devolución resta del gasto), el saldo inicial y los ajustes son lo que son, las transferencias se emparejan
  * (`emparejar`, port de `ImportTransferPairingLogic`), cada fila va a una cuenta de su moneda y viajan las etiquetas, la hora, la
@@ -22,10 +26,12 @@
 
 // ─── Topes ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** Filas por archivo. Más, se parte en varios: el envío va de 25 en 25 y el Worker limita 120 peticiones por minuto. */
-export const IMPORTAR_MAX_FILAS = 2_000;
+/**
+ * Filas por archivo. La app no tiene tope; aquí se guarda de 25 en 25 con la pestaña abierta, y 20,000 ya son varios minutos.
+ */
+export const IMPORTAR_MAX_FILAS = 20_000;
 /** Tamaño del archivo. */
-export const IMPORTAR_MAX_BYTES = 5 * 1024 * 1024;
+export const IMPORTAR_MAX_BYTES = 20 * 1024 * 1024;
 /** Filas por lote al confirmar: cada una es una llamada a la nube y un Worker tiene 50 por petición. */
 export const LOTE_MAX_FILAS = 25;
 /** Bytes del JSON de un lote: el Worker no lee cuerpos de más de 4 KB. */
@@ -155,26 +161,16 @@ function textoDe(xml: string): string {
   return [...xml.matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)].map((m) => desescapar(m[1]!)).join("");
 }
 
-/**
- * La primera hoja de un `.xlsx`, como filas de texto. Los números van como los guarda Excel («-12.5», «46036»: una
- * fecha es un número de días y la lee `leerFecha`). Lanza si no es un Excel que se pueda abrir.
- */
-export async function leerXlsx(bytes: Uint8Array): Promise<string[][]> {
-  const zip = await abrirZip(bytes);
-  let ruta = "xl/worksheets/sheet1.xml";
-  const libro = zip.get("xl/workbook.xml");
-  const rels = zip.get("xl/_rels/workbook.xml.rels");
-  const primera = libro ? /<sheet\b[^>]*\br:id="([^"]+)"/.exec(libro)?.[1] : undefined;
-  if (primera && rels) {
-    const rel = new RegExp(`<Relationship\\b[^>]*\\bId="${primera.replace(/[^\w-]/g, "")}"[^>]*>`).exec(rels)?.[0];
-    const destino = rel ? /\bTarget="([^"]+)"/.exec(rel)?.[1] : undefined;
-    if (destino) ruta = destino.startsWith("/") ? destino.slice(1) : `xl/${destino.replace(/^\.\//, "")}`;
-  }
-  const hoja = zip.get(ruta) ?? [...zip.entries()].find(([k]) => k.startsWith("xl/worksheets/"))?.[1];
-  if (!hoja) throw new Error("hoja");
-  const compartidos = [...(zip.get("xl/sharedStrings.xml") ?? "").matchAll(/<si>([\s\S]*?)<\/si>/g)].map((m) => textoDe(m[1]!));
+/** Una hoja del Excel, con su nombre. */
+export interface HojaDeExcel {
+  nombre: string;
+  filas: string[][];
+}
+
+/** Las filas de texto de una hoja. Los números van como los guarda Excel («-12.5»; una fecha es un número de días). */
+function filasDeHoja(xml: string, compartidos: readonly string[]): string[][] {
   const filas: string[][] = [];
-  for (const f of hoja.matchAll(/<row\b[^>]*?(?:\/>|>([\s\S]*?)<\/row>)/g)) {
+  for (const f of xml.matchAll(/<row\b[^>]*?(?:\/>|>([\s\S]*?)<\/row>)/g)) {
     const fila: string[] = [];
     for (const c of (f[1] ?? "").matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
       const attrs = c[1] ?? "";
@@ -188,6 +184,8 @@ export async function leerXlsx(bytes: Uint8Array): Promise<string[][]> {
       if (tipo === "s") texto = compartidos[Number(valor)] ?? "";
       else if (tipo === "inlineStr") texto = textoDe(dentro);
       else if (valor !== undefined) texto = desescapar(valor);
+      // Un número de Excel ya trae su decimal: «1.234» es 1,234 y no mil doscientos (`parseNumericCell`). El cero lo deja claro.
+      if (tipo === "n" && /^-?\d{1,3}\.\d{3}$/.test(texto)) texto += "0";
       while (fila.length < col) fila.push("");
       fila[col] = texto;
     }
@@ -195,6 +193,43 @@ export async function leerXlsx(bytes: Uint8Array): Promise<string[][]> {
   }
   return filas;
 }
+
+/** Todas las hojas de un `.xlsx`, en su orden. Lanza si no es un Excel que se pueda abrir. */
+export async function leerLibro(bytes: Uint8Array): Promise<HojaDeExcel[]> {
+  const zip = await abrirZip(bytes);
+  const compartidos = [...(zip.get("xl/sharedStrings.xml") ?? "").matchAll(/<si>([\s\S]*?)<\/si>/g)].map((m) => textoDe(m[1]!));
+  const rels = zip.get("xl/_rels/workbook.xml.rels") ?? "";
+  const hojas: HojaDeExcel[] = [];
+  for (const [etiqueta] of (zip.get("xl/workbook.xml") ?? "").matchAll(/<sheet\b[^>]*>/g)) {
+    const id = /\br:id="([^"]+)"/.exec(etiqueta)?.[1];
+    const rel = id ? new RegExp(`<Relationship\\b[^>]*\\bId="${id.replace(/[^\w-]/g, "")}"[^>]*>`).exec(rels)?.[0] : undefined;
+    const destino = rel ? /\bTarget="([^"]+)"/.exec(rel)?.[1] : undefined;
+    const xml = destino ? zip.get(destino.startsWith("/") ? destino.slice(1) : `xl/${destino.replace(/^\.\//, "")}`) : undefined;
+    if (xml) hojas.push({ nombre: desescapar(/\bname="([^"]*)"/.exec(etiqueta)?.[1] ?? ""), filas: filasDeHoja(xml, compartidos) });
+  }
+  if (hojas.length === 0) {
+    const xml = [...zip.entries()].find(([k]) => k.startsWith("xl/worksheets/"))?.[1];
+    if (!xml) throw new Error("hoja");
+    hojas.push({ nombre: "", filas: filasDeHoja(xml, compartidos) });
+  }
+  return hojas;
+}
+
+/** ¿La hoja trae movimientos? Una columna de fecha, una de monto y alguna fila. */
+function conMovimientos(h: HojaDeExcel): boolean {
+  const t = aTabla(h.filas);
+  const m = sugerirColumnas(t.cabeceras, t.filas.slice(0, 5));
+  return t.filas.length > 0 && m.fecha !== undefined && m.importe !== undefined;
+}
+
+/** La hoja que se lee, la primera con movimientos, y las otras que también los traen (`XLSXReader.readTable`). */
+export function elegirHoja(hojas: readonly HojaDeExcel[]): { leida: HojaDeExcel; otras: string[] } {
+  const buenas = hojas.filter(conMovimientos);
+  return { leida: buenas[0] ?? hojas[0]!, otras: buenas.slice(1).map((h) => h.nombre) };
+}
+
+/** Las filas de la hoja que se lee de un `.xlsx`. */
+export const leerXlsx = async (bytes: Uint8Array): Promise<string[][]> => elegirHoja(await leerLibro(bytes)).leida.filas;
 
 // ─── Qué columna es cada dato ───────────────────────────────────────────────────────────────────────────────────
 
@@ -321,13 +356,10 @@ export function ordenDeFechas(valores: readonly string[], porDefecto: OrdenDeFec
   return porDefecto;
 }
 
-/**
- * El número de una celda de importe: con símbolo de moneda o código delante o detrás, signo menos delante o detrás, o
- * entre paréntesis (negativo, como los extractos). Los separadores: si hay punto y coma, el último es el decimal; si
- * hay uno solo repetido, es de miles; uno solo seguido de 1 o 2 cifras es el decimal, y seguido de 3, de miles (1.500).
- */
-export function leerImporte(texto: string): number | null {
-  let s = texto.trim().replace(/[\s\u00a0\u202f']/g, "");
+/** El signo y las cifras con sus separadores de una celda de importe, sin símbolo ni código de moneda. `null`: no es un número. */
+function cifrasDe(texto: string): { negativo: boolean; s: string } | null {
+  // El menos tipográfico y las rayas que ponen Numbers, Word y algunos bancos son un signo menos (`minusSigns`).
+  let s = texto.trim().replace(/[\s\u00a0\u202f']/g, "").replace(/[\u2212\u2013\u2014]/g, "-");
   if (!s) return null;
   let negativo = false;
   if (/^\(.*\)$/.test(s)) {
@@ -336,6 +368,8 @@ export function leerImporte(texto: string): number | null {
   }
   // Fuera el símbolo o el código de la moneda, delante o detrás («S/», «$», «USD», «€»).
   s = s.replace(/^[^\d+\-.,]+|[^\d+\-.,]+$/g, "");
+  // «1.500,-»: la raya tras el separador es «sin céntimos», no un signo.
+  s = s.replace(/[.,]-$/, "");
   if (s.endsWith("-")) {
     negativo = !negativo;
     s = s.slice(0, -1);
@@ -345,7 +379,21 @@ export function leerImporte(texto: string): number | null {
     s = s.slice(1);
   } else if (s.startsWith("+")) s = s.slice(1);
   s = s.replace(/^[^\d.,]+/, "");
-  if (!/^[\d.,]+$/.test(s) || !/\d/.test(s)) return null;
+  return /^[\d.,]+$/.test(s) && /\d/.test(s) ? { negativo, s } : null;
+}
+
+/** «1,500» o «1.500»: un solo separador con tres cifras detrás se puede leer de dos formas. */
+const AMBIGUA = /^[1-9]\d{0,2}([.,])\d{3}$/;
+
+/**
+ * El número de una celda de importe: con símbolo de moneda o código delante o detrás, signo menos delante o detrás, o
+ * entre paréntesis (negativo, como los extractos). Los separadores: si hay punto y coma, el último es el decimal; si
+ * hay uno solo repetido, es de miles; uno solo es el decimal, salvo «1.500», que se lee como miles.
+ */
+export function leerImporte(texto: string): number | null {
+  const c = cifrasDe(texto);
+  if (!c) return null;
+  const { negativo, s } = c;
   const puntos = (s.match(/\./g) ?? []).length;
   const comas = (s.match(/,/g) ?? []).length;
   let limpio: string;
@@ -356,16 +404,77 @@ export function leerImporte(texto: string): number | null {
     limpio = s.split(miles).join("").replace(dec, ".");
   } else if (puntos + comas === 0) limpio = s;
   else {
-    const sep = puntos ? "." : ",";
-    const partes = s.split(sep);
+    const partes = s.split(puntos ? "." : ",");
     if (partes.length > 2) {
       if (partes.slice(1).some((p) => p.length !== 3)) return null;
       limpio = partes.join("");
-    } else limpio = partes[1]!.length === 3 && partes[0]!.length > 0 && partes[0] !== "0" ? partes.join("") : `${partes[0] || "0"}.${partes[1]}`;
+    } else limpio = AMBIGUA.test(s) ? partes.join("") : `${partes[0] || "0"}.${partes[1]}`;
   }
   const n = Number(limpio);
   if (!Number.isFinite(n)) return null;
   return negativo ? -n : n;
+}
+
+/** Lo que el archivo entero dice de su separador decimal (`ImportAmountParser.FileConvention`). */
+export interface ConvencionDeImportes {
+  /** El que más celdas delatan; `null` si ninguna lo dice o empatan. */
+  decimal: "." | "," | null;
+  /** Hay celdas que delatan los dos. */
+  contradice: boolean;
+}
+
+/** El decimal que delata una celda: «12,50» y «1.234,56», la coma; «1,234,567», el punto. `null` si no lo dice. */
+function decimalDe(texto: string): "." | "," | null {
+  const s = cifrasDe(texto)?.s;
+  if (!s || AMBIGUA.test(s)) return null;
+  const seps = s.replace(/\d/g, "");
+  if (seps === "") return null;
+  const ultimo = seps.at(-1) as "." | ",";
+  if (new Set(seps).size === 1 && seps.length > 1) return ultimo === "." ? "," : ".";
+  return ultimo;
+}
+
+export function convencionDeImportes(celdas: readonly string[]): ConvencionDeImportes {
+  let punto = 0;
+  let coma = 0;
+  for (const c of celdas) {
+    const d = decimalDe(c);
+    if (d === ".") punto += 1;
+    else if (d === ",") coma += 1;
+  }
+  return { decimal: punto === coma ? null : punto > coma ? "." : ",", contradice: punto > 0 && coma > 0 };
+}
+
+const DECIMALES = new Map<string, number>();
+/** Los decimales de una moneda: 3 en el dinar de Kuwait, 0 en el yen. */
+function decimalesDeMoneda(divisa: string): number {
+  let n = DECIMALES.get(divisa);
+  if (n === undefined) {
+    try {
+      n = new Intl.NumberFormat("en", { style: "currency", currency: divisa }).resolvedOptions().maximumFractionDigits ?? 2;
+    } catch {
+      n = 2;
+    }
+    DECIMALES.set(divisa, n);
+  }
+  return n;
+}
+
+/**
+ * El importe con lo que dice el archivo entero. «1,500» sale dudoso —entra con la lectura propuesta y la revisión lo enseña— si
+ * el archivo no decide, si se contradice o si leerlo como decimal le da más decimales de los que tiene la moneda.
+ */
+export function leerImporteDelArchivo(texto: string, conv: ConvencionDeImportes, divisa: string): { valor: number; dudoso: boolean } | null {
+  const c = cifrasDe(texto);
+  const sep = c ? AMBIGUA.exec(c.s)?.[1] : undefined;
+  if (!c || !sep) {
+    const valor = leerImporte(texto);
+    return valor === null ? null : { valor, dudoso: false };
+  }
+  const decimales = decimalesDeMoneda(divisa);
+  const comoDecimal = conv.decimal ? sep === conv.decimal : decimales === 3;
+  const valor = Number(comoDecimal ? c.s.replace(",", ".") : c.s.replace(/[.,]/, ""));
+  return { valor: c.negativo ? -valor : valor, dudoso: conv.decimal === null || conv.contradice || (comoDecimal && decimales < 3) };
 }
 
 export type TipoImportado = "gasto" | "ingreso" | "transferencia" | "saldo" | "ajuste" | "grupo";
@@ -507,11 +616,16 @@ export interface CategoriaImportable {
   id: string;
   nombre: string;
   es_ingreso: boolean;
+  /** La usa Yala para tus grupos: sus filas no entran. */
+  de_sistema?: boolean;
   subcategorias: { id: string; nombre: string }[];
 }
 
-/** `moneda`: la cuenta es de otra moneda; `saldo`: la cuenta ya tiene otro saldo inicial; `suelta`: transferencia sin pareja. */
-export type MotivoFila = "fecha" | "importe" | "cuenta" | "divisa" | "moneda" | "hora" | "tasa" | "necesidad" | "ajuste" | "saldo" | "suelta" | "grupo";
+/**
+ * `moneda`: la cuenta es de otra moneda; `saldo`: la cuenta ya tiene otro saldo inicial; `suelta`: transferencia sin pareja;
+ * `archivada`: la cuenta existe y está archivada; `noElegida`: la cuenta es nueva y no se crea; `futura`: es de mañana o después.
+ */
+export type MotivoFila = "fecha" | "importe" | "cuenta" | "divisa" | "moneda" | "hora" | "tasa" | "necesidad" | "ajuste" | "saldo" | "suelta" | "grupo" | "archivada" | "noElegida" | "futura";
 
 /** Qué es una fila cuando no es un gasto o un ingreso. */
 export type ClaseDeFila = "saldo" | "ajuste" | "transferencia";
@@ -527,7 +641,7 @@ export interface FilaPreparada {
   subcategoria: string | null;
   nota: string;
   /** Si no entra: por qué, y lo que traía la celda. */
-  error?: { motivo: MotivoFila; valor: string };
+  error?: { motivo: MotivoFila; valor: string; /** Con `moneda`, la de una cuenta que se va a crear. */ divisa?: string };
   /** Traía categoría y no la encontramos: entra sin categoría. */
   sinCategoria?: boolean;
   /** Sin la clave: un gasto, un ingreso o una devolución. */
@@ -539,6 +653,33 @@ export interface FilaPreparada {
   necesidad?: NecesidadImportada;
   /** La pareja que trae el archivo (`transfer_id`). */
   pareja?: string;
+  /** El importe tal como venía, si se podía leer de dos formas. */
+  dudoso?: string;
+}
+
+/** Los ids de lo que aún no existe: se cambian por los de verdad al crearlo. */
+export const NUEVA = "nueva:";
+export const esNueva = (id: string | null): boolean => id?.startsWith(NUEVA) === true;
+
+/** Una cuenta que el archivo nombra y no existe: el nombre y la moneda, los de su primera fila. */
+export interface CuentaQueFalta {
+  id: string;
+  nombre: string;
+  divisa: string;
+  /** Sin él, «General». */
+  tipo?: string;
+}
+/** Una subcategoría que no existe. `categoria`: el id de la suya, que también puede ser nueva. */
+export interface SubcategoriaQueFalta {
+  id: string;
+  nombre: string;
+  categoria: string;
+  nombreCategoria: string;
+  esIngreso: boolean;
+}
+export interface LoQueFalta {
+  cuentas: CuentaQueFalta[];
+  subcategorias: SubcategoriaQueFalta[];
 }
 
 const CONTROLES = /[\p{Cc}\u200E\u200F\u202A-\u202E\u2066-\u2069]/gu;
@@ -547,24 +688,30 @@ export function notaLimpia(s: string): string {
   return [...s.replace(CONTROLES, " ").replace(/\s+/g, " ").trim()].slice(0, NOTA_IMPORTADA_MAX).join("").trim();
 }
 
+/** Un nombre para comparar. Los que son solo signos («🎉») no se quedan en nada. */
+const mismoNombre = (s: string) => normal(s) || claveDeEtiqueta(s);
+
 /**
  * La subcategoría por su nombre (y el de su categoría si el archivo lo trae): primero del lado del importe y, si no está, del
  * contrario, que es una devolución («Comida › Restaurantes» con +20) (`CategoryImportNatureLogic.choose`).
  */
 function buscarSubcategoria(cats: readonly CategoriaImportable[], esIngreso: boolean, categoria: string, subcategoria: string): string | null {
-  const nc = normal(categoria);
-  const ns = normal(subcategoria);
+  const nc = mismoNombre(categoria);
+  const ns = mismoNombre(subcategoria);
   const buscado = ns || nc;
   for (const lado of [esIngreso, !esIngreso]) {
     for (const c of cats) {
-      if (c.es_ingreso !== lado || (nc && normal(c.nombre) !== nc)) continue;
+      if (c.es_ingreso !== lado || (nc && mismoNombre(c.nombre) !== nc)) continue;
       // Solo la categoría: su subcategoría del mismo nombre, si la tiene («Sueldo» › «Sueldo»).
-      const s = c.subcategorias.find((x) => normal(x.nombre) === buscado);
+      const s = c.subcategorias.find((x) => mismoNombre(x.nombre) === buscado);
       if (s) return s.id;
     }
   }
   return null;
 }
+
+/** Lo que admite un nombre en la nube (`NOMBRE_MAX`, `escrituraCatalogos.ts`). */
+const nombreDeCatalogo = (s: string) => [...notaLimpia(s)].slice(0, 80).join("").trim();
 
 /**
  * Si el signo lo dice el archivo. En uno de Yala (columna `kind`), siempre, como en la app: una devolución es un gasto con
@@ -591,6 +738,12 @@ export interface OpcionesDeFilas {
   /** El nombre de cada necesidad en el idioma de la página. */
   necesidades?: Partial<Record<NecesidadImportada, string>>;
   esteAnio?: number;
+  /** Hoy en la zona de la persona: lo de después no entra, como en la app. */
+  hoy?: string;
+  /** Las cuentas que el archivo nombra y no existen se proponen en vez de dejar fuera sus filas. */
+  crearCuentas?: boolean;
+  /** «Crear categorías nuevas». */
+  crearCategorias?: boolean;
 }
 
 /** Las monedas de las filas que no nombran una cuenta, en orden de aparición: con más de una, se elige una cuenta por moneda. */
@@ -609,26 +762,48 @@ export function divisasSinCuenta(tabla: Tabla, mapeo: Mapeo): string[] {
  * Cada fila del archivo con lo que la nube necesita. El signo, el de `respetaElSigno`. La cuenta: la de la columna de cuenta
  * por su nombre (activa) o, sin columna o vacía, la elegida para esa moneda o `cuentaPorDefecto`. Si es de otra moneda, la fila
  * va a la línea de esa tarjeta en su moneda o no entra (`ImportAccountResolver`): guardarla ahí descuadraría la cuenta. Un nombre
- * que no tienes tampoco entra. Una categoría que no tienes sí: entra sin categoría y se avisa.
+ * que no tienes se propone crear con `crearCuentas`; sin él, no entra. Una categoría que no tienes entra sin categoría y se avisa,
+ * o se crea con `crearCategorias`: del lado del importe si la que hay es del contrario.
  */
-export function prepararFilas(tabla: Tabla, mapeo: Mapeo, o: OpcionesDeFilas): FilaPreparada[] {
+export const prepararFilas = (tabla: Tabla, mapeo: Mapeo, o: OpcionesDeFilas): FilaPreparada[] => prepararArchivo(tabla, mapeo, o).filas;
+
+export function prepararArchivo(tabla: Tabla, mapeo: Mapeo, o: OpcionesDeFilas): { filas: FilaPreparada[]; faltan: LoQueFalta } {
   const celda = (f: readonly string[], c: Campo) => (mapeo[c] === undefined ? "" : (f[mapeo[c]!] ?? "").trim());
   const activas = o.cuentas.filter((c) => !c.archivada);
   const porDefecto = activas.find((c) => c.id === o.cuentaPorDefecto);
   const conSuSigno = respetaElSigno(tabla, mapeo);
-  const coma = comaDecimal(tabla.filas.map((f) => celda(f, "importe")));
+  const importes = tabla.filas.map((f) => celda(f, "importe"));
+  const coma = comaDecimal(importes);
+  const convencion = convencionDeImportes(importes);
+  const cuentasNuevas = new Map<string, CuentaQueFalta>();
+  const subcategorias: SubcategoriaQueFalta[] = [];
+  /** Las categorías de la persona y, detrás, las que se van creando: una fila ve lo que creó la anterior. */
+  const cats = o.categorias.filter((c) => !c.de_sistema).map((c) => ({ ...c, subcategorias: [...c.subcategorias] }));
+  const deGrupos = new Set(o.categorias.filter((c) => c.de_sistema).map((c) => mismoNombre(c.nombre)));
+  for (const c of cats) deGrupos.delete(mismoNombre(c.nombre));
+  const crearSubcategoria = (categoria: string, subcategoria: string, esIngreso: boolean): string => {
+    const nombre = nombreDeCatalogo(subcategoria);
+    let suya = cats.find((c) => c.es_ingreso === esIngreso && mismoNombre(c.nombre) === mismoNombre(categoria));
+    if (!suya) {
+      suya = { id: `${NUEVA}${esIngreso ? "i" : "g"}:${mismoNombre(categoria)}`, nombre: nombreDeCatalogo(categoria), es_ingreso: esIngreso, subcategorias: [] };
+      cats.push(suya);
+    }
+    const id = `${NUEVA}${suya.id}:${mismoNombre(subcategoria)}`;
+    suya.subcategorias.push({ id, nombre });
+    subcategorias.push({ id, nombre, categoria: suya.id, nombreCategoria: suya.nombre, esIngreso });
+    return id;
+  };
   const es = (c: CuentaImportable | undefined, divisa: string) => !!c && (!c.divisa || c.divisa.toUpperCase() === divisa);
   /** La cuenta de la fila en su moneda: ella misma, otra con el mismo nombre o la línea de su tarjeta. */
   const enSuMoneda = (candidatas: readonly CuentaImportable[], divisa: string): CuentaImportable | undefined =>
     candidatas.find((c) => es(c, divisa)) ??
     activas.find((c) => es(c, divisa) && (o.tarjetas ?? []).some((t) => t.includes(c.id.toLowerCase()) && candidatas.some((x) => t.includes(x.id.toLowerCase()))));
 
-  return tabla.filas.map((f, k) => {
+  const filas = tabla.filas.map((f, k): FilaPreparada => {
     const n = k + 2;
     const crudoFecha = celda(f, "fecha");
     const crudoImporte = celda(f, "importe");
     const fecha = leerFecha(crudoFecha, o.orden, o.esteAnio);
-    const numero = leerImporte(crudoImporte);
     const tipo = leerTipo(celda(f, "tipo"));
     const nombreSub = celda(f, "subcategoria");
     const clase: ClaseDeFila | undefined =
@@ -636,16 +811,18 @@ export function prepararFilas(tabla: Tabla, mapeo: Mapeo, o: OpcionesDeFilas): F
     const nombreCuenta = celda(f, "cuenta");
     const crudaDivisa = celda(f, "divisa").toUpperCase();
     const candidatas = nombreCuenta
-      ? activas.filter((c) => normal(c.nombre) === normal(nombreCuenta))
+      ? activas.filter((c) => mismoNombre(c.nombre) === mismoNombre(nombreCuenta))
       : [activas.find((c) => c.id === o.cuentaPorDivisa?.[crudaDivisa]) ?? porDefecto].filter((c): c is CuentaImportable => !!c);
     const divisa = crudaDivisa || (candidatas[0]?.divisa ?? o.divisaPorDefecto).toUpperCase();
     const divisaVale = /^[A-Z]{3}$/.test(divisa);
+    const leido = leerImporteDelArchivo(crudoImporte, convencion, divisa);
+    const numero = leido?.valor ?? null;
     const cuenta = divisaVale ? enSuMoneda(candidatas, divisa) : candidatas[0];
     const conSigno = numero === null ? 0 : conSuSigno || clase ? numero : tipo === "gasto" ? -Math.abs(numero) : tipo === "ingreso" ? Math.abs(numero) : numero;
     const importe = Math.round(conSigno * 100) / 100;
     const cat = clase ? "" : celda(f, "categoria");
     const sub = clase ? "" : nombreSub;
-    const subcategoria = cat || sub ? buscarSubcategoria(o.categorias, importe > 0, cat, sub) : null;
+    let subcategoria = cat || sub ? buscarSubcategoria(cats, importe > 0, cat, sub) : null;
     const crudaHora = celda(f, "hora");
     // La hora de su columna o la que va detrás de la fecha en la misma celda.
     const hora = crudaHora ? leerHora(crudaHora) : leerHora(/^\S+?[T\s](.+)$/.exec(crudoFecha)?.[1] ?? "");
@@ -655,12 +832,37 @@ export function prepararFilas(tabla: Tabla, mapeo: Mapeo, o: OpcionesDeFilas): F
     const necesidad = crudaNecesidad ? leerNecesidad(crudaNecesidad, o.necesidades) : null;
     const etiquetas = leerEtiquetas(celda(f, "etiquetas"));
     const pareja = clase === "transferencia" ? celda(f, "pareja") : "";
-    const base: FilaPreparada = {
+    let error: FilaPreparada["error"];
+    if (tipo === "grupo" || (cat && deGrupos.has(mismoNombre(cat)))) error = { motivo: "grupo", valor: celda(f, "tipo") };
+    else if (!fecha) error = { motivo: "fecha", valor: crudoFecha };
+    else if (crudaHora && !hora) error = { motivo: "hora", valor: crudaHora };
+    else if (o.hoy && fecha > o.hoy) error = { motivo: "futura", valor: crudoFecha };
+    else if (numero === null || importe === 0 || Math.abs(importe) > 1_000_000_000) error = { motivo: "importe", valor: crudoImporte };
+    else if (!divisaVale) error = { motivo: "divisa", valor: crudaDivisa };
+    else if (crudaTasa && tasa === null) error = { motivo: "tasa", valor: crudaTasa };
+    else if (crudaNecesidad && !necesidad) error = { motivo: "necesidad", valor: crudaNecesidad };
+    let idCuenta = cuenta?.id ?? "";
+    if (!error && candidatas.length === 0) {
+      // La cuenta que falta queda apuntada con la primera fila que vale, y su moneda es la de esa fila.
+      const clave = mismoNombre(nombreCuenta);
+      const ya = cuentasNuevas.get(clave);
+      if (!o.crearCuentas || !nombreCuenta) error = { motivo: "cuenta", valor: nombreCuenta };
+      else if (o.cuentas.some((c) => c.archivada && mismoNombre(c.nombre) === clave)) error = { motivo: "archivada", valor: nombreCuenta };
+      else if (ya && ya.divisa !== divisa) error = { motivo: "moneda", valor: ya.nombre, divisa: ya.divisa };
+      else {
+        const nueva = ya ?? { id: `${NUEVA}${clave}`, nombre: notaLimpia(nombreCuenta), divisa };
+        cuentasNuevas.set(clave, nueva);
+        idCuenta = nueva.id;
+      }
+    } else if (!error && !cuenta) error = { motivo: "moneda", valor: candidatas[0]!.nombre };
+    // Una fila que no entra no crea nada.
+    if (!error && !subcategoria && cat && sub && o.crearCategorias && nombreDeCatalogo(cat) && nombreDeCatalogo(sub)) subcategoria = crearSubcategoria(cat, sub, importe > 0);
+    return {
       n,
       fecha: fecha ?? "",
       importe,
       divisa,
-      cuenta: cuenta?.id ?? "",
+      cuenta: idCuenta,
       subcategoria,
       nota: notaLimpia(celda(f, "nota")),
       ...((cat || sub) && !subcategoria ? { sinCategoria: true } : {}),
@@ -670,19 +872,73 @@ export function prepararFilas(tabla: Tabla, mapeo: Mapeo, o: OpcionesDeFilas): F
       ...(tasa !== null ? { tasa: { valor: tasa, divisa: celda(f, "divisaTasa").toUpperCase() } } : {}),
       ...(necesidad ? { necesidad } : {}),
       ...(pareja ? { pareja } : {}),
+      ...(leido?.dudoso && !error ? { dudoso: crudoImporte } : {}),
+      ...(error ? { error } : {}),
     };
-    let error: FilaPreparada["error"];
-    if (tipo === "grupo") error = { motivo: "grupo", valor: celda(f, "tipo") };
-    else if (!fecha) error = { motivo: "fecha", valor: crudoFecha };
-    else if (crudaHora && !hora) error = { motivo: "hora", valor: crudaHora };
-    else if (numero === null || importe === 0 || Math.abs(importe) > 1_000_000_000) error = { motivo: "importe", valor: crudoImporte };
-    else if (!divisaVale) error = { motivo: "divisa", valor: crudaDivisa };
-    else if (candidatas.length === 0) error = { motivo: "cuenta", valor: nombreCuenta };
-    else if (!cuenta) error = { motivo: "moneda", valor: candidatas[0]!.nombre };
-    else if (crudaTasa && tasa === null) error = { motivo: "tasa", valor: crudaTasa };
-    else if (crudaNecesidad && !necesidad) error = { motivo: "necesidad", valor: crudaNecesidad };
-    return error ? { ...base, error } : base;
   });
+  return { filas, faltan: { cuentas: [...cuentasNuevas.values()], subcategorias } };
+}
+
+// ─── Lo que se crea y lo que se cuenta antes de importar (YAL-865) ─────────────────────────────────────────────────
+
+/** Cuántas filas van a cada cuenta nueva. */
+export function filasPorCuentaNueva(filas: readonly FilaPreparada[]): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const f of filas) if (!f.error && esNueva(f.cuenta)) out.set(f.cuenta, (out.get(f.cuenta) ?? 0) + 1);
+  return out;
+}
+
+/**
+ * Las cuentas nuevas que se crean si la persona no toca nada (`defaultChosenAccounts`): todas si caben; si no, las de más filas,
+ * y a igualdad la que aparece antes en el archivo. `huecos` `null`: sin límite.
+ */
+export function cuentasDePartida(cuentas: readonly CuentaQueFalta[], filas: ReadonlyMap<string, number>, huecos: number | null): Set<string> {
+  const orden = cuentas.map((c, i) => ({ id: c.id, n: filas.get(c.id) ?? 0, i })).sort((a, b) => b.n - a.n || a.i - b.i);
+  return new Set((huecos === null ? orden : orden.slice(0, Math.max(0, huecos))).map((x) => x.id));
+}
+
+/** Las filas de una cuenta nueva que no se eligió no entran, y se dice. */
+export function soloLasElegidas<T extends FilaPreparada>(filas: readonly T[], elegidas: ReadonlySet<string>, cuentas: readonly CuentaQueFalta[]): T[] {
+  const nombre = new Map(cuentas.map((c) => [c.id, c.nombre]));
+  return filas.map((f) => (!f.error && esNueva(f.cuenta) && !elegidas.has(f.cuenta) ? { ...f, error: { motivo: "noElegida" as const, valor: nombre.get(f.cuenta) ?? "" } } : f));
+}
+
+/** Entre qué días y cuánto suman, por moneda y en el orden en que aparecen. El saldo inicial no es un movimiento. */
+export function resumenDeFilas(filas: readonly FilaPreparada[]): { desde: string; hasta: string; totales: { divisa: string; importe: number }[] } | null {
+  const suman = filas.filter((f) => f.clase !== "saldo");
+  if (suman.length === 0) return null;
+  let desde = suman[0]!.fecha;
+  let hasta = desde;
+  const centimos = new Map<string, number>();
+  for (const f of suman) {
+    if (f.fecha < desde) desde = f.fecha;
+    if (f.fecha > hasta) hasta = f.fecha;
+    centimos.set(f.divisa, (centimos.get(f.divisa) ?? 0) + Math.round(f.importe * 100));
+  }
+  return { desde, hasta, totales: [...centimos].map(([divisa, c]) => ({ divisa, importe: c / 100 })) };
+}
+
+/** Las columnas del archivo que ningún dato usa, como estaban escritas y sin repetir. */
+export function columnasSinUsar(tabla: Tabla, mapeo: Mapeo): string[] {
+  const usadas = new Set(Object.values(mapeo));
+  return [...new Set(tabla.cabeceras.filter((h, i) => h !== "" && !usadas.has(i)))];
+}
+
+/** Las columnas de la plantilla de la app (`generateTemplate`). */
+export const COLUMNAS_DE_PLANTILLA = ["date", "amount", "currency", "category", "subcategory", "tags", "note"] as const;
+
+/**
+ * Las filas de «Descargar plantilla»: una de ejemplo por cada subcategoría, con fecha de hoy y tu moneda; el ingreso en positivo y
+ * el gasto en negativo. Sin lo que escondiste ni las de transferencias y ajustes, que no se rellenan a mano.
+ */
+export function filasDePlantilla(categorias: readonly { nombre: string; es_ingreso: boolean; oculta?: boolean; de_sistema?: boolean; subcategorias: readonly { nombre: string; oculta?: boolean }[] }[], hoy: string, divisa: string): string[][] {
+  return categorias
+    .filter((c) => !c.oculta && !c.de_sistema)
+    .flatMap((c) =>
+      c.subcategorias
+        .filter((x) => !x.oculta && !SUB_DE_TRANSFERENCIA.has(x.nombre) && !SUB_DE_AJUSTE.has(x.nombre))
+        .map((x) => [hoy, c.es_ingreso ? "100.00" : "-50.00", divisa, c.nombre, x.nombre, "", ""]),
+    );
 }
 
 // ─── El saldo inicial, los ajustes y las transferencias ───────────────────────────────────────────────────────

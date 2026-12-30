@@ -28,6 +28,11 @@ export function cargarCategorias(): Promise<Categoria[]> {
   return pedido;
 }
 
+/** Las categorías cambiaron (una importación creó alguna): la siguiente llamada las vuelve a pedir. */
+export function olvidarCategorias(): void {
+  pedido = null;
+}
+
 /** Las categorías de la cuenta, o `null` mientras llegan (o si no llegaron: se pinta el respaldo). */
 export function useCategorias(): Categoria[] | null {
   const [cats, setCats] = useState<Categoria[] | null>(null);
