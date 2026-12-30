@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-pagos-detectar-y-calendario-2
-status: backlog
+status: done
 priority: medium
 area: "web, app, scheduled-payments"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - Yala/App/Services/ScheduledPaymentPaidStatusHelper.swift
@@ -78,3 +78,12 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-30, YAL-873)
+
+- **PAGO-34:** aviso de precio nuevo («Netflix subió a S/ 44.90», con «Actualizar» y «Dejar así») y de pago que dejó de cobrarse («Pausar el pago» y «Sigue activo»).
+- **PAGO-37:** no se añade la línea de tiempo: la lista por fecha de la web ya dice lo mismo (D6 del encargo).
+- **PAGO-38:** el rótulo del mes abre un selector con año y meses.
+- **PAGO-39:** el día elegido enseña su total (día 5: S/ 145.00). El mosaico de logos ya estaba.
+- **PAGO-41:** la web sigue la regla del iPhone. Un pago en pausa sale solo en el mes en que cae, con su fecha y cuántos hay; uno terminado no sale (D7). El seguro anual de junio sale solo en junio.
+- **PAGO-47:** pagado es tener un registro enlazado, en los dos. En el iPhone, borrar el registro de un pago aprobado lo devuelve a pendiente (D8).

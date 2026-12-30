@@ -1,6 +1,6 @@
 ---
 name: preguntar-bot-no-tiene-help
-description: preguntar-bot no tiene --help; cualquier texto lo toma como consulta (en nocturno la guarda para las 05:30)
+description: preguntar-bot solo tiene --seco; --help, --estado o cualquier otro texto sale como consulta
 metadata:
   type: reference
   indice: raiz
@@ -21,3 +21,6 @@ que no se carga solo. **Antes de usar un comando de canal (`preguntar-bot`, `dec
 
 Cuarta vez, 15-dic-2026, y quinta, 22-dic-2026 (prueba de widgets). Por eso esta nota pasó al índice raíz: el uso está en
 la cabecera del script y `--seco` enseña a quién iría.
+
+Sexta vez, 30-dic-2026 (YAL-873), con `--estado`: **ninguna opción inventada sirve, solo `--seco`**. No hay forma de
+preguntar si ya contestaron; la respuesta llega sola a la sesión por `decirle`.
