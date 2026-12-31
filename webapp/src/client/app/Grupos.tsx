@@ -21,7 +21,7 @@
  * pago. Una persona no es un grupo: no sale en esta lista.
  */
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { ArrowLeftRight, Check, ChevronDown, ChevronLeft, CircleAlert, Download, Plus, ReceiptText, Search, UserPlus, X } from "lucide-react";
+import { ArrowLeftRight, Check, ChevronDown, ChevronLeft, CircleAlert, Download, Plus, ReceiptText, Search, Sparkles, UserPlus, X } from "lucide-react";
 import type { GruposParaDescargar, PersonaTarjeta } from "../../worker/groups";
 import { texts } from "../i18n";
 import { ApiError, buscarGastos, buscarPagos, getJson, movimientosDe, porDia, postJson, tuParteDe, type Dinero, type GrupoDetalle, type GrupoTarjeta, type GruposLista } from "./api";
@@ -40,10 +40,12 @@ import { tBoleta, tGestion, tGrupos as tg } from "../i18n/areas/grupos";
 import { HojaActivar } from "./CuentaYala";
 import { DividirBoleta } from "./DividirBoleta";
 import { GastoGrupoHoja } from "./GastoGrupo";
-import { AccionesDeGasto, AjustesHoja, BorrarPago, BotonAjustes, Confirmar, EditarGastoHoja, MiembrosDelGrupo, monedasPara, NuevoGrupoHoja } from "./GrupoGestion";
+import { AccionesDeGasto, AjustesHoja, BorrarPago, BotonAjustes, Confirmar, EditarGastoHoja, MiembrosDelGrupo, monedasPara } from "./GrupoGestion";
 import { csvDeVarios, descargarArchivo, EstadisticasDelGrupo, PresupuestoDelGrupo } from "./GrupoEstadisticas";
+import { NuevoGrupo } from "./grupos/AsistenteGrupo";
 import { ResumenHoja } from "./GrupoResumen";
 import { tCuentaYala } from "../i18n/areas/cuenta-yala";
+import { tAyuda } from "../i18n/areas/grupos-ayuda";
 import { tGrupoEst } from "../i18n/areas/grupo-estadisticas";
 import { tLista as tl } from "../i18n/areas/grupos-lista";
 import { tPersonaAcc } from "../i18n/areas/personas-acciones";
@@ -399,6 +401,10 @@ export interface GastoInicial {
   divisa: string | null;
   descripcion: string;
   fecha: string;
+  /** Las claves de quienes van marcados; sin esto, todos. */
+  participan?: readonly string[];
+  /** Lo que hay que revisar antes de guardar, junto a quiénes participan. */
+  aviso?: string;
 }
 
 export function ExpenseSheet({ data, grupos = [], onGrupo, inicial, preparar, onClose, onDone }: {
@@ -425,9 +431,9 @@ export function ExpenseSheet({ data, grupos = [], onGrupo, inicial, preparar, on
   const [fecha, setFecha] = useState(inicial?.fecha ?? todayKey());
   const personas = data.miembros.map((m) => ({ clave: m.clave, etiqueta: m.esTu ? t.grp.tu : who(m.nombre), esTu: m.esTu }));
   const par = pareja(personas);
-  const [reparto, setReparto] = useState(() => repartoNuevo(data.repartoPorDefecto, enOrden(personas.map((p) => p.clave), data.ordenReparto)));
+  const [reparto, setReparto] = useState(() => repartoNuevo(data.repartoPorDefecto, enOrden(personas.map((p) => p.clave).filter((k) => inicial?.participan?.includes(k) ?? true), data.ordenReparto)));
   // En un grupo de dos se empieza por las opciones rápidas, salvo que el grupo reparta de otra forma.
-  const [completo, setCompleto] = useState(!par || reparto.modo !== "equal");
+  const [completo, setCompleto] = useState(!par || reparto.modo !== "equal" || (inicial?.participan?.length ?? 2) < 2);
   const [categoria, setCategoria] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
@@ -504,6 +510,11 @@ export function ExpenseSheet({ data, grupos = [], onGrupo, inicial, preparar, on
         <span>{t.app.fecha}</span>
         <input type="date" value={fecha} max={todayKey()} onChange={(e) => setFecha(e.target.value)} required />
       </label>
+      {inicial?.aviso ? (
+        <p className="note-y" role="status">
+          {inicial.aviso}
+        </p>
+      ) : null}
       {par && !completo ? (
         <OpcionesRapidas
           {...par}
@@ -1046,7 +1057,7 @@ function Detail({ id, tab, url, tarjeta, refresco, onSaved, onBack, onLeft }: {
   const name = tuO;
   const cerrar = () => nav().cerrar();
   /** La hoja va sobre la dirección de ESTE grupo: en escritorio el primero se ve sin estar en ella. */
-  const abrir = (capa: { tipo: "gasto" | "boleta" | "invitar" | "resumenGrupo" | "ajustes" } | { tipo: "pago"; de?: string; a?: string; divisa?: string }) => {
+  const abrir = (capa: { tipo: "gasto" | "invitar" | "resumenGrupo" | "ajustes" } | { tipo: "boleta"; con?: "ia" } | { tipo: "pago"; de?: string; a?: string; divisa?: string }) => {
     nav().ir(url(tab), { reemplazar: true });
     nav().abrir(capa);
   };
@@ -1106,7 +1117,7 @@ function Detail({ id, tab, url, tarjeta, refresco, onSaved, onBack, onLeft }: {
   const hojas = (
     <>
       {data.puedeEscribir && gasto ? <ExpenseSheet data={data} onClose={cerrar} onDone={done(gasto)} /> : null}
-      {data.puedeEscribir && boleta ? <DividirBoleta destino={{ tipo: "grupo", grupo: data }} onClose={cerrar} onDone={done(boleta)} /> : null}
+      {data.puedeEscribir && boleta ? <DividirBoleta key={boleta.clave} destino={{ tipo: "grupo", grupo: data }} conIA={boleta.con === "ia"} onClose={cerrar} onDone={done(boleta)} /> : null}
       {data.puedeEscribir && pago ? (
         <SettleSheet
           data={data}
@@ -1169,6 +1180,10 @@ function Detail({ id, tab, url, tarjeta, refresco, onSaved, onBack, onLeft }: {
         <div className="gru-acc">
           {data.puedeEscribir ? (
             <>
+              <button className="btn-s btn-xs" type="button" onClick={() => abrir({ tipo: "boleta", con: "ia" })}>
+                <Sparkles aria-hidden={true} focusable={false} />
+                {tAyuda.apuntar}
+              </button>
               <button className="btn-s btn-xs" type="button" onClick={() => abrir({ tipo: "pago" })}>
                 <ArrowLeftRight aria-hidden={true} focusable={false} />
                 {t.grp.saldar}
@@ -1485,10 +1500,11 @@ export function Grupos({ dir, home, refresco, lista }: { dir: Direccion; home: S
         )}
       />
       {data.puedeEscribir && nuevo ? (
-        <NuevoGrupoHoja
+        <NuevoGrupo
           miNombre={data.miNombre ?? null}
           divisaPrincipal={data.divisaPrincipal}
           onClose={() => nav().cerrar()}
+          onCreado={load}
           onDone={(id) => {
             load();
             // Una sola navegación que sustituye el paso de la hoja: `cerrarSuya` vuelve atrás después y la desharía.

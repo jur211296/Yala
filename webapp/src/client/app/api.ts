@@ -1870,7 +1870,7 @@ export interface LineaLeida {
 }
 
 export interface RespuestaDeBoleta {
-  origen: "foto" | "voz";
+  origen: "foto" | "voz" | "texto";
   comercio: string | null;
   divisa: string | null;
   totalImpreso: number | null;
@@ -1887,6 +1887,11 @@ export function boletaDeFoto(imagen: string, frase: string, divisa: string | nul
     idioma,
     zona,
   });
+}
+
+/** Lee lo escrito («Pagué 60 del taxi con Ana y Bruno») como una nota ya transcrita (YAL-936). */
+export function boletaDeTexto(texto: string, divisa: string | null, idioma: string, zona: string | null): Promise<RespuestaDeBoleta> {
+  return postJson("/api/ia/boleta/texto", { texto, divisa, idioma, zona });
 }
 
 /** Transcribe una nota de lo que se pidió y quién comió qué, y la lee como boleta. */

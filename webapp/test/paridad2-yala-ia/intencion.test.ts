@@ -62,7 +62,7 @@ describe("crear", () => {
   });
   it("grupos: crear uno, un gasto de grupo y una deuda de antes", () => {
     expect(de("nuevo grupo para el viaje a Cusco")).toMatchObject({ que: "grupo", dicho: { nombre: "Viaje a Cusco" } });
-    expect(de("pagué 120 de la cena con Ana")).toEqual({ tipo: "crear", que: "gasto_de_grupo", dicho: { monto: 120, grupo: "g1", nombre: "Cena" } });
+    expect(de("pagué 120 de la cena con Ana")).toEqual({ tipo: "crear", que: "gasto_de_grupo", dicho: { monto: 120, grupo: "g1", nombre: "Cena", personas: ["@me", "Ana"] } });
     expect(de("gasto de grupo de 60 en Casa por la luz")).toMatchObject({ que: "gasto_de_grupo", dicho: { monto: 60, grupo: "g2" } });
     expect(de("Luis me debía 50 de antes")).toMatchObject({ que: "deuda_de_antes", dicho: { monto: 50 } });
   });

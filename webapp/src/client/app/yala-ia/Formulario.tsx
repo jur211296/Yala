@@ -15,6 +15,8 @@ import { HojaFormPago } from "../PagoDetalle";
 import { HojaFormPresupuesto } from "../PresupuestoDetalle";
 import { cuentaInicial, favoritoInicial, gastoInicial, pagoInicial, presupuestoInicial } from "./inicial";
 import type { Dicho } from "./intencion";
+import { personasDeLinea } from "../../../worker/nombresDeBoleta";
+import { tAyuda } from "../../i18n/areas/grupos-ayuda";
 
 const t = texts();
 
@@ -73,7 +75,10 @@ function GastoDeGrupo({ dicho, onCerrar, onGuardado }: FormularioProps) {
       </Sheet>
     );
   }
-  return <ExpenseSheet data={grupo} inicial={gastoInicial(dicho, todayKey())} onClose={onCerrar} onDone={onGuardado} />;
+  // Los nombrados van marcados; el que no está en el grupo se dice, en vez de repartir a ciegas (YAL-936).
+  const { claves, sinCasar } = personasDeLinea(dicho.personas ?? [], grupo.miembros);
+  const quienes = { ...(claves.some((k) => !grupo.miembros.find((m) => m.clave === k)?.esTu) ? { participan: claves } : {}), ...(sinCasar.length ? { aviso: tAyuda.noEsta(sinCasar.join(", ")) } : {}) };
+  return <ExpenseSheet data={grupo} inicial={{ ...gastoInicial(dicho, todayKey()), ...quienes }} onClose={onCerrar} onDone={onGuardado} />;
 }
 
 export function Formulario(p: FormularioProps) {

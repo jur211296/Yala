@@ -1,0 +1,84 @@
+/* El asistente de «Nuevo grupo» (YAL-936). La hoja, la barra y las opciones son las del de presupuestos (`presupuestos.css`). */
+.agr-ideas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.agr-ideas button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 14px 6px 8px;
+  border: 1.5px solid transparent;
+  border-radius: 22px;
+  background: var(--suave);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.agr-ideas .fm-vista svg {
+  width: 15px;
+  height: 15px;
+}
+.agr-iconos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  gap: 8px;
+}
+.agr-iconos button {
+  display: grid;
+  place-items: center;
+  min-height: 68px;
+  padding: 8px;
+  border: 1.5px solid transparent;
+  border-radius: 16px;
+  background: var(--suave);
+  cursor: pointer;
+}
+.agr-ideas button[aria-pressed="true"],
+.agr-iconos button[aria-pressed="true"] {
+  border-color: var(--acc);
+  background: var(--tinte);
+}
+.agr-tarjeta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--suave);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 16px;
+  text-align: left;
+}
+button.agr-tarjeta {
+  cursor: pointer;
+}
+.agr-tarjeta > span:not(.fm-vista) {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.agr-tarjeta small {
+  color: var(--ink2);
+  font-size: 13px;
+}
+.agr-tarjeta > svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--ink2);
+}
+.agr-ideas button:focus-visible,
+.agr-iconos button:focus-visible,
+button.agr-tarjeta:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}

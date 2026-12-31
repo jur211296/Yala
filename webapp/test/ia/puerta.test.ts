@@ -151,7 +151,7 @@ async function postAudio(b: Browser, path: string, bytes: Uint8Array, tipo = "au
 }
 
 describe("ia.ts · la puerta conectada", () => {
-  it("las rutas propias las añaden las partes 7 a 9 (la 7: el chat y sus sugerencias; la 8: la captura; la 9: los análisis) el dictado del chat (YAL-861) y el estado de cuenta (YAL-868)", () => {
+  it("las rutas propias las añaden las partes 7 a 9 (la 7: el chat y sus sugerencias; la 8: la captura; la 9: los análisis) el dictado del chat (YAL-861), el estado de cuenta (YAL-868) y la boleta escrita (YAL-936)", () => {
     expect([...RUTAS_DE_IA.keys()]).toEqual([
       "/api/ia/chat",
       "/api/ia/sugerencias",
@@ -165,6 +165,7 @@ describe("ia.ts · la puerta conectada", () => {
       "/api/ia/hormiga",
       "/api/ia/boleta/foto",
       "/api/ia/boleta/voz",
+      "/api/ia/boleta/texto",
       "/api/ia/presupuestos-sugeridos",
     ]);
   });
