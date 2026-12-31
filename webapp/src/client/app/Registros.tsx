@@ -57,6 +57,7 @@ import { RegistrosCalendario, rotuloMes } from "./RegistrosCalendario";
 import { tRegistrosDetalle as td } from "../i18n/areas/registros-detalle";
 import type { CampoDeBusqueda, DetalleRegistro as Extra, Elegible } from "../../worker/lecturas/registros";
 import { money, todayKey } from "./format";
+import { CuotasDesdeRegistro } from "./Cuotas";
 import { DetalleRegistro, DiaRegistros, FilaRegistro } from "./FilaRegistro";
 import { RotuloDeCifra, useCifraDelPeriodo, type CifraDelPeriodo } from "./CifraGrande";
 import { gastadoDelDia, mesesConDatos, mesesDeLaLista, MINIMO, resumenDelDia, tipoALaVista, tituloDe, type MesDeLista } from "./registro";
@@ -88,6 +89,7 @@ import { HojaImportar } from "./Importar";
 import { tImportar as ti } from "../i18n/areas/importar";
 import { capaDe, escribirDireccion, nav, usePaso, type Direccion } from "./navegacion";
 import { deArea, TEXTOS } from "../i18n/areas/comun";
+import { tCuotasCompras } from "../i18n/areas/cuotas-compras";
 import { tNavegacion } from "../i18n/areas/navegacion";
 import { tRegistros as tr } from "../i18n/areas/registros";
 import { Monto } from "./Monto";
@@ -368,7 +370,7 @@ export function Registros({
   const [verRepetidos, setVerRepetidos] = useState(false);
   /** El menú de una fila (YAL-850), y lo que se abre desde él o desde el detalle. */
   const [menu, setMenu] = useState<AperturaDeMenu | null>(null);
-  const [accion, setAccion] = useState<{ que: "categoria" | "recurrente" | "eliminar"; m: Movimiento } | { que: "partir"; p: ParaPartir } | null>(null);
+  const [accion, setAccion] = useState<{ que: "categoria" | "recurrente" | "eliminar" | "cuotas"; m: Movimiento } | { que: "partir"; p: ParaPartir } | null>(null);
   const [hojaVarios, setHojaVarios] = useState<"borrar" | "editar" | null>(null);
   /** «Cambiaste 3 registros · Deshacer», mientras dura. */
   const [avisoVarios, setAvisoVarios] = useState<{ texto: string; deshacer: () => void } | null>(null);
@@ -839,6 +841,8 @@ export function Registros({
     else setAccion({ que, m });
   };
 
+  const aCuotas = onCambio && ((m: Movimiento) => setAccion({ que: "cuotas", m }));
+
   /** Editar, Duplicar, Hacer recurrente, Partir tu parte y Eliminar bajo el detalle de un registro ya cargado. */
   const pieDe = (extra: Extra | null, m: Movimiento) =>
     onCambio ? (
@@ -1018,6 +1022,7 @@ export function Registros({
                 r={abierto}
                 onRetry={buscarOtraVez}
                 pie={pieDe}
+                onCuotas={aCuotas}
                 refresco={refresco}
                 acciones={
                   <button className="ib cerrar" type="button" onClick={cerrarDetalle} aria-label={t.app.cerrar}>
@@ -1032,7 +1037,7 @@ export function Registros({
         contenido
       )}
 
-      {!ancho && hallado ? <Detalle r={hallado} onRetry={buscarOtraVez} onClose={() => nav().cerrar(urlDe(estado))} pie={pieDe} refresco={refresco} /> : null}
+      {!ancho && hallado ? <Detalle r={hallado} onRetry={buscarOtraVez} onClose={() => nav().cerrar(urlDe(estado))} pie={pieDe} onCuotas={aCuotas} refresco={refresco} /> : null}
       {marcados ? (
         <BarraDeEleccion
           n={marcados.size}
@@ -1079,6 +1084,18 @@ export function Registros({
         <HacerRecurrente
           m={accion.m}
           onClose={() => setAccion(null)}
+          onHecho={(aviso) => {
+            setAccion(null);
+            onToast?.(aviso);
+            onCambio?.();
+          }}
+        />
+      ) : null}
+      {accion?.que === "cuotas" ? (
+        <PasarACuotas
+          m={accion.m}
+          refresco={refresco}
+          onCerrar={() => setAccion(null)}
           onHecho={(aviso) => {
             setAccion(null);
             onToast?.(aviso);
@@ -1346,10 +1363,19 @@ export function AccionesRegistro({ m, extra, edicion, refresco, onEditar, onDupl
 
 /** El pie del detalle, que depende de lo que se sabe del registro. */
 export type Pie = (extra: Extra | null, m: Movimiento) => ReactNode;
+/** «Pasar a cuotas» desde la fila «Cuotas» del detalle. */
+type PedirCuotas = (m: Movimiento) => void;
+
+/** La hoja de «Pasar a cuotas» de un gasto, o de una parte del saldo inicial (YAL-916). */
+export function PasarACuotas({ m, refresco, onCerrar, onHecho }: { m: Movimiento; refresco: number; onCerrar: () => void; onHecho: (aviso: string) => void }) {
+  const { extra } = useDetalle(m.id, refresco);
+  const que = extra?.a_cuotas;
+  return que ? <CuotasDesdeRegistro de={{ ...que, id: m.id, titulo: tituloDe(m), fecha: m.fecha ?? todayKey() }} onCerrar={onCerrar} onGuardado={onHecho} /> : null;
+}
 
 /** Un registro, o lo que se sabe de él mientras no está. */
-function Ficha({ r, onRetry, acciones, pie, refresco }: { r: Hallado; onRetry: () => void; acciones?: ReactNode; pie?: Pie; refresco: number }) {
-  if (typeof r === "object") return <DetalleCompleto m={r} acciones={acciones} pie={pie} refresco={refresco} />;
+function Ficha({ r, onRetry, acciones, pie, onCuotas, refresco }: { r: Hallado; onRetry: () => void; acciones?: ReactNode; pie?: Pie; onCuotas?: PedirCuotas; refresco: number }) {
+  if (typeof r === "object") return <DetalleCompleto m={r} acciones={acciones} pie={pie} onCuotas={onCuotas} refresco={refresco} />;
   return (
     <>
       <div className="det-h">
@@ -1373,7 +1399,7 @@ function Ficha({ r, onRetry, acciones, pie, refresco }: { r: Hallado; onRetry: (
   );
 }
 
-function DetalleCompleto({ m, acciones, pie, refresco }: { m: Movimiento; acciones?: ReactNode; pie?: Pie; refresco: number }) {
+function DetalleCompleto({ m, acciones, pie, onCuotas, refresco }: { m: Movimiento; acciones?: ReactNode; pie?: Pie; onCuotas?: PedirCuotas; refresco: number }) {
   const { extra, fallo, reintentar } = useDetalle(m.id, refresco);
   const grupo = extra?.edicion.grupo ?? null;
   const nombre = useNombreDeGrupo(grupo);
@@ -1383,6 +1409,13 @@ function DetalleCompleto({ m, acciones, pie, refresco }: { m: Movimiento; accion
       m={m}
       acciones={acciones}
       extra={extra}
+      aCuotas={
+        onCuotas && extra?.a_cuotas ? (
+          <button className="det-a-cuotas" type="button" onClick={() => onCuotas(m)}>
+            {extra.a_cuotas.que === "saldo" ? tCuotasCompras.saldoPasar : tCuotasCompras.pasar}
+          </button>
+        ) : null
+      }
       grupo={
         enlace ? (
           <a
@@ -1420,13 +1453,14 @@ function DetalleCompleto({ m, acciones, pie, refresco }: { m: Movimiento; accion
 }
 
 /** El detalle en una hoja: en el celular, en una ventana estrecha y desde la búsqueda ⌘K. */
-export function Detalle({ r, onRetry, onClose, pie, refresco = 0 }: { r: Hallado; onRetry: () => void; onClose: () => void; pie?: Pie; refresco?: number }) {
+export function Detalle({ r, onRetry, onClose, pie, onCuotas, refresco = 0 }: { r: Hallado; onRetry: () => void; onClose: () => void; pie?: Pie; onCuotas?: PedirCuotas; refresco?: number }) {
   return (
     <Hoja className="det-sheet" etiqueta={t.app.detalle} onClose={onClose}>
       <Ficha
         r={r}
         onRetry={onRetry}
         pie={pie}
+        onCuotas={onCuotas}
         refresco={refresco}
         acciones={
           <button className="ib cerrar" type="button" onClick={onClose} aria-label={t.app.cerrar}>

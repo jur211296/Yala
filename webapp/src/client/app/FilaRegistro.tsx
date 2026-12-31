@@ -244,7 +244,7 @@ type Fila = { k: string; v: ReactNode; id?: string };
  * transferencia o la cuenta y sus cuotas; categoría; necesidad; etiquetas; tipo de cambio; «Pagaste · Tu parte · Te
  * deben» o «Monto total»; pago planificado; grupo. Delante, la fecha con su hora; detrás, las metas y la nota.
  */
-export function filasDelDetalle(m: Movimiento, extra: Extra | null, grupo?: ReactNode): Fila[] {
+export function filasDelDetalle(m: Movimiento, extra: Extra | null, grupo?: ReactNode, aCuotas?: ReactNode): Fila[] {
   const rows: Fila[] = [];
   const fecha = dayLabel(m.fecha);
   rows.push({ k: t.app.fecha, v: extra?.hora ? `${fecha} · ${extra.hora.slice(0, 5)}` : fecha, id: "fecha" });
@@ -257,6 +257,7 @@ export function filasDelDetalle(m: Movimiento, extra: Extra | null, grupo?: Reac
   } else {
     rows.push({ k: t.app.cuenta, v: m.cuenta ?? t.app.sinCuenta, id: "cuenta" });
     if (extra?.cuotas) rows.push({ k: td.cuotas, v: textoCuotas(extra.cuotas), id: "cuotas" });
+    else if (aCuotas) rows.push({ k: td.cuotas, v: aCuotas, id: "cuotas" });
   }
   if (!tr && (m.subcategoria || m.categoria)) {
     rows.push({ k: t.app.categoria, v: m.subcategoria && m.categoria ? `${m.subcategoria} · ${m.categoria}` : (m.subcategoria ?? m.categoria ?? ""), id: "categoria" });
@@ -300,8 +301,8 @@ export function filasDelDetalle(m: Movimiento, extra: Extra | null, grupo?: Reac
  * El detalle de un registro: el círculo grande, el título, la cifra y sus datos. `extra` llega aparte
  * (`/api/registros?id=…&detalle=1`): mientras tanto se ven los datos de la fila, y si no llega, se quedan esos.
  */
-export function DetalleRegistro({ m, acciones, extra = null, pie, grupo }: { m: Movimiento; acciones?: ReactNode; extra?: Extra | null; pie?: ReactNode; /** El grupo del que viene, con su enlace. */ grupo?: ReactNode }) {
-  const rows = filasDelDetalle(m, extra, grupo);
+export function DetalleRegistro({ m, acciones, extra = null, pie, grupo, aCuotas }: { m: Movimiento; acciones?: ReactNode; extra?: Extra | null; pie?: ReactNode; /** El grupo del que viene, con su enlace. */ grupo?: ReactNode; /** «Pasar a cuotas», si se puede. */ aCuotas?: ReactNode }) {
+  const rows = filasDelDetalle(m, extra, grupo, aCuotas);
   return (
     <>
       <div className="det-h">

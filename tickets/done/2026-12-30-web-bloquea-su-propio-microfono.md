@@ -1,10 +1,10 @@
 ---
 id: 2026-12-30-web-bloquea-su-propio-microfono
-status: backlog
+status: done
 priority: high
 area: "web, ai"
 created: 2026-12-30
-updated: 2026-12-30
+updated: 2026-12-31
 source: Medido en Chrome al cerrar la paridad de la lectura con IA (YAL-867).
 toca:
   - webapp/src/worker/headers.ts
@@ -29,3 +29,10 @@ consola de Chrome lo dice: «Permissions policy violation: microphone is not all
 ## Prueba de cierre
 
 En Chrome y Safari, «Grabar» pide permiso, graba y lee la nota; al negarlo, sale el aviso de hoy.
+
+## Resolución
+
+Terminado el 2026-12-31 (YAL-916), con la decisión de Jürgen del 30-dic-2026 a las 10:33 (Lima): opción 1, `microphone=(self)`. Las demás cabeceras y
+permisos no cambian, y `webapp/test/hardening.test.ts` lo fija. Con datos de ejemplo, en Chromium 159 sin ventana y un micrófono simulado, «Grabar» graba
+y lee la nota en Nuevo registro › Voz y en el chat de Yala IA; con el permiso negado sale el aviso de siempre. Sin probar: la ventana de permiso real y
+Safari, porque la Mini no tiene Chrome instalado y el navegador de pruebas no enseña esa ventana. Se nota al desplegar el Worker de la web.

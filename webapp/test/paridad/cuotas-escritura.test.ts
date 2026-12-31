@@ -272,11 +272,12 @@ describe("las rutas de cuotas", () => {
     expect(plano(llamadas[0]!.args.p_fields)).toEqual({ installment_count: null, installment_annual_rate: null, installment_first_due_date: null });
   });
 
-  it("una parte del saldo inicial, un gasto sin cuotas o uno de grupo no se tocan desde aquí", async () => {
+  it("una parte del saldo inicial o un gasto de grupo no se tocan desde aquí, y uno sin cuotas no tiene cuáles quitar", async () => {
     const { browser, llamadas } = await montar();
     for (const id of [PARTE, NORMAL, DE_GRUPO]) {
       expect((await post(browser, "/api/cuotas/cerrar", { id })).status, id).toBe(403);
-      expect((await post(browser, "/api/cuotas/guardar", { id, cuotas: 6, tea: 0, gracia: 0 })).status, id).toBe(403);
+      // El gasto sin cuotas sí pasa a cuotas (YAL-916): `test/paridad3-cuotas-compras/servidor.test.ts`.
+      if (id !== NORMAL) expect((await post(browser, "/api/cuotas/guardar", { id, cuotas: 6, tea: 0, gracia: 0 })).status, id).toBe(403);
     }
     expect((await post(browser, "/api/cuotas/cerrar", { id: "eeeeeeee-0000-4000-8000-000000000009" })).status).toBe(404);
     expect(llamadas).toHaveLength(0);

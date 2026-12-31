@@ -31,9 +31,11 @@ import {
   terminos,
   type CompraLeida,
   type Compras,
+  type DiasTarjeta,
   type Prestamo,
 } from "./cuotasCalculo";
 import { conAdelantadas } from "./registros";
+import { saldoDeTarjeta, type FilaDeSaldo } from "./saldoEnCuotas";
 import { modoDe, resumenDeVentas, type VentaLeida, type Ventas } from "./ventasCuotas";
 
 export interface Cuotas {
@@ -61,6 +63,10 @@ export interface TarjetaDeCuotas {
   pago: number | null;
   /** Archivada o de sistema: no se ofrece para una compra nueva, pero sirve para editar las que ya tiene. */
   oculta: boolean;
+  /**
+   * Su saldo inicial (negativo: lo que debes) y lo que ya va en cuotas de él, en positivo. `null`: no se pudo leer o hay más de uno.
+   */
+  saldo: { importe: number; en_cuotas: number } | null;
 }
 
 interface CompraRow {
@@ -127,27 +133,34 @@ const nombreDe = (filas: Map<string, { name: string | null }>, id: string | null
 
 // ─── Compras ───────────────────────────────────────────────────────────────────────────────────────────────────
 
-/**
- * El pago abierto de cada tarjeta. Una línea en otra divisa usa los días de su principal, que es quien los guarda. Lo usa
- * también «Adelantar cuotas» (`escrituraCuotas.ts`): las que se pueden adelantar se cuentan desde este pago.
- */
-export async function pagosAbiertos({ reader, lookup, hoy }: Pick<Contexto, "reader" | "lookup" | "hoy">): Promise<(cuenta: string) => Day | null> {
-  // Sin estos días las compras salen igual, contadas por el mes de hoy, como una tarjeta sin día de corte.
-  const { rows } = await reader
-    .all<{ sync_id: string; credit_card_statement_day: number | null; credit_card_payment_day: number | null }>("accounts", [
-      ["select", "sync_id,credit_card_statement_day,credit_card_payment_day"],
-      NOT_DELETED,
-      ["credit_card_statement_day", "not.is.null"],
-      POR_ID,
-    ])
-    .catch(() => ({ rows: [] }));
+/** Los días de corte y de pago de cada tarjeta. Una línea en otra divisa usa los de su principal, que es quien los guarda. */
+export async function diasDeTarjetas({ reader, lookup }: Pick<Contexto, "reader" | "lookup">): Promise<(cuenta: string) => DiasTarjeta> {
+  const { rows } = await reader.all<{ sync_id: string; credit_card_statement_day: number | null; credit_card_payment_day: number | null }>("accounts", [
+    ["select", "sync_id,credit_card_statement_day,credit_card_payment_day"],
+    NOT_DELETED,
+    ["or", "(credit_card_statement_day.not.is.null,credit_card_payment_day.not.is.null)"],
+    POR_ID,
+  ]);
   const dias = new Map(rows.map((r) => [r.sync_id.toLowerCase(), r]));
   const roles = resolveLines([...lookup.accounts.values()].map(lineNode));
   return (cuenta) => {
     const id = cuenta.toLowerCase();
     const rol = roles.get(id);
     const d = dias.get(rol?.kind === "line" ? rol.principalId : id);
-    return pagoAbierto(d?.credit_card_statement_day ?? null, d?.credit_card_payment_day ?? null, hoy);
+    return { corte: d?.credit_card_statement_day ?? null, pago: d?.credit_card_payment_day ?? null };
+  };
+}
+
+/**
+ * El pago abierto de cada tarjeta. Lo usa también «Adelantar cuotas» (`escrituraCuotas.ts`): las que se pueden adelantar se
+ * cuentan desde este pago.
+ */
+export async function pagosAbiertos({ reader, lookup, hoy }: Pick<Contexto, "reader" | "lookup" | "hoy">): Promise<(cuenta: string) => Day | null> {
+  // Sin estos días las compras salen igual, contadas por el mes de hoy, como una tarjeta sin día de corte.
+  const dias = await diasDeTarjetas({ reader, lookup }).catch(() => () => ({ corte: null, pago: null }));
+  return (cuenta) => {
+    const d = dias(cuenta);
+    return pagoAbierto(d.corte, d.pago, hoy);
   };
 }
 
@@ -343,6 +356,24 @@ interface TarjetaRow {
   credit_card_payment_day: number | null;
 }
 
+/** El saldo inicial de cada tarjeta y lo que va en cuotas de él, con lo que otro teléfono dejó por descontar. */
+async function saldosDe(reader: YalaReader, tarjetas: readonly string[]): Promise<Map<string, NonNullable<TarjetaDeCuotas["saldo"]>>> {
+  if (tarjetas.length === 0) return new Map();
+  const { rows } = await reader.all<FilaDeSaldo & { account_ref: string }>("tx_items", [
+    ["select", "sync_id,account_ref,amount,currency_code,balance_adjustment_type,installment_count,meta_ref,created_at"],
+    NOT_DELETED,
+    ["account_ref", `in.(${tarjetas.join(",")})`],
+    ["balance_adjustment_type", "in.(initial_balance,adjustment)"],
+    POR_ID,
+  ]);
+  return new Map(
+    tarjetas.flatMap((id) => {
+      const s = saldoDeTarjeta(rows.filter((r) => r.account_ref.toLowerCase() === id), id);
+      return s ? [[id, { importe: s.centavos / 100, en_cuotas: Math.abs(sumar(s.partes.map((p) => num(p.amount) ?? 0))) }]] : [];
+    }),
+  );
+}
+
 /** Las tarjetas de crédito (`CompraEnCuotasService.tarjetas`), por nombre. Usan sus propios días, como el formulario de la app. */
 async function leerTarjetas({ reader }: Contexto): Promise<TarjetaDeCuotas[]> {
   const { rows } = await reader.all<TarjetaRow>("accounts", [
@@ -351,6 +382,7 @@ async function leerTarjetas({ reader }: Contexto): Promise<TarjetaDeCuotas[]> {
     ["type", `eq.${TARJETA}`],
     POR_ID,
   ]);
+  const saldos = await saldosDe(reader, rows.map((r) => r.sync_id.toLowerCase())).catch(() => null);
   return rows
     .map((r) => ({
       id: r.sync_id.toLowerCase(),
@@ -359,6 +391,7 @@ async function leerTarjetas({ reader }: Contexto): Promise<TarjetaDeCuotas[]> {
       corte: r.credit_card_statement_day ?? null,
       pago: r.credit_card_payment_day ?? null,
       oculta: r.is_archived === true || r.is_system_account === true,
+      saldo: saldos?.get(r.sync_id.toLowerCase()) ?? null,
     }))
     .sort((a, b) => a.nombre.toLowerCase().localeCompare(b.nombre.toLowerCase()) || a.id.localeCompare(b.id));
 }

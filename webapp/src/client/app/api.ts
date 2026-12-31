@@ -11,6 +11,7 @@ import type { Parte } from "../../worker/miParte";
 import type { CuotaTabla, MovimientoLeido } from "./conciliadorCuotas";
 import type { PorQueCuenta } from "../../worker/lecturas/cuentaSola";
 import type { Diseno } from "../../worker/lecturas/disenoTarjeta";
+import { teaDesdeCuota, type BaseDeLaPrimeraCuota, type DesdeCuota } from "../../worker/lecturas/cuotasCalculo";
 import type { NoSeVincula } from "../../worker/lecturas/lineasDeTarjeta";
 import type { EnfoqueDeIA, PermisoDeIA, PermisosDeIA, TonoDeIA } from "../../worker/lecturas/permisosIA";
 
@@ -2176,23 +2177,39 @@ export interface DatosCuotas {
   cuotas: number;
   tea: number;
   gracia: number;
+  /** De qué corte sale la primera, cuando se pregunta: si ya iba en cuotas en el banco o se pasa ahora. */
+  base?: BaseDeLaPrimeraCuota;
 }
 
 export interface CuotasGuardadas {
   id: string;
+  /** Falta apuntar algún interés: guardar otra vez, o abrir el iPhone, lo pone. */
+  intereses_pendientes?: true;
   creada?: boolean;
   sin_cambios?: boolean;
   /** El día de pago de la tarjeta con la primera cuota, como quedó. */
   primer_pago: string;
 }
 
-export function guardarCuotas(id: string | null, datos: DatosCuotas): Promise<CuotasGuardadas> {
-  return postJson("/api/cuotas/guardar", id ? { id, cuotas: datos.cuotas, tea: datos.tea, gracia: datos.gracia } : datos);
+/** `idioma`: el de la página, para la nota de los intereses que se apunten. */
+export function guardarCuotas(id: string | null, datos: DatosCuotas, idioma: string): Promise<CuotasGuardadas> {
+  const { cuotas, tea, gracia, base } = datos;
+  return postJson("/api/cuotas/guardar", { ...(id ? { id, cuotas, tea, gracia, ...(base ? { base } : {}) } : datos), idioma });
 }
 
 /** «Quitar las cuotas»: la compra vuelve a ser un gasto normal de la tarjeta. */
-export function quitarCuotas(id: string): Promise<{ id: string; quitada: true }> {
+export function quitarCuotas(id: string): Promise<{ id: string; quitada: true; intereses_pendientes?: true }> {
   return postJson("/api/cuotas/cerrar", { id });
+}
+
+/** Pasa a cuotas una parte del saldo inicial de `tarjeta`, o cambia la parte `id` (YAL-916). `proxima`: «AAAA-MM-DD». */
+export function guardarSaldoEnCuotas(datos: { monto: number; cuotas: number; proxima: string } & ({ tarjeta: string } | { id: string }), idioma: string): Promise<{ id: string; creada: boolean }> {
+  return postJson("/api/cuotas/saldo/guardar", { ...datos, idioma });
+}
+
+/** «Devolver al saldo inicial»: la parte `id` deja de ir en cuotas. */
+export function devolverSaldoEnCuotas(id: string, idioma: string): Promise<{ id: string; devuelta: true }> {
+  return postJson("/api/cuotas/saldo/devolver", { id, idioma });
 }
 
 /** Lo que contesta «Adelantar cuotas»: cuántas van adelantadas en total, lo que se pagó y las que quedan en su mes. */
@@ -2207,8 +2224,8 @@ export interface CuotasAdelantadas {
  * «Adelantar cuotas» (YAL-606): paga ya las últimas `cuotas` de las que faltan. El servidor vuelve a contar las que se
  * pueden adelantar; fuera de 1…pendientes contesta 400 `cuotas`.
  */
-export function adelantarCuotas(id: string, cuotas: number): Promise<CuotasAdelantadas> {
-  return postJson("/api/cuotas/adelantar", { id, cuotas });
+export function adelantarCuotas(id: string, cuotas: number, idioma: string): Promise<CuotasAdelantadas> {
+  return postJson("/api/cuotas/adelantar", { id, cuotas, idioma });
 }
 
 // ─── Ventas en cuotas (YAL-855) ────────────────────────────────────────────────────────────────────────────────
@@ -2305,24 +2322,47 @@ export interface BorradorCuotas {
   /** En %, como se escribe («45,5»). */
   tea: string;
   gracia: number;
+  /** Con qué dato se calcula el interés: la TEA o la cuota que cobra el banco (PAGO-58). */
+  desde?: "tea" | "cuota";
+  /** La cuota del banco, como se escribe. */
+  cuotaBanco?: string;
+  /** La TEA de verdad de lo que dice `tea`, que va redondeado: sin tocar el campo, se guarda esta. */
+  exacta?: { texto: string; tea: number };
+  /** Lo elegido en «Esta compra es de un corte que ya cerró». */
+  base?: BaseDeLaPrimeraCuota;
+}
+
+/** Un importe escrito; 0 si no lo es. */
+export function importeDe(texto: string): number {
+  const limpio = texto.trim().replace(/\s/g, "").replace(",", ".");
+  return /^\d+(\.\d{0,2})?$/.test(limpio) ? Number(limpio) : 0;
+}
+
+/** Lo que da la cuota del banco escrita: la TEA, «sin intereses» o por qué no sirve. */
+export const desdeLaCuota = (b: Pick<BorradorCuotas, "cuotaBanco" | "cuotas">, monto: number): DesdeCuota => teaDesdeCuota(monto, importeDe(b.cuotaBanco ?? ""), b.cuotas);
+
+/** La TEA elegida, en fracción; o el campo que falta o no sirve. Sin intereses, 0. */
+export function teaElegida(b: Pick<BorradorCuotas, "conIntereses" | "tea" | "desde" | "cuotaBanco" | "exacta" | "cuotas">, monto: number): number | "tea" | "cuota_banco" {
+  if (!b.conIntereses) return 0;
+  if (b.desde === "cuota") {
+    const d = desdeLaCuota(b, monto);
+    return d.tipo === "tea" ? d.tea : d.tipo === "sin_intereses" ? 0 : "cuota_banco";
+  }
+  const tea = b.exacta?.texto === b.tea ? b.exacta.tea : teaDeTexto(b.tea);
+  return tea === null || tea <= 0 ? "tea" : tea;
 }
 
 /**
- * Lo que la hoja manda, o qué falta: `faltan` (monto, tarjeta o categoría al crear), `cuotas`, `tea` o `fecha` (una
+ * Lo que la hoja manda, o qué falta: `faltan` (monto, tarjeta o categoría al crear), `cuotas`, `tea`, `cuota_banco` o `fecha` (una
  * fecha futura). `hoy`: el día de hoy de la cuenta («AAAA-MM-DD»).
  */
-export function datosDeCuotas(b: BorradorCuotas, nueva: boolean, hoy: string): DatosCuotas | "faltan" | "cuotas" | "tea" | "fecha" {
+export function datosDeCuotas(b: BorradorCuotas, nueva: boolean, hoy: string): DatosCuotas | "faltan" | "cuotas" | "tea" | "cuota_banco" | "fecha" {
   if (!Number.isInteger(b.cuotas) || b.cuotas < 2 || b.cuotas > 60) return "cuotas";
-  let tea = 0;
-  if (b.conIntereses) {
-    const t = teaDeTexto(b.tea);
-    if (t === null || t <= 0) return "tea";
-    tea = t;
-  }
+  const monto = importeDe(b.monto);
+  const tea = teaElegida(b, monto);
+  if (typeof tea === "string") return tea;
   const elegidas = { cuotas: b.cuotas, tea, gracia: Math.max(0, Math.trunc(b.gracia)) };
-  if (!nueva) return elegidas;
-  const limpio = b.monto.trim().replace(/\s/g, "").replace(",", ".");
-  const monto = /^\d+(\.\d{0,2})?$/.test(limpio) ? Number(limpio) : 0;
+  if (!nueva) return b.base ? { ...elegidas, base: b.base } : elegidas;
   if (!(monto > 0) || !b.tarjeta || !b.subcategoria) return "faltan";
   if (!/^\d{4}-\d{2}-\d{2}$/.test(b.fecha) || b.fecha > hoy) return "fecha";
   return { ...elegidas, nota: b.nota.trim(), monto, tarjeta: b.tarjeta, fecha: b.fecha, subcategoria: b.subcategoria };

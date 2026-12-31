@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-cuotas-compras-2
-status: backlog
+status: done
 priority: medium
 area: "web, scheduled-payments"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-31
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - webapp/src/client/app/Cuotas.tsx
@@ -56,3 +56,13 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución
+
+Terminado el 2026-12-31 (YAL-916). Pruebas en `webapp/test/paridad3-cuotas-compras/`.
+
+- **PAGO-60** Si el corte de la compra ya cerró, la web pregunta «Ya iba en cuotas en el banco» o «La paso ahora», con sus dos fechas (5-ene o 5-feb en el ejemplo).
+- **PAGO-61** La hoja dice de dónde sale la primera cuota y, sin fechas en la tarjeta, enlaza «Poner las fechas de la tarjeta».
+- **PAGO-62** Avisa de la última cuota distinta (S/ 33.34 en S/ 100 en 3) y de que el interés se apunta aparte.
+- **PAGO-65** Una parte del saldo inicial de una tarjeta pasa a cuotas, se cambia y se devuelve. Necesita aplicar `web9_34_paridad_saldo_inicial_cuotas.sql`;
+  sin él, solo esa función contesta que aún no está activada.

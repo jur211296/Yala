@@ -9,6 +9,7 @@
  *   de `Origin` de `app.ts` rechazaría entrar y salir.
  * - `Cache-Control: no-store` en todo menos los ficheros con huella de `/assets/`: ninguna página ni respuesta con datos
  *   se guarda en la caché del navegador.
+ * - `Permissions-Policy`: solo esta web puede pedir el micrófono, para «Grabar» (Jürgen, 30-dic-2026). Lo demás, nadie.
  */
 import type { Env } from "./env";
 
@@ -39,7 +40,7 @@ export function securityHeaders(env: Env, pathname: string): Record<string, stri
     "X-Frame-Options": "DENY",
     "Cross-Origin-Opener-Policy": "same-origin",
     "Strict-Transport-Security": "max-age=31536000",
-    "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
+    "Permissions-Policy": "camera=(), microphone=(self), geolocation=(), payment=()",
     "Cache-Control": pathname.startsWith("/assets/") ? "public, max-age=31536000, immutable" : "no-store",
   };
 }

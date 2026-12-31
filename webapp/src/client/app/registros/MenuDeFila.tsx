@@ -7,7 +7,8 @@
  */
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Copy, Pencil, Repeat, Tag, Trash2 } from "lucide-react";
+import { Copy, CreditCard, Pencil, Repeat, Tag, Trash2 } from "lucide-react";
+import { tCuotasCompras as tc } from "../../i18n/areas/cuotas-compras";
 import { tAcciones as ta } from "../../i18n/areas/registros-acciones";
 import { tRegistrosDetalle as td } from "../../i18n/areas/registros-detalle";
 import type { Movimiento } from "../api";
@@ -16,7 +17,7 @@ import { useDetalle } from "../Registros";
 import { accionesDe } from "./acciones";
 import "./acciones.css";
 
-export type Accion = "editar" | "duplicar" | "recurrente" | "categoria" | "eliminar";
+export type Accion = "editar" | "duplicar" | "recurrente" | "categoria" | "cuotas" | "eliminar";
 /** Dónde sale: en el punto del clic, o bajo el botón de la fila. */
 export interface AperturaDeMenu {
   m: Movimiento;
@@ -38,7 +39,7 @@ export function MenuDeFila({ apertura, refresco, onElegir, onCerrar }: { apertur
   useLayoutEffect(() => {
     const r = caja.current!.getBoundingClientRect();
     setSitio({ left: Math.max(MARGEN, Math.min(x, window.innerWidth - r.width - MARGEN)), top: Math.max(MARGEN, y + r.height > window.innerHeight - MARGEN ? Math.min(y - r.height, window.innerHeight - r.height - MARGEN) : y) });
-  }, [x, y, a === null]);
+  }, [x, y, a === null, a?.cuotas]);
 
   const cerrar = useRef(onCerrar);
   cerrar.current = onCerrar;
@@ -111,7 +112,8 @@ export function MenuDeFila({ apertura, refresco, onElegir, onCerrar }: { apertur
           {/* Mientras no se sabe si ya es de un recurrente, sale apagado para que el menú no cambie de tamaño. */}
           {a.recurrente || (!extra && !fallo) ? item("recurrente", ta.hacerRecurrente, <Repeat {...ic} />, { apagado: !a.recurrente }) : null}
           {a.categoria ? item("categoria", ta.cambiarCategoria, <Tag {...ic} />) : null}
-          {a.editar || a.duplicar || a.categoria ? <hr /> : null}
+          {a.cuotas ? item("cuotas", a.cuotas === "saldo" ? tc.saldoPasar : tc.pasar, <CreditCard {...ic} />) : null}
+          {a.editar || a.duplicar || a.categoria || a.cuotas ? <hr /> : null}
           {item("eliminar", td.borrar, <Trash2 {...ic} />, a.eliminar === "grupo" ? { nota: ta.seBorraDesdeElGrupo, apagado: true, peligro: true } : { peligro: true })}
         </>
       ) : fallo ? (

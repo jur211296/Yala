@@ -143,7 +143,8 @@ describe("si la nube no da la columna", () => {
       const m = await montar(fallo);
       expect((await m.post("/api/cuotas/guardar", { id: TELEVISOR, cuotas: 18, tea: 0, gracia: 0 })).status).toBe(200);
       expect((await m.post("/api/cuotas/cerrar", { id: TELEVISOR })).status).toBe(200);
-      expect(m.cortadas()).toBe(2);
+      // Cada una la lee antes de escribir y después, para sus intereses (YAL-916).
+      expect(m.cortadas()).toBe(4);
       expect(m.escrituras.map((e) => e.fn)).toEqual(["web_upsert_tx_item", "web_upsert_tx_item"]);
       expect(JSON.stringify(m.escrituras)).not.toContain("installment_prepaid_count");
     });

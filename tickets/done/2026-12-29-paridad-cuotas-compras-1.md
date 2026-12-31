@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-cuotas-compras-1
-status: backlog
+status: done
 priority: medium
 area: "web, scheduled-payments"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-31
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - webapp/src/client/app/Cuotas.tsx
@@ -53,3 +53,12 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución
+
+Terminado el 2026-12-31 (YAL-916). Pruebas en `webapp/test/paridad3-cuotas-compras/`.
+
+- **PAGO-58** Con intereses se elige TEA o cuota del banco: S/ 290 al mes por S/ 3,000 en 12 equivale a una TEA de 32.31 %.
+- **PAGO-59** «Pasar a cuotas» está en la fila «Cuotas» del detalle, en el menú de la fila y en la búsqueda.
+- **PAGO-63** El servidor apunta, corrige o quita los intereses al guardar, editar, adelantar y quitar, con la misma marca que el iPhone para que no se
+  dupliquen. Falta lo que se aprueba con cuotas desde la Bandeja: lo sigue apuntando el iPhone.

@@ -501,3 +501,48 @@
 .cuo-acc a.btn-s {
   text-decoration: none;
 }
+
+/* «Esta compra es de un corte que ya cerró»: las dos opciones, cada una con su primera cuota. */
+.cuo-bases {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.cuo-bases legend {
+  margin-bottom: 6px;
+  padding: 0;
+}
+.cuo-base {
+  cursor: pointer;
+}
+.cuo-base > span:first-child {
+  display: grid;
+  gap: 2px;
+  flex-shrink: 1;
+  color: var(--ink);
+}
+.cuo-base small {
+  color: var(--ink2);
+  font-size: 13px;
+}
+.cuo-base input[type="radio"] {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--acc);
+}
+.cuo-notas {
+  display: grid;
+  gap: 4px;
+}
+.cuo-enlace {
+  color: var(--acc);
+  font-weight: 600;
+}
+.fm-grupo > .fm-nota {
+  margin-top: 6px;
+}
