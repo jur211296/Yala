@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-ajustes-textos-2
-status: backlog
+status: done
 priority: low
 area: "web, settings"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-31
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - webapp/src/client/app/ajustes/Listas.tsx
@@ -58,3 +58,12 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-31, YAL-883)
+
+- **AJU-43:** «Elegir en el iPhone» ya no salía («Sin categoría»); se borró el texto. Las notas de repartir un gasto, el grupo archivado, el Panel sin cuentas, la invitación y las personas nuevas ya dicen lo que se hace en la web.
+- **AJU-49:** «Monto» y «moneda» en español. En España se conserva «importe» donde la app también lo dice. «Apuntar pago» es «Registrar pago».
+- **AJU-50:** «Registros favoritos», «Exportar registros» y «Temas», como en la app. «Avisarme antes de pagar» ya estaba, y «Gastado este mes» no salía en ninguna pantalla.
+- **AJU-51:** «Recomendar Yala» en la ayuda. Preguntas, novedades y contacto siguen como enlace.
+
+Pruebas: `webapp/test/paridad3-perfil-ajustes/` y `YalaTests/Paridad3PerfilAjustes/`.

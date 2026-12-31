@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-ajustes-textos-1
-status: backlog
+status: done
 priority: low
 area: "web, app, settings"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-31
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - Yala/App/Views/Profile/PersonalDetailsView.swift
@@ -62,3 +62,13 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-31, YAL-883)
+
+- **AJU-32:** «Navegadores conectados» en los dos lados.
+- **AJU-37:** la pantalla de la app se titula «Editar perfil».
+- **AJU-38:** los cuatro interruptores de la mascota están en la web y viajan en la cuenta.
+- **AJU-40:** cada ajuste lleva la explicación de la app. «Iconos coloridos» apagado ya quita el color también en la web.
+- **AJU-42:** ya estaba hecho por YAL-859: la nota solo nombra Yala Pro, porque la moneda ya se cambia en la web. Queda fijado con una prueba.
+
+Pruebas: `webapp/test/paridad3-perfil-ajustes/` y `YalaTests/Paridad3PerfilAjustes/`.

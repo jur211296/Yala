@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-perfil-y-apariencia-1
-status: backlog
+status: done
 priority: medium
 area: "web, settings"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-31
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - webapp/src/client/app.css
@@ -41,3 +41,10 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-31, YAL-883)
+
+- **AJU-27:** los cinco temas Pro están en la web, con su candado, y la web sigue el tema del iPhone mientras en ese navegador no se elija otro. Con Pro y Rosa, las dos salen en Rosa. Elegir en la web no cambia el teléfono.
+- **AJU-52:** la letra de toda la web sigue a la del navegador; con la letra al doble, el texto mide el doble y la página pasa a menos columnas.
+
+Pruebas: `webapp/test/paridad3-perfil-ajustes/` y `YalaTests/Paridad3PerfilAjustes/`.
