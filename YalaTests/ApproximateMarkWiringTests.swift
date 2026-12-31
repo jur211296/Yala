@@ -305,7 +305,7 @@ struct ApproximateMarkSecondarySurfacesWiringTests {
         #expect(value == 1, "el botón de Registros; se esperaba 1 y hay \(value)")
         // Fuera del botón, la cifra dice su lado y su importe con la marca en la etiqueta.
         #expect(hero.contains(".accessibilityLabel(\"\\(label), \\(spoken)\")"))
-        #expect(hero.contains("let spoken = appPreferences.currency(value, currencyCode: currencyCode, isEstimate: isEstimate)"))
+        #expect(hero.contains("let spoken = appPreferences.currencyHablada(value, currencyCode: currencyCode, isEstimate: isEstimate)"))
     }
 
     @Test("Estadísticas pasa la marca en los chips y en el promedio diario")

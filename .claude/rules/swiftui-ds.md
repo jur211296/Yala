@@ -16,7 +16,7 @@ paths:
 
 <!-- PARTES:inicio — generado por scripts/reglas_partidas.py, no editar a mano -->
 
-## Las partes (203 reglas en 7 archivos)
+## Las partes (216 reglas en 7 archivos)
 
 > Cada parte se carga sola al tocar un archivo de sus rutas. **Si tu tarea es de un tema cuya parte no
 > se ha cargado, ábrela entera con `Read`**: caben sin cortarse. Una cita del tipo «regla «X» de este
@@ -46,6 +46,16 @@ Animar dentro de una pestaña, curvas, hápticos, cifras que cambian y filas que
 - Una pieza que cambia de estado en su sitio
 - El háptico de «Deshacer» va en quien deshace, no en el botón del aviso
 - `onScrollVisibilityChange` avisa de cosas que no son el scroll, y un aviso animado mueve la página entera (medido en vídeo el…
+- Se enciende con `Movimiento.activo(reduceMotion:)`, nunca con `reduceMotion` a secas.
+- La cifra grande de Estadísticas no se tapa al cambiar de período: espera y rueda (YAL-816, 28-dic-2026).
+- En una lista ordenada por importe, la fila lleva su puesto en la identidad
+- Lo que entra nace legible, no invisible
+- El esqueleto del Panel aguanta hasta que están las cifras
+- En Distribución, el cambio de período calcula por tramos
+- La cápsula es una sola
+- Lo que vuela al guardar es la fila misma
+- El final de un resorte de UIKit no es el final del movimiento.
+- Dentro de un `ListDetailSplit` plegado, `.navigationTransition(.zoom)` no hace nada
 
 ### [`diseno/design-system.md`](diseno/design-system.md)
 
@@ -68,7 +78,9 @@ Liquid Glass, tokens `DS.*`, colores, componentes, fondos de vista y marcas de a
 - Y colorea la excepción, no la norma.
 - Jerarquía del Panel: sección `title3` (20) › widget `subheadlineEmphasized` (15) › fila.
 - En el tema claro el fondo es gris (`#F4F4F6`) y `.thCard` trae su contorno dentro del relleno (Jürgen, 2026-11-19).
+- Un monto en pantalla sale de `AppPreferences.currency` o de `AmountText`: así el ojo lo tapa (decisión 9 de Jürgen, YAL-882,…
 - Una pantalla de ajustes es un `YalaSettingsList`
+- Editar un movimiento se ve igual en toda la app (Jürgen, 2026-12-28).
 - Un flujo por pasos que se hace FUERA de Yala es un `YalaStepGuide`
 - Una pantalla de ENTRADA del Welcome es un `WelcomeFormScreen`
 - TODA View root, sheet, fullScreenCover NUEVA → `.yalaScreenBackground(_:ignoredEdges:)`.
@@ -141,6 +153,7 @@ Estado, `@Observable`, recarga y recálculo de pantallas, vuelta a primer plano 
 - Volver al Panel ya no recarga por costumbre: recarga si cambió su firma (2026-11-04, card zpgm).
 - Entrar en Estadísticas no calcula en el `onAppear`, y solo calcula si cambió su firma (2026-11-11, G1 de la decisión 28).
 - Las tres pestañas de Estadísticas comparan con el período anterior HASTA HOY (decisión 29 de la revisión 2.3, 2026-11-12).
+- La curva de saldo de Tendencias solo sigue al filtro de cuentas, aquí y en Yala web (Jürgen, 29-dic-2026, YAL-829).
 - Una gráfica nueva dice su conclusión con cifras y publica su descripción de iOS (decisión 26 de la revisión 2.3, 2026-11-12).
 - Lo que baja la nube con la app delante recarga en el acto (2026-11-13, card c8i9).
 - Un `onChange(of:)` sobre un `@Observable` puede DORMIRSE tras volver a primer plano, y el que recalcula una pantalla no puede…

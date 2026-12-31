@@ -1024,7 +1024,7 @@ struct SaludFinancieraDetalleView: View {
                     Text(etiqueta)
                         .font(DS.Typography.labelSmall)
                         .foregroundStyle(.secondary)
-                    Text(cuerpo)
+                    TextoConMontos(cuerpo)
                         .font(DS.Typography.subheadline)
                         .foregroundStyle(.primary)
                         .fixedSize(horizontal: false, vertical: true)

@@ -61,7 +61,7 @@ struct CashFlowMonthCapsule: View {
 
     /// «12.4k», «≈ 9,820»; sin cuentas, «+3,283». Sin divisa (la cápsula es estrecha; el detalle la dice entera).
     private var netFlowText: String {
-        FlujoDetalleMesLogica.textoCapsula(historia)
+        appPreferences.tapaMontos ? AmountPrivacy.mask : FlujoDetalleMesLogica.textoCapsula(historia)
     }
 
     /// «octubre de 2026, terminaste con S/ 12,403.20»; si no ha cerrado, «…, estimado».

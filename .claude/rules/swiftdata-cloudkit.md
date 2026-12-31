@@ -40,7 +40,7 @@ paths:
 
 <!-- PARTES:inicio — generado por scripts/reglas_partidas.py, no editar a mano -->
 
-## Las partes (134 reglas en 7 archivos)
+## Las partes (137 reglas en 7 archivos)
 
 > Cada parte se carga sola al tocar un archivo de sus rutas. **Si tu tarea es de un tema cuya parte no
 > se ha cargado, ábrela entera con `Read`**: caben sin cortarse. Una cita del tipo «regla «X» de este
@@ -54,6 +54,7 @@ Preferencias, consents, cierre de sesión, cambio de persona, identidad en Grupo
 - Un dominio de preferencias por SESIÓN es la parte fácil; el INVENTARIO es la difícil (`2a773ed3` → `d04fe0b6`, retirado el…
 - Antes de sincronizar una preferencia, pregunta DE QUIÉN es el hecho (2026-09-13).
 - Lo que una sesión solo-grupos guarda con la puerta del iCloud-KV cerrada se DEBE al KV cuando nace la sesión privada nueva, y lo…
+- Varias preferencias que pasan a viajar juntas llevan la marca de «ya subió» POR CLAVE (2026-12-30, YAL-875).
 - Las altas solo-grupos retiran en LOCAL las preferencias que dejó el arranque neutro, y las copias en memoria con ellas…
 - Una caché compartida se protege con un SELLO, no con una purga — y al retirar el sello, dilo donde estaba (widget, 2026-08-14 ·…
 - El dominio Grupos pertenece al Apple ID, no al humano: toda frontera de «otro usuario en este device» tiene que SELLARLO, y…
@@ -111,6 +112,7 @@ SwiftData, esquema de CloudKit, columnas de sync, `#Predicate`, espejo CSV y lec
 - `InboxDraft.evidence` de un borrador de `.bankStatement` lleva también sus cuotas (2026-12-24, YAL-742).
 - Mover, borrar o insertar miles de registros va por `RelacionesEnLote` (medido el 2026-12-16, lote L30).
 - Un alta suelta enlaza con `AltaDeMovimiento.insertar`, no con `tx.account = cuenta` (medido el 2026-12-25, YAL-120).
+- Asignar un dueño lo marca como cambiado, y guardar reescribe su fila ENTERA (medido el 2026-12-27, YAL-785).
 - Acciones post-accept de un CKShare = intent PERSISTENTE reconciliable, nunca one-shot (bug Pia 2026-07-11):
 - `context.hasChanges` y lo que llega al canal de sync NO son la misma señal, y confundirlas justifica guards por razones falsas…
 - Lazy M2M con CloudKit — CSV mirror:

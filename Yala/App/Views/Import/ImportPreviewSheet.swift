@@ -470,12 +470,15 @@ struct ImportPreviewSheet: View {
     }
 
     private func format(_ amount: Double, _ code: String) -> String {
-        CurrencyFormattingHelper.currency(
-            amount,
-            decimals: AccountCurrencyPlanLogic.fractionDigits(for: code),
-            identifier: code,
-            forceSign: false,
-            isEstimate: false
+        AmountPrivacy.text(
+            CurrencyFormattingHelper.currency(
+                amount,
+                decimals: AccountCurrencyPlanLogic.fractionDigits(for: code),
+                identifier: code,
+                forceSign: false,
+                isEstimate: false
+            ),
+            hidden: AmountPrivacy.ojoCerrado
         )
     }
 }

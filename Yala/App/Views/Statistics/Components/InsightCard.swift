@@ -57,7 +57,7 @@ struct InsightCard: View {
                     .frame(width: 28)
                     .accessibilityHidden(true)
 
-                Text(insight.text)
+                TextoConMontos(insight.text)
                     .font(DS.Typography.subheadline)
                     .foregroundStyle(.primary)
 

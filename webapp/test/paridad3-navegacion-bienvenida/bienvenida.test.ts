@@ -47,7 +47,7 @@ describe("AJU-24 · el alta pregunta lo que la app", () => {
     const { llamadas, prefs } = await completar({ ...DATOS, cuentas: [{ nombre: "Gastos", tipo: "General", saldo: 900 }], nombre: "", solo_gastos: true });
     // Sin nombre no se escribe ninguno: queda el de la cuenta con la que entró.
     expect(prefs).toEqual([["defaultCurrencyCode", "PEN"], ["expensesOnlyMode", "true"]]);
-    const filas = llamadas[0]!.args.p_rows as { accounts: unknown[]; opening: unknown[] };
+    const filas = llamadas.at(-1)!.args.p_rows as { accounts: unknown[]; opening: unknown[] };
     expect([filas.accounts.length, filas.opening.length]).toEqual([1, 0]);
     expect(cuentaDeGastos("PEN")).toMatch(/^Gastos · Sol/);
   });
@@ -58,8 +58,12 @@ describe("AJU-24 · el alta pregunta lo que la app", () => {
     expect(prefs).toEqual([["defaultCurrencyCode", "PEN"]]);
   });
 
-  it("si una preferencia no se guarda, el alta no se da por terminada: repetir la completa", async () => {
-    expect((await completar({ ...DATOS, nombre: "Ana", solo_gastos: true }, "expensesOnlyMode")).r.ok).toBe(false);
+  it("si una preferencia no se guarda, no se crea ninguna cuenta: al repetir vale lo último que se eligió", async () => {
+    const { r, llamadas } = await completar({ ...DATOS, nombre: "Ana", solo_gastos: true }, "expensesOnlyMode");
+    expect(r.ok).toBe(false);
+    expect(llamadas.map((l) => l.fn)).not.toContain("web_onboarding_seed");
+    // La semilla va la última: es lo que cierra el alta.
+    expect((await completar(DATOS)).llamadas.at(-1)!.fn).toBe("web_onboarding_seed");
   });
 
   it("un nombre que la nube no admite no entra", () => {

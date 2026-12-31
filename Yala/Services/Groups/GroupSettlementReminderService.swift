@@ -449,8 +449,8 @@ extension GroupSettlementReminderService {
     static func textoPrestamo(_ prestamo: PrestamosLogic.Prestamo, persona: String) -> (titulo: String, cuerpo: String) {
         (PrestamosTexto.avisoTitulo(persona),
          PrestamosTexto.avisoCuerpo(
-            pendiente: PrestamosFichaDatos.dinero(prestamo.pendienteCentimos, prestamo.divisa),
-            total: PrestamosFichaDatos.dinero(prestamo.montoCentimos, prestamo.divisa),
+            pendiente: PrestamosFichaDatos.dinero(prestamo.pendienteCentimos, prestamo.divisa, paraMandar: true),
+            total: PrestamosFichaDatos.dinero(prestamo.montoCentimos, prestamo.divisa, paraMandar: true),
             fecha: PrestamosFichaDatos.fechaCorta(prestamo.fecha)))
     }
 
@@ -518,7 +518,7 @@ extension GroupSettlementReminderService {
                 && !yaEnBandeja.contains(Self.idPrestamo(prestamo.id)) {
                 let texto = PrestamosTexto.bandejaTitulo(
                     persona: ficha.persona,
-                    pendiente: PrestamosFichaDatos.dinero(prestamo.pendienteCentimos, prestamo.divisa))
+                    pendiente: PrestamosFichaDatos.dinero(prestamo.pendienteCentimos, prestamo.divisa, paraMandar: true))
                 Avisos24Envio.guardar(
                     tipo: .prestamoPersona, id: Self.idPrestamo(prestamo.id), titulo: texto,
                     cuerpo: PrestamosTexto.bandejaCuerpo, destino: Self.enlacePrestamo(grupoID: ficha.grupoID),
@@ -616,7 +616,7 @@ extension GroupSettlementReminderService {
         (VentasEnCuotas24Text.avisoTitulo(venta.titulo),
          VentasEnCuotas24Text.avisoCuerpo(
             numero: cuota.numero, de: venta.cuotas,
-            monto: PrestamosFichaDatos.dinero(Int(VentaCuotasLogic.centimos(cuota.falta)), venta.moneda),
+            monto: PrestamosFichaDatos.dinero(Int(VentaCuotasLogic.centimos(cuota.falta)), venta.moneda, paraMandar: true),
             persona: persona))
     }
 

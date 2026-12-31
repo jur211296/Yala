@@ -1030,8 +1030,9 @@ struct VoiceRecordingView: View {
 
     private var liveActivitySummary: String {
         guard let first = drafts.first else { return "" }
-        let amount = YalaFormatterStatic.currency(
-            value: abs(first.amount ?? 0), currencyCode: first.displayCurrencyCode ?? "", isEstimate: false)
+        let amount = AmountPrivacy.text(YalaFormatterStatic.currency(
+            value: abs(first.amount ?? 0), currencyCode: first.displayCurrencyCode ?? "", isEstimate: false),
+            hidden: appPreferences.tapaMontos)
         let base = [amount, first.note].filter { !$0.isEmpty }.joined(separator: " · ")
         return drafts.count > 1 ? "\(base) (+\(drafts.count - 1))" : base
     }

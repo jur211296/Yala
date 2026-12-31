@@ -32,8 +32,13 @@ enum PrestamosFichaDatos {
         fecha.formatted(.dateTime.day().month(.abbreviated).locale(LanguageManager.resolved.locale))
     }
 
-    static func dinero(_ centimos: Int, _ divisa: String) -> String {
-        YalaFormatterStatic.currency(value: PrestamosLogic.monto(abs(centimos)), currencyCode: divisa, forceFullPrecision: true)
+    /// `paraMandar`: va en la imagen que recibe la otra persona, en una notificación o en un aviso que se guarda, y lleva la
+    /// cifra aunque el ojo esté cerrado (el aviso guardado se tapa al pintarlo).
+    static func dinero(_ centimos: Int, _ divisa: String, paraMandar: Bool = false) -> String {
+        AmountPrivacy.text(
+            YalaFormatterStatic.currency(value: PrestamosLogic.monto(abs(centimos)), currencyCode: divisa, forceFullPrecision: true),
+            hidden: !paraMandar && AmountPrivacy.ojoCerrado
+        )
     }
 }
 

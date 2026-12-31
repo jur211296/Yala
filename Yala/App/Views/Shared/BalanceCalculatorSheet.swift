@@ -462,7 +462,7 @@ struct BalanceCalculatorSheet: View {
     /// hay, la cuenta que la da. Sin rojo: un saldo negativo o una deuda de tarjeta no son un error.
     private func resultCard(label: String, amount rawAmount: Double, formula: AttributedString?) -> some View {
         let amount = BalanceCalculatorDisplayLogic.displayed(rawAmount)
-        let figure = "\(currencySymbol) \(appPreferences.number(amount, forceFullPrecision: true))"
+        let figure = "\(currencySymbol) \(appPreferences.numberSinTapar(amount, forceFullPrecision: true))"
         return VStack(alignment: .leading, spacing: DS.Spacing.sm) {
             Text(label)
                 .font(DS.Typography.subheadline)
@@ -503,7 +503,7 @@ struct BalanceCalculatorSheet: View {
                 op.foregroundColor = color
                 result += op
             }
-            var number = AttributedString(appPreferences.number(term.amount))
+            var number = AttributedString(appPreferences.numberSinTapar(term.amount))
             number.foregroundColor = color
             result += number
         }
@@ -512,8 +512,8 @@ struct BalanceCalculatorSheet: View {
 
     /// «Línea 5,000 − Disponible 3,200», con las cifras resaltadas (UX 2.2 · L1UI-4).
     private var creditCardFormula: AttributedString {
-        let line = appPreferences.number(parseAmount(fieldState.creditLineText))
-        let available = appPreferences.number(parseAmount(fieldState.availableCreditText))
+        let line = appPreferences.numberSinTapar(parseAmount(fieldState.creditLineText))
+        let available = appPreferences.numberSinTapar(parseAmount(fieldState.availableCreditText))
         let markdown = String(format: L10n.Onboarding.calcCreditCardFormulaFormat, line, available)
         var result: AttributedString
         do {

@@ -185,8 +185,8 @@ struct RecordRowView: View {
             note: record.note,
             kind: isBalanceAdjustment ? nil : kind.displayName,
             amount: isBalanceAdjustment
-                ? appPreferences.currency(record.amount, currencyCode: record.currencyCode)
-                : appPreferences.currency(abs(record.amount), currencyCode: record.currencyCode),
+                ? appPreferences.currencyHablada(record.amount, currencyCode: record.currencyCode)
+                : appPreferences.currencyHablada(abs(record.amount), currencyCode: record.currencyCode),
             category: (record.subcategory?.name ?? record.category?.name).map {
                 RecordRowPresentationLogic.categoryCaption(
                     $0, adjustmentType: record.balanceAdjustmentType, splitLinesRaw: record.splitLinesRaw)

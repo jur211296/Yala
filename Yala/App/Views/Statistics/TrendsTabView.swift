@@ -905,7 +905,7 @@ struct TrendsTabView: View {
                             .foregroundStyle(theme.accentText)
                             .frame(minWidth: 16)
                             .accessibilityHidden(true)
-                        Text(AIInsightCardComponents.markdownAttributed(bullet.text))
+                        TextoConMontos(AIInsightCardComponents.markdownAttributed(bullet.text))
                             .font(DS.Typography.subheadline)
                             .foregroundStyle(.primary)
                             .multilineTextAlignment(.leading)

@@ -299,7 +299,9 @@ struct AccountsSettingsListView: View {
 
             HStack(spacing: DS.Spacing.xs) {
                 if !sessionState.isExpensesOnlyMode {
-                    Text(viewModel.formattedBalance(for: line, displayFormat: appPreferences.currencyDisplayFormat))
+                    Text(AmountPrivacy.text(
+                        viewModel.formattedBalance(for: line, displayFormat: appPreferences.currencyDisplayFormat),
+                        hidden: appPreferences.tapaMontos))
                         .font(DS.Typography.subheadlineEmphasized)
                         .lineLimit(1)
                         .fixedSize(horizontal: true, vertical: false)
@@ -459,7 +461,9 @@ struct AccountsSettingsListView: View {
 
             HStack(spacing: DS.Spacing.xs) {
                 if !sessionState.isExpensesOnlyMode {
-                    Text(viewModel.formattedBalance(for: account, displayFormat: appPreferences.currencyDisplayFormat))
+                    Text(AmountPrivacy.text(
+                        viewModel.formattedBalance(for: account, displayFormat: appPreferences.currencyDisplayFormat),
+                        hidden: appPreferences.tapaMontos))
                         .font(DS.Typography.headline)
                         .foregroundStyle(.primary)
                 }

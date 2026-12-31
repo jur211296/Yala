@@ -230,10 +230,9 @@ async function completar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> 
   const leido = leerAlta(p.cuerpo);
   if (!leido.ok) return leido;
   const paquete = paqueteDelAlta(leido.v, p.nowMs);
-  // Primero la semilla (todo o nada); después las preferencias, con la divisa delante. Un reintento tras perder la respuesta da
-  // `ya_hecho` y las vuelve a guardar, que son las mismas.
-  const sembrado: EscrituraResult = await p.rpc("web_onboarding_seed", { p_rows: paquete, p_row_hlc: p.reloj.siguiente() });
-  if (!sembrado.ok) return sembrado;
+  // Primero las preferencias y al final la semilla, que va en una transacción y cierra el alta. Si algo falla antes, no hay cuentas ni
+  // categorías: la persona puede volver atrás, cambiar sus respuestas y repetir, y vale lo último que eligió (un nombre borrado no se borra: queda el de antes). Al revés, un fallo entre
+  // las dos dejaba las cuentas de la primera vez con el modo y la moneda de la segunda (YAL-882).
   const { divisa, nombre, soloGastos } = leido.v;
   const preferencias: [string, string][] = [["defaultCurrencyCode", divisa]];
   if (nombre !== undefined) preferencias.push(["userName", nombre]);
@@ -242,6 +241,8 @@ async function completar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> 
     const r = await p.rpc("web_apply_pref", { p_key, p_value, p_hlc: p.reloj.siguiente() });
     if (!r.ok) return r;
   }
+  const sembrado: EscrituraResult = await p.rpc("web_onboarding_seed", { p_rows: paquete, p_row_hlc: p.reloj.siguiente() });
+  if (!sembrado.ok) return sembrado;
   const estado = sembrado.value.state === "creada" ? "creada" : "ya_hecho";
   return { ok: true, status: estado === "creada" ? 201 : 200, body: { estado } };
 }

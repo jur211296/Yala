@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-bienvenida
-status: backlog
+status: done
 priority: medium
 area: "web, panel, settings"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - webapp/src/client/app/Onboarding.tsx
@@ -52,3 +52,15 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-30, YAL-882)
+
+- **AJU-24.** El alta de la web pregunta el nombre y para qué quieres Yala, y guarda los dos en la cuenta con la función que ya había
+  (`web_apply_pref`, sin SQL nuevo). «Solo anotar mis gastos» crea una cuenta sin saldo. La tarjeta de crédito entra con lo que debes, y
+  cada tipo de cuenta explica qué saldo poner.
+- **AJU-25.** Primeros pasos en el Panel: los de la app menos el de la pantalla de inicio. Se marcan con los datos de la cuenta, siguen
+  después del primer registro y se pueden cerrar. Quien ya usaba la web no los ve. En Ayuda, «Tutoriales» abre las guías de la web de
+  Yala, que solo están en español; en los demás idiomas lo dice.
+- **PANEL-48.** Con registros y sin cuentas, el Panel ofrece «Crear cuenta» ahí mismo.
+
+Pruebas: `webapp/test/paridad3-navegacion-bienvenida/`. Capturas: `capturas/2026-12-30-paridad3-navegacion-bienvenida/`.

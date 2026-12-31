@@ -1081,7 +1081,7 @@ struct OnboardingView: View {
     private var guidedBalancePreview: some View {
         let amount = AmountInputHelper.parseDecimal(initialBalanceText)
         let signed = balanceIsPositive ? amount : -amount
-        let amountStr = appPreferences.number(abs(signed), forceFullPrecision: true)
+        let amountStr = appPreferences.numberSinTapar(abs(signed), forceFullPrecision: true)
         let a11yLabel = appPreferences.currency(signed, currencyCode: accountCurrency.rawValue)
 
         return OnboardingFieldSection(

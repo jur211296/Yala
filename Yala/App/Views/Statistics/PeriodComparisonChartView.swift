@@ -200,7 +200,8 @@ struct PeriodComparisonChartView: View {
                             // `.annotation` no propaga environment objects — AmountText (lee
                             // @Environment(AppPreferences.self)) dispara SIGTRAP aquí. Text pre-resuelto
                             // con el formatter estático (esta vista no inyecta AppPreferences).
-                            Text(YalaFormatterStatic.currency(value: selectedCurrentPoint.value, currencyCode: currencyCode))
+                            Text(AmountPrivacy.text(
+                                YalaFormatterStatic.currency(value: selectedCurrentPoint.value, currencyCode: currencyCode), hidden: amountsHidden))
                                 .font(DS.Typography.labelSmall)
                                 .foregroundStyle(.primary)
                         }
@@ -215,7 +216,8 @@ struct PeriodComparisonChartView: View {
                                 Text("\(periodLabel(for: originalPrevDate)):")
                                     .font(DS.Typography.caption)
                                     .foregroundStyle(.thSecondaryText)
-                                Text(YalaFormatterStatic.currency(value: previousPoint.value, currencyCode: currencyCode))
+                                Text(AmountPrivacy.text(
+                                    YalaFormatterStatic.currency(value: previousPoint.value, currencyCode: currencyCode), hidden: amountsHidden))
                                     .font(DS.Typography.caption)
                                     .foregroundStyle(.secondary)
                             }

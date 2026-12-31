@@ -80,7 +80,7 @@ struct YalaIAAnswerLinkPolicyTests {
         let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("Yala/App/Views/Chat/ChatMessageBubble.swift")
         let source = try String(contentsOf: url, encoding: .utf8)
-        #expect(source.contains("Text(YalaIAAnswerLinkPolicy.inlineMarkdown(paragraph))"))
+        #expect(source.contains("TextoConMontos(YalaIAAnswerLinkPolicy.inlineMarkdown(paragraph))"))
         #expect(!source.contains("LocalizedStringKey("))
     }
 }

@@ -90,7 +90,9 @@ extension InboxDraft {
               let estimate = record.holderBefore.amount, estimate != amount else { return nil }
         let currency = record.holderBefore.cachedCurrencyCode ?? record.holderSource.currencyCode
             ?? account?.currencyCode ?? cachedCurrencyCode ?? ""
-        return YalaFormatterStatic.currency(value: abs(estimate), currencyCode: currency, forceFullPrecision: true)
+        return AmountPrivacy.text(
+            YalaFormatterStatic.currency(value: abs(estimate), currencyCode: currency, forceFullPrecision: true),
+            hidden: AmountPrivacy.ojoCerrado)
     }
 }
 

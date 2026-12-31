@@ -221,7 +221,7 @@ struct CashFlowSetupView: View {
             .buttonStyle(.plain)
             .accessibilityLabel(L10n.UXL18.incomeQuestionTitle)
             // La etiqueta tapa la que `AmountText` se pone sola: la cifra va en el valor (YAL-82).
-            .accessibilityValue(appPreferences.currency(typedIncome ?? 0, currencyCode: currencyCode))
+            .accessibilityValue(appPreferences.currencyHablada(typedIncome ?? 0, currencyCode: currencyCode))
             .accessibilityIdentifier("cashflow_setup_income_amount")
             if typedIncome == nil && !incomeUnknown {
                 Button {

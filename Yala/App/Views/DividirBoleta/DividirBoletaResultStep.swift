@@ -441,7 +441,7 @@ struct DividirBoletaResultStep: View {
             mode: model.mode,
             payerID: model.payerID,
             texts: DividirBoletaFlowTexts.image(meName: meName),
-            money: money
+            money: moneyParaMandar
         )
     }
 
@@ -482,6 +482,11 @@ struct DividirBoletaResultStep: View {
 
     private func displayName(_ person: DividirBoletaPerson) -> String {
         person.isMe ? L10n.DividirBoleta.whoMe : person.name
+    }
+
+    /// Para la imagen, que ven los demás: con la cifra aunque el ojo esté cerrado.
+    private func moneyParaMandar(_ cents: Int) -> String {
+        appPreferences.currencySinTapar(Double(cents) / 100, currencyCode: model.effectiveCurrency, forceFullPrecision: true)
     }
 
     private func money(_ cents: Int) -> String {

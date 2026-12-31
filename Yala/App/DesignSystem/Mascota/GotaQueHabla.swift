@@ -102,7 +102,7 @@ enum GotaQueHablaLogic {
             switch parte {
             case .texto(let s), .destacado(let s): return s
             case .cifra(let s): return AmountPrivacy.text(s, hidden: ocultarMontos)
-            case .rico(let s): return String(s.characters)
+            case .rico(let s): return String((ocultarMontos ? AmountPrivacy.masked(in: s) : s).characters)
             }
         }.joined()
     }
@@ -115,7 +115,7 @@ enum GotaQueHablaLogic {
             switch parte {
             case .texto(let s), .destacado(let s): return s
             case .cifra(let s): return AmountPrivacy.spoken(s, hidden: ocultarMontos)
-            case .rico(let s): return String(s.characters)
+            case .rico(let s): return String((ocultarMontos ? AmountPrivacy.masked(in: s) : s).characters)
             }
         }.joined()
         let quien = conMascota ? MascotaText.nombre : dice.titulo
@@ -274,7 +274,7 @@ private struct GotaQueHablaFila<Lateral: View>: View {
             case .cifra(let s):
                 total += AttributedString(AmountPrivacy.text(s, hidden: amountsHidden))
             case .rico(let s):
-                total += s
+                total += amountsHidden ? AmountPrivacy.masked(in: s) : s
             }
         }
         return total

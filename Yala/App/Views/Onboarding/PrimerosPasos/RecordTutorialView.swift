@@ -490,7 +490,7 @@ struct TutorialRecordRow: View {
             }
             Spacer(minLength: DS.Spacing.sm)
             if let item {
-                Text(appPreferences.currency(abs(item.amount), currencyCode: item.currencyCode))
+                Text(appPreferences.currencySinTapar(abs(item.amount), currencyCode: item.currencyCode))
                     .font(DS.Typography.subheadline.weight(.semibold))
             }
         }

@@ -1010,7 +1010,7 @@ struct InsightsTabView: View {
                 }
 
                 if let tip = insight.tip {
-                    Text(AIInsightCardComponents.markdownAttributed(tip))
+                    TextoConMontos(AIInsightCardComponents.markdownAttributed(tip))
                         .font(DS.Typography.subheadline)
                         .foregroundStyle(.primary)
                         .fixedSize(horizontal: false, vertical: true)
