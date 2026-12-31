@@ -24,12 +24,29 @@ enum HistoriaDelPresupuesto {
         calendar calendarioPedido: Calendar? = nil,
         limites limitesPedidos: LimitesAnterioresDelPresupuesto? = nil
     ) -> [MesDelPresupuesto] {
+        meses(
+            de: budget, primerMovimiento: transacciones.map(\.date).min(), ajuste: ajuste, now: now,
+            calendar: calendarioPedido, limites: limitesPedidos, movimientosEn: { _ in transacciones })
+    }
+
+    /// Lo mismo con los movimientos pedidos mes a mes (YAL-912): quien mira varios presupuestos busca el primer movimiento
+    /// una vez y saca cada mes de un índice, en vez de recorrer toda la lista seis veces por presupuesto.
+    /// `movimientosEn` puede devolver de más: el filtro del presupuesto vuelve a mirar la fecha.
+    static func meses(
+        de budget: Budget,
+        primerMovimiento: Date?,
+        ajuste: GroupBridgeStatsAdjustment,
+        now: Date,
+        calendar calendarioPedido: Calendar?,
+        limites limitesPedidos: LimitesAnterioresDelPresupuesto? = nil,
+        movimientosEn: (DateInterval) -> [TransactionItem]
+    ) -> [MesDelPresupuesto] {
         let limites = limitesPedidos ?? LimitesAnterioresDelPresupuesto()
         let calendar = calendarioPedido ?? userConfiguredCalendar()
         guard BudgetPeriodType(rawValue: budget.periodType) == .monthly,
               let inicioDeEsteMes = calendar.dateInterval(of: .month, for: now)?.start else { return [] }
         // Desde cuándo hay registros: el primer movimiento de la persona (cualquiera), no el del presupuesto.
-        guard let primerMovimiento = transacciones.map(\.date).min() else { return [] }
+        guard let primerMovimiento else { return [] }
         let primerMesCompleto: Date = {
             let inicio = calendar.dateInterval(of: .month, for: primerMovimiento)?.start ?? primerMovimiento
             // El mes del primer movimiento solo cuenta si empezó a registrar el día 1.
@@ -46,7 +63,7 @@ enum HistoriaDelPresupuesto {
             var porDia = Array(repeating: 0.0, count: dias)
             var dudoso = 0.0
             let filtradas = BudgetsViewModel.filterTransactions(
-                transacciones, forBudget: budget, in: intervalo, adjustment: ajuste)
+                movimientosEn(intervalo), forBudget: budget, in: intervalo, adjustment: ajuste)
             for tx in filtradas {
                 let dia = calendar.component(.day, from: tx.date)
                 guard dia >= 1, dia <= dias else { continue }

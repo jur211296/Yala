@@ -22,6 +22,8 @@ struct TrendsTabView: View {
     @Environment(\.yalaTheme) private var theme
     @Environment(AppPreferences.self) private var appPreferences
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// El filtrado que comparten las tarjetas (YAL-912).
+    @Environment(\.filtradoDeEstadisticas) private var filtradoDelContenedor
 
 
     // MARK: - Data (passed from parent)
@@ -108,6 +110,8 @@ struct TrendsTabView: View {
     // Debounce task for cashflow + period comparison recalculation.
     // Coalesces rapid onChange bursts (filter changes, bulk transaction inserts).
     @State private var recalcTask: Task<Void, Never>?
+    /// Fuera del contenedor de Estadísticas, la página filtra con el suyo.
+    @State private var filtradoPropio = FiltradoDeEstadisticas()
     /// Las tarjetas ya tienen su primer cálculo; hasta entonces, esqueleto (G1 de la decisión 28).
     @State private var cardsCalculated = false
 
@@ -1587,10 +1591,14 @@ struct TrendsTabView: View {
         recalcTask = Task { @MainActor in
             do { try await Task.sleep(for: .milliseconds(debounceMs)) } catch { return }
             guard !Task.isCancelled else { return }
+            // Lo que recorre toda la historia, antes y cediendo el hilo; las tarjetas lo comparten (YAL-912).
+            guard await prepararFiltrados() else { return }
             // La firma se toma ANTES de calcular: es lo que el cálculo lee.
             let key = cardsKey
             calculateCashFlowData()
+            guard await cederUnaVuelta() else { return }
             calculatePeriodComparisonData()
+            guard await cederUnaVuelta() else { return }
             calculateWeekdayData()
             // Con los movimientos aún sin cargar (la primera entrada los trae después), el esqueleto se queda: si no, se
             // veía un momento «sin flujo» antes de las cifras.
@@ -1602,6 +1610,70 @@ struct TrendsTabView: View {
             trendsAI.reset()
             trendsAIContextVersion &+= 1
         }
+    }
+
+    // MARK: - Un filtrado para todas las tarjetas (YAL-912)
+
+    private var filtrado: FiltradoDeEstadisticas { filtradoDelContenedor ?? filtradoPropio }
+
+    private var fuente: FiltradoDeEstadisticas.Fuente {
+        FiltradoDeEstadisticas.Fuente(transacciones: allTransactions, cuentas: accounts, generacion: dataGeneration)
+    }
+
+    /// Los filtros de la pantalla en un intervalo. Los usan el flujo y la comparación, el período elegido y el anterior.
+    private func criterio(_ interval: DateInterval?) -> FilterCriteria {
+        var criteria = FilterCriteria(
+            selectedAccounts: trendsViewModel.selectedAccounts,
+            selectedCategories: trendsViewModel.selectedCategories,
+            selectedSubcategories: trendsViewModel.selectedSubcategories,
+            selectedTags: trendsViewModel.selectedTags,
+            selectedNeeds: trendsViewModel.selectedNeeds,
+            selectedCurrencies: trendsViewModel.selectedCurrencies,
+            excludedAccounts: trendsViewModel.excludedAccounts,
+            excludedCategories: trendsViewModel.excludedCategories,
+            excludedSubcategories: trendsViewModel.excludedSubcategories,
+            excludedTags: trendsViewModel.excludedTags,
+            excludedNeeds: trendsViewModel.excludedNeeds,
+            excludedCurrencies: trendsViewModel.excludedCurrencies,
+            transactionTypeFilter: .all,
+            amountCondition: trendsViewModel.amountCondition,
+            searchText: trendsViewModel.searchText,
+            dateInterval: interval
+        )
+        criteria.populateTagUUIDs(fromCatalog: tags)
+        return criteria
+    }
+
+    /// Deja hechos los filtrados del período y del anterior. `false` si llegó otra petición. «Todo el tiempo» ajusta su
+    /// intervalo a los datos y lo filtra la propia tarjeta.
+    private func prepararFiltrados() async -> Bool {
+        guard !allTransactions.isEmpty else { return true }
+        var criterios: [FilterCriteria] = []
+        if trendsViewModel.detailPeriod != .allTime {
+            criterios = [
+                criterio(trendsViewModel.panelDateInterval),
+                criterio(PreviousPeriodHelper.previousInterval(
+                    for: trendsViewModel.detailPeriod,
+                    mode: sessionState.comparisonMode,
+                    customRange: sessionState.customDateRange)),
+            ]
+            if trendsViewModel.selectedMetric == .balance {
+                criterios.append(BalanceCurveFilter.onlyAccounts(criterio(nil)))
+            }
+        }
+        do {
+            try await filtrado.preparar(
+                criterios, fuente, context: modelContext, cesion: CesionDelHilo(sigue: { !Task.isCancelled }))
+        } catch {
+            // Cortado por un guardado a mitad: las tarjetas filtran en el acto. Por otra petición: calcula esa.
+            return !Task.isCancelled
+        }
+        return !Task.isCancelled
+    }
+
+    private func cederUnaVuelta() async -> Bool {
+        do { try await Task.sleep(for: .milliseconds(1)) } catch { return false }
+        return !Task.isCancelled
     }
 
     // MARK: - Lo calculado, entre cambios de chip (`StatisticsPageMemory`)
@@ -1685,14 +1757,15 @@ struct TrendsTabView: View {
             firstRecordDate = nil
             return
         }
-        let first = allTransactions.lazy.map(\.date).min()
+        let vivas = fuente.vivas
+        let first = vivas.lazy.map(\.date).min()
         if first != firstRecordDate { firstRecordDate = first }
 
         // Proyección "mi parte" (neto) desde el set AMPLIO (con AMBAS hermanas del bridge).
-        let adjustment = GroupBridgeStatsAdjustment.build(from: allTransactions, context: modelContext)
+        let adjustment = filtrado.ajuste(fuente, context: modelContext)
 
         let result = WeekdaySpendingCalculator.forStatistics(
-            transactions: allTransactions,
+            transactions: vivas,
             accounts: accounts,
             criteria: trendsViewModel.filterCriteria(withTagCatalog: tags),
             period: trendsViewModel.detailPeriod,
@@ -1818,22 +1891,23 @@ struct TrendsTabView: View {
             return
         }
 
+        let vivas = fuente.vivas
         let baseInterval = trendsViewModel.panelDateInterval
         // Antes que nada de lo que agrupa: el año, el mes o el día según cuánto tiempo cubren los datos del período.
         let grouping = StatisticsChartGranularityLogic.cashFlowGrouping(
             period: trendsViewModel.detailPeriod,
             dataSpanDays: StatisticsChartGranularityLogic.dataSpanDays(
                 earliestDate: StatisticsChartGranularityLogic.earliestDate(
-                    of: allTransactions.lazy.map(\.date), in: baseInterval),
+                    of: vivas.lazy.map(\.date), in: baseInterval),
                 interval: baseInterval
             )
         )
         if grouping != cashFlowGroupingChoice { cashFlowGroupingChoice = grouping }
 
         // For All Time, calculate effective interval based on actual transactions
-        let fetchedTransactions = allTransactions
+        let fetchedTransactions = vivas
         // Proyección "mi parte" (neto) desde el set AMPLIO (con AMBAS hermanas del bridge).
-        let adjustment = GroupBridgeStatsAdjustment.build(from: fetchedTransactions, context: modelContext)
+        let adjustment = filtrado.ajuste(fuente, context: modelContext)
         let effectiveInterval: DateInterval
         if trendsViewModel.detailPeriod == .allTime {
             let dates = fetchedTransactions.map(\.date)
@@ -1851,32 +1925,10 @@ struct TrendsTabView: View {
         let interval = effectiveInterval
 
         // Build filter criteria
-        var criteria = FilterCriteria(
-            selectedAccounts: trendsViewModel.selectedAccounts,
-            selectedCategories: trendsViewModel.selectedCategories,
-            selectedSubcategories: trendsViewModel.selectedSubcategories,
-            selectedTags: trendsViewModel.selectedTags,
-            selectedNeeds: trendsViewModel.selectedNeeds,
-            selectedCurrencies: trendsViewModel.selectedCurrencies,
-            excludedAccounts: trendsViewModel.excludedAccounts,
-            excludedCategories: trendsViewModel.excludedCategories,
-            excludedSubcategories: trendsViewModel.excludedSubcategories,
-            excludedTags: trendsViewModel.excludedTags,
-            excludedNeeds: trendsViewModel.excludedNeeds,
-            excludedCurrencies: trendsViewModel.excludedCurrencies,
-            transactionTypeFilter: .all,
-            amountCondition: trendsViewModel.amountCondition,
-            searchText: trendsViewModel.searchText,
-            dateInterval: interval
-        )
-        criteria.populateTagUUIDs(fromCatalog: tags)
+        let criteria = criterio(interval)
 
         // Filter transactions (reuse fetchedTransactions from above)
-        let filtered = FilterService.filterForTrends(
-            transactions: fetchedTransactions,
-            accounts: accounts,
-            criteria: criteria
-        )
+        let filtered = filtrado.filtrar(fuente, criteria: criteria)
 
         // 1. Calculate TOTAL cash flow data
         let newCashFlow = CashFlowCalculator.calculateCashFlow(
@@ -1958,7 +2010,7 @@ struct TrendsTabView: View {
         }
 
         // Proyección "mi parte" (neto) desde el set AMPLIO (con AMBAS hermanas del bridge).
-        let adjustment = GroupBridgeStatsAdjustment.build(from: fetchedTransactions, context: modelContext)
+        let adjustment = filtrado.ajuste(fuente, context: modelContext)
 
         let previousInterval = PreviousPeriodHelper.previousInterval(
             for: trendsViewModel.detailPeriod,
@@ -1967,32 +2019,10 @@ struct TrendsTabView: View {
         )
 
         // Build filter criteria for previous period (same filters as current period)
-        var previousCriteria = FilterCriteria(
-            selectedAccounts: trendsViewModel.selectedAccounts,
-            selectedCategories: trendsViewModel.selectedCategories,
-            selectedSubcategories: trendsViewModel.selectedSubcategories,
-            selectedTags: trendsViewModel.selectedTags,
-            selectedNeeds: trendsViewModel.selectedNeeds,
-            selectedCurrencies: trendsViewModel.selectedCurrencies,
-            excludedAccounts: trendsViewModel.excludedAccounts,
-            excludedCategories: trendsViewModel.excludedCategories,
-            excludedSubcategories: trendsViewModel.excludedSubcategories,
-            excludedTags: trendsViewModel.excludedTags,
-            excludedNeeds: trendsViewModel.excludedNeeds,
-            excludedCurrencies: trendsViewModel.excludedCurrencies,
-            transactionTypeFilter: .all,
-            amountCondition: trendsViewModel.amountCondition,
-            searchText: trendsViewModel.searchText,
-            dateInterval: previousInterval
-        )
-        previousCriteria.populateTagUUIDs(fromCatalog: tags)
+        let previousCriteria = criterio(previousInterval)
 
         // Filter transactions for previous period
-        let previousFilteredRaw = FilterService.filterForTrends(
-            transactions: fetchedTransactions,
-            accounts: accounts,
-            criteria: previousCriteria
-        )
+        let previousFilteredRaw = filtrado.filtrar(fuente, criteria: previousCriteria)
         // Hasta el día equivalente a hoy, como Resumen y Distribución (decisión 29 de la revisión 2.3); entero si el
         // período ya cerró.
         let previousFiltered = DateAlignmentHelper.previousItemsUntilToday(
@@ -2067,39 +2097,17 @@ struct TrendsTabView: View {
         let isBalanceMetric = trendsViewModel.selectedMetric == .balance
 
         // Base criteria WITHOUT date interval (for balance) or WITH date interval (for income/expense)
-        var baseCriteria = FilterCriteria(
-            selectedAccounts: trendsViewModel.selectedAccounts,
-            selectedCategories: trendsViewModel.selectedCategories,
-            selectedSubcategories: trendsViewModel.selectedSubcategories,
-            selectedTags: trendsViewModel.selectedTags,
-            selectedNeeds: trendsViewModel.selectedNeeds,
-            selectedCurrencies: trendsViewModel.selectedCurrencies,
-            excludedAccounts: trendsViewModel.excludedAccounts,
-            excludedCategories: trendsViewModel.excludedCategories,
-            excludedSubcategories: trendsViewModel.excludedSubcategories,
-            excludedTags: trendsViewModel.excludedTags,
-            excludedNeeds: trendsViewModel.excludedNeeds,
-            excludedCurrencies: trendsViewModel.excludedCurrencies,
-            transactionTypeFilter: .all,
-            amountCondition: trendsViewModel.amountCondition,
-            searchText: trendsViewModel.searchText,
-            dateInterval: isBalanceMetric ? nil : currentInterval
-        )
-        baseCriteria.populateTagUUIDs(fromCatalog: tags)
+        var baseCriteria = criterio(isBalanceMetric ? nil : currentInterval)
         // El saldo solo sigue a las cuentas, como la curva de `StatisticsViewModel`.
         if isBalanceMetric { baseCriteria = BalanceCurveFilter.onlyAccounts(baseCriteria) }
 
         // For balance: filter by account but NOT by date, pass ALL transactions
         // For income/expense: filter by date too
-        let filteredTransactions = FilterService.filterForTrends(
-            transactions: allTransactions,
-            accounts: accounts,
-            criteria: baseCriteria
-        )
+        let filteredTransactions = filtrado.filtrar(fuente, criteria: baseCriteria)
 
         // Proyección "mi parte" (neto) desde el set AMPLIO (con AMBAS hermanas del bridge).
         // NO afecta al metric `.balance` (TrendDataProcessor solo ajusta income/expense).
-        let adjustment = GroupBridgeStatsAdjustment.build(from: allTransactions, context: modelContext)
+        let adjustment = filtrado.ajuste(fuente, context: modelContext)
 
         // Override solo en current; previous siempre histórico.
         let trendType = mapMetricToTrendType(trendsViewModel.selectedMetric)
@@ -2107,7 +2115,7 @@ struct TrendsTabView: View {
             for: trendType,
             interval: currentInterval,
             accounts: eligibleAccounts,
-            transactions: allTransactions,
+            transactions: fuente.vivas,
             preferredCurrencyCode: defaultCurrencyCode
         )
 
@@ -2131,30 +2139,8 @@ struct TrendsTabView: View {
             previousFiltered = filteredTransactions
         } else {
             // Filter for previous period date range
-            var previousCriteria = FilterCriteria(
-                selectedAccounts: trendsViewModel.selectedAccounts,
-                selectedCategories: trendsViewModel.selectedCategories,
-                selectedSubcategories: trendsViewModel.selectedSubcategories,
-                selectedTags: trendsViewModel.selectedTags,
-                selectedNeeds: trendsViewModel.selectedNeeds,
-                selectedCurrencies: trendsViewModel.selectedCurrencies,
-                excludedAccounts: trendsViewModel.excludedAccounts,
-                excludedCategories: trendsViewModel.excludedCategories,
-                excludedSubcategories: trendsViewModel.excludedSubcategories,
-                excludedTags: trendsViewModel.excludedTags,
-                excludedNeeds: trendsViewModel.excludedNeeds,
-                excludedCurrencies: trendsViewModel.excludedCurrencies,
-                transactionTypeFilter: .all,
-                amountCondition: trendsViewModel.amountCondition,
-                searchText: trendsViewModel.searchText,
-                dateInterval: previousInterval
-            )
-            previousCriteria.populateTagUUIDs(fromCatalog: tags)
-            previousFiltered = FilterService.filterForTrends(
-                transactions: allTransactions,
-                accounts: accounts,
-                criteria: previousCriteria
-            )
+            let previousCriteria = criterio(previousInterval)
+            previousFiltered = filtrado.filtrar(fuente, criteria: previousCriteria)
         }
 
         // Calculate previous period data — siempre histórico, sin override.

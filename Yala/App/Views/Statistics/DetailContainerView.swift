@@ -46,6 +46,8 @@ struct DetailContainerView: View {
     @State private var insightsViewModel = InsightsViewModel()
     /// «Tu dinero hoy» ya calculado, para los heros de las cuatro páginas (`StatsMoneyTodayMemory`).
     @State private var moneyTodayMemory = StatsMoneyTodayMemory()
+    /// El filtrado que comparten las tarjetas de Tendencias y Distribución (YAL-912).
+    @State private var filtrado = FiltradoDeEstadisticas()
 
     // MARK: - Navigation State
 
@@ -333,12 +335,20 @@ struct DetailContainerView: View {
 
     // MARK: - Main Content
 
+    private static func quieta(_ transaction: inout Transaction) {
+        transaction.animation = nil
+        transaction.disablesAnimations = true
+    }
+
     private var mainContent: some View {
         ZStack {
             // La guía de cada subpestaña va DENTRO de su scroll (`StatsGuideSlot`), no encima: fija arriba, las tarjetas
             // pasaban por debajo al desplazar y quedaban cortadas (ticket
             // `statistics-summary-guide-banner-stays-pinned-over-the-cards`). Como la del Panel, se va con el contenido.
             tabContent
+                // Bajo el esqueleto nada se anima: se va sin fundido, y lo que entrara animado dejaba ver la página a medias.
+                .transaction { if !hasCalculatedOnce { Self.quieta(&$0) } }
+                .transaction(value: hasCalculatedOnce) { Self.quieta(&$0) }
                 // Tapadas por el esqueleto, las páginas siguen montadas y en el árbol de accesibilidad: VoiceOver leería
                 // cifras vacías y un toque las buscaría debajo. Hasta la primera pasada, fuera del árbol.
                 .accessibilityHidden(!hasCalculatedOnce)
@@ -347,10 +357,11 @@ struct DetailContainerView: View {
                 .overlay {
                     if !hasCalculatedOnce {
                         StatisticsLoadingSkeleton()
-                            .transition(.loadingPlaceholder)
+                            // Sin fundido: lleva el título grande en su scroll, y fundirlo borraba «Estadísticas» ~0,2 s
+                            // hasta que lo recibía la página (YAL-912).
+                            .transition(.identity)
                     }
                 }
-                .animation(reduceMotion ? nil : DS.Animation.appear, value: hasCalculatedOnce)
             // Implícita: en una pestaña el `withAnimation` de la guía no anima, ni a ella ni a lo de debajo (card oxyr).
             .animation(reduceMotion ? nil : DS.Animation.appear, value: statisticsGuidesDismissed)
             .navigationChipsInset {
@@ -425,6 +436,7 @@ struct DetailContainerView: View {
             page(for: tab)
                 .environment(\.statsGuideTab, tab)
                 .environment(\.statsMoneyTodayMemory, moneyTodayMemory)
+                .environment(\.filtradoDeEstadisticas, filtrado)
                 // Dos señales: la franja de salud de Resumen se tapa (una nota no rueda) y la cifra grande espera a la vista.
                 .environment(\.statsHeroFiguresPending, figuresPending)
                 .environment(\.statsHeroCifras, RelevoDePeriodo.cifras(
@@ -846,8 +858,9 @@ struct DetailContainerView: View {
     }
 
     private func cambiaDePeriodoConMovimiento(_ inputs: StatisticsRecalculation.Inputs) -> Bool {
+        // Con el período ya calculado, también: la segunda petición que deja el cambio caía de una vez en mitad del
+        // movimiento (YAL-912).
         selectedTab == .categories && Movimiento.activo(reduceMotion: reduceMotion)
-            && calculatedPeriod != StatsHeroPeriodKey(period: inputs.period, customRange: inputs.customRange)
     }
 
     private func calculationInputs() -> StatisticsRecalculation.Inputs {

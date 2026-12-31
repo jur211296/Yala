@@ -9,6 +9,7 @@
 //
 
 import Foundation
+import Observation
 import SwiftData
 
 enum PrediccionGastoEntrada {
@@ -134,6 +135,25 @@ enum PrediccionGastoEntrada {
         }
     }
 
+    /// `movimientos` cediendo el hilo entre trozo y trozo: el mismo filtro, con lo que otra tarea borró fuera.
+    @MainActor
+    static func movimientosPorTramos(
+        de budget: Budget,
+        en transactions: [TransactionItem],
+        intervalo: DateInterval,
+        adjustment: GroupBridgeStatsAdjustment,
+        converter: CurrencyConverting? = nil,
+        calendar: Calendar,
+        cesion: CesionDelHilo
+    ) async throws -> [FlujoMotorMes.Movimiento] {
+        try await cesion.porTrozos(transactions, tamano: CesionDelHilo.cadaCuantos) { trozo in
+            guard budget.modelContext != nil, !budget.isDeleted else { return [] }
+            return movimientos(
+                de: budget, en: trozo.filter(\.sigueEnElAlmacen), intervalo: intervalo, adjustment: adjustment,
+                converter: converter, calendar: calendar)
+        }
+    }
+
     /// Los meses de historia de un presupuesto: del primer día de hace 12 meses al último segundo del mes pasado
     /// (`-1s`: el día 1 del mes en curso a medianoche no es del mes pasado).
     static func ventanaDePresupuesto(now: Date, calendar: Calendar) -> DateInterval? {
@@ -144,11 +164,22 @@ enum PrediccionGastoEntrada {
     }
 }
 
-/// Lo que comparten las filas de presupuestos para predecir: los movimientos de la ventana y el primer mes, leídos una
-/// vez por versión de datos (cada fila no vuelve a leer la tabla).
+extension TransactionItem {
+    /// `false` si otra tarea lo borró mientras un cálculo por tramos cedía el hilo: leerlo entonces aborta la app.
+    var sigueEnElAlmacen: Bool { !isDeleted && modelContext != nil }
+}
+
+/// Los movimientos que miran la predicción y «Presupuestos para ti» (YAL-912): una sola lectura por versión de datos, del
+/// primer día de hace 12 meses en adelante, por tramos. Antes cada una leía la tabla por su cuenta, de una vez.
 @MainActor
-final class PrediccionPresupuestoMemoria {
-    static let shared = PrediccionPresupuestoMemoria()
+final class MovimientosDePresupuestos {
+    static let shared = MovimientosDePresupuestos()
+
+    struct Lectura {
+        /// Desde el inicio de la ventana de la predicción, sin tope: quien solo quiera lo pasado corta por fecha.
+        let transacciones: [TransactionItem]
+        let ajuste: GroupBridgeStatsAdjustment
+    }
 
     private struct Clave: Equatable {
         let dataVersion: Int
@@ -156,15 +187,118 @@ final class PrediccionPresupuestoMemoria {
         let almacen: ObjectIdentifier
     }
 
-    private var clave: Clave?
-    private var transacciones: [TransactionItem] = []
-    private var adjustment: GroupBridgeStatsAdjustment = .none
-    private var primerMes: Date?
-    /// Lo ya calculado con la carga de ahora, por presupuesto y cifras: repintar la fila no vuelve a recorrer nada.
-    private var calculados: [String: PrediccionGasto.Resultado?] = [:]
+    /// Cuántos meses trae cada tramo de lectura.
+    private static let mesesPorTramo = 3
 
-    /// La predicción de un presupuesto, o `nil` si no se predice (no es mensual, no está en curso).
-    func resultado(
+    private var enCurso: (clave: Clave, tarea: Task<Lectura, Error>)?
+    /// Cuántas veces fue a la base: la predicción y la propuesta juntas suman una.
+    private(set) var lecturas = 0
+
+    /// Quien llega con una lectura en marcha espera la misma. Lanza `CancellationError` si los datos cambian a mitad.
+    func leer(dataVersion: Int, context: ModelContext, now: Date = .now,
+              calendar: Calendar = .current) async throws -> Lectura {
+        guard let ventana = PrediccionGastoEntrada.ventanaDePresupuesto(now: now, calendar: calendar) else {
+            return Lectura(transacciones: [], ajuste: .none)
+        }
+        let clave = Clave(dataVersion: dataVersion, mes: ventana.end, almacen: ObjectIdentifier(context.container))
+        if let enCurso, enCurso.clave == clave { return try await enCurso.tarea.value }
+        enCurso?.tarea.cancel()
+        lecturas += 1
+        var atado = BoundStoreContext()
+        atado.bind(context)
+        let tarea = Task { @MainActor [atado] in
+            try await Self.cargar(desde: ventana.start, dataVersion: dataVersion, atado: atado, calendar: calendar)
+        }
+        enCurso = (clave, tarea)
+        do {
+            let lectura = try await tarea.value
+            soltarPronto(clave)
+            return lectura
+        } catch {
+            // Lo que no terminó no se guarda: la siguiente petición vuelve a leer.
+            if enCurso?.clave == clave { enCurso = nil }
+            throw error
+        }
+    }
+
+    /// La lectura vive lo justo para que la predicción y la propuesta la compartan: guardarla retendría los movimientos de
+    /// un almacén que el cierre de sesión necesita soltar.
+    private func soltarPronto(_ clave: Clave) {
+        Task { @MainActor [weak self] in
+            do { try await Task.sleep(for: Self.vidaTrasLeer) } catch { return }
+            if self?.enCurso?.clave == clave { self?.enCurso = nil }
+        }
+    }
+
+    private static let vidaTrasLeer: Duration = .seconds(2)
+
+    private static func cargar(desde: Date, dataVersion: Int, atado: BoundStoreContext,
+                               calendar: Calendar) async throws -> Lectura {
+        let cesion = CesionDelHilo { !atado.isDetached && SessionState.shared.dataVersion == dataVersion }
+        var transacciones: [TransactionItem] = []
+        var inicio = desde
+        let meses = PrediccionGasto.Umbrales.mesesMaximos
+        for tramo in stride(from: mesesPorTramo, through: meses, by: mesesPorTramo) {
+            guard let context = atado.liveContext,
+                  let fin = calendar.date(byAdding: .month, value: tramo, to: desde) else { throw CancellationError() }
+            let a = inicio
+            transacciones += try context.fetch(FetchDescriptor<TransactionItem>(
+                predicate: #Predicate { $0.date >= a && $0.date < fin }))
+            inicio = fin
+            try await cesion.cederSiToca()
+        }
+        guard let context = atado.liveContext else { throw CancellationError() }
+        let ultimo = inicio
+        transacciones += try context.fetch(FetchDescriptor<TransactionItem>(predicate: #Predicate { $0.date >= ultimo }))
+        try await cesion.ceder()
+        transacciones = transacciones.filter(\.sigueEnElAlmacen)
+        guard let vivo = atado.liveContext else { throw CancellationError() }
+        return Lectura(transacciones: transacciones,
+                       ajuste: GroupBridgeStatsAdjustment.build(from: transacciones, context: vivo))
+    }
+}
+
+/// Lo que comparten las filas de presupuestos para predecir (YAL-912): la fila lee aquí lo ya calculado y, si falta, lo
+/// pide; el cálculo corre un cuadro después de pintar, por tramos, y sale para todas las filas a la vez.
+@MainActor
+@Observable
+final class PrediccionPresupuestoMemoria {
+    static let shared = PrediccionPresupuestoMemoria()
+
+    /// Lo que la fila pinta ahora: `lista` si es la cifra de estos datos; si no, solo reserva su sitio.
+    struct Estado {
+        let resultado: PrediccionGasto.Resultado
+        let lista: Bool
+        /// Lo que hay que calcular para que quede al día; `nil` si ya lo está.
+        let falta: Pedido?
+    }
+
+    struct Pedido: Hashable {
+        let llave: String
+        let dataVersion: Int
+        let almacen: ObjectIdentifier
+    }
+
+    private struct Hecho {
+        let pedido: Pedido
+        let resultado: PrediccionGasto.Resultado
+    }
+
+    private struct Pendiente {
+        let budget: Budget
+        let gastado: Double
+        let pedido: Pedido
+        let atado: BoundStoreContext
+    }
+
+    /// Por presupuesto y cifras. Con otra versión de datos y las mismas cifras, se enseña mientras llega la nueva.
+    private var hechos: [String: Hecho] = [:]
+    @ObservationIgnored private var pendientes: [String: Pendiente] = [:]
+    @ObservationIgnored private var trabajo: Task<Void, Never>?
+    @ObservationIgnored private var primerMes: (dataVersion: Int, almacen: ObjectIdentifier, mes: Date?)?
+
+    /// `nil` si ese presupuesto no se predice (no es mensual, no está en curso).
+    func estado(
         budget: Budget,
         gastado: Double,
         daysRemaining: Int,
@@ -172,51 +306,110 @@ final class PrediccionPresupuestoMemoria {
         context: ModelContext,
         now: Date = .now,
         calendar: Calendar = .current
-    ) -> PrediccionGasto.Resultado? {
+    ) -> Estado? {
         guard !budget.isDeleted, budget.modelContext != nil,
-              PrediccionGastoEntrada.prediceElPresupuesto(periodType: budget.periodType, daysRemaining: daysRemaining),
-              let ventana = PrediccionGastoEntrada.ventanaDePresupuesto(now: now, calendar: calendar) else { return nil }
-        cargar(ventana: ventana, dataVersion: dataVersion, context: context, calendar: calendar)
+              PrediccionGastoEntrada.prediceElPresupuesto(periodType: budget.periodType, daysRemaining: daysRemaining)
+        else { return nil }
+        let almacen = ObjectIdentifier(context.container)
         let dia = calendar.startOfDay(for: now)
         let llave = "\(budget.id)|\(gastado)|\(daysRemaining)|\(budget.limitAmount)|\(dia.timeIntervalSince1970)"
-        if let hecho = calculados[llave] { return hecho }
-        let movimientos = PrediccionGastoEntrada.movimientos(
-            de: budget, en: transacciones, intervalo: ventana, adjustment: adjustment, calendar: calendar
-        )
-        let resultado = PrediccionGasto.predecir(
-            gastado: gastado, historia: movimientos, primerMes: primerMes, hoy: now, calendar: calendar
-        )
-        calculados[llave] = resultado
-        return resultado
+        let pedido = Pedido(llave: llave, dataVersion: dataVersion, almacen: almacen)
+        if let hecho = hechos[llave], hecho.pedido.almacen == almacen {
+            return Estado(resultado: hecho.resultado, lista: true, falta: hecho.pedido == pedido ? nil : pedido)
+        }
+        // Sin movimientos sale la misma frase con otra cifra: dice cuántas líneas hay que guardar, o que no hay historia.
+        let molde = PrediccionGasto.predecir(
+            gastado: gastado, historia: [],
+            primerMes: primerMes(dataVersion: dataVersion, almacen: almacen, context: context, calendar: calendar),
+            hoy: now, calendar: calendar)
+        if case .sinHistoria = molde { return Estado(resultado: molde, lista: true, falta: nil) }
+        return Estado(resultado: molde, lista: false, falta: pedido)
     }
 
-    private func cargar(ventana: DateInterval, dataVersion: Int, context: ModelContext, calendar: Calendar) {
-        let nueva = Clave(
-            dataVersion: dataVersion,
-            mes: ventana.end,
-            almacen: ObjectIdentifier(context.container)
-        )
-        guard nueva != clave else { return }
-        clave = nueva
-        calculados = [:]
-        let desde = ventana.start
-        let hasta = ventana.end
+    /// Pide la cifra de una fila. Las de la misma lista llegan juntas y salen de una sola pasada.
+    func pedir(_ pedido: Pedido, budget: Budget, gastado: Double, context: ModelContext) {
+        guard hechos[pedido.llave]?.pedido != pedido else { return }
+        var atado = BoundStoreContext()
+        atado.bind(context)
+        pendientes[pedido.llave] = Pendiente(budget: budget, gastado: gastado, pedido: pedido, atado: atado)
+        guard trabajo == nil else { return }
+        trabajo = Task { @MainActor [weak self] in
+            await self?.vaciarPendientes()
+            self?.trabajo = nil
+        }
+    }
+
+    private func vaciarPendientes() async {
         do {
-            transacciones = try context.fetch(FetchDescriptor<TransactionItem>(
-                predicate: #Predicate { $0.date >= desde && $0.date <= hasta }
-            ))
-            var primero = FetchDescriptor<TransactionItem>(sortBy: [SortDescriptor(\.date)])
-            primero.fetchLimit = 1
-            primerMes = try context.fetch(primero).first.flatMap {
-                calendar.dateInterval(of: .month, for: $0.date)?.start
+            try await Task.sleep(for: RefrescoTrasPintar.espera)
+        } catch {
+            return
+        }
+        while true {
+            // Lo pedido con datos que ya cambiaron no se calcula: su fila lo pide otra vez con la versión nueva.
+            let dataVersion = SessionState.shared.dataVersion
+            pendientes = pendientes.filter { $0.value.pedido.dataVersion == dataVersion && !$0.value.atado.isDetached }
+            guard let primero = pendientes.values.first, let context = primero.atado.liveContext else { return }
+            let lote = pendientes.values.filter { $0.pedido.almacen == primero.pedido.almacen }
+            do {
+                try await calcular(lote, dataVersion: dataVersion, context: context, atado: primero.atado)
+            } catch is CancellationError {
+                // Cortado porque cambiaron los datos o el almacén: la vuelta siguiente descarta lo viejo. Sin ese cambio
+                // no hay a qué volver.
+                if SessionState.shared.dataVersion == dataVersion, !primero.atado.isDetached { pendientes = [:] }
+            } catch {
+                #if DEBUG
+                print("PrediccionPresupuestoMemoria: Error: \(error)")
+                #endif
+                pendientes = [:]
             }
+        }
+    }
+
+    /// Las predicciones del lote, cediendo el hilo, y publicadas de una vez: si la cesión lo corta, no sale ninguna.
+    private func calcular(_ lote: [Pendiente], dataVersion: Int, context: ModelContext,
+                          atado: BoundStoreContext) async throws {
+        let calendar = Calendar.current
+        let hoy = Date.now
+        guard let ventana = PrediccionGastoEntrada.ventanaDePresupuesto(now: hoy, calendar: calendar),
+              let almacen = lote.first?.pedido.almacen else { throw CancellationError() }
+        let mesPrimero = primerMes(dataVersion: dataVersion, almacen: almacen, context: context, calendar: calendar)
+        let lectura = try await MovimientosDePresupuestos.shared.leer(
+            dataVersion: dataVersion, context: context, now: hoy, calendar: calendar)
+        let cesion = CesionDelHilo { !atado.isDetached && SessionState.shared.dataVersion == dataVersion }
+        try await cesion.ceder()
+        var nuevos: [Hecho] = []
+        for pendiente in lote where pendiente.budget.modelContext != nil && !pendiente.budget.isDeleted {
+            let historia = try await PrediccionGastoEntrada.movimientosPorTramos(
+                de: pendiente.budget, en: lectura.transacciones, intervalo: ventana, adjustment: lectura.ajuste,
+                calendar: calendar, cesion: cesion)
+            nuevos.append(Hecho(pedido: pendiente.pedido, resultado: PrediccionGasto.predecir(
+                gastado: pendiente.gastado, historia: historia, primerMes: mesPrimero, hoy: hoy, calendar: calendar)))
+            try await cesion.cederSiToca()
+        }
+        for pendiente in lote where pendientes[pendiente.pedido.llave]?.pedido == pendiente.pedido {
+            pendientes[pendiente.pedido.llave] = nil
+        }
+        var vigentes = hechos.filter { $0.value.pedido.dataVersion == dataVersion && $0.value.pedido.almacen == almacen }
+        for hecho in nuevos { vigentes[hecho.pedido.llave] = hecho }
+        hechos = vigentes
+    }
+
+    /// El mes del primer movimiento de la persona, leído una vez por versión de datos (una sola fila).
+    private func primerMes(dataVersion: Int, almacen: ObjectIdentifier, context: ModelContext,
+                           calendar: Calendar) -> Date? {
+        if let primerMes, primerMes.dataVersion == dataVersion, primerMes.almacen == almacen { return primerMes.mes }
+        var primero = FetchDescriptor<TransactionItem>(sortBy: [SortDescriptor(\.date)])
+        primero.fetchLimit = 1
+        var mes: Date?
+        do {
+            mes = try context.fetch(primero).first.flatMap { calendar.dateInterval(of: .month, for: $0.date)?.start }
         } catch {
             #if DEBUG
             print("PrediccionPresupuestoMemoria: Error: \(error)")
             #endif
-            transacciones = []
-            primerMes = nil
         }
-        adjustment = GroupBridgeStatsAdjustment.build(from: transacciones, context: context)
+        primerMes = (dataVersion, almacen, mes)
+        return mes
     }
 }

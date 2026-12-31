@@ -408,8 +408,13 @@ struct FilterService {
         }
         let eligibleAccountIDs = Set(eligibleAccounts.map { $0.persistentModelID })
 
+        // La fecha primero (YAL-912): es la condición que más descarta y la única que no sigue ninguna relación. Todas se
+        // suman con «y», así que el orden no cambia qué movimientos pasan.
+        let interval = criteria.dateInterval
         return transactions.filter { transaction in
-            // First check account eligibility
+            if let interval, !interval.contains(transaction.date) { return false }
+
+            // Then check account eligibility
             guard let account = transaction.account,
                 eligibleAccountIDs.contains(account.persistentModelID)
             else { return false }

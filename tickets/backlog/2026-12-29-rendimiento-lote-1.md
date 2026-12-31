@@ -4,7 +4,7 @@ status: backlog
 priority: high
 area: "planning, performance"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-31
 source: Análisis de rendimiento en el iPhone 14 (YAL-845).
 toca: Yala/App/Views/Planning/BudgetsListView.swift, Yala/App/Views/Planning/PresupuestosIA/PresupuestosParaTiView.swift, Yala/App/Logic/PrediccionGasto/PrediccionGastoVistas.swift, Yala/App/Logic/PrediccionGasto/PrediccionGastoEntrada.swift, Yala/App/Logic/PresupuestosIA/PresupuestosIADatos.swift, Yala/App/Logic/PresupuestosIA/HistoriaDelPresupuesto.swift, YalaTests/, qa/coverage/
 ---
@@ -34,3 +34,13 @@ La predicción llegó con la 2.4, lote 1 (9-dic) y la burbuja con la mascota (15
 4. Mientras carga, esqueleto (`yalaSkeleton`) en vez de vacío.
 
 **Listo cuando**, en el iPhone 14 con la misma semilla y mediana de 3 entradas: peor congelamiento ≤ 350 ms (la cifra de la 2.3.1), en vídeo no hay ningún cuadro con la lista vacía y la burbuja no cambia de texto. Los montos previstos no cambian (test).
+
+## Estado al 31-dic-2026 (YAL-912): código hecho, falta medir en el iPhone 14
+
+El arreglo está en la app, pero **el criterio no está cumplido**: el iPhone 14 de QA estuvo sin conexión en la Max y en la Mini toda la sesión, y las cifras del simulador no lo sustituyen. Por eso el ticket sigue en backlog.
+
+**Hecho.** La lista se pinta sin esperar la predicción; «Cierras en ~S/…» llega después en su línea reservada, por tramos; la predicción y la propuesta comparten una sola lectura; la burbuja sale una vez, con su texto definitivo; mientras carga, esqueleto. Los montos previstos y la propuesta son los de antes (`YalaTests/RendimientoArreglosAlta/PresupuestosPorTramosTests`).
+
+**Visto en vídeo de simulador (no cuenta como medición).** Antes, la burbuja cambia de «Ajustes y presupuestos nuevos que te propone tu IA» a «Te propongo S/ 3,000.00…»; ahora sale una vez. No hay cuadros con la lista vacía: sale el esqueleto.
+
+**Falta.** Peor congelamiento al entrar ≤ 350 ms, mediana de 3, y el vídeo, en el iPhone 14. Todo listo para correrlo: `docs/rendimiento/2026-12-30-arreglos-alta/scripts/medir.sh`, con las dos builds en `~/Claude/entregas/2026-12-31-rendimiento-arreglos-alta/` de la Max (`antes/` y `despues/`).

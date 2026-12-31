@@ -294,10 +294,14 @@ struct BudgetsListView: View {
     private var listContent: some View {
         ZStack(alignment: .top) {
             if viewModel.groupedBudgets.isEmpty {
-                // Antes de la primera carga (un cuadro, tirones 2.3.1 · 8) no se sabe si hay presupuestos: ni vacío ni filas.
+                // Antes de la primera carga (tirones 2.3.1 · 8) no se sabe si hay presupuestos: el esqueleto (YAL-912), ni
+                // vacío ni filas.
                 if viewModel.hasLoadedOnce {
                     emptyState
                         .transition(.stateSwap)
+                } else {
+                    BudgetsListSkeleton()
+                        .transition(.loadingPlaceholder)
                 }
             } else {
                 budgetsList
@@ -635,4 +639,47 @@ private struct BudgetDetailDestination: View {
         BudgetsListView()
     }
     .environment(SceneNavigation())
+}
+
+// MARK: - Esqueleto
+
+/// Lo que se ve hasta la primera carga de la lista (YAL-912): el sitio del título de la sección y de tres filas.
+private struct BudgetsListSkeleton: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: DS.Spacing.md) {
+            barra(ancho: 120, alto: 14)
+            ForEach(0..<3, id: \.self) { _ in fila }
+        }
+        .shimmer()
+        .accessibilityElement(children: .ignore)
+        .accessibilityIdentifier("budgets_list_skeleton")
+    }
+
+    private var fila: some View {
+        VStack(alignment: .leading, spacing: DS.Spacing.md) {
+            HStack(spacing: DS.Spacing.md) {
+                Circle()
+                    .fill(.thSecondaryText.opacity(0.15))
+                    .frame(width: 40, height: 40)
+                VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+                    barra(ancho: 110, alto: 14)
+                    barra(ancho: 150, alto: 10)
+                }
+                Spacer(minLength: DS.Spacing.sm)
+                barra(ancho: 72, alto: 16)
+            }
+            RoundedRectangle(cornerRadius: DS.Radius.sm)
+                .fill(.thSecondaryText.opacity(0.1))
+                .frame(height: DS.Sizing.budgetRowProgressBarHeight)
+            barra(ancho: 180, alto: 10)
+        }
+        .padding(DS.Spacing.lg)
+        .solidCard(radius: DS.Radius.md)
+    }
+
+    private func barra(ancho: CGFloat, alto: CGFloat) -> some View {
+        RoundedRectangle(cornerRadius: DS.Radius.sm)
+            .fill(.thSecondaryText.opacity(0.15))
+            .frame(width: ancho, height: alto)
+    }
 }
