@@ -118,6 +118,10 @@ extension L10n {
         static var extraValue: String { s("extra.value") }
         /// «Toca para cambiar el nombre, el monto o el reparto.»
         static var extraEditHint: String { s("extra.editHint") }
+        static var addDiscount: String { s("discount.add") }
+        static func discountPercentName(_ percent: Int) -> String { f("discount.percentName", percent) }
+        static var discountTooBig: String { s("discount.tooBig") }
+        static var reviewExtrasSection: String { s("review.extrasSection") }
         /// «Ver cuánto le toca a cada uno»
         static var reviewContinue: String { s("review.continue") }
         /// «Reparto»

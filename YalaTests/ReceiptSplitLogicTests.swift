@@ -251,7 +251,7 @@ struct ReceiptPeopleMatcherTests {
         let block = ts[start.upperBound...].prefix(2500)
         #expect(block.contains(#"required: ["merchant", "currency", "printedTotal", "lines"]"#))
         // `chargeSplit` (QA guiado de la 2.3 build 13): obligatorio y anulable en el esquema estricto, opcional en la app.
-        #expect(block.contains(#"required: ["description", "amount", "kind", "people", "chargeSplit"]"#))
+        #expect(block.contains(#"required: ["description", "amount", "kind", "people", "chargeSplit", "assigned"]"#))
         #expect(block.contains(#"chargeSplit: { type: ["string", "null"], enum: ["equal", "proportional", null] }"#))
         #expect(ReceiptSplitDraftLogic.SaidChargeSplit(rawValue: "equal") == .equal)
         #expect(ReceiptSplitDraftLogic.SaidChargeSplit(rawValue: "proportional") == .proportional)

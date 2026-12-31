@@ -67,9 +67,12 @@ export const CHAT_REWRITE_SCHEMA = {
 
 /**
  * `ReceiptSplitResponse` de `ReceiptSplitService` (repartir un recibo en un grupo, 2.3): las líneas del recibo y, por
- * línea, los nombres tal como los escribió la persona en la frase («Ana», `@me` para «yo», `@all` para «todos»). El
- * miembro lo elige la app: los nombres del grupo no viajan. Las mismas claves para foto (`receipt.photo`) y voz
- * (`receipt.voice`).
+ * línea, los nombres tal como los escribió la persona en la frase («Ana», `@me` para «yo», `@all` para «todos»). Las
+ * mismas claves para foto (`receipt.photo`) y voz (`receipt.voice`).
+ *
+ * Desde la 2.4 (YAL-908, Jürgen, 30-dic-2026) la app manda también los NOMBRES de las personas de la boleta cuando hay
+ * una frase que interpretar, y la IA dice en `assigned` a cuál corresponde cada línea. Solo nombres, para esta llamada:
+ * aquí no se guardan ni se registran.
  */
 export const RECEIPT_SPLIT_SCHEMA = {
   name: "receipt_split",
@@ -86,7 +89,7 @@ export const RECEIPT_SPLIT_SCHEMA = {
         items: {
           type: "object",
           additionalProperties: false,
-          required: ["description", "amount", "kind", "people", "chargeSplit"],
+          required: ["description", "amount", "kind", "people", "chargeSplit", "assigned"],
           properties: {
             description: { type: "string" },
             amount: { type: "number" },
@@ -97,6 +100,10 @@ export const RECEIPT_SPLIT_SCHEMA = {
             // frase no lo dice o la línea es un consumo o un descuento. La app lo lee opcional: sin él (gateway de
             // antes), sigue en proporción.
             chargeSplit: { type: ["string", "null"], enum: ["equal", "proportional", null] },
+            // A quién corresponde la línea, elegido de la lista de personas que mandó la app: nombres copiados de esa
+            // lista, "@me", "@all" o "?Nombre" si no está en ella o hay duda. null sin lista (la web y las versiones de
+            // la app anteriores a la 2.4, que ignoran el campo). La app descarta todo nombre que no esté en su lista.
+            assigned: { type: ["array", "null"], items: { type: "string" } },
           },
         },
       },

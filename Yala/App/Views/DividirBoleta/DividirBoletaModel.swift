@@ -195,10 +195,16 @@ final class DividirBoletaModel {
         read(photo)
     }
 
+    /// Si la lectura lleva una frase que puede nombrar a alguien: entonces viajan los nombres de la boleta.
+    var hasPhraseToRead: Bool {
+        mode == .byLines && !phrase.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
     private func read(_ image: UIImage) {
         readPhase = .reading
         let currentPhrase = mode == .byLines ? phrase : ""
         let currency = VisionCurrencyContext(mainCurrency: currencyCode, accountCurrencies: [currencyCode])
+        let travelling = ReceiptNamesConsent.travelling(DividirBoletaLogic.matcherMembers(people))
         task = Task {
             #if DEBUG
             if let profile = UITestHooks.receiptSplitProfile {
@@ -208,7 +214,7 @@ final class DividirBoletaModel {
             #endif
             do {
                 let response = try await ReceiptSplitService.shared.readPhoto(
-                    image: image, phrase: currentPhrase, currency: currency)
+                    image: image, phrase: currentPhrase, currency: currency, people: travelling)
                 apply(response)
             } catch {
                 handle(error)
@@ -370,8 +376,31 @@ final class DividirBoletaModel {
         case "trial": handle(ReceiptSplitError.network(ProxyErrorMapper.trialExhaustedResponse()))
         case "daily": handle(ReceiptSplitError.network(ProxyErrorMapper.quotaResponse(type: "yala_quota_daily")))
         case "boleta-propina": apply(Self.uiTestBoletaResponse(tipPeople: ["@all"]))
+        case "boleta-nueve": apply(Self.uiTestNueveResponse(assigns: true))
+        case "boleta-nueve-respaldo": apply(Self.uiTestNueveResponse(assigns: false))
         default: apply(Self.uiTestBoletaResponse())
         }
+    }
+
+    /// El caso dictado de YAL-908: nueve personas, «Llano» por Gianno, «Raquel» por Raqs y Pedro, que no está. `assigns`:
+    /// con lo que contesta la IA cuando recibe los nombres; sin él, el respaldo (la respuesta del gateway anterior).
+    static func uiTestNueveResponse(assigns: Bool) -> ReceiptSplitResponse {
+        func item(_ name: String, _ amount: Double, _ people: [String], _ assigned: [String]) -> ReceiptSplitResponse.Line {
+            .init(description: name, amount: amount, kind: "item", people: people, assigned: assigns ? assigned : nil)
+        }
+        return ReceiptSplitResponse(
+            merchant: "Cevichería El Muelle",
+            currency: "PEN",
+            printedTotal: 230,
+            lines: [
+                item("Lomo saltado", 48, ["Llano"], ["Gianno"]),
+                item("Ceviche clásico", 42, ["Raquel"], ["Raqs"]),
+                item("Ají de gallina", 36, ["Raquel", "Llano"], ["Raqs", "Gianno"]),
+                item("Arroz con mariscos", 45, ["Pedro"], ["?Pedro"]),
+                item("Chicha morada 1 L", 24, ["@all"], ["@all"]),
+                item("Cerveza ×2", 35, ["@me", "Davico"], ["@me", "Davico"]),
+            ]
+        )
     }
 
     /// `tipPeople`: `["@all"]` imita la propina que la persona dijo en el texto (perfil `boleta-propina`).

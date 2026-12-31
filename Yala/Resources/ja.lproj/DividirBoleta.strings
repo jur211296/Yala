@@ -102,6 +102,10 @@
 "dividirBoleta.extra.share" = "分け方";
 "dividirBoleta.extra.value" = "値";
 "dividirBoleta.extra.editHint" = "タップして名前、金額、分け方を変更します。";
+"dividirBoleta.discount.add" = "割引を追加";
+"dividirBoleta.discount.percentName" = "割引 %d %%";
+"dividirBoleta.discount.tooBig" = "割引が注文の合計を超えています。";
+"dividirBoleta.review.extrasSection" = "チップ・料金・割引";
 "dividirBoleta.review.whoPaysMenu" = "支払う人";
 "dividirBoleta.review.extrasFooter" = "タップして編集します。レシートに印字された分は、分け方を選ぶまで合計に入りません。";
 "dividirBoleta.line.chipCount" = "%2$d人中%1$d人 · %3$@";

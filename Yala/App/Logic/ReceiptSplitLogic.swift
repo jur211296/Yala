@@ -197,19 +197,19 @@ nonisolated enum ReceiptSplitLogic {
         Double(lines.reduce(0) { $0 + signedCents($1) }) / 100
     }
 
-    /// Lo que suman las líneas leídas para compararlo con el total impreso. Si quitar alguna propina o servicio deja la
-    /// suma igual al total impreso, esa suma: es un cargo que pidió la persona («suma 10 por ciento de propina», el atajo
-    /// de Grupos) y no venía en el recibo, así que no es un error de lectura. Si no, la suma de todas, como antes.
+    /// Lo que suman las líneas leídas para compararlo con el total impreso. Si quitar alguna propina, servicio o descuento
+    /// deja la suma igual al total impreso, esa suma: lo pidió la persona («suma 10 por ciento de propina», «con 20 % de
+    /// descuento», el atajo de Grupos) y no venía en el recibo, así que no es un error de lectura. Si no, la suma de todas, como antes.
     ///
     /// Barrido de la 2.3 en el iPhone 14 (1-dic-2026): boleta de S/ 175 sin propina impresa y la frase pidiendo un 10 %;
     /// la revisión avisaba «el recibo dice S/ 175 y las líneas suman S/ 192.50». La IA no dice si una propina estaba
-    /// impresa o la añadió por la frase, así que se prueba sin cada combinación de propinas y servicios (hasta 4 líneas:
+    /// impresa o la añadió por la frase, así que se prueba sin cada combinación de ellos (hasta 4 líneas:
     /// 16 sumas). Un consumo mal leído sigue avisando, porque ninguna combinación lo compensa.
     static func readTotal(_ lines: [ReceiptSplitLine], against printed: Double?) -> Double {
         let all = lines.reduce(0) { $0 + signedCents($1) }
         guard let printed else { return Double(all) / 100 }
         let target = Int((printed * 100).rounded())
-        let charges = lines.filter { $0.kind == .tip || $0.kind == .service }.map(signedCents)
+        let charges = lines.filter { [.tip, .service, .discount].contains($0.kind) }.map(signedCents)
         guard all != target, !charges.isEmpty, charges.count <= maxChargesTriedAgainstPrinted else {
             return Double(all) / 100
         }
@@ -220,7 +220,7 @@ nonisolated enum ReceiptSplitLogic {
         return Double(all) / 100
     }
 
-    /// Hasta cuántas propinas y servicios se prueban quitar al comparar con el total impreso.
+    /// Hasta cuántas propinas, servicios y descuentos se prueban quitar al comparar con el total impreso.
     static let maxChargesTriedAgainstPrinted = 4
 
     /// Una propina o un servicio que no venía en el recibo: `percent` % del consumo, con el reparto que la persona
@@ -458,14 +458,22 @@ nonisolated enum ReceiptSplitLogic {
 
 // MARK: - Nombres de la frase → miembros
 
-/// La IA copia los nombres tal como están escritos en la frase («Ana», «yo», «todos»); el miembro lo elige Swift
-/// contra la lista del grupo. Así los nombres del grupo no salen del teléfono y un nombre inventado no casa con nadie
-/// (el mismo molde que `PaymentMethodAccountLogic` con las cuentas).
+/// De los nombres de la frase a las personas de la boleta, por dos vías:
+/// 1. **La IA eligió** (`assigned`, YAL-908, Jürgen, 30-dic-2026): los nombres de la boleta viajaron con la frase y ella
+///    reconoce por sonido, apodo o contexto. Aquí solo se comprueba que cada nombre esté en la lista; uno inventado no casa
+///    con nadie y la línea queda para elegir.
+/// 2. **El respaldo**: sin red, sin permiso para mandar los nombres o con un gateway anterior, la IA solo copia los nombres
+///    tal como están en la frase («Ana», «yo», «todos») y la persona la elige `match` con sus reglas fijas. Ahí los nombres
+///    de la boleta no salen del teléfono.
+///
+/// No se recuerda ninguna elección entre boletas (Jürgen: «Nada de recordar»).
 nonisolated enum ReceiptPeopleMatcher {
     /// Quien habla («yo», «me», «I»): la IA lo devuelve así.
     static let meToken = "@me"
     /// «Todos», «entre todos»: la línea es de todos los que comen.
     static let allToken = "@all"
+    /// «?Pedro»: la IA oyó a alguien que no está en la lista, o que puede ser dos personas.
+    static let unsureMark = "?"
 
     struct Member: Equatable, Sendable {
         let id: String
@@ -479,6 +487,41 @@ nonisolated enum ReceiptPeopleMatcher {
         var unmatched: [String]
         /// La frase dijo «todos» (`@all`) para esta línea (`ReceiptSplitLine.saysEveryone`).
         var saysEveryone = false
+    }
+
+    /// Lo que eligió la IA si vino; si no, el respaldo sobre `people`. Una lista vacía con nombres en `people` es una
+    /// respuesta a medias y también va al respaldo.
+    static func resolve(assigned: [String]?, people: [String], members: [Member]) -> Resolution {
+        let chosen = (assigned ?? []).map(cleaned).filter { !$0.isEmpty }
+        guard !chosen.isEmpty else { return resolve(people, members: members) }
+        var resolution = Resolution(memberIDs: [], unmatched: [])
+        var everyone = false
+        for entry in chosen {
+            if entry == allToken {
+                everyone = true
+            } else if entry == meToken {
+                if let me = members.first(where: \.isCurrentUser) { resolution.memberIDs.insert(me.id) }
+            } else if entry.hasPrefix(unsureMark) {
+                let said = cleaned(String(entry.dropFirst(unsureMark.count)))
+                resolution.unmatched.append(said.isEmpty ? entry : said)
+            } else {
+                // Igualdad, no parecido: la IA ya reconoció el sonido, y un nombre que no es de la lista se lo inventó. Dos
+                // personas con el mismo nombre tampoco se distinguen.
+                let same = members.filter { fold(cleaned($0.name)) == fold(entry) }
+                if same.count == 1 {
+                    resolution.memberIDs.insert(same[0].id)
+                } else {
+                    resolution.unmatched.append(entry)
+                }
+            }
+        }
+        resolution.saysEveryone = everyone && resolution.memberIDs.isEmpty
+        return resolution
+    }
+
+    /// El nombre en una línea y sin espacios de más: así viaja y así se compara al volver.
+    static func cleaned(_ name: String) -> String {
+        name.split(whereSeparator: \.isWhitespace).joined(separator: " ")
     }
 
     static func resolve(_ names: [String], members: [Member]) -> Resolution {
@@ -544,7 +587,7 @@ nonisolated enum ReceiptPeopleMatcher {
 
 /// Cuándo un nombre de la frase es la misma persona que uno de la lista aunque no se escriba igual (encargo del
 /// 29-nov-2026: «Nero» en la lista y «Negro» en lo dictado no se asociaban). La IA copia el nombre tal como lo oyó o lo
-/// leyó; aquí, sin IA, se acepta:
+/// leyó; en el respaldo, cuando la IA no eligió a la persona (`ReceiptPeopleMatcher`), se acepta:
 /// - un apodo o diminutivo común del mismo nombre («Pepe» y «José», «Nacho» e «Ignacio»);
 /// - el diminutivo con -ito/-ita («Anita» y «Ana», «Carlitos» y «Carlos»), sin cruzar el género («Danielito» no es Daniela);
 /// - una letra de diferencia (dos desde ocho letras) tras igualar lo que suena igual (h muda, b/v, s/z/c, ll/y, k/c/qu),

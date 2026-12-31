@@ -102,6 +102,10 @@
 "dividirBoleta.extra.share" = "Hoe het verdeeld wordt";
 "dividirBoleta.extra.value" = "Waarde";
 "dividirBoleta.extra.editHint" = "Tik om de naam, het bedrag of de verdeling te wijzigen.";
+"dividirBoleta.discount.add" = "Korting toevoegen";
+"dividirBoleta.discount.percentName" = "Korting %d %%";
+"dividirBoleta.discount.tooBig" = "De korting is hoger dan wat er is besteld.";
+"dividirBoleta.review.extrasSection" = "Fooi, toeslagen en kortingen";
 "dividirBoleta.review.whoPaysMenu" = "Wie betaalt het";
 "dividirBoleta.review.extrasFooter" = "Tik erop om te bewerken. Wat op de bon staat, telt pas mee als je kiest hoe het verdeeld wordt.";
 "dividirBoleta.line.chipCount" = "%1$d van %2$d · %3$@";

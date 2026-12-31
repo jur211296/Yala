@@ -1,0 +1,18 @@
+{
+  "scenarioIDs": [
+    "BOLETA-IA-NOMBRES-DEL-DICTADO",
+    "BOLETA-DESCUENTO-A-LA-CUENTA"
+  ],
+  "coverage": "xcuitest:YalaUITests/BoletaIADictadoYDescuento/BoletaIADictadoYDescuentoUITests + unit:YalaTests/BoletaIADictadoYDescuento/NombresPorIATests,DescuentoATodaLaCuentaTests + vitest:gateway/test/ai.receipt-split.test.ts — 2026-12-31 (YAL-908): con nueve personas, «Llano» queda en Gianno y «Raquel» en Raqs; quien no está o un nombre inventado queda para elegir; sin el campo de la IA vale el casado de antes; los nombres viajan solo con frase y con el permiso que lo dice, que se vuelve a pedir una vez sin apagar voz, foto ni Bandeja. Descuento en % y en monto, según lo consumido, céntimos que cuadran, y bloqueo si supera el consumo. Sin medir contra el modelo real.",
+  "lastVerified": "2026-12-31",
+  "codeGlobs": [
+    "Yala/App/Logic/BoletaIADictadoYDescuento/**",
+    "Yala/App/Services/ReceiptSplitService.swift",
+    "Yala/App/Logic/ReceiptSplitLogic.swift",
+    "Yala/App/Views/DividirBoleta/DividirBoletaExtraSheet.swift",
+    "Yala/App/Views/DividirBoleta/DividirBoletaReviewStep.swift",
+    "Yala/App/Views/DividirBoleta/DividirBoletaFlowView.swift",
+    "Yala/App/Views/Groups/Captura/**",
+    "gateway/src/ai/schemas.ts"
+  ]
+}

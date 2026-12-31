@@ -343,7 +343,8 @@ final class AppPreferences {
 
     /// Qué texto del permiso de voz y foto aceptó la persona (`AIConsentRevision.processing`). La versión 1 (21-nov-2026)
     /// dice que con la foto viajan también los nombres de las cuentas y las reglas de captura; con la 0, en iCloud privado
-    /// la foto no los manda (decisión 1 de Jürgen). Lo escribe quien acepta el permiso.
+    /// la foto no los manda (decisión 1 de Jürgen). La 2 (31-dic-2026) añade los nombres de las personas de una boleta
+    /// (`AIConsentRevision.receiptNames`). Lo escribe quien acepta el permiso.
     var aiDataConsentVersion: Int = 0 {
         didSet {
             guard oldValue != aiDataConsentVersion else { return }
@@ -1855,6 +1856,12 @@ enum AIConsentRevision {
     /// Permiso de voz y foto. 1 = 2026-11-21: con la foto viajan también los nombres de las cuentas y las reglas de
     /// captura, nunca saldos ni números (parte 2 de la cuenta sola al leer).
     static let processing = 1
+
+    /// El mismo permiso con el texto que hoy se enseña. 2 = 2026-12-31 (YAL-908): al dividir una boleta viajan también los
+    /// nombres de las personas. Aparte de `processing` a propósito: lo que ya se hacía (voz, foto, Bandeja con IA) sigue
+    /// valiendo con el texto 1, y solo los nombres de la boleta esperan a este (`ReceiptNamesConsent`). Es lo que escribe
+    /// quien acepta el permiso.
+    static let receiptNames = 2
 
     /// El permiso de voz y foto aceptado con el texto vigente, leído del almacén.
     static func hasCurrentProcessingConsent(_ defaults: UserDefaults = .standard) -> Bool {

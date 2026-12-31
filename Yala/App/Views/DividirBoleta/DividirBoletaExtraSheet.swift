@@ -2,9 +2,10 @@
 //  DividirBoletaExtraSheet.swift
 //  Yala
 //
-//  La hoja de una propina, servicio o impuesto de «Dividir una boleta» (encargo del 29-nov-2026): nombre editable,
+//  La hoja de una propina, servicio, impuesto o descuento de «Dividir una boleta» (encargo del 29-nov-2026): nombre editable,
 //  porcentaje del subtotal o monto fijo, y cómo se reparte. La misma hoja añade una nueva y edita o borra una que ya está,
-//  venga de la IA (la boleta, el texto o la voz) o de la persona: antes, la de la IA no se podía editar.
+//  venga de la IA (la boleta, el texto o la voz) o de la persona: antes, la de la IA no se podía editar. Un descuento a toda
+//  la cuenta (YAL-908) es la misma hoja con su título y sin el selector Propina/Servicio: resta en vez de sumar.
 //
 
 import SwiftUI
@@ -66,6 +67,11 @@ struct DividirBoletaExtraSheet: View {
     private var parsedValue: Double? { DividirBoletaLogic.parseValue(valueText, isPercent: draft.isPercent) }
 
     private var canSave: Bool { parsedValue != nil }
+
+    private var title: String {
+        guard isNew else { return L10n.ReceiptSplit.kindLabel(draft.kind) }
+        return draft.kind == .discount ? L10n.DividirBoleta.addDiscount : L10n.ReceiptSplit.addSurcharge
+    }
 
     var body: some View {
         NavigationStack {
@@ -174,7 +180,7 @@ struct DividirBoletaExtraSheet: View {
             .dividirBoletaDismissesKeyboardOnOutsideTap()
             .accessibilityIdentifier("dividir_boleta_extra_sheet")
             .tint(Color.primary)
-            .navigationTitle(isNew ? L10n.ReceiptSplit.addSurcharge : L10n.ReceiptSplit.kindLabel(draft.kind))
+            .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -211,12 +217,14 @@ struct DividirBoletaExtraSheet: View {
         self.automaticName = name
     }
 
-    /// «Propina 10 %», «Servicio 15 %»; sin un % entero, el tipo a secas.
+    /// «Propina 10 %», «Servicio 15 %», «Descuento 20 %»; sin un % entero, el tipo a secas.
     static func defaultName(kind: ReceiptLineKind, percent: Double?) -> String {
-        if let percent, percent == percent.rounded(), percent >= 1, kind == .tip || kind == .service {
-            return L10n.ReceiptSplit.surchargeTitle(kind: kind, percent: Int(percent))
+        guard let percent, percent == percent.rounded(), percent >= 1 else { return L10n.ReceiptSplit.kindLabel(kind) }
+        switch kind {
+        case .tip, .service: return L10n.ReceiptSplit.surchargeTitle(kind: kind, percent: Int(percent))
+        case .discount: return L10n.DividirBoleta.discountPercentName(Int(percent))
+        case .item, .tax: return L10n.ReceiptSplit.kindLabel(kind)
         }
-        return L10n.ReceiptSplit.kindLabel(kind)
     }
 
     /// Pasar de % a monto (o al revés) conserva lo que vale: 10 % de 237,00 pasa a 23,70.

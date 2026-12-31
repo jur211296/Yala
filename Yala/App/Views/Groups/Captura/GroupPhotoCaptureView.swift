@@ -36,6 +36,8 @@ struct GroupPhotoCaptureView: View {
     @State private var showCamera = false
     @State private var showUpgrade = false
     @State private var showAIConsentAlert = false
+    /// El aviso es el de los nombres de la boleta (`ReceiptNamesConsent`): al cancelar se lee la foto sin mandarlos.
+    @State private var isAskingForNames = false
     @State private var pendingAIInput: PendingAIInput = .image
     /// La foto elegida mientras se pide el consentimiento de datos de IA.
     @State private var awaitingConsent: UIImage?
@@ -108,7 +110,7 @@ struct GroupPhotoCaptureView: View {
             ImageCameraPicker(onFinish: cameraFinished)
                 .ignoresSafeArea()
         }
-        .aiConsentAlert(isPresented: $showAIConsentAlert, pendingInput: $pendingAIInput) { _ in
+        .aiConsentAlert(isPresented: $showAIConsentAlert, pendingInput: $pendingAIInput, onDeclined: declinedConsent) { _ in
             guard let image = awaitingConsent else { return }
             awaitingConsent = nil
             read(image)
@@ -408,12 +410,24 @@ struct GroupPhotoCaptureView: View {
 
     /// El consentimiento de datos de IA es el mismo de foto y voz: sin él, se pide antes de la primera llamada.
     private func requestRead(_ image: UIImage) {
-        guard appPreferences.hasCurrentAIDataConsent else {
+        // Sin frase no viaja ningún nombre, así que no hay nada más que pedir.
+        let hasPhrase = !phrase.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let asksForNames = hasPhrase && appPreferences.asksForReceiptNames
+        guard appPreferences.hasCurrentAIDataConsent, !asksForNames else {
+            isAskingForNames = asksForNames
             awaitingConsent = image
             pendingAIInput = .image
             showAIConsentAlert = true
             return
         }
+        read(image)
+    }
+
+    private func declinedConsent() {
+        guard isAskingForNames, let image = awaitingConsent else { return }
+        isAskingForNames = false
+        awaitingConsent = nil
+        appPreferences.declineReceiptNames()
         read(image)
     }
 

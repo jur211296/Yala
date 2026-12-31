@@ -93,8 +93,18 @@ struct DividirBoletaReviewStep: View {
                 }
                 .buttonStyle(.borderless)
                 .accessibilityIdentifier("dividir_boleta_add_surcharge")
+                Button {
+                    extraEditor = .newDiscount
+                } label: {
+                    Label(L10n.DividirBoleta.addDiscount, systemImage: "minus.circle.fill")
+                        .font(DS.Typography.body)
+                        .foregroundStyle(Color.primary)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.borderless)
+                .accessibilityIdentifier("dividir_boleta_add_discount")
             } header: {
-                Text(L10n.ReceiptSplit.extrasSection)
+                Text(L10n.DividirBoleta.reviewExtrasSection)
             } footer: {
                 Text(L10n.DividirBoleta.reviewExtrasFooter)
             }
@@ -194,7 +204,8 @@ struct DividirBoletaReviewStep: View {
         let existing = target.lineID.flatMap { id in model.lines.first { $0.id == id } }
         DividirBoletaExtraSheet(
             initial: existing.map(DividirBoletaLogic.extraDraft(for:))
-                ?? DividirBoletaLogic.newExtraDraft(name: L10n.ReceiptSplit.surchargeTitle(kind: .tip, percent: 10)),
+                ?? DividirBoletaLogic.newExtraDraft(
+                    kind: target.newKind, name: DividirBoletaExtraSheet.defaultName(kind: target.newKind, percent: 10)),
             isNew: existing == nil,
             consumptionCents: ReceiptSplitLogic.consumptionCents(model.lines),
             currencyCode: model.effectiveCurrency,
@@ -207,6 +218,8 @@ struct DividirBoletaReviewStep: View {
     // MARK: - Textos
 
     private func blockedReason(_ calculation: DividirBoletaModel.Calculation) -> String? {
+        // Más descuento que consumo: tampoco hay partes, pero la salida es bajar el descuento.
+        if calculation.totalCents < 0 { return L10n.DividirBoleta.discountTooBig }
         if calculation.shares.isEmpty { return L10n.ReceiptSplit.nothingToSplit }
         if calculation.shares.values.contains(where: { $0 < 0 }) { return L10n.ReceiptSplit.negativeShare }
         return nil
@@ -249,17 +262,22 @@ struct DividirBoletaReviewStep: View {
     }
 }
 
-/// Qué abre la hoja de propina o servicio.
+/// Qué abre la hoja de propina, servicio o descuento.
 enum DividirBoletaExtraEditorTarget: Identifiable, Hashable {
     case new
+    case newDiscount
     case edit(UUID)
 
     var id: String {
         switch self {
         case .new: "new"
+        case .newDiscount: "newDiscount"
         case .edit(let id): id.uuidString
         }
     }
+
+    /// Con qué tipo nace la hoja al añadir.
+    var newKind: ReceiptLineKind { self == .newDiscount ? .discount : .tip }
 
     var lineID: UUID? {
         if case .edit(let id) = self { return id }

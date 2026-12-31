@@ -30,3 +30,7 @@ hoja tardaron 1.007 s y 700 s y se comieron el presupuesto de 30 min de interfaz
 **2026-12-15 (Max):** capturar en el SE mientras el 17 Pro corre XCUITest trae los 60 s por paso otra vez (5 pasos, 10
 min perdidos). En la primera tanda no pasó, así que parece gratis y no lo es: con una corrida de interfaz viva, un solo
 simulador encendido.
+
+**2026-12-31 (Mini, YAL-908):** reiniciar no siempre basta. En «Dividir una boleta», tres de cuatro corridas cayeron en los
+60 s por gesto tras escribir nombres, dos de ellas en el mismo caso y recién reiniciado el simulador. Al segundo cuelgue del
+mismo caso, corta y dilo como inestable: seguir cuesta el tope de 30 min.

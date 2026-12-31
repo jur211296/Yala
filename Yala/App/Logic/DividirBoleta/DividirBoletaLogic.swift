@@ -564,9 +564,9 @@ nonisolated struct DividirBoletaExtraDraft: Equatable, Sendable {
 
 nonisolated extension DividirBoletaLogic {
 
-    /// Una propina nueva: 10 % de lo consumido, en proporción (lo más justo cuando nadie dijo otra cosa).
-    static func newExtraDraft(name: String) -> DividirBoletaExtraDraft {
-        DividirBoletaExtraDraft(lineID: nil, kind: .tip, name: name, isPercent: true, value: 10, share: .proportional)
+    /// Una propina o un descuento nuevo: 10 % de lo consumido, en proporción (lo más justo cuando nadie dijo otra cosa).
+    static func newExtraDraft(kind: ReceiptLineKind = .tip, name: String) -> DividirBoletaExtraDraft {
+        DividirBoletaExtraDraft(lineID: nil, kind: kind, name: name, isPercent: true, value: 10, share: .proportional)
     }
 
     /// La hoja de una línea que ya está. Una sin incluir se abre en proporción: si la persona la edita, es para que cuente;

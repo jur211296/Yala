@@ -356,6 +356,8 @@ struct AIConsentAlertModifier: ViewModifier {
 
     /// Called after consent is accepted and alert dismisses, to show the appropriate sheet
     var onAccepted: (PendingAIInput) -> Void
+    /// Si la persona cancela. Solo lo usa quien puede seguir sin el permiso nuevo (los nombres de una boleta).
+    var onDeclined: () -> Void = {}
 
     func body(content: Content) -> some View {
         // El ancla de la alerta es una vista vacía de fondo con su propio tinte, para no teñir la pantalla que hay debajo.
@@ -369,8 +371,8 @@ struct AIConsentAlertModifier: ViewModifier {
             .alert(L10n.AIConsent.processingTitle, isPresented: $isPresented) {
                 Button(L10n.AIConsent.processingAccept) {
                     aiDataConsentAccepted = true
-                    // El texto vigente (`AIConsentRevision.processing`): lo que la persona acaba de leer.
-                    UserDefaults.standard.set(AIConsentRevision.processing, forKey: AppPreferences.Keys.aiDataConsentVersion)
+                    // El texto que la persona acaba de leer, que ya dice lo de los nombres de una boleta.
+                    UserDefaults.standard.set(AIConsentRevision.receiptNames, forKey: AppPreferences.Keys.aiDataConsentVersion)
                     let input = pendingInput
                     Task { @MainActor in
                         try? await Task.sleep(for: .milliseconds(500))
@@ -381,7 +383,7 @@ struct AIConsentAlertModifier: ViewModifier {
                 Button(L10n.AIConsent.privacyPolicy) {
                     openURL(AppConstants.privacyURL)
                 }
-                Button(L10n.Action.cancel, role: .cancel) {}
+                Button(L10n.Action.cancel, role: .cancel) { onDeclined() }
             } message: {
                 Text(L10n.AIConsent.processingMessage)
             }
@@ -395,12 +397,14 @@ extension View {
     func aiConsentAlert(
         isPresented: Binding<Bool>,
         pendingInput: Binding<PendingAIInput>,
+        onDeclined: @escaping () -> Void = {},
         onAccepted: @escaping (PendingAIInput) -> Void
     ) -> some View {
         modifier(AIConsentAlertModifier(
             isPresented: isPresented,
             pendingInput: pendingInput,
-            onAccepted: onAccepted
+            onAccepted: onAccepted,
+            onDeclined: onDeclined
         ))
     }
 }
