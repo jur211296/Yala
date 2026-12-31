@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-estadisticas-y-reportes-detalles-1
-status: backlog
+status: done
 priority: medium
 area: "web, statistics"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - webapp/src/client/app/Estadisticas.tsx
@@ -53,3 +53,13 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-30, YAL-876)
+
+- **EST-49.** La Comparativa tiene el botón «Filtros», con la misma hoja y los mismos chips que Estadísticas: cuentas, tipo, categorías, etiquetas, necesidad, moneda, importe y nota. «Solo Visa, de noviembre a diciembre» se compara igual que en el iPhone, y una fila abre Registros con esos filtros puestos.
+- **EST-40.** El período y los filtros siguen al pasar por el menú de Estadísticas a Registros: lo hizo YAL-864. Aquí se comprobó con el ejemplo de la cuenta BCP y se sumó Reportes, en los dos sentidos. Registros sigue siendo su propia sección.
+- **EST-41.** La dirección de Estadísticas lleva pestaña, período, con qué se compara, reparto y filtros. Un enlace a la Distribución de noviembre abre la Distribución de noviembre. El importe y la nota no se escriben en la dirección, por la norma de la web.
+
+**Aplazado** (ajuste de Jürgen del 29-dic, 19:50): qué pasa al tocar una gráfica, su leyenda o sus filas. No se cambió; va con la propuesta que elija entre A, B y D.
+
+Pruebas: `webapp/test/paridad3-estadisticas-reportes/`. Capturas: `capturas/2026-12-30-paridad3-estadisticas-reportes/`.

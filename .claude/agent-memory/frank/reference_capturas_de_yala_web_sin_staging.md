@@ -57,3 +57,6 @@ el primer botón de la página: con una hoja abierta pulsó una fila de la lista
 `ir.sh <antes|despues> <dist> [puerto] [VAR=1…]` enciende el Worker, captura y lo apaga; `PLAN='[…]'` cambia el guion; `SIN_METAS=1 SIN_CUENTAS=1`
 deja la cuenta vacía. Ajustes es `/configurar`. Si el paso anterior dejó una hoja abierta en la misma dirección, vuelve a salir: limpia
 `sessionStorage` y pasa por otra dirección.
+
+**Con las notificaciones de Ajustes (30-dic-2026, YAL-876, Max):** `~/Claude/entregas/Yala--paridad3-estadisticas-reportes/arnes/`. `servidor.mts`
+contesta `/api/alertas/listar` con un resumen semanal: el fake no tiene esa lista y sin eso la hoja sale con error. `ir.sh <dist> <plan.json>`.

@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-estadisticas-y-reportes-detalles-2
-status: backlog
+status: done
 priority: low
 area: "web, app, statistics"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - Yala/App/Logic/Calculators/PivotTableCalculator.swift
@@ -73,3 +73,14 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-30, YAL-876)
+
+- **EST-51. Cambia la app.** La tabla agrupa por identificador en categoría, subcategoría, etiqueta y cuenta: dos cuentas «Ahorros» con S/ 100 y S/ 200 son dos filas, como en la web.
+- **EST-53.** En «Todo el tiempo» salen «Este mes» y «Mes pasado» junto al título.
+- **EST-54.** Sin cambios: misma función, como dice el ticket.
+- **EST-55.** El neto se llama «Te quedó» también en el CSV, con su signo, y la última fila de la tabla dice «Ingresos menos gastos. En noviembre te quedaron S/ 300.00».
+- **EST-26.** Se deja como está, una de las dos salidas del ticket y lo que pide el ajuste de Jürgen del 29-dic. **Aplazado:** si los ingresos deben repartirse igual en los dos lados se ve con la propuesta A, B o D.
+- **EST-75.** Al editar el resumen semanal o mensual se lee cuándo llega y qué días cuenta: «El lunes a las 9:00 a. m., con lo que gastaste del lunes 11 al domingo 17». «Probar» sigue solo en el iPhone, que es quien manda el aviso.
+
+Pruebas: `YalaTests/Paridad3EstadisticasReportes/` y `webapp/test/paridad3-estadisticas-reportes/`.
