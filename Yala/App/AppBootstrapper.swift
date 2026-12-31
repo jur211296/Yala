@@ -1510,6 +1510,10 @@ final class AppBootstrapper {
         if UITestHooks.seedBudgetStates {
             DevSeedBudgetStates.create(in: context)
         }
+        // Un presupuesto con 276 + 100 gastados y 85 devueltos: lleva 291 (YAL-915).
+        if UITestHooks.seedBudgetRefund {
+            DevSeedBudgetRefund.create(in: context)
+        }
         // Un presupuesto pasado en 3 de los 4 meses anteriores: «Ajusta el límite a lo real» en la hoja de Salud.
         if UITestHooks.seedBudgetOverLimitHistory {
             DevSeedBudgetOverLimitHistory.create(in: context)

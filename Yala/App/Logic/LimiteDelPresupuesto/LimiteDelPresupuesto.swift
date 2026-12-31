@@ -212,6 +212,7 @@ enum LimiteDelPresupuesto {
             let candidatos = meses.flatMap { mes in mes.gastos.map { (mes: mes.mes, gasto: $0) } }
                 .filter { $0.gasto.importe > 0 }
                 .sorted { ($0.gasto.importe, $0.mes) > ($1.gasto.importe, $1.mes) }
+            var porDevolver: [String: Double] = [:]
             for candidato in candidatos {
                 var sinEl = totales
                 sinEl[candidato.mes, default: 0] -= candidato.gasto.importe
@@ -224,11 +225,25 @@ enum LimiteDelPresupuesto {
                 guard !seRepite else { continue }
                 totales = sinEl
                 aproximadoTotal -= candidato.gasto.aproximado
+                porDevolver[candidato.gasto.grupo, default: 0] += candidato.gasto.importe
+            }
+            // La devolución de un aislado sale con él, como en `FlujoProyeccionInteligente`: si no, su mes quedaría en negativo.
+            let devoluciones = meses.flatMap { mes in mes.gastos.map { (mes: mes.mes, gasto: $0) } }
+                .filter { $0.gasto.importe < 0 }
+                .sorted { ($0.gasto.importe, $0.mes) < ($1.gasto.importe, $1.mes) }
+            for devolucion in devoluciones {
+                guard let resta = porDevolver[devolucion.gasto.grupo],
+                      -devolucion.gasto.importe <= resta + 0.005 else { continue }
+                porDevolver[devolucion.gasto.grupo] = resta + devolucion.gasto.importe
+                totales[devolucion.mes, default: 0] -= devolucion.gasto.importe
+                aproximadoTotal -= devolucion.gasto.aproximado
             }
         }
         let valor = max(FlujoMotorMes.mediana(Array(totales.values)), 0)
         let suma = totales.values.reduce(0, +)
-        let proporcion = suma > 0 ? min(max(aproximadoTotal, 0) / suma, 1) : 0
+        // Con devoluciones la suma puede quedar en cero o en negativo: sin contra qué medir la duda, todo es dudoso.
+        let dudoso = max(aproximadoTotal, 0)
+        let proporcion = suma > 0 ? min(dudoso / suma, 1) : (dudoso > 0.005 ? 1 : 0)
         return GastoTipico(valor: centimos(valor), meses: meses.count, aproximado: centimos(valor * proporcion))
     }
 

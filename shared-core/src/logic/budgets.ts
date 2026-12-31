@@ -10,8 +10,8 @@
  *   ni de cuentas excluidas (el chat de la app sí; la pantalla no). Filtros: cuentas (con las líneas de una tarjeta
  *   con varias divisas: `Budget.spendingAccountIDs`, ver accountLines.ts), subcategorías,
  *   etiquetas (basta una en común), naturaleza y gastos compartidos. Solo movimientos con categoría que no sea de
- *   ingreso. Suma de valores absolutos en la divisa del presupuesto, con la tasa de HOY (`convertWithLatestRate`) si
- *   hace falta. Un gasto de grupo cuenta por «tu parte» y su pata de préstamo no cuenta (ver groups.ts). Un gasto pagado
+ *   ingreso. Suma con signo en la divisa del presupuesto, con la tasa de HOY (`convertWithLatestRate`) si hace falta: una
+ *   devolución (un importe positivo en una categoría de gasto) resta, y si devolvieron más de lo gastado sale negativo. Un gasto de grupo cuenta por «tu parte» y su pata de préstamo no cuenta (ver groups.ts). Un gasto pagado
  *   con «Usar» de una meta (metas 2.4, `meta_ref` = «uso:<id>») no cuenta: ese dinero ya estaba apartado
  *   (`BudgetsViewModel.swift:787`). Solo aquí: Estadísticas y el resumen del mes sí lo cuentan, como en la app.
  * - Estado: port de `BudgetStatusCounter.classify` (Yala/App/Logic/BudgetStatusCounter.swift): sin límite / excedido por
@@ -142,7 +142,7 @@ export interface BudgetContext {
   groups?: GroupAdjustment;
 }
 
-/** Un gasto que cuenta en un presupuesto: cuánto suma en su divisa (sin signo) y cuánto de eso salió de una tasa aproximada. */
+/** Un gasto que cuenta en un presupuesto: cuánto suma en su divisa (una devolución, en negativo) y cuánto de eso salió de una tasa aproximada. */
 export interface BudgetExpense {
   tx: TxRow;
   day: Day;
@@ -204,7 +204,7 @@ export function budgetExpenses(
     const native = groups.amount(tx) ?? 0;
     const from = (tx.currency_code ?? "USD").toUpperCase();
     if (from === currency) {
-      expenses.push({ tx, day, value: Math.abs(native), approximate: 0 });
+      expenses.push({ tx, day, value: 0 - native, approximate: 0 });
       continue;
     }
     const out = convertOn(native, from, currency, ctx.todayUtc, ctx.rates);
@@ -212,8 +212,8 @@ export function budgetExpenses(
       unconvertible += 1;
       continue;
     }
-    const value = Math.abs(out.value);
-    expenses.push({ tx, day, value, approximate: out.quality === "exact" ? 0 : value });
+    // Lo dudoso va en magnitud: una devolución dudosa no compensa la duda de un gasto (`ApproximateMarkThreshold`).
+    expenses.push({ tx, day, value: 0 - out.value, approximate: out.quality === "exact" ? 0 : Math.abs(out.value) });
   }
   return { expenses, unconvertible, filters: { subs: subs.size, tags: tags.size, natures, unknownNatures: rawNatures.length > natures.length } };
 }

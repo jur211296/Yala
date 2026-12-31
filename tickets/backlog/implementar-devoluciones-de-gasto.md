@@ -4,19 +4,19 @@ status: backlog
 priority: high
 area: "transactions, inbox, statistics, budgets, sync, web"
 created: 2026-12-30
-updated: 2026-12-30
-source: Maquetas de YAL-914 (A, B y C) y YAL-917 (E). Jürgen eligió E el 30-dic-2026.
+updated: 2026-12-31
+source: Maqueta de YAL-917. Plan aprobado por Jürgen el 30-dic-2026 a las 11:07 (Lima).
 ---
 # Devoluciones dentro de un gasto que pagaste por otros
 
-**Jürgen eligió la E el 30-dic-2026 a las 11:08; A, B y C quedan descartadas. Se construye para la 2.4.** La pieza 0 (YAL-915) es un fallo de hoy y va primero.
-Maqueta: https://claude.ai/artifact/EfMbN5DDncrDLMPZbifAB7. Su voto se lee con `db_list`, colección `votos`, artifact
-`6ea1c1a3-7f9c-4a41-a301-ce4775dd2a4e`. Copia en `docs/propuestas/2026-12-30-devoluciones-de-gasto/`.
+**Plan aprobado: Jürgen eligió la propuesta E el 30-dic-2026 a las 11:07 (Lima); A, B y C quedan descartadas.** Se construye
+para la 2.4, en la cadena de 15 sesiones de abajo.
+Maqueta: https://claude.ai/artifact/EfMbN5DDncrDLMPZbifAB7. Copia en `docs/propuestas/2026-12-30-devoluciones-de-gasto/`.
 
 **Qué gana la persona.** Paga S/ 100 con la Visa, S/ 15 eran suyos y le yapean S/ 85. La Visa registra S/ 100, los yapes
 entran en su cuenta y la categoría termina en S/ 15. Los yapes no cuentan como ingresos.
 
-## Recomendada: E · Desde el ingreso
+## Cómo funciona: desde el ingreso
 
 La dictó Jürgen el 2026-12-30. El gasto se guarda como hoy y no se toca. Al crear un ingreso, o al revisar el de la Bandeja,
 la hoja Categoría lleva debajo un botón grande: «Devolución de un gasto registrado». Abre un buscador a pantalla entera con
@@ -25,11 +25,6 @@ devuelto y lo tuyo. La categoría cuenta lo que no ha vuelto: 100, 70, 40, 15.
 
 **Nada automático:** la Bandeja no pregunta, el buscador no preselecciona y el gasto no tiene menú nuevo.
 
-- **A · La bolsa del gasto:** cuenta igual, pero la Bandeja pregunta «¿Es devolución de…?» y el gasto tiene «Añadir
-  devolución» y «Me van a devolver».
-- **B · Lo mío desde el principio:** cuenta S/ 15 desde el primer día y el resto queda por recibir.
-- **C · Por persona:** lo mismo que B, con Ana, Luis y Marta y quién ha pagado.
-
 ## Lo que hay hoy (medido el 2026-12-30)
 
 - **Contar solo tu parte ya existe:** `GroupBridgeStatsAdjustment.swift` ajusta el gasto real a su neto y suprime las otras
@@ -37,7 +32,7 @@ devuelto y lo tuyo. La categoría cuenta lo que no ha vuelto: 100, 70, 40, 15.
   no se crea otra al lado: la leen 63 ficheros de la app.
 - **Una devolución ya resta** en categorías, Panel y Estadísticas (`.claude/rules/ingreso-gasto.md`), pero en el mes en que
   llega. Y no hay forma de crear una desde el formulario: Ingreso solo ofrece categorías de ingreso.
-- **El presupuesto la suma** (visto en el simulador: S/ 461 en vez de S/ 291). Es la pieza 0.
+- **El presupuesto también la resta** desde YAL-915 (31-dic-2026). Antes la sumaba: S/ 461 en vez de S/ 291.
 - **«Mi parte»** (menú «···» de Nuevo registro) guarda S/ 15 y a la Visa le faltan S/ 85.
 - **La Bandeja ya recibe los yapes** (`BankNoticeRules.swift`) como ingreso. `InboxMatchLogic` solo une mismo signo.
 - **La hoja Categoría es una sola** (`SubcategorySelectorSheet.swift`) y la usan una docena de pantallas. Desde un registro
@@ -70,15 +65,12 @@ devuelto y lo tuyo. La categoría cuenta lo que no ha vuelto: 100, 70, 40, 15.
 13. **«Mi parte» del menú «···» pasa a «Calcular mi parte»**, como ya dice la web, para no tener dos cosas con el mismo
     nombre. Sigue guardando solo tu parte.
 
-**Versiones anteriores.** No ven la unión: la devolución resta en el mes en que llega y su presupuesto la suma. Al editar una,
+**Versiones anteriores.** No ven la unión: la devolución resta en el mes en que llega y su presupuesto la suma (las anteriores a YAL-915). Al editar una,
 no deben borrar los campos nuevos; se comprueba en la pieza 1.
 
-## Piezas de la E (13, de unas 2 h cada una)
+## Piezas (13)
 
-0. **Presupuestos con signo (YAL-915, sin esperar el voto).** `BudgetsViewModel.swift` (l. 732, 797 y 962),
-   `shared-core/src/logic/budgets.ts` (l. 207 y 215), `webapp/src/worker/lecturas/presupuestos.ts` (l. 494-496) y sus pruebas.
-   Revisar los demás que calculan con ello: `WidgetDataCache.swift`, `BudgetAlertService.swift`,
-   `FinancialScoreCalculator.swift`.
+0. **Presupuestos con signo: hecha** (YAL-915, `tickets/done/2026-12-30-devoluciones-e-presupuesto.md`).
 1. **Guardar y sincronizar la unión.** `TransactionItem.swift`; en `Yala/Services/CloudSync/`: `SyncCapability.swift` (v20),
    `EntityEmissionMap.swift`, `EntityApplyMap.swift`, `DeltaEmitter.swift`, `CloudSyncEngine.swift`,
    `AccountLinkReemit.swift`; `capability_manifest.json`, los cuatro `Cloudkit Schemas/yala*.ckdb` y el SQL en `qa/cloud/`.
@@ -115,21 +107,29 @@ no deben borrar los campos nuevos; se comprueba en la pieza 1.
 12. **Yala IA y conector.** `FullFinancialContextBuilder.swift`, `gateway/src/ai/tasks.ts`, `mcp/src/writeTool.ts`: «Ana me
     yapeó 30 del delivery» propone el gasto y la persona confirma.
 
-**Orden:** 0; 1; 2 con 3; 4 y 5; 6; el resto en cualquier orden. La app se puede publicar con 0-9; 10 y 11 dan la paridad.
+**Orden:** el de la cadena de abajo. La app se puede publicar con las piezas 0-9; la 10 y la 11 dan la paridad con la web.
 
-## Si gana otra
+## La cadena: 15 sesiones, una detrás de otra
 
-Las piezas 0-3, 9, 11 y 12 valen para las cuatro. Cambia esto:
+Cada sesión arranca con la anterior ya mergeada. La primera columna es el orden; la última, la pieza de arriba.
 
-- **A:** sobran 4 y 5. La 6 pasa a «Me van a devolver» en el gasto, con un segundo campo, `expectedRefundAmount`. La 7 pasa a la
-  pregunta de la Bandeja: `InboxDraftRowView.swift`, `InboxView.swift` y una lógica de sugerencia con los gastos de los últimos
-  30 días. La 8 suma «Añadir devolución» y «Faltan S/ 25.00» (`RecordRowContextMenu.swift`).
-- **B:** lo de A y, además, «Mi parte» registra el pago completo (`SplitCalculatorSheet.swift`,
-  `NewTransactionViewModel.swift`) y el cálculo descuenta lo que falta mientras no se cierre. +1 pieza.
-- **C:** lo de B, elegir personas con `CompartidoPersonFlow.swift` y unir cada yape con la persona en la Bandeja. +3 piezas sobre
-  A. Antes hay que resolver que Compartido hoy pide cuenta de Yala.
-
-La E no cierra puertas: la pregunta de la Bandeja o las personas se pueden sumar después sobre la misma unión.
+| # | Sesión | Qué hace | Pieza |
+|---|---|---|---|
+| 1 | `devoluciones-e-presupuesto` | Corregir el presupuesto para que reste las devoluciones | 0 (hecha) |
+| 2 | `devoluciones-e-nube` | Guardar en la nube la unión entre gastos y devoluciones | 1 |
+| 3 | `devoluciones-e-modelo-iphone` | Guardar y sincronizar las devoluciones en el iPhone | 1 |
+| 4 | `devoluciones-e-calculo-iphone` | Calcular «Mi parte» de un gasto con devoluciones en el iPhone | 2 |
+| 5 | `devoluciones-e-calculo-web` | Calcular igual «Mi parte» en la web y en el servidor | 3 |
+| 6 | `devoluciones-e-buscador-iphone` | Crear en el iPhone el buscador de gastos para devoluciones | 4 |
+| 7 | `devoluciones-e-filtros-iphone` | Agregar filtros completos al buscador de gastos en el iPhone | 5 |
+| 8 | `devoluciones-e-ingreso-iphone` | Marcar un ingreso del iPhone como devolución de un gasto | 6 |
+| 9 | `devoluciones-e-bandeja-iphone` | Marcar devoluciones al revisar ingresos de la Bandeja en el iPhone | 7 |
+| 10 | `devoluciones-e-mi-parte-iphone` | Mostrar «Mi parte» en los gastos con devoluciones del iPhone | 8 |
+| 11 | `devoluciones-e-editar-eliminar-iphone` | Conservar las devoluciones al editar, eliminar y exportar registros | 9 |
+| 12 | `devoluciones-e-web-sql` | Permitir que la web guarde las devoluciones de un gasto | 10 |
+| 13 | `devoluciones-e-ingreso-web` | Marcar devoluciones de gastos desde un ingreso en la web | 10 |
+| 14 | `devoluciones-e-mi-parte-web` | Mostrar «Mi parte» de los gastos con devoluciones en la web | 11 |
+| 15 | `devoluciones-e-conector` | Leer y registrar devoluciones de gastos desde ChatGPT y Yala IA | 12 |
 
 Cada pieza con textos los lleva en los 16 idiomas y añade su fragmento en `qa/coverage/<area>/`.
 

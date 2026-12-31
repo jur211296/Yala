@@ -729,7 +729,7 @@ final class BudgetsViewModel {
         for tx in filtered {
             let day = calendar.startOfDay(for: tx.date)
             let amount = Self.budgetAmount(of: tx, in: budget.currencyCode, adjustment: adjustment)
-            dailyAmounts[day, default: 0] += abs(amount)
+            dailyAmounts[day, default: 0] += Self.spentContribution(amount)
         }
 
         // Build cumulative series
@@ -803,14 +803,15 @@ final class BudgetsViewModel {
         var parentBreakdown: [PersistentIdentifier?: (name: String, icon: String, color: String, amount: Double)] = [:]
 
         for tx in filtered {
-            let absAmount = abs(budgetAmount(of: tx, in: budget.currencyCode, adjustment: adjustment, converter: converter))
+            let contribution = spentContribution(
+                budgetAmount(of: tx, in: budget.currencyCode, adjustment: adjustment, converter: converter))
             // La categoría manda; sin ella, una sola fila aunque el movimiento traiga una subcategoría colgando.
             guard let cat = tx.category else {
                 let name = L10n.Report.uncategorized
                 let icon = AppConstants.uncategorizedIconName
                 let color = AppConstants.uncategorizedColorHex
-                parentBreakdown[nil, default: (name, icon, color, 0)].amount += absAmount
-                subBreakdown[SubKey(subcategoryID: nil, categoryID: nil), default: (name, icon, color, 0, name)].amount += absAmount
+                parentBreakdown[nil, default: (name, icon, color, 0)].amount += contribution
+                subBreakdown[SubKey(subcategoryID: nil, categoryID: nil), default: (name, icon, color, 0, name)].amount += contribution
                 continue
             }
 
@@ -827,13 +828,13 @@ final class BudgetsViewModel {
                     )
                 }
             }
-            subBreakdown[subKey]?.amount += absAmount
+            subBreakdown[subKey]?.amount += contribution
 
             let catKey: PersistentIdentifier? = cat.persistentModelID
             if parentBreakdown[catKey] == nil {
                 parentBreakdown[catKey] = (name: cat.name, icon: cat.iconName ?? "tag.fill", color: cat.colorHex, amount: 0)
             }
-            parentBreakdown[catKey]?.amount += absAmount
+            parentBreakdown[catKey]?.amount += contribution
         }
 
         return (
@@ -929,7 +930,7 @@ final class BudgetsViewModel {
         // Excluir saldo inicial / ajustes / transferencias (consistente con
         // FinancialReportViewModel y CashFlowPlanViewModel). La subcategoría
         // "Ajuste de saldo" vive bajo "Otros" con isIncome=false, así que sin
-        // este filtro pasaría el corte y se sumaría como gasto vía abs(amount).
+        // este filtro pasaría el corte y se sumaría como gasto.
         filtered = filtered.filter { $0.balanceAdjustmentType == nil }
 
         // Solo gastos, con la regla de toda la app (`TransactionClassificationLogic`): un gasto sin categoría cuenta en un
@@ -937,8 +938,14 @@ final class BudgetsViewModel {
         return filtered.filter { !TransactionClassificationLogic.isIncome($0) }
     }
 
+    /// Lo que un movimiento de `filterTransactions` suma en lo gastado, a partir de su importe en la divisa del presupuesto:
+    /// con signo, como todo total de gastos (`ingreso-gasto.md`). Un gasto suma y una devolución (importe positivo en una
+    /// categoría de gasto) resta; si devolvieron más de lo gastado, lo gastado sale negativo. Es la única conversión: el
+    /// desglose, los registros, la gráfica y las propuestas pasan por aquí.
+    nonisolated static func spentContribution(_ budgetAmount: Double) -> Double { 0 - budgetAmount }
+
     /// Shared spending calculation used by both BudgetsViewModel and BudgetAlertService.
-    /// Filters transactions by budget criteria and sums expense amounts en la
+    /// Filters transactions by budget criteria and sums expense amounts, con signo (`spentContribution`), en la
     /// moneda del budget (multi-divisa: convierte con TC actual).
     /// `converter` opcional → inyectable en tests.
     static func calculateSpending(
@@ -954,7 +961,8 @@ final class BudgetsViewModel {
     }
 
     /// `calculateSpending` y la parte de lo gastado que salió de una tasa aproximada (suma de magnitudes, el numerador
-    /// de `ApproximateMarkThreshold`). La misma suma: lo que cambia es que cada conversión dice su calidad.
+    /// de `ApproximateMarkThreshold`: una devolución dudosa no compensa la duda de un gasto). La misma suma: lo que cambia
+    /// es que cada conversión dice su calidad.
     static func calculateSpendingChecked(
         budget: Budget,
         transactions: [TransactionItem],
@@ -968,7 +976,7 @@ final class BudgetsViewModel {
         var approximate = 0.0
         for tx in filtered {
             let checked = budgetAmountChecked(of: tx, in: budget.currencyCode, adjustment: adjustment, converter: converter)
-            spent += abs(checked.value)
+            spent += spentContribution(checked.value)
             approximate += checked.approximateMagnitude
         }
         return (spent, approximate)

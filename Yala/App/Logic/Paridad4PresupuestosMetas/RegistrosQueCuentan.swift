@@ -16,7 +16,7 @@ struct RegistroQueCuenta: Identifiable, Equatable {
     /// La subcategoría, solo si el título es la descripción: si no, ya es el título.
     let subcategoria: String?
     let cuenta: String?
-    /// Lo que cuenta en el presupuesto, en su divisa y en positivo.
+    /// Lo que cuenta en el presupuesto, en su divisa: un gasto en positivo, una devolución en negativo.
     let importe: Double
     let esAproximado: Bool
     /// El importe del registro, si no es el que cuenta: otra divisa, o tu parte de un gasto compartido.
@@ -49,10 +49,10 @@ enum RegistrosQueCuentan {
             .map { tx in
                 let checked = BudgetsViewModel.budgetAmountChecked(
                     of: tx, in: budget.currencyCode, adjustment: adjustment, converter: converter)
-                let importe = abs(checked.value)
+                let importe = BudgetsViewModel.spentContribution(checked.value)
                 let nota = tx.note?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
                 let subcategoria = tx.subcategory?.name
-                let distinto = tx.currencyCode != budget.currencyCode || abs(abs(tx.amount) - importe) > 0.005
+                let distinto = tx.currencyCode != budget.currencyCode || abs(abs(tx.amount) - abs(importe)) > 0.005
                 // Los mismos nombres que `BudgetsViewModel.combinedBreakdown`: la categoría manda.
                 let categoria = tx.category?.name
                 return RegistroQueCuenta(
