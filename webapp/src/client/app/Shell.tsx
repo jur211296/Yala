@@ -43,8 +43,6 @@ import { contenidoAvatar, estiloDePreferencias, fijarPreferencias, periodoInicia
 import { colorSeguro, COLOR_POR_DEFECTO, iconoLucide } from "./simbolos";
 import { Panel } from "./Panel";
 import { calendarioDelPanel, consultaDelGasto, leerEstadoPanel } from "./panel/Tarjetas";
-import { aspectoDe } from "../../worker/lecturas/disenoTarjeta";
-import { fondoDe } from "./tarjeta/Cara";
 import { ConMenuDeCuenta } from "./MenuDeCuenta";
 import { cifraDeCuenta } from "./panel/cuentas";
 import { nombrePeriodo } from "./RegistrosFiltros";
@@ -294,12 +292,10 @@ function CuentasDeLaBarra({ data, abierta, reemplazar, periodo, delPanel, alCamb
           nav().ir(url, { reemplazar });
           window.scrollTo(0, 0);
         };
-        // El color de su diseño si eligió uno, como su tarjeta (PANEL-26).
-        const a = c.diseno && !c.sistema ? aspectoDe({ ...c, sistema: false }) : null;
         return (
           <ConMenuDeCuenta key={c.id} c={c} periodo={delPanel} alCambiar={alCambiar}>
           <a className="lcta" href={url} aria-current={[c, ...c.lineas].some((l) => l.id === abierta) ? "page" : undefined} onClick={alNavegar(url, ir)}>
-            <span className="lcta-p" style={a ? fondoDe(a) : { background: colorSeguro(c.color, COLOR_POR_DEFECTO) }} aria-hidden="true" />
+            <span className="lcta-p" style={{ background: colorSeguro(c.color, COLOR_POR_DEFECTO) }} aria-hidden="true" />
             <span className="lcta-n" title={named(c.nombre)}>{named(c.nombre)}</span>
             {/* Con líneas en varias divisas, el total en la principal, como en el Panel. */}
             {!cifra ? null : cifra.total ? (

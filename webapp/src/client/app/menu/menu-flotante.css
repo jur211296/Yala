@@ -39,8 +39,17 @@
   outline: 2px solid var(--acc);
   outline-offset: 2px;
 }
+/* Si no se guardó, se dice debajo, sin apretar el nombre. */
+:is(.saldo-l, .est-kr, .reg-res-n):has(> .cifra-fallo) {
+  flex-wrap: wrap;
+}
 .cifra-fallo {
+  display: block;
+  flex: 1 0 100%;
+  order: 9;
+  max-width: 60ch;
   margin: 0;
+  font-weight: 400;
   color: var(--bad);
   font-size: 13px;
 }
