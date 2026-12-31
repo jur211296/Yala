@@ -42,3 +42,9 @@ Pasó en 1 de 10 repeticiones de `TextosGrandesPanelYRegistroUITests.test_2_mont
 27.2), y el paso 2 del plan queda contestado. Con `sample` del proceso de la app durante una espera: hilo principal
 parado en `mach_msg` las 2.368 muestras y 0 % de CPU. La app está quieta; lo que no llega es el aviso de XCTest. La
 primera espera fue tras **tocar** el monto, antes de escribir. No es un cuelgue de Yala.
+
+## Visto el 31-dic-2026 (YAL-908, Mini)
+
+En «Dividir una boleta», tras escribir los nombres y tocar «Repartir»: 3 de 5 corridas. Dos en
+`DividirBoletaSinGrupoUITests.test_personal_byLines_payerAndImage_andMyShareToInbox`, la segunda con el simulador recién
+reiniciado, así que reiniciar no siempre lo quita. Ese caso quedó sin terminar ese día; lo que llegó a comprobar pasó.
