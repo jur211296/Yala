@@ -508,11 +508,15 @@
 "planning.scheduledPayments" = "予定支払い";
 "planning.scheduled.totalLabel" = "今月の合計";
 "planning.budgetCharts.spentOf" = "%@ / %@ 使用";
+"planning.budgetCharts.recordsTitle" = "対象の記録";
+"planning.budgetCharts.recordsHint" = "この期間の合計に含まれる記録です。新しい順に並びます。カテゴリやサブカテゴリをタップすると、その記録だけを表示します。";
+"planning.budgetCharts.recordsEmpty" = "この期間に対象の記録はありません。";
+"planning.budgetCharts.recordsMore" = "ほか%d件。記録で確認できます。";
 "planning.budgetCharts.byCategoryHint" = "カテゴリをタップしてサブカテゴリを確認してください。";
 "planning.budgetCharts.byCategoryTitle" = "カテゴリ別";
 "planning.budgetCharts.spendingHint" = "日ごとの累積支出です。";
 "planning.budgetCharts.spendingTitle" = "期間の支出";
-"planning.budgetCharts.historyHint" = "直近6期間。ピンクは上限を超えた期間、点線が上限です。";
+"planning.budgetCharts.historyHint" = "直近6期間。ピンクは上限を超えた期間、点線が上限です。棒をタップすると、その期間を表示します。";
 "planning.budgetCharts.historyTitle" = "履歴";
 
 // MARK: - Budgets

@@ -47,6 +47,9 @@
 "metas.detail.rhythm %@" = "Il tuo ritmo: %@ al mese, la media degli ultimi 3 mesi, con gli interessi del conto.";
 "metas.detail.monthly" = "Riceve da quello che entra";
 "metas.detail.explain" = "Preleva rimette i soldi tra quelli non assegnati. Usa registra una spesa pagata con l’obiettivo: l’obiettivo scende e la spesa non conta nel budget del mese.";
+"metas.detail.movements" = "Movimenti";
+"metas.detail.movement.cameIn" = "Da quello che è entrato";
+"metas.detail.movement.left" = "Uscito dal conto";
 "metas.detail.doneNotice" = "Ce l’hai fatta! I soldi restano nell’obiettivo finché non li usi o li prelevi.";
 "metas.detail.edit" = "Modifica";
 "metas.detail.delete" = "Elimina obiettivo";

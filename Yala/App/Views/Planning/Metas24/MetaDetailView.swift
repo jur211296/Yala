@@ -22,6 +22,8 @@ struct MetaDetailView: View {
     @State private var hoja: MetaHoja?
     @State private var preguntaBorrar = false
     @State private var errorMessage: String?
+    @State private var movimientos: [MovimientoDeMeta] = []
+    @State private var cuentasDeMovimientos: [UUID: MovimientosDeMeta.Cuenta] = [:]
 
     var body: some View {
         ScrollView {
@@ -114,6 +116,9 @@ struct MetaDetailView: View {
         Text(Metas24Text.detailExplain)
             .font(DS.Typography.caption)
             .foregroundStyle(.thSecondaryText)
+        if !movimientos.isEmpty {
+            MetaMovimientosSection(movimientos: movimientos, divisa: fila.divisa, cuentas: cuentasDeMovimientos)
+        }
         if let errorMessage {
             Text(errorMessage).font(DS.Typography.caption).foregroundStyle(Color.hotPink)
         }
@@ -225,7 +230,10 @@ struct MetaDetailView: View {
     }
 
     private func reload() {
-        lectura = MetasServicio.leer(context: modelContext)
+        let nueva = MetasServicio.leer(context: modelContext)
+        lectura = nueva
+        movimientos = MovimientosDeMeta.de(metaID, en: nueva.foto)
+        cuentasDeMovimientos = MovimientosDeMeta.cuentas(de: movimientos, context: modelContext)
     }
 
     private func borrar() {

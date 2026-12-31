@@ -2456,11 +2456,15 @@
 "period.thisYear" = "This Year";
 "planning.budgetCharts.byCategoryHint" = "Tap a category to see subcategories.";
 "planning.budgetCharts.byCategoryTitle" = "By category";
-"planning.budgetCharts.historyHint" = "The last 6 periods. In pink, the ones that went over your limit; the dashed line is the limit.";
+"planning.budgetCharts.historyHint" = "The last 6 periods. In pink, the ones that went over your limit; the dashed line is the limit. Tap a bar to see that period.";
 "planning.budgetCharts.historyTitle" = "History";
 "planning.budgetCharts.spendingHint" = "Your accumulated spending day by day.";
 "planning.budgetCharts.spendingTitle" = "Period spending";
 "planning.budgetCharts.spentOf" = "Spent %@ of %@";
+"planning.budgetCharts.recordsTitle" = "Records that count";
+"planning.budgetCharts.recordsHint" = "The ones that add up in this period, newest first. Tap a category or subcategory to see only its records.";
+"planning.budgetCharts.recordsEmpty" = "No records count in this period.";
+"planning.budgetCharts.recordsMore" = "And %d more. You'll find them in Records.";
 "planning.budgets" = "Budgets";
 "planning.comingSoon" = "Coming Soon";
 "planning.goals" = "Goals";

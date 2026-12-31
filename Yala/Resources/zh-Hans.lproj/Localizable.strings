@@ -508,11 +508,15 @@
 "planning.scheduledPayments" = "计划付款";
 "planning.scheduled.totalLabel" = "本月总计";
 "planning.budgetCharts.spentOf" = "已花费 %@,共 %@";
+"planning.budgetCharts.recordsTitle" = "计入的记录";
+"planning.budgetCharts.recordsHint" = "此期间计入总额的记录，从新到旧。点击类别或子类别，只看它的记录。";
+"planning.budgetCharts.recordsEmpty" = "此期间没有计入的记录。";
+"planning.budgetCharts.recordsMore" = "还有 %d 条，可在记录中查看。";
 "planning.budgetCharts.byCategoryHint" = "点击分类查看子分类。";
 "planning.budgetCharts.byCategoryTitle" = "按分类";
 "planning.budgetCharts.spendingHint" = "你按天累计的支出。";
 "planning.budgetCharts.spendingTitle" = "周期支出";
-"planning.budgetCharts.historyHint" = "最近 6 个周期。粉色表示超出上限的周期,虚线是上限。";
+"planning.budgetCharts.historyHint" = "最近 6 个周期。粉色表示超出上限的周期,虚线是上限。点击柱形即可查看该周期。";
 "planning.budgetCharts.historyTitle" = "历史";
 
 // MARK: - Budgets

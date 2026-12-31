@@ -80,6 +80,9 @@ enum Metas24Text {
     static func detailRhythm(_ amount: String) -> String { f("metas.detail.rhythm %@", amount) }
     static var detailMonthly: String { s("metas.detail.monthly") }
     static var detailExplain: String { s("metas.detail.explain") }
+    static var detailMovements: String { s("metas.detail.movements") }
+    static var movementCameIn: String { s("metas.detail.movement.cameIn") }
+    static var movementLeft: String { s("metas.detail.movement.left") }
     static var detailDoneNotice: String { s("metas.detail.doneNotice") }
     static var detailEdit: String { s("metas.detail.edit") }
     static var detailDelete: String { s("metas.detail.delete") }

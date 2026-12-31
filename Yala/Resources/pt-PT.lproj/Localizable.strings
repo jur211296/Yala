@@ -2429,11 +2429,15 @@
 "period.thisYear" = "Este ano";
 "planning.budgetCharts.byCategoryHint" = "Toca numa categoria para ver subcategorias.";
 "planning.budgetCharts.byCategoryTitle" = "Por categoria";
-"planning.budgetCharts.historyHint" = "Os últimos 6 períodos. A rosa, os que passaram o teu limite; a linha tracejada é o limite.";
+"planning.budgetCharts.historyHint" = "Os últimos 6 períodos. A rosa, os que passaram o teu limite; a linha tracejada é o limite. Toca numa barra para ver esse período.";
 "planning.budgetCharts.historyTitle" = "Histórico";
 "planning.budgetCharts.spendingHint" = "O teu gasto acumulado dia a dia.";
 "planning.budgetCharts.spendingTitle" = "Gasto do período";
 "planning.budgetCharts.spentOf" = "Gastaste %@ de %@";
+"planning.budgetCharts.recordsTitle" = "Registos que contam";
+"planning.budgetCharts.recordsHint" = "Os que somam neste período, do mais recente ao mais antigo. Toca numa categoria ou subcategoria para ver só os dela.";
+"planning.budgetCharts.recordsEmpty" = "Nenhum registo conta neste período.";
+"planning.budgetCharts.recordsMore" = "E mais %d. Vê-os em Registos.";
 "planning.budgets" = "Orçamentos";
 "planning.comingSoon" = "Em breve";
 "planning.goals" = "Metas";

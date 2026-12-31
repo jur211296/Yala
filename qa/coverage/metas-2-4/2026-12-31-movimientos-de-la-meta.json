@@ -1,0 +1,12 @@
+{
+  "scenarioIDs": [
+    "YAL-889-PRE-45"
+  ],
+  "coverage": "xcuitest:YalaUITests/Paridad4PresupuestosMetas/PresupuestosYMetasParidad4UITests.swift#test_meta_ensenaSusMovimientos + unit:YalaTests/Paridad4PresupuestosMetas/MovimientosDeMetaTests.swift — el detalle de una meta enseña lo agregado, retirado, usado, los intereses y lo que entró cada mes, con su signo, del más reciente al más antiguo; una cuenta archivada conserva su nombre y su divisa.",
+  "lastVerified": "2026-12-31",
+  "codeGlobs": [
+    "Yala/App/Logic/Paridad4PresupuestosMetas/MovimientosDeMeta.swift",
+    "Yala/App/Views/Planning/Metas24/MetaMovimientosSection.swift",
+    "Yala/App/Views/Planning/Metas24/MetaDetailView.swift"
+  ]
+}

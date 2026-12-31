@@ -47,6 +47,9 @@
 "metas.detail.rhythm %@" = "Ton rythme : %@ par mois, la moyenne des 3 derniers mois, avec les intérêts du compte.";
 "metas.detail.monthly" = "Reçoit de ce qui entre";
 "metas.detail.explain" = "Retirer remet l’argent en non attribué. Utiliser enregistre une dépense payée avec l’objectif : l’objectif baisse et la dépense ne compte pas dans ton budget du mois.";
+"metas.detail.movements" = "Mouvements";
+"metas.detail.movement.cameIn" = "De ce qui est entré";
+"metas.detail.movement.left" = "Sorti du compte";
 "metas.detail.doneNotice" = "Tu y es ! L’argent reste dans l’objectif jusqu’à ce que tu l’utilises ou le retires.";
 "metas.detail.edit" = "Modifier";
 "metas.detail.delete" = "Supprimer l’objectif";

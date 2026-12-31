@@ -508,11 +508,15 @@
 "planning.scheduledPayments" = "Pagos planificados";
 "planning.scheduled.totalLabel" = "Total del mes";
 "planning.budgetCharts.spentOf" = "Gastado %@ de %@";
+"planning.budgetCharts.recordsTitle" = "Registros que cuentan";
+"planning.budgetCharts.recordsHint" = "Los que suman en este período, del más reciente al más antiguo. Toca una categoría o una subcategoría para ver solo los suyos.";
+"planning.budgetCharts.recordsEmpty" = "Ningún registro cuenta en este período.";
+"planning.budgetCharts.recordsMore" = "Y %d más. Los ves en Registros.";
 "planning.budgetCharts.byCategoryHint" = "Toca una categoría para ver subcategorías.";
 "planning.budgetCharts.byCategoryTitle" = "Por categoría";
 "planning.budgetCharts.spendingHint" = "Tu gasto acumulado día por día.";
 "planning.budgetCharts.spendingTitle" = "Gasto del período";
-"planning.budgetCharts.historyHint" = "Los últimos 6 períodos. En rosa, los que pasaron tu límite; la línea discontinua es el límite.";
+"planning.budgetCharts.historyHint" = "Los últimos 6 períodos. En rosa, los que pasaron tu límite; la línea discontinua es el límite. Toca una barra para ver ese período.";
 "planning.budgetCharts.historyTitle" = "Historial";
 
 // MARK: - Budgets

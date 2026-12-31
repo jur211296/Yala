@@ -47,6 +47,9 @@
 "metas.detail.rhythm %@" = "Je tempo: %@ per maand, het gemiddelde van de laatste 3 maanden, met de rente van de rekening.";
 "metas.detail.monthly" = "Krijgt van wat binnenkomt";
 "metas.detail.explain" = "Opnemen zet het geld terug als niet toegewezen. Gebruiken legt een uitgave vast die met het doel is betaald: het doel daalt en de uitgave telt niet mee in je budget van de maand.";
+"metas.detail.movements" = "Bewegingen";
+"metas.detail.movement.cameIn" = "Van wat binnenkwam";
+"metas.detail.movement.left" = "Van de rekening af";
 "metas.detail.doneNotice" = "Gelukt! Het geld blijft in het doel tot je het gebruikt of opneemt.";
 "metas.detail.edit" = "Wijzig";
 "metas.detail.delete" = "Spaardoel verwijderen";

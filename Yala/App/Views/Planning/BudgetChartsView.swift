@@ -19,6 +19,7 @@ struct BudgetChartsView: View {
     @Bindable var viewModel: BudgetsViewModel
 
     @State private var selectedCategory: String?
+    @State private var selectedSubcategory: String?
 
     // Local period state (independent from viewModel's global period)
     @State private var localSelectedWeek: Date = Date.now
@@ -205,6 +206,17 @@ struct BudgetChartsView: View {
                             // empuja dentro de la pestaña de Planificación, donde un `withAnimation` no anima. Al cambiar de
                             // período, en seco: sus filas van por posición y los nombres se fundirían uno sobre otro.
                             .animation(reduceMotion ? nil : DS.Animation.selection, value: selectedCategory)
+                            .animation(reduceMotion ? nil : DS.Animation.selection, value: selectedSubcategory)
+                    }
+
+                    // 5. Los registros que forman lo gastado, con el filtro de arriba (PRE-20, YAL-889).
+                    sectionWithHeader(
+                        title: L10n.Planning.BudgetCharts.recordsTitle,
+                        hint: L10n.Planning.BudgetCharts.recordsHint
+                    ) {
+                        BudgetCountingRecordsList(
+                            budget: budget, viewModel: viewModel, interval: localDateInterval,
+                            categoria: selectedCategory, subcategoria: selectedSubcategory)
                     }
                 }
                 .padding(.vertical, DS.Spacing.lg)
@@ -247,6 +259,48 @@ struct BudgetChartsView: View {
                 )
                 .yalaSheetDetents([.medium])
                 .presentationDragIndicator(.visible)
+            }
+        }
+    }
+
+    // MARK: - Tocar una barra del historial (PRE-34, YAL-889)
+
+    /// El período de una barra: las seis cuentan hacia atrás desde el de la lista.
+    private func historyInterval(offset: Int) -> DateInterval? {
+        guard let periodType else { return nil }
+        return BudgetsViewModel.historyInterval(
+            periodType: periodType, offset: offset, selectedWeek: viewModel.selectedWeek,
+            selectedMonth: viewModel.selectedMonth, selectedYear: viewModel.selectedYear,
+            payCycle: viewModel.monthlyUsesPayCycle, calendar: userConfiguredCalendar())
+    }
+
+    /// Lleva las gráficas al período de la barra. El de la lista y las seis barras no se mueven.
+    private func showPeriod(ofBar index: Int, total: Int) {
+        let offset = BarrasDelHistorial.desplazamiento(indice: index, total: total)
+        guard let interval = historyInterval(offset: offset), interval.start != localDateInterval.start else { return }
+        DS.Haptic.selection()
+        draggingDate = nil
+        switch periodType {
+        case .weekly: localSelectedWeek = interval.start
+        case .monthly: localSelectedMonth = interval.start
+        case .yearly: localSelectedYear = viewModel.selectedYear + offset
+        default: break
+        }
+    }
+
+    /// Una columna por barra, a todo el alto: una barra baja no da para el dedo.
+    private func historyBarButtons(_ data: [BudgetsViewModel.HistoryBar], selected: Int?) -> some View {
+        HStack(spacing: 0) {
+            ForEach(Array(data.enumerated()), id: \.offset) { index, item in
+                Button {
+                    showPeriod(ofBar: index, total: data.count)
+                } label: {
+                    Color.clear.contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(item.label): \(appPreferences.currencyHablada(item.spent, currencyCode: budget.currencyCode))")
+                .accessibilityAddTraits(index == selected ? .isSelected : [])
+                .accessibilityIdentifier("budget_history_bar_\(index)")
             }
         }
     }
@@ -311,19 +365,23 @@ struct BudgetChartsView: View {
         )
         // Un monto fijo: una sola línea, como siempre. Con una regla cada período tiene su límite y lo marca su barra.
         let uniformLimit = BudgetsViewModel.historyLimitIsUniform(data)
+        let selectedBar = BarrasDelHistorial.elegida(
+            total: data.count, inicioElegido: localDateInterval.start, periodo: historyInterval(offset:))
 
         return Group {
             if data.isEmpty {
                 emptyChartPlaceholder
             } else {
-                Chart(Array(data.enumerated()), id: \.offset) { _, item in
+                Chart(Array(data.enumerated()), id: \.offset) { index, item in
                     BarMark(
                         x: .value("Period", item.label),
                         y: .value("Spent", item.spent)
                     )
                     // El color del estado de cada período, con los umbrales de la barra (decisión 23 de 2.3): neutro, naranja
                     // en el límite o justo en él, rosa solo al pasarse. Sólidos, sin degradado (UX 2.2 · L9-7).
-                    .foregroundStyle(Self.historyBarColor(spent: item.spent, limit: item.limit))
+                    // La del período que se mira va entera y las demás, atenuadas (molde: los seis meses del flujo de caja).
+                    .foregroundStyle(Self.historyBarColor(spent: item.spent, limit: item.limit)
+                        .opacity(selectedBar == nil || selectedBar == index ? 1 : 0.55))
                     .clipShape(RoundedRectangle(cornerRadius: DS.Radius.xs))
 
                     // Data label on top of each bar
@@ -336,12 +394,14 @@ struct BudgetChartsView: View {
                         // `.annotation` no propaga environment objects — AmountText (lee
                         // @Environment(AppPreferences.self)) dispara SIGTRAP aquí. Text pre-resuelto.
                         // Cifra corta («3K»): con el importe entero se pisaban unas con otras (L9-7).
-                        Text(Self.shortK(item.spent))
+                        Text(AmountPrivacy.text(Self.shortK(item.spent), hidden: appPreferences.tapaMontos))
                             .font(DS.Typography.labelTiny)
-                            .foregroundStyle(.secondary)
+                            .fontWeight(selectedBar == index ? .bold : nil)
+                            .foregroundStyle(selectedBar == index ? Color.primary : Color.secondary)
                             .lineLimit(1)
                             .fixedSize()
-                            .accessibilityLabel("\(item.label): \(appPreferences.currencyHablada(item.spent, currencyCode: budget.currencyCode))")
+                            // La lee el botón de su barra.
+                            .accessibilityHidden(true)
                     }
 
                     if uniformLimit, let first = data.first, first.limit > 0 {
@@ -369,9 +429,12 @@ struct BudgetChartsView: View {
                     AxisMarks { value in
                         AxisValueLabel {
                             if let label = value.as(String.self) {
+                                // La barra neutra casi no cambia al atenuarse: el nombre y la cifra dicen cuál se mira.
+                                let esElegida = selectedBar.map { data[$0].label == label } ?? false
                                 Text(label)
                                     .font(DS.Typography.labelTiny)
-                                    .foregroundStyle(.thSecondaryText)
+                                    .fontWeight(esElegida ? .bold : nil)
+                                    .foregroundStyle(esElegida ? theme.primaryText : theme.secondaryText)
                             }
                         }
                     }
@@ -386,6 +449,16 @@ struct BudgetChartsView: View {
                                     .font(DS.Typography.captionSmall)
                                     .foregroundStyle(.thSecondaryText)
                             }
+                        }
+                    }
+                }
+                .chartOverlay { proxy in
+                    GeometryReader { geo in
+                        if let plotFrame = proxy.plotFrame {
+                            let plot = geo[plotFrame]
+                            historyBarButtons(data, selected: selectedBar)
+                                .frame(width: plot.width, height: plot.height)
+                                .offset(x: plot.minX, y: plot.minY)
                         }
                     }
                 }
@@ -405,7 +478,8 @@ struct BudgetChartsView: View {
         // El límite del período que se mira, con la regla del presupuesto (`LimiteDelPresupuesto`), y su «≈».
         let limiteDelPeriodo = LimiteDelPresupuesto.delPeriodo(budget, intervalo: localDateInterval)
         let limit = limiteDelPeriodo.limite
-        let limitLabel = (limiteDelPeriodo.esAproximado ? "≈ " : "") + Self.shortK(limit)
+        let limitLabel = (limiteDelPeriodo.esAproximado ? "≈ " : "")
+            + AmountPrivacy.text(Self.shortK(limit), hidden: appPreferences.tapaMontos)
         let yTop = max(limit, data.last?.cumulative ?? 0) * 1.1
 
         return Group {
@@ -534,6 +608,9 @@ struct BudgetChartsView: View {
         let subData = breakdown.subcategories
         let maxParentAmount = parentData.max(by: { $0.amount < $1.amount })?.amount ?? 1
 
+        // Una categoría elegida que este período no tiene no filtra: si no, saldría todo atenuado y sin subcategorías.
+        let selectedCategory = parentData.contains { $0.name == selectedCategory } ? selectedCategory : nil
+
         let filteredSubs: [(name: String, icon: String, color: String, amount: Double, parentCategoryName: String)]
         if let selected = selectedCategory {
             filteredSubs = subData.filter { $0.parentCategoryName == selected }
@@ -553,7 +630,8 @@ struct BudgetChartsView: View {
                         let isDimmed = selectedCategory != nil && !isSelected
 
                         Button {
-                            selectedCategory = isSelected ? nil : item.name
+                            self.selectedCategory = isSelected ? nil : item.name
+                            selectedSubcategory = nil
                         } label: {
                             breakdownRow(
                                 name: item.name,
@@ -566,6 +644,7 @@ struct BudgetChartsView: View {
                         }
                         .buttonStyle(.plain)
                         .contentShape(Rectangle())
+                        .accessibilityAddTraits(isSelected ? .isSelected : [])
                     }
 
                     // Subcategories
@@ -577,14 +656,27 @@ struct BudgetChartsView: View {
                             .foregroundStyle(.secondary)
                             .frame(maxWidth: .infinity, alignment: .leading)
 
+                        let selectedSub = selectedCategory != nil
+                            && filteredSubs.contains { $0.name == selectedSubcategory } ? selectedSubcategory : nil
                         ForEach(Array(filteredSubs.enumerated()), id: \.offset) { _, item in
-                            breakdownRow(
-                                name: item.name,
-                                icon: item.icon,
-                                color: item.color,
-                                amount: item.amount,
-                                maxAmount: maxSubAmount
-                            )
+                            let isSelected = selectedSub == item.name
+                            // Tocarla enseña solo sus registros abajo (PRE-20); otra vez, los de su categoría.
+                            Button {
+                                self.selectedCategory = item.parentCategoryName
+                                selectedSubcategory = isSelected ? nil : item.name
+                            } label: {
+                                breakdownRow(
+                                    name: item.name,
+                                    icon: item.icon,
+                                    color: item.color,
+                                    amount: item.amount,
+                                    maxAmount: maxSubAmount
+                                )
+                                .opacity(selectedSub == nil || isSelected ? 1 : 0.4)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityAddTraits(isSelected ? .isSelected : [])
+                            .accessibilityIdentifier("budget_subcategory_\(item.name)")
                         }
                     }
                 }
@@ -632,6 +724,8 @@ struct BudgetChartsView: View {
                 BreakdownBarView(amount: amount, maxAmount: maxAmount, color: color)
             }
         }
+        // Dentro de la etiqueta del botón: el hueco entre el nombre y el importe también responde.
+        .contentShape(Rectangle())
     }
 
     /// El color de una barra del historial: el del estado de ese período (`BudgetStatusCounter`).

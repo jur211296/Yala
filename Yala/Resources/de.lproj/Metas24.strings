@@ -47,6 +47,9 @@
 "metas.detail.rhythm %@" = "Dein Tempo: %@ pro Monat, der Schnitt der letzten 3 Monate, mit den Zinsen des Kontos.";
 "metas.detail.monthly" = "Bekommt von dem, was eingeht";
 "metas.detail.explain" = "Abziehen macht das Geld wieder zu nicht zugeordnet. Verwenden erfasst eine Ausgabe, die aus dem Ziel bezahlt wurde: Das Ziel sinkt, und die Ausgabe zählt nicht zum Budget des Monats.";
+"metas.detail.movements" = "Bewegungen";
+"metas.detail.movement.cameIn" = "Von den Eingängen";
+"metas.detail.movement.left" = "Vom Konto abgegangen";
 "metas.detail.doneNotice" = "Geschafft! Das Geld bleibt im Ziel, bis du es verwendest oder abziehst.";
 "metas.detail.edit" = "Bearbeiten";
 "metas.detail.delete" = "Sparziel löschen";

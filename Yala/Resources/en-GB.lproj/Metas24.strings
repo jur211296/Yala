@@ -47,6 +47,9 @@
 "metas.detail.rhythm %@" = "Your pace: %@ a month, the average of the last 3 months, with the account's interest.";
 "metas.detail.monthly" = "Gets from what comes in";
 "metas.detail.explain" = "Withdraw puts the money back as unassigned. Use records an expense paid from the goal: the goal goes down and the expense doesn't count toward this month's budget.";
+"metas.detail.movements" = "Activity";
+"metas.detail.movement.cameIn" = "From what came in";
+"metas.detail.movement.left" = "Left the account";
 "metas.detail.doneNotice" = "You made it! The money stays in the goal until you use it or withdraw it.";
 "metas.detail.edit" = "Edit";
 "metas.detail.delete" = "Delete goal";

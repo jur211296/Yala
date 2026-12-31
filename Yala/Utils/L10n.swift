@@ -5949,6 +5949,12 @@ nonisolated enum L10n {
             static func spentOf(_ spent: String, _ limit: String) -> String {
                 String(format: ls("planning.budgetCharts.spentOf", comment: ""), spent, limit)
             }
+            static var recordsTitle: String { ls("planning.budgetCharts.recordsTitle", comment: "") }
+            static var recordsHint: String { ls("planning.budgetCharts.recordsHint", comment: "") }
+            static var recordsEmpty: String { ls("planning.budgetCharts.recordsEmpty", comment: "") }
+            static func recordsMore(_ count: Int) -> String {
+                String(format: ls("planning.budgetCharts.recordsMore", comment: ""), count)
+            }
         }
     }
 
