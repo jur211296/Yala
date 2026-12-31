@@ -73,6 +73,8 @@ nonisolated extension L10n {
             static var useWhenRecordingFooter: String { l7("category.useWhenRecording.footer") }
             /// Una categoría o subcategoría con el nombre de otra no se guarda (YAL-871).
             static var nameTaken: String { l7("category.nameTaken") }
+            /// Bajo «Gasto / Ingreso» al crear una (YAL-888).
+            static var sideIsFixed: String { l7("category.sideIsFixed") }
             static var hideAction: String { l7("category.hideAction") }
             static var moveRecordsAction: String { l7("category.moveRecordsAction") }
             static func cannotDeleteChoiceMessage(_ count: Int) -> String {

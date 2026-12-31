@@ -7191,6 +7191,7 @@
 "category.useWhenRecording" = "Utiliser à la saisie";
 "category.useWhenRecording.footer" = "Si tu la désactives, elle n'apparaît plus à la saisie. Tes enregistrements ne changent pas.";
 "category.nameTaken" = "Il en existe déjà une avec ce nom.";
+"category.sideIsFixed" = "Dépense ou revenu ne peut plus être changé ensuite : ses enregistrements changeraient de côté.";
 "category.hideAction" = "La masquer";
 "category.moveRecordsAction" = "Déplacer ses enregistrements…";
 "category.cannotDelete.choiceMessage" = "%@ Tu peux la masquer : elle n'apparaît plus à la saisie et l'historique reste. Ou déplacer ses enregistrements vers une autre catégorie et la supprimer.";

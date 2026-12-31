@@ -7190,6 +7190,7 @@
 "category.useWhenRecording" = "Beim Erfassen verwenden";
 "category.useWhenRecording.footer" = "Wenn du das ausschaltest, erscheint sie beim Erfassen nicht mehr. Deine Einträge bleiben, wie sie sind.";
 "category.nameTaken" = "Es gibt schon eine mit diesem Namen.";
+"category.sideIsFixed" = "Ausgabe oder Einnahme lässt sich später nicht ändern: Die Einträge würden die Seite wechseln.";
 "category.hideAction" = "Ausblenden";
 "category.moveRecordsAction" = "Einträge verschieben…";
 "category.cannotDelete.choiceMessage" = "%@ Du kannst sie ausblenden: Sie erscheint beim Erfassen nicht mehr und der Verlauf bleibt. Oder du verschiebst ihre Einträge in eine andere Kategorie und löschst sie.";

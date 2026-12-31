@@ -18,6 +18,7 @@ struct TagFormView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     @Environment(EntityDeletionService.self) private var deletionService
+    @Environment(\.salirARegistros) private var salirARegistros
 
     @State private var viewModel: TagFormViewModel
 
@@ -58,6 +59,11 @@ struct TagFormView: View {
                     colorSection
                     statusSection
 
+                    if let tag = viewModel.tagToEdit, !tag.isDeleted {
+                        VerEnRegistrosSeccion(
+                            filtro: .etiqueta(tag.persistentModelID), hayCambios: viewModel.hasUnsavedChanges,
+                            titulo: L10n.Common.actions)
+                    }
                     if viewModel.isEditing {
                         deleteSection
                     }
@@ -274,7 +280,8 @@ struct TagFormView: View {
     }
 
     private var deleteSection: some View {
-        SectionBox(title: L10n.Common.actions) {
+        // «Acciones» lo lleva ya «Ver en Registros» cuando sale encima.
+        SectionBox(title: salirARegistros == nil ? L10n.Common.actions : "") {
             Button(role: .destructive) {
                 deleteDialogRecordCount = viewModel.tagToEdit?.transactions?.count ?? 0
                 isShowingDeleteConfirmation = true

@@ -264,15 +264,22 @@ private final class Boleto: UIView {
 
 // MARK: - La fila que lo recibe
 
+extension EnvironmentValues {
+    /// Solo la fila del Panel recibe el gasto que llega volando. La hoja de una cuenta lo apaga: pinta la misma fila.
+    @Entry var recibeElVueloDelGasto = true
+}
+
 private struct LlegadaDelGasto: ViewModifier {
     let registro: PersistentIdentifier
+    @Environment(\.recibeElVueloDelGasto) private var recibeElVuelo
 
     /// Opcional: la vista previa del «?» y las pruebas no llevan navegación.
     @Environment(SceneNavigation.self) private var navigation: SceneNavigation?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var espera: VueloDelGasto.Espera? {
-        navigation.map { VueloDelGasto.Espera(registro: registro, ventana: $0.id) }
+        guard recibeElVuelo else { return nil }
+        return navigation.map { VueloDelGasto.Espera(registro: registro, ventana: $0.id) }
     }
 
     func body(content: Content) -> some View {

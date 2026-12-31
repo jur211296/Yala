@@ -7202,6 +7202,7 @@
 "category.useWhenRecording" = "Gebruiken bij boeken";
 "category.useWhenRecording.footer" = "Zet je dit uit, dan verschijnt ze niet meer bij het boeken. Je boekingen blijven hetzelfde.";
 "category.nameTaken" = "Er is er al een met die naam.";
+"category.sideIsFixed" = "Uitgave of inkomsten kun je later niet wijzigen: de boekingen zouden van kant wisselen.";
 "category.hideAction" = "Verbergen";
 "category.moveRecordsAction" = "Boekingen verplaatsen…";
 "category.cannotDelete.choiceMessage" = "%@ Je kunt haar verbergen: ze verschijnt niet meer bij het boeken en de geschiedenis blijft. Of verplaats de boekingen naar een andere categorie en verwijder haar.";

@@ -69,6 +69,10 @@ struct CategoryDetailView: View {
                 header
                 detailsSection
                 subcategoriesSection
+                if !viewModel.isNewCategory, let category = viewModel.readableCategory {
+                    VerEnRegistrosSeccion(
+                        filtro: .categoria(category.persistentModelID), hayCambios: viewModel.hasUnsavedChanges)
+                }
                 // «Eliminar» al fondo, como en cuentas y etiquetas: en medio se tocaba sin querer (L7-11).
                 deleteSection
             }
@@ -254,6 +258,11 @@ struct CategoryDetailView: View {
                         CategoryNameTakenNote()
                     }
 
+                    if viewModel.isNewCategory {
+                        SubsectionDivider()
+                        ladoDeLaCategoria
+                    }
+
                     SubsectionDivider()
 
                     // «Usar al registrar» con su pie, y sin alerta al apagarlo: la alerta salía antes de guardar,
@@ -274,6 +283,26 @@ struct CategoryDetailView: View {
                 }
             }
         }
+    }
+
+    /// Gasto o ingreso, solo al crearla: después no se cambia (CTA-53).
+    private var ladoDeLaCategoria: some View {
+        VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+            Picker(L10n.Transaction.type, selection: $viewModel.isIncome) {
+                Text(TransactionType.expense.displayName).tag(false)
+                Text(TransactionType.income.displayName).tag(true)
+            }
+            .pickerStyle(.segmented)
+            .accessibilityLabel(L10n.Transaction.type)
+            .accessibilityIdentifier("category_side_picker")
+
+            Text(L10n.UXL7.Categories.sideIsFixed)
+                .font(DS.Typography.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding()
+        .onChange(of: viewModel.isIncome) { viewModel.applySide() }
     }
 
     // Delete button (only for user-created categories, not system categories)

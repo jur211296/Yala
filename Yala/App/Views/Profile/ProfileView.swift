@@ -1361,7 +1361,11 @@ struct ProfileView: View {
         deleteAccountPresentations(signOutPresentations(settingsSheets(
             settingsContainer
                 // UX 2.2 · L16-16: «Hacerlo ahora» del cierre de un tutorial, que vive dentro de esta pila.
-                .environment(\.tutorialDoItNow, TutorialDoItNowAction { doTutorialNow($0) }))))
+                .environment(\.tutorialDoItNow, TutorialDoItNowAction { doTutorialNow($0) })
+                // «Ver en Registros» de una cuenta, una categoría o una etiqueta (YAL-888). En solo grupos no hay Registros.
+                .environment(\.salirARegistros, isGroupsFocusedShell ? nil : SalirARegistrosAction {
+                    leaveSettings(then: [.navigate(.recordsStandalone)])
+                }))))
         // Sin tour de Ajustes ni tour Pro (opción B de Jürgen, 20-nov-2026): lo de Pro se enseña en «¡Listo! Tienes Pro».
         .task {
             // Como antes, ni en uitest ni en solo grupos.

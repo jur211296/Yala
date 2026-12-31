@@ -7190,6 +7190,7 @@
 "category.useWhenRecording" = "Usar ao registrar";
 "category.useWhenRecording.footer" = "Se você desligar, ela deixa de aparecer ao registrar. Seus registros não mudam.";
 "category.nameTaken" = "Já existe uma com esse nome.";
+"category.sideIsFixed" = "Despesa ou receita não pode ser alterado depois: os registros mudariam de lado.";
 "category.hideAction" = "Ocultar";
 "category.moveRecordsAction" = "Mover os registros…";
 "category.cannotDelete.choiceMessage" = "%@ Você pode ocultá-la: ela deixa de aparecer ao registrar e o histórico fica. Ou mover os registros para outra categoria e excluí-la.";
