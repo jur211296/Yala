@@ -57,9 +57,8 @@ const ES = {
   contraAnterior: "vs período anterior",
   /** Solo de la web: en «Configurar Panel», en qué columna sale cada sección. */
   columna: { izquierda: "Columna izquierda", derecha: "Columna derecha" },
-  /** Solo de la web, de la maqueta: lo que espera en la Bandeja y los próximos pagos. */
+  /** Solo de la web, de la maqueta: lo que espera en la Bandeja. */
   porRevisar: "Por revisar",
-  loQueViene: "Lo que viene",
   /** Solo de la web, de la maqueta: el Panel de una cuenta sin registros. */
   nuevo: {
     hola: "¡Hola! Soy Yala IA.",
@@ -134,7 +133,6 @@ const ES_AR: Textos = {
   contraAnterior: "vs período anterior",
   columna: { izquierda: "Columna izquierda", derecha: "Columna derecha" },
   porRevisar: "Por revisar",
-  loQueViene: "Lo que viene",
   nuevo: {
     hola: "¡Hola! Soy Yala IA.",
     texto: "Con tu primer registro te empiezo a mostrar en qué se va tu plata.",
@@ -206,7 +204,6 @@ const ES_ES: Textos = {
   contraAnterior: "vs período anterior",
   columna: { izquierda: "Columna izquierda", derecha: "Columna derecha" },
   porRevisar: "Por revisar",
-  loQueViene: "Lo que viene",
   nuevo: {
     hola: "¡Hola! Soy Yala IA.",
     texto: "Con tu primer registro te empiezo a mostrar en qué se va tu dinero.",
@@ -278,7 +275,6 @@ const EN: Textos = {
   contraAnterior: "vs previous period",
   columna: { izquierda: "Left column", derecha: "Right column" },
   porRevisar: "To review",
-  loQueViene: "Coming up",
   nuevo: {
     hola: "Hi! I'm Yala AI.",
     texto: "Once you log your first record, I'll start showing you where your money goes.",
@@ -350,7 +346,6 @@ const DE: Textos = {
   contraAnterior: "vs vorheriger Zeitraum",
   columna: { izquierda: "Linke Spalte", derecha: "Rechte Spalte" },
   porRevisar: "Zu prüfen",
-  loQueViene: "Was ansteht",
   nuevo: {
     hola: "Hallo! Ich bin Yala KI.",
     texto: "Mit deinem ersten Eintrag zeige ich dir, wohin dein Geld geht.",
@@ -422,7 +417,6 @@ const FR: Textos = {
   contraAnterior: "vs période précédente",
   columna: { izquierda: "Colonne de gauche", derecha: "Colonne de droite" },
   porRevisar: "À vérifier",
-  loQueViene: "À venir",
   nuevo: {
     hola: "Salut ! Je suis Yala IA.",
     texto: "Dès ton premier enregistrement, je te montre où part ton argent.",
@@ -494,7 +488,6 @@ const IT: Textos = {
   contraAnterior: "vs periodo precedente",
   columna: { izquierda: "Colonna di sinistra", derecha: "Colonna di destra" },
   porRevisar: "Da controllare",
-  loQueViene: "In arrivo",
   nuevo: {
     hola: "Ciao! Sono Yala IA.",
     texto: "Con la tua prima registrazione inizio a mostrarti dove vanno i tuoi soldi.",
@@ -566,7 +559,6 @@ const JA: Textos = {
   contraAnterior: "前期間と比較",
   columna: { izquierda: "左の列", derecha: "右の列" },
   porRevisar: "確認待ち",
-  loQueViene: "これからの予定",
   nuevo: {
     hola: "こんにちは！Yala AIです。",
     texto: "最初の記録をつけると、お金の使い道をお見せします。",
@@ -638,7 +630,6 @@ const NL: Textos = {
   contraAnterior: "vs vorige periode",
   columna: { izquierda: "Linkerkolom", derecha: "Rechterkolom" },
   porRevisar: "Te controleren",
-  loQueViene: "Wat eraan komt",
   nuevo: {
     hola: "Hoi! Ik ben Yala AI.",
     texto: "Vanaf je eerste boeking laat ik je zien waar je geld naartoe gaat.",
@@ -710,7 +701,6 @@ const PL: Textos = {
   contraAnterior: "vs poprzedni okres",
   columna: { izquierda: "Lewa kolumna", derecha: "Prawa kolumna" },
   porRevisar: "Do sprawdzenia",
-  loQueViene: "Co cię czeka",
   nuevo: {
     hola: "Cześć! Jestem Yala AI.",
     texto: "Od pierwszego wpisu pokażę ci, na co idą twoje pieniądze.",
@@ -782,7 +772,6 @@ const PT_BR: Textos = {
   contraAnterior: "em relação ao período anterior",
   columna: { izquierda: "Coluna da esquerda", derecha: "Coluna da direita" },
   porRevisar: "Para revisar",
-  loQueViene: "O que vem por aí",
   nuevo: {
     hola: "Oi! Eu sou a Yala IA.",
     texto: "Com seu primeiro registro, começo a mostrar para onde vai seu dinheiro.",
@@ -854,7 +843,6 @@ const PT_PT: Textos = {
   contraAnterior: "em relação ao período anterior",
   columna: { izquierda: "Coluna da esquerda", derecha: "Coluna da direita" },
   porRevisar: "Por rever",
-  loQueViene: "O que aí vem",
   nuevo: {
     hola: "Olá! Sou a Yala IA.",
     texto: "Com o teu primeiro registo, começo a mostrar-te para onde vai o teu dinheiro.",
@@ -926,7 +914,6 @@ const ZH: Textos = {
   contraAnterior: "对比上一时段",
   columna: { izquierda: "左栏", derecha: "右栏" },
   porRevisar: "待检查",
-  loQueViene: "即将到来",
   nuevo: {
     hola: "你好！我是 Yala AI。",
     texto: "记下第一笔，我就开始告诉你钱花在哪里。",

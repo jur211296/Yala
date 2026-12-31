@@ -71,7 +71,6 @@ export const ZH_HANS: Texts = {
     enQueGastaste: "本月钱花在了哪里",
     sinGastos: "本月还没有支出。",
     sinRegistros: "没有可显示的记录。",
-    sinCuentas: "你还没有账户。请在 iPhone 上创建。",
     hoy: "今天",
     ayer: "昨天",
     buscar: "搜索备注",

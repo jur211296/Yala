@@ -13,10 +13,11 @@
  * Con cuentas filtradas, el saldo, «Tu dinero hoy», lo del mes y lo ganado por el tipo de cambio son los de esas cuentas. Los
  * días 1 y 2, debajo de la cifra, «Día 1 de 31» con dos atajos a otro período (`panel/inicioDeMes.ts`).
  * «Solo gastos» abre con lo gastado del período y lo gastado con cada cuenta, sin el saldo, «Tu dinero hoy» ni las entradas, y sin ingresos en la lista. Una
- * cuenta sin registros ve los primeros pasos en lugar de las tarjetas.
+ * cuenta sin registros ve los primeros pasos en lugar de las tarjetas, y le siguen encima de ellas hasta que los termina o los cierra
+ * (`PrimerosPasos.tsx`). Con registros y sin ninguna cuenta, «Crea una cuenta» se ofrece aquí mismo.
  */
 import { Fragment, useEffect, useId, useState, type ReactNode } from "react";
-import { ArrowDown, ArrowDownRight, ArrowUp, ArrowUpRight, Banknote, ChevronRight, CircleHelp, CircleSlash2, Download, Plus, SlidersHorizontal, X, type LucideIcon } from "lucide-react";
+import { ArrowDown, ArrowDownRight, ArrowUp, ArrowUpRight, ChevronRight, CircleHelp, CircleSlash2, SlidersHorizontal, X } from "lucide-react";
 import { texts } from "../i18n";
 import { tCifra } from "../i18n/areas/cifra-grande";
 import { tCuentas } from "../i18n/areas/cuentas";
@@ -38,7 +39,7 @@ import { AvisoSinCuenta } from "./SinCuenta";
 import { TarjetaCambiaria, TarjetaTipoCambio } from "./Divisas";
 import { Gota, useGotaVisible } from "./mascota/Gota";
 import { Monto } from "./Monto";
-import { capaDe, nav, usePaso } from "./navegacion";
+import { capaDe, nav, usePaso, type Sec } from "./navegacion";
 import { compartir } from "./filtrosCompartidos";
 import {
   cambiosDelPanel,
@@ -73,7 +74,7 @@ import { inicioDeMes, type InicioDeMes } from "./panel/inicioDeMes";
 import { cifraDeCuenta } from "./panel/cuentas";
 import { aspectoDe } from "../../worker/lecturas/disenoTarjeta";
 import { fondoDe } from "./tarjeta/Cara";
-import { NuevaCuenta } from "./tarjeta/NuevaCuenta";
+import { PrimerosPasos, SinCuentas } from "./PrimerosPasos";
 import { columnasDelPanel, COLUMNA } from "./panel/columnas";
 import {
   aEstadisticas,
@@ -101,7 +102,7 @@ import { InsightsIA } from "./panel/InsightsIA";
 const t = texts();
 
 /** A dónde llevan los enlaces del Panel. */
-export type DestinoPanel = "registros" | "cuentas" | "estadisticas" | "presupuestos" | "pagos" | "bandeja";
+export type DestinoPanel = Sec;
 
 function Skeleton() {
   return (
@@ -408,7 +409,8 @@ export function Panel({
         {inicio ? <LineaDeInicio i={inicio} onPeriodo={(periodo) => cambiar({ periodo })} /> : null}
       </section>
       <AvisoSinCuenta n={data.sin_cuenta ?? 0} alMover={alCambiar} />
-      {unaColumna && secciones.cuentas ? (
+      {!sinDatos && (agrupadas || cuentasFallo) && visibles.length === 0 ? <SinCuentas divisa={total.divisa} onCuenta={alCambiar} /> : null}
+      {unaColumna && secciones.cuentas && (visibles.length > 0 || !agrupadas) ? (
         <section className="finanzas" aria-label={t.app.tusFinanzas}>
           {gastadoEn && visibles.length > 0 ? <p className="cap finanzas-r">{tPanel.gastadoEn(nombrePeriodo(gastadoEn, cal))}</p> : null}
           {!agrupadas && !cuentasFallo ? (
@@ -425,11 +427,11 @@ export function Panel({
                 </a>
               </div>
             </div>
-          ) : sinDatos ? null : (
-            <p className="note-y">{t.app.sinCuentas}</p>
-          )}
+          ) : null}
         </section>
       ) : null}
+
+      <PrimerosPasos sinRegistros={sinDatos} conCuentas={visibles.length > 0} divisa={total.divisa} onCuenta={alCambiar} onGo={onGo} />
 
       {sinDatos ? null : (
         <div className="pt-barra">
@@ -454,8 +456,6 @@ export function Panel({
           onClose={() => nav().cerrar()}
         />
       ) : null}
-
-      {sinDatos ? <PrimerosPasos conCuentas={visibles.length > 0} divisa={total.divisa} onCuenta={retry} onGo={onGo} /> : null}
 
       {(() => {
         /** La salud, lo que espera en la Bandeja y lo ganado o perdido por el tipo de cambio: siempre, y sin orden propio. */
@@ -550,69 +550,20 @@ function SaludDeLaGota({ periodo, alCambiar }: { periodo: Periodo; alCambiar: ()
   );
 }
 
-/** El Panel de quien aún no tiene registros: la Gota saluda y propone por dónde empezar. */
-function PrimerosPasos({ conCuentas, divisa, onCuenta, onGo }: { conCuentas: boolean; divisa: string; onCuenta: () => void; onGo: (s: DestinoPanel) => void }) {
-  const [creando, setCreando] = useState(false);
-  const tn = tPanel.nuevo;
-  const pasos: { Icono: LucideIcon; titulo: string; texto: string; boton: string; ir: () => void }[] = [
-    ...(conCuentas ? [] : [{ Icono: Banknote, ...tn.cuenta, ir: () => setCreando(true) }]),
-    { Icono: Plus, ...tn.registro, ir: () => nav().abrir({ tipo: "nuevo" }) },
-    {
-      Icono: Download,
-      ...tn.importar,
-      ir: () => {
-        onGo("registros");
-        nav().abrir({ tipo: "importar" });
-      },
-    },
-  ];
-  return (
-    <section className="pt-nuevo" aria-label={tn.hola}>
-      <div className="pt-hola">
-        <Gota estado="bienvenida" lado={112} mov="gesto" amplia />
-        <div>
-          <h2>{tn.hola}</h2>
-          <p>{tn.texto}</p>
-        </div>
-      </div>
-      <div className="pt-pasos">
-        {pasos.map(({ Icono, titulo, texto, boton, ir }, i) => (
-          <section key={titulo} className="cd" aria-label={titulo}>
-            <Icono aria-hidden={true} focusable={false} />
-            <h2>{titulo}</h2>
-            <p>{texto}</p>
-            <button type="button" className={i === 0 ? "btn-p" : "btn-s"} onClick={ir}>
-              {boton}
-            </button>
-          </section>
-        ))}
-      </div>
-      {creando ? (
-        <NuevaCuenta
-          divisa={divisa}
-          usados={[]}
-          onCerrar={() => setCreando(false)}
-          onGuardado={() => {
-            setCreando(false);
-            onCuenta();
-          }}
-        />
-      ) : null}
-    </section>
-  );
-}
-
 const ed = tAjustes.edicion;
 const IC = { "aria-hidden": true, focusable: false } as const;
 
 /** Una fila de «Configurar Panel»: nombre y descripción, el interruptor y, si se mueve, subir y bajar. */
-function FilaConfig({ nombre, desc, columna, visible, onVisible, i, total, onMover }: {
+export function FilaConfig({ nombre, desc, columna, visible, bloqueada, onVisible, i, total, onMover }: {
   nombre: string;
   desc?: string;
   /** En qué columna sale con las dos a la vista; con una sola, el dato se oculta (`panel.css`). */
   columna?: string;
-  visible: boolean;
-  onVisible: (v: boolean) => void;
+  /** Sin `onVisible`, la fila solo se mueve. */
+  visible?: boolean;
+  /** Ahora no se puede encender: ya están todas las que caben. */
+  bloqueada?: boolean;
+  onVisible?: (v: boolean) => void;
   i?: number;
   total?: number;
   onMover?: (paso: -1 | 1) => void;
@@ -620,7 +571,7 @@ function FilaConfig({ nombre, desc, columna, visible, onVisible, i, total, onMov
   const id = useId();
   return (
     <div className="aj-fila" style={{ alignItems: "center", gap: 10 }}>
-      <label htmlFor={id} className="aj-t" style={{ flex: 1, minWidth: 0 }}>
+      <label htmlFor={onVisible ? id : undefined} className="aj-t" style={{ flex: 1, minWidth: 0 }}>
         <b>{nombre}</b>
         {desc ? <span>{desc}</span> : null}
         {columna ? <span className="pt-columna">{columna}</span> : null}
@@ -635,7 +586,7 @@ function FilaConfig({ nombre, desc, columna, visible, onVisible, i, total, onMov
           </button>
         </span>
       ) : null}
-      <input id={id} className="sw" type="checkbox" role="switch" checked={visible} onChange={(e) => onVisible(e.target.checked)} />
+      {onVisible ? <input id={id} className="sw" type="checkbox" role="switch" checked={visible === true} disabled={bloqueada} onChange={(e) => onVisible(e.target.checked)} /> : null}
     </div>
   );
 }

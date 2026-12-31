@@ -78,6 +78,8 @@ const SPANISH_FORBIDDEN =
 const SAME_AS_SPANISH = new Set([
   // Igual en portugués en la app: `saludDetalle.budgets.seeAll` (YAL-893).
   "bVerTodos",
+  // Igual en portugués en la app: `setup.deck.step.record` (YAL-882).
+  "pasoRegistro",
   // Igual en portugués en la app: `scheduled.editor.logo.autoNamed` (YAL-872).
   "automaticoDe",
   // Iguales en portugués en la app: `budgets.period.typeLabel`, `presupuestosIA.ajustes.inteligentes`, `settings.budgetsFavoritesReorder`

@@ -14,9 +14,10 @@
 import { CandadoProIPhone } from "../CandadoProIPhone/CandadoProIPhone";
 import { QueIncluyePro } from "../PlanGratis/TablaPro";
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
-import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronRight, CircleHelp, Download, ExternalLink, FileText, Hand, Hash, Mail, Megaphone, Pencil, Plus, Sparkles, Tag, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, BookOpen, Check, ChevronRight, CircleHelp, Download, ExternalLink, FileText, Hand, Hash, Mail, Megaphone, Pencil, Plus, Sparkles, Tag, X } from "lucide-react";
 import { lang, texts } from "../../i18n";
-import { enlacesDeAyuda, lineaDelPlan, tAjustes as ta } from "../../i18n/areas/ajustes";
+import { tPasos } from "../../i18n/areas/primeros-pasos";
+import { enlacesDeAyuda, GUIAS, lineaDelPlan, tAjustes as ta } from "../../i18n/areas/ajustes";
 import { tPresupuestos as tp } from "../../i18n/areas/presupuestos";
 import type { Catalogos, CategoriaDeCatalogo, EtiquetaDeCatalogo, SubcategoriaDeCatalogo } from "../../../worker/lecturas/catalogos";
 import type { Plan } from "../../../worker/lecturas/plan";
@@ -774,12 +775,15 @@ function HojaFormEtiqueta({ e, enUso, onCerrar, onGuardado }: { e: EtiquetaDeCat
 }
 
 /** Una fila que abre una página de fuera, en otra pestaña. */
-function Externo({ href, color, icono, titulo }: { href: string; color: string; icono: ReactNode; titulo: string }) {
+function Externo({ href, color, icono, titulo, nota }: { href: string; color: string; icono: ReactNode; titulo: string; nota?: string }) {
   const correo = href.startsWith("mailto:");
   return (
     <a className="aj-fila aj-ir" href={href} {...(correo ? {} : { target: "_blank", rel: "noopener noreferrer" })}>
       <Cuadro color={color}>{icono}</Cuadro>
-      <span className="aj-t">{titulo}</span>
+      <span className="aj-t">
+        {titulo}
+        {nota ? <span>{nota}</span> : null}
+      </span>
       {correo ? <ChevronRight className="aj-chev" {...I} /> : <ExternalLink className="aj-chev" {...I} />}
     </a>
   );
@@ -795,6 +799,7 @@ export function Ayuda() {
           {ta.ayuda}
         </h2>
         <div className="aj-grupo">
+          <Externo href={GUIAS} color="#5856D6" icono={<BookOpen {...I} />} titulo={tPasos.aprende} nota={tPasos.aprendeNota} />
           <Externo href={e.faq} color="#FF9500" icono={<CircleHelp {...I} />} titulo={ta.faq} />
           <Externo href={e.novedades} color="#FF2D55" icono={<Megaphone {...I} />} titulo={ta.novedades} />
           <Externo href={e.contacto} color="#30B0C7" icono={<Mail {...I} />} titulo={ta.contacto} />

@@ -191,6 +191,7 @@ export function Apuntar({
   recientes,
   filtro = SIN_FILTRO,
   inicial,
+  modoInicial = null,
   onDividir,
   onCuentas,
 }: {
@@ -217,6 +218,8 @@ export function Apuntar({
   filtro?: FiltroDeCuentas;
   /** Un registro nuevo que nace con esto puesto: tu parte de una boleta dividida. La cuenta la pone la hoja, en esa moneda. */
   inicial?: InicialDeRegistro;
+  /** Abre ya en la voz o en la foto: se eligió en el «+» del celular. */
+  modoInicial?: ModoCaptura | null;
   /** Abrir «Dividir una boleta» desde la foto. */
   onDividir?: () => void;
   /** Se creó una cuenta desde la hoja: hay que volver a pedirlas. */
@@ -284,7 +287,7 @@ export function Apuntar({
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   /** Apuntar con IA (solo en un registro nuevo): el modo elegido, o `null` para la hoja de siempre. */
-  const [modoIA, setModoIA] = useState<ModoCaptura | null>(null);
+  const [modoIA, setModoIA] = useState<ModoCaptura | null>(modoInicial);
   /** Favoritos (solo en un registro nuevo): la lista, el último usado, sus etiquetas y las hojas abiertas encima. */
   const favs = useFavoritos(conIA);
   const [favElegido, setFavElegido] = useState<string | null>(null);
@@ -927,14 +930,15 @@ export function Apuntar({
   const cerrarIA = () => (cierreIA.current ? cierreIA.current() : onClose());
   const cabecera = (
     <div className="nr-h">
-      <h2>{modoIA ? tCaptura.conIA : titulo}</h2>
-      <button className="ib" type="button" onClick={conIA && modoIA ? cerrarIA : cerrarHoja} aria-label={t.app.cancelar}>
+      <h2>{modoIA && !faltanCuentas ? tCaptura.conIA : titulo}</h2>
+      <button className="ib" type="button" onClick={conIA && modoIA && !faltanCuentas ? cerrarIA : cerrarHoja} aria-label={t.app.cancelar}>
         <X aria-hidden={true} focusable={false} />
       </button>
     </div>
   );
 
-  if (conIA && modoIA) {
+  // Las cuentas van primero: sin ellas la lectura no sabría a cuál apuntar.
+  if (conIA && modoIA && !faltanCuentas) {
     return (
       <Hoja className="nr" etiqueta={tCaptura.conIA} onClose={cerrarIA}>
         {cabecera}

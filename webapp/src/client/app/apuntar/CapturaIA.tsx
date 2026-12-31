@@ -68,6 +68,8 @@ import { alCerrar, borradorDe, cuerpoDeBandeja, estaCompleta, marcadas, porDia, 
 const t = texts();
 
 export type ModoCaptura = "texto" | "foto" | "voz";
+/** El modo que dice una capa del historial, si es uno. */
+export const modoDeCaptura = (v: string | undefined): ModoCaptura | null => (v === "texto" || v === "foto" || v === "voz" ? v : null);
 
 /** La nota de voz más larga que se graba. */
 export const VOZ_MAX_SEGUNDOS = 120;

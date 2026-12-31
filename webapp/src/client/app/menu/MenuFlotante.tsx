@@ -18,8 +18,9 @@ export interface OpcionDeMenu<T extends string> {
 
 const MARGEN = 8;
 
-export function MenuFlotante<T extends string>({ etiqueta, opciones, elegida, desde, en, onElegir, onCerrar }: {
+export function MenuFlotante<T extends string>({ etiqueta, className, opciones, elegida, desde, en, onElegir, onCerrar }: {
   etiqueta: string;
+  className?: string;
   opciones: readonly OpcionDeMenu<T>[];
   elegida?: T;
   /** Quien lo abrió: a él vuelve el foco. */
@@ -73,7 +74,7 @@ export function MenuFlotante<T extends string>({ etiqueta, opciones, elegida, de
     e.stopPropagation();
   };
   return createPortal(
-    <div ref={caja} className={`fila-opciones${elegida === undefined ? "" : " mf-elige"}`} role="menu" aria-label={etiqueta} style={sitio} onKeyDown={alTeclear} onContextMenu={(e) => e.preventDefault()}>
+    <div ref={caja} className={`fila-opciones${elegida === undefined ? "" : " mf-elige"}${className ? ` ${className}` : ""}`} role="menu" aria-label={etiqueta} style={sitio} onKeyDown={alTeclear} onContextMenu={(e) => e.preventDefault()}>
       {opciones.map((o) => (
         <button
           key={o.id}

@@ -615,34 +615,144 @@
   font-size: 17px;
   line-height: 1.4;
 }
-.pt-pasos {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
-  gap: 20px;
+/* «Trae lo que ya tienes» y «Crea una cuenta»: qué es a la izquierda, su botón a la derecha. */
+.panel .pt-sin {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 20px;
 }
-.pt-pasos .cd {
-  display: grid;
-  grid-template-rows: auto auto 1fr auto;
-  justify-items: start;
-  gap: 6px;
-  padding: 20px;
-}
-.pt-pasos .cd > svg {
-  width: 26px;
-  height: 26px;
-  margin-bottom: 6px;
+.pt-sin > svg {
+  flex: none;
+  width: 24px;
+  height: 24px;
   color: var(--acc);
 }
-.pt-pasos .cd h2 {
+.pt-sin > div {
+  flex: 1;
+  min-width: 0;
+}
+.pt-sin h2 {
   margin: 0;
   font-size: 17px;
 }
-.pt-pasos p {
-  margin: 0;
+.pt-sin p {
+  margin: 2px 0 0;
   color: var(--ink2);
 }
-.pt-pasos button {
-  margin-top: 12px;
+.pt-sin > button {
+  flex: none;
+}
+
+/* Primeros pasos: el de ahora, con su frase; los hechos, con su marca. */
+.panel .pp {
+  padding: 16px 20px 12px;
+}
+.pp-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.pp-h h2 {
+  margin: 0;
+  font-size: 17px;
+}
+.pp-barra {
+  display: flex;
+  gap: 4px;
+  margin: 8px 0 6px;
+}
+.pp-barra i {
+  flex: 1;
+  height: 5px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--ink2) 20%, transparent);
+}
+.pp-barra .si {
+  background: var(--fill);
+}
+.pp-barra .ahora {
+  background: color-mix(in srgb, var(--fill) 45%, transparent);
+}
+.pp ol {
+  margin: 0 -10px;
+  padding: 0;
+  list-style: none;
+}
+.pp-f {
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 10px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pp-f[aria-current="step"] {
+  background: var(--suave);
+}
+.pp-f:hover {
+  background: var(--suave);
+}
+.pp-f:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: -2px;
+}
+.pp-n {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--ink2) 45%, transparent);
+  color: var(--ink2);
+  font-size: 13px;
+  font-weight: 600;
+}
+.pp-f.si .pp-n {
+  border-color: transparent;
+  background: var(--suave);
+  color: var(--acc);
+}
+.pp-n svg {
+  width: 16px;
+  height: 16px;
+}
+.pp-t {
+  flex: 1;
+  min-width: 0;
+}
+.pp-t b {
+  font-weight: 500;
+}
+.pp-f[aria-current="step"] b {
+  font-weight: 600;
+}
+.pp-f.si b {
+  color: var(--ink2);
+}
+.pp-t > span:not(.solo-lectores) {
+  display: block;
+  margin-top: 1px;
+  color: var(--ink2);
+  font-size: 13px;
+}
+.pp-ir {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--ink2);
+}
+.pp-guias {
+  margin-top: 6px;
 }
 
 /* ─── Configurar Panel ─── */
@@ -669,13 +779,15 @@
   .pt-pendiente {
     gap: 16px;
   }
-  .panel :is(.pt-card, .dv-tarjeta, .iai),
-  .pt-pasos .cd {
+  .panel :is(.pt-card, .dv-tarjeta, .iai) {
     padding: 16px;
   }
   .pt-hola {
     align-items: flex-start;
     flex-direction: column;
     gap: 8px;
+  }
+  .panel .pt-sin {
+    flex-wrap: wrap;
   }
 }

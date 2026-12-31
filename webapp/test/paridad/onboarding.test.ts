@@ -231,7 +231,9 @@ describe("el alta en el Worker", () => {
     expect(leerAlta({ ...DATOS, cuentas: [] })).toMatchObject({ ok: false, campo: "cuentas" });
     expect(leerAlta({ ...DATOS, cuentas: Array.from({ length: 6 }, (_, i) => ({ nombre: `C${i}`, tipo: "General", saldo: 0 })) })).toMatchObject({ ok: false, campo: "cuentas" });
     expect(leerAlta({ ...DATOS, cuentas: [{ nombre: "  ", tipo: "General", saldo: 0 }] })).toMatchObject({ ok: false, campo: "nombre" });
-    expect(leerAlta({ ...DATOS, cuentas: [{ nombre: "Visa", tipo: "Tarjeta de crédito", saldo: 0 }] })).toMatchObject({ ok: false, campo: "tipo" });
+    // Desde YAL-882 la tarjeta también, como en la app; un tipo que no existe, no.
+    expect(leerAlta({ ...DATOS, cuentas: [{ nombre: "Visa", tipo: "Tarjeta de crédito", saldo: -80 }] }).ok).toBe(true);
+    expect(leerAlta({ ...DATOS, cuentas: [{ nombre: "Visa", tipo: "Inversión", saldo: 0 }] })).toMatchObject({ ok: false, campo: "tipo" });
     expect(leerAlta({ ...DATOS, cuentas: [{ nombre: "A", tipo: "General", saldo: 1.234 }] })).toMatchObject({ ok: false, campo: "saldo" });
     expect(leerAlta({ ...DATOS, cuentas: [{ nombre: "A", tipo: "General", saldo: 0.29 }] }).ok).toBe(true);
     expect(leerAlta({ ...DATOS, cuentas: [{ nombre: "Caja", tipo: "General", saldo: 0 }, { nombre: "caja", tipo: "Efectivo", saldo: 0 }] })).toMatchObject({ ok: false, campo: "nombre_repetido" });

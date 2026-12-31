@@ -83,7 +83,6 @@ export const PL: Texts = {
     enQueGastaste: "Na co poszły pieniądze w tym miesiącu",
     sinGastos: "W tym miesiącu nie ma jeszcze wydatków.",
     sinRegistros: "Brak wpisów do wyświetlenia.",
-    sinCuentas: "Nie masz jeszcze kont. Utwórz je na iPhonie.",
     hoy: "Dzisiaj",
     ayer: "Wczoraj",
     buscar: "Szukaj w notatkach",

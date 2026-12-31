@@ -72,7 +72,6 @@ export const ES = {
     enQueGastaste: "En qué gastaste este mes",
     sinGastos: "Todavía no hay gastos este mes.",
     sinRegistros: "No hay registros que mostrar.",
-    sinCuentas: "Todavía no tienes cuentas. Créalas en tu iPhone.",
     hoy: "Hoy",
     ayer: "Ayer",
     buscar: "Buscar en las notas",

@@ -104,9 +104,12 @@ export function haciaEstadisticas(e: EstadoEst, contraDeSiempre?: EstadoEst["con
   return { url: escribirDireccion({ sec: "estadisticas", q: direccionDeEst(e, periodoInicial(), contraDeSiempre) }, "panel"), texto: guardarEstado(e) };
 }
 
-/** A dónde lleva el menú: la sección con lo compartido puesto o, si no hay nada elegido, la de siempre. */
-export function destinoCompartido(sec: Sec, home: Sec, de: Compartido | null = memoria): { url: string; texto: string } {
-  const plana = { url: pathOf(sec, home), texto: "" };
+/**
+ * A dónde lleva el menú: la sección con lo compartido puesto o, si no hay nada elegido, la de siempre. `tab`: qué pestaña de
+ * Estadísticas abre («Más» lleva directo a cada una).
+ */
+export function destinoCompartido(sec: Sec, home: Sec, de: Compartido | null = memoria, tab: EstadoEst["tab"] = "resumen"): { url: string; texto: string } {
+  const plana = { url: tab === "resumen" ? pathOf(sec, home) : escribirDireccion({ sec, q: { pestana: tab } }, home), texto: "" };
   if (!de || !(sec in SUYOS)) return plana;
   const pantalla = sec as PantallaConFiltros;
   const filtros = solo(de.filtros, SUYOS[pantalla]);
@@ -117,7 +120,7 @@ export function destinoCompartido(sec: Sec, home: Sec, de: Compartido | null = m
     case "panel":
       return { ...plana, texto: guardarEstadoPanel({ periodo: de.periodo, filtros: filtrosDeEst(filtros) }) };
     case "estadisticas":
-      return haciaEstadisticas({ tab: "resumen", lado: "gasto", dim: "categorias", periodo: de.periodo, filtros: filtrosDeEst(filtros) });
+      return haciaEstadisticas({ tab, lado: "gasto", dim: "categorias", periodo: de.periodo, filtros: filtrosDeEst(filtros) });
     case "registros":
       return { url: escribirDireccion({ sec, q: { periodo: deSiempre ? undefined : periodo, cuenta: filtros.cuenta, categoria: filtros.categoria } }, home), texto: empaquetar({ texto: "", filtros }) };
     case "reportes": {

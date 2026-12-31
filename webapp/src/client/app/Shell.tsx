@@ -7,9 +7,9 @@
  *
  * El marco (rediseño del 28-dic-2026, pieza 3): por encima de 1.120 px, la barra lateral con Registrar, Buscar, las
  * secciones, las cuentas con su saldo, Yala IA con la Gota y el avatar, que abre Ajustes. De 761 a 1.120, la misma barra en
- * íconos. Hasta 760, arriba el logo, la Gota, el ojo y la Bandeja; abajo, cinco pestañas y el «+». Lo que no cabe en las
- * pestañas (Bandeja, Estadísticas, Reportes, Yala IA, Buscar y Ajustes) está en «Más». Qué dirección abre qué, en
- * `navegacion.ts`; los anchos, en `app.css`. Si la persona ocultó la Gota, Yala IA lleva su ícono.
+ * íconos. Hasta 760, arriba el logo, la Gota, el ojo y la Bandeja; abajo, Panel, hasta tres pestañas que elige la persona,
+ * «Más» (`Mas.tsx`, con un acceso a cada pantalla) y el «+», que abre Manual, Voz, Imagen y Yala IA (`BotonMas.tsx`). Qué
+ * dirección abre qué, en `navegacion.ts`; los anchos, en `app.css`. Si la persona ocultó la Gota, Yala IA lleva su ícono.
  *
  * Lote 5: la Bandeja se abre ENCIMA de la sección en la que estabas (panel lateral en escritorio, hoja en el
  * celular), como la hoja de la app. `/bandeja` sigue siendo su dirección; abierta de entrada, debajo va la de inicio. Igual una
@@ -55,6 +55,7 @@ import { Configurar } from "./Configurar";
 import { alNavegar, HojaCuenta, urlCuenta } from "./CuentaDetalle";
 import { Cuentas, PorQueEsteMonto } from "./Cuentas";
 import { Apuntar, type InicialDeRegistro, type RecienGuardado } from "./Apuntar";
+import { modoDeCaptura, type ModoCaptura } from "./apuntar/CapturaIA";
 import { DividirBoleta } from "./DividirBoleta";
 import { Estadisticas } from "./Estadisticas";
 import { Reportes } from "./Reportes";
@@ -71,7 +72,10 @@ import { atajoDe, teclaDe, type Atajo } from "./atajos";
 import { Busqueda, type Destino } from "./Busqueda";
 import { abrirCompartidos, destinoCompartido, olvidarCompartidos } from "./filtrosCompartidos";
 import { urlRegistros, type FiltroInicial } from "./Registros";
-import { capaDe, escribirDireccion, FULL_CLOUD, isPlan, leerDireccion, MAS, nav, pathOf, segmentOf, shortcutLabel, SIDE, sideOf, tabOf, TABS, TABS_SOLO, usePaso, type Sec } from "./navegacion";
+import { capaDe, escribirDireccion, FULL_CLOUD, isPlan, leerDireccion, nav, pathOf, segmentOf, shortcutLabel, SIDE, sideOf, tabOf, TABS_SOLO, barraCon, usePaso, type Sec } from "./navegacion";
+import { useDisposicion } from "./disposicion";
+import { Mas } from "./Mas";
+import { BotonMas } from "./BotonMas";
 import { tNavegacion } from "../i18n/areas/navegacion";
 import { tCuentas } from "../i18n/areas/cuentas";
 import { tCuotas } from "../i18n/areas/cuotas";
@@ -209,13 +213,6 @@ const ICON: Record<Nav, ReactNode> = {
   grupos: Icons.grupos,
   personas: <UserRound aria-hidden={true} focusable={false} />,
   configurar: Icons.configurar,
-};
-/** Los colores de las tarjetas de «Más», los de la maqueta. Yala IA lleva la Gota. */
-const TILE: Partial<Record<Nav, string>> = {
-  bandeja: "#6063f1",
-  estadisticas: "#0e7490",
-  reportes: "#c2410c",
-  ia: "#6063f1",
 };
 const HIDE_KEY = "yala-web-ocultar";
 /** Lo que dura el aviso con «Editar» y «Deshacer», si nadie lo toca. */
@@ -538,9 +535,9 @@ export function Shell({ me }: { me: Me }) {
   }, [hojaAbierta]);
   /** Lo que «Nuevo registro» trae puesto al abrirse desde una boleta dividida, y a quién avisar cuando se guarde. */
   const [parteDeBoleta, setParteDeBoleta] = useState<{ inicial: InicialDeRegistro; alGuardar: () => void } | null>(null);
-  const openApuntar = () => {
+  const openApuntar = (modo: "manual" | ModoCaptura = "manual") => {
     setParteDeBoleta(null);
-    nav().abrir({ tipo: "nuevo" });
+    nav().abrir(modo === "manual" ? { tipo: "nuevo" } : { tipo: "nuevo", modo });
   };
   const registrarParte = (inicial: InicialDeRegistro, alGuardar: () => void) => {
     setParteDeBoleta({ inicial, alGuardar });
@@ -713,7 +710,8 @@ export function Shell({ me }: { me: Me }) {
   // El Panel abre con su cifra y Yala IA con la Gota: su título queda para los lectores de pantalla.
   const sinTitulo = vista === "panel" || (full && vista === "ia");
   const conGota = useGotaVisible();
-  const tab = tabOf(vista, solo);
+  const tabs = solo ? TABS_SOLO : barraCon(useDisposicion().pestanas);
+  const tab = tabOf(vista, solo, tabs);
   const kbd = shortcutLabel(navigator.platform || navigator.userAgent);
 
   // El título de la pestaña del navegador, y el aviso a los lectores de pantalla de que la sección cambió.
@@ -772,25 +770,6 @@ export function Shell({ me }: { me: Me }) {
       teclaDe(s, solo),
     );
 
-  /** «Más» (celular): lo que no cabe en las pestañas. */
-  const enMas = (s: Nav) =>
-    link(
-      s,
-      "tile",
-      false,
-      <>
-        {s === "ia" && conGota ? (
-          <Gota lado={40} mov="quieta" />
-        ) : (
-          <span className="tic" style={{ background: TILE[s] }}>
-            {ICON[s]}
-          </span>
-        )}
-        <b>{nombreDe(s)}</b>
-        {s === "bandeja" ? badge : null}
-      </>,
-    );
-
   const segment = segmentOf(vista);
 
   return (
@@ -810,7 +789,7 @@ export function Shell({ me }: { me: Me }) {
           <i role="img" aria-label="Yala" />
         </div>
         {full ? (
-          <button className="btn-p reg" type="button" onClick={openApuntar} aria-keyshortcuts="N" title={`${t.app.nuevoRegistro} (N)`}>
+          <button className="btn-p reg" type="button" onClick={() => openApuntar()} aria-keyshortcuts="N" title={`${t.app.nuevoRegistro} (N)`}>
             {Icons.plus}
             <span>{tNavegacion.registrar}</span>
           </button>
@@ -961,14 +940,7 @@ export function Shell({ me }: { me: Me }) {
           {full && vista === "ia" ? <ChatIA datos={hoja} pedirDatos={loadHoja} onCambio={trasEscribir} onToast={setToast} /> : null}
           {vista === "configurar" ? <Configurar me={me} onToast={setToast} refresco={refresco} onCambio={trasEscribir} /> : null}
           {vista === "mas" ? (
-            <div className="tiles">
-              {MAS.map((s) => enMas(s as Nav))}
-              <button className="tile" type="button" onClick={openSearch}>
-                <span className="tic">{Icons.search}</span>
-                <b>{t.bus.abrir}</b>
-              </button>
-              {enMas("configurar")}
-            </div>
+            full ? <Mas home={home} pendientes={pendingCount > 0 ? pendingText : null} onBuscar={openSearch} /> : null
           ) : null}
           </>
           )}
@@ -977,23 +949,21 @@ export function Shell({ me }: { me: Me }) {
 
       <div className="mbar">
         <nav className="mtabs" aria-label="Yala">
-          {(solo ? TABS_SOLO : TABS).map((s) =>
+          {tabs.map((s) =>
             link(
               s,
               "mt",
               tab === s,
               <>
                 {s === "mas" ? Icons.mas : ICON[s]}
-                <span>{s === "mas" ? t.app.mas : s === "planificacion" ? tNavegacion.planes : nombreDe(s)}</span>
+                <span>{s === "mas" ? t.app.mas : nombreDe(s)}</span>
               </>,
             ),
           )}
         </nav>
         {/* Sin la nube completa no hay qué registrar: ahí va la búsqueda, que en las demás está en «Más». */}
         {full ? (
-          <button className="fab" type="button" aria-label={tNavegacion.registrar} onClick={openApuntar}>
-            {Icons.plus}
-          </button>
+          <BotonMas onElegir={(que) => (que === "ia" ? go("ia") : openApuntar(que))} />
         ) : (
           <button className="msearch" type="button" aria-label={t.bus.abrir} onClick={openSearch}>
             {Icons.search}
@@ -1023,6 +993,7 @@ export function Shell({ me }: { me: Me }) {
           recientes={panel?.ultimos.movimientos}
           filtro={filtroDeCuentas}
           inicial={parteDeBoleta?.inicial}
+          modoInicial={modoDeCaptura(hojaNuevo?.modo)}
           onDividir={parteDeBoleta ? undefined : abrirDividir}
           onClose={cerrar}
           onCuentas={trasEscribir}

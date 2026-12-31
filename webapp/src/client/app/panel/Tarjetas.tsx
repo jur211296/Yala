@@ -637,7 +637,7 @@ function TarjetaPagos({ l, ir }: { l: Lectura<MesDePagos>; ir: () => void }) {
   const deHoy = !l.d || l.d.mes === l.d.hoy.slice(0, 7);
   const mes = l.d ? rotuloMes(l.d.mes) : "";
   return (
-    <Tarjeta titulo={deHoy ? tp.loQueViene : tp.pagos} sub={deHoy ? undefined : mes} explica={[tap.pagos]} a={t.app.pagos} href="/pagos" ir={ir}>
+    <Tarjeta titulo={tp.pagos} sub={deHoy ? undefined : mes} explica={[tap.pagos]} a={t.app.verTodos} href="/pagos" ir={ir}>
       <Segun l={l}>
         {(d) => {
           const tot = d.totales[filtro];

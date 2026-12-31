@@ -1,0 +1,112 @@
+/* «Más» del celular y su «Personalizar» (YAL-882). Las tarjetas grandes son las `.tile` de siempre; las filas, las de Ajustes. */
+.mas {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.tile-t {
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.tile-t > span {
+  color: var(--ink2);
+  font-size: 13px;
+  line-height: 1.35;
+}
+.mas h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 4px 10px;
+  font-size: 17px;
+  font-weight: 600;
+}
+.mas h2 svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--acc);
+}
+.mas .aj-fila {
+  width: 100%;
+  border-width: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.mas .aj-fila + .aj-fila {
+  border-top: 1px solid var(--line);
+}
+.mas .aj-fila:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: -2px;
+}
+.mas .aj-fila .gota {
+  flex: none;
+}
+.mas-personalizar {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* «Arriba, en grande»: se ven todos y los dos elegidos van marcados. */
+.mas-arriba {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mas-op {
+  min-height: 40px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--ink2) 14%, transparent);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+.mas-op svg {
+  width: 16px;
+  height: 16px;
+}
+.mas-op[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--fill) 24%, transparent);
+  color: var(--acc);
+  font-weight: 600;
+}
+.mas-op:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}
+.sw:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+@media (pointer: coarse) {
+  .mas-op {
+    min-height: 44px;
+  }
+}
+
+/* El menú del «+»: el del menú corto, con sitio para el dedo. */
+.fila-opciones.mas-menu {
+  width: min(250px, calc(100vw - 28px));
+}
+.mas-menu .fila-op {
+  min-height: 52px;
+  font-size: 17px;
+}
+.mas-menu .fila-op .tic svg {
+  color: #fff;
+}

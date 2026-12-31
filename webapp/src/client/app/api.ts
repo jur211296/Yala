@@ -2391,15 +2391,15 @@ export function activarAlta(): Promise<{ activada: boolean }> {
 
 export interface CuentaDelAlta {
   nombre: string;
-  /** El valor que guarda la app (`AccountType`): «General», «Efectivo», «Cuenta corriente» o «Cuenta de ahorros». */
+  /** El valor que guarda la app (`AccountType`): «General», «Efectivo», «Cuenta corriente», «Cuenta de ahorros» o «Tarjeta de crédito». */
   tipo: string;
   saldo: number;
 }
 
 /**
- * Termina el alta (`/api/onboarding/completar`): la divisa principal, las cuentas con su saldo inicial y, si se piden, las
- * categorías de siempre, en el idioma de la página. `ya_hecho` si ya estaba terminada (un reintento).
+ * Termina el alta (`/api/onboarding/completar`): el nombre, «Solo gastos», la divisa principal, las cuentas con su saldo inicial
+ * y, si se piden, las categorías de siempre, en el idioma de la página. `ya_hecho` si ya estaba terminada (un reintento).
  */
-export function completarAlta(datos: { divisa: string; cuentas: CuentaDelAlta[]; categorias: boolean; idioma: string; zona: string }): Promise<{ estado: "creada" | "ya_hecho" }> {
+export function completarAlta(datos: { divisa: string; cuentas: CuentaDelAlta[]; categorias: boolean; idioma: string; zona: string; nombre: string; solo_gastos: boolean }): Promise<{ estado: "creada" | "ya_hecho" }> {
   return postJson("/api/onboarding/completar", datos);
 }

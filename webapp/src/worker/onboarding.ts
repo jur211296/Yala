@@ -2,9 +2,10 @@
  * El alta desde la web (paridad 9/9): una persona que nunca activó la nube en el iPhone crea su cuenta aquí.
  *
  *   POST /api/onboarding/activar    activa la cuenta en la nube (`web_activate_cloud_account` de web7_05 → `claim_account`)
- *   POST /api/onboarding/completar  {divisa, cuentas: [{nombre, tipo, saldo}], categorias, idioma, zona}
+ *   POST /api/onboarding/completar  {divisa, cuentas: [{nombre, tipo, saldo}], categorias, idioma, zona, nombre?, solo_gastos?}
  *                                   siembra las categorías de iOS, crea las cuentas con su saldo inicial
- *                                   (`web_onboarding_seed`, una transacción) y guarda la divisa principal (`web_apply_pref`)
+ *                                   (`web_onboarding_seed`, una transacción) y guarda la divisa principal, el nombre y
+ *                                   «Solo gastos» (`web_apply_pref`)
  *
  * Las dos solo con la marca de alta en la sesión (`Session.alta`), que pone la entrada cuando la cuenta no tiene nube o
  * la activó la web y aún está vacía (`estadoDelAlta`). Al completar, `app.ts` quita la marca y la persona entra al Panel.
@@ -16,7 +17,8 @@
  * - cada cuenta, en la divisa principal, con el color y el ícono que la web pone al crear una (`escrituraCatalogos.ts`);
  * - su saldo inicial, si no es cero: el registro de ajuste `initial_balance` fechado el día 1 del mes a medianoche de tu
  *   zona, en «Ajuste de saldo», con la nota de la app (`InitialBalanceService.setInitialBalance`).
- * La tarjeta de crédito queda fuera del alta: pide días de corte y de pago, y se crea después desde Cuentas.
+ * Como en la app (YAL-882): una tarjeta de crédito nace sin días de corte ni de pago, con lo que se debe en negativo, y «Solo
+ * anotar mis gastos» crea una sola cuenta, sin saldo inicial.
  */
 import { dayInZone, zonedDayStartUtc, type Day } from "../../../shared-core/src/logic/dates";
 import { STATIC_RATES_PER_USD } from "../../../shared-core/src/logic/fx-static";
@@ -30,8 +32,10 @@ const KNOWN_CURRENCIES = new Set(Object.keys(STATIC_RATES_PER_USD));
 /** Las del plan gratis, como en el iPhone: la cuenta acaba de nacer y no tiene Pro. */
 export const MAX_CUENTAS_ALTA = LIMITE_CUENTAS;
 const SALDO_MAX = 1_000_000_000_000;
-/** Los tipos que el alta ofrece: todos menos la tarjeta de crédito. */
-export const TIPOS_DEL_ALTA = TIPOS_DE_CUENTA.filter((t) => t !== TARJETA);
+/** Los tipos que el alta ofrece: los de la web. */
+export const TIPOS_DEL_ALTA = TIPOS_DE_CUENTA;
+/** El nombre que guarda `web_apply_pref` (web7_03): de 1 a 60, en una línea. */
+const NOMBRE_DE_PERSONA_MAX = 60;
 const CLAVE_OTROS = "category.other";
 const CLAVE_AJUSTE = "subcategory.balanceAdjustment";
 
@@ -63,6 +67,10 @@ export interface DatosDelAlta {
   categorias: boolean;
   idioma: string;
   zona: string;
+  /** Cómo quiere que la llamen; sin él, no se guarda nada y queda el de la cuenta con la que entró. */
+  nombre?: string;
+  /** «Solo anotar mis gastos». Sin decirlo (una página anterior), no se toca. */
+  soloGastos?: boolean;
 }
 
 function zonaValida(v: unknown): string | null {
@@ -100,7 +108,15 @@ export function leerAlta(cuerpo: unknown): { ok: true; v: DatosDelAlta } | Fallo
   if (typeof o.categorias !== "boolean") return entrada("categorias");
   const idioma = typeof o.idioma === "string" && Object.hasOwn(NOMBRES_SEMILLA, o.idioma) ? o.idioma : "es";
   const zona = zonaValida(o.zona) ?? "UTC";
-  return { ok: true, v: { divisa, cuentas, categorias: o.categorias, idioma, zona } };
+  if (o.nombre !== undefined && typeof o.nombre !== "string") return entrada("nombre_persona");
+  const escrito = (o.nombre ?? "").trim();
+  const nombre = escrito === "" ? undefined : (nombreLimpio(escrito, NOMBRE_DE_PERSONA_MAX) ?? null);
+  if (nombre === null) return entrada("nombre_persona");
+  if (o.solo_gastos !== undefined && typeof o.solo_gastos !== "boolean") return entrada("solo_gastos");
+  const soloGastos = o.solo_gastos;
+  // En «Solo gastos» no hay saldo que llevar.
+  if (soloGastos) for (const c of cuentas) c.saldo = 0;
+  return { ok: true, v: { divisa, cuentas, categorias: o.categorias, idioma, zona, ...(nombre === undefined ? {} : { nombre }), ...(soloGastos === undefined ? {} : { soloGastos }) } };
 }
 
 export interface FilaDelPaquete {
@@ -179,9 +195,11 @@ export function paqueteDelAlta(d: DatosDelAlta, nowMs: number, uuid: () => strin
         type: c.tipo,
         currency_code: d.divisa,
         color_hex: "#6366F1",
-        icon_name: "building.columns.fill",
+        icon_name: c.tipo === TARJETA ? "creditcard" : "building.columns.fill",
         is_archived: false,
         exclude_from_statistics: false,
+        // Lo que la web pone al crear una tarjeta sin sus días (`escrituraCatalogos.ts`).
+        ...(c.tipo === TARJETA ? { credit_card_payment_day: 1, credit_card_reminder_days_before: 0, credit_card_payment_reminder: false } : {}),
       }),
     );
     if (c.saldo === 0) continue;
@@ -212,12 +230,18 @@ async function completar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> 
   const leido = leerAlta(p.cuerpo);
   if (!leido.ok) return leido;
   const paquete = paqueteDelAlta(leido.v, p.nowMs);
-  // Primero la semilla (todo o nada); después la divisa principal. Un reintento tras perder la respuesta da `ya_hecho` y
-  // vuelve a guardar la divisa, que es la misma.
+  // Primero la semilla (todo o nada); después las preferencias, con la divisa delante. Un reintento tras perder la respuesta da
+  // `ya_hecho` y las vuelve a guardar, que son las mismas.
   const sembrado: EscrituraResult = await p.rpc("web_onboarding_seed", { p_rows: paquete, p_row_hlc: p.reloj.siguiente() });
   if (!sembrado.ok) return sembrado;
-  const divisa = await p.rpc("web_apply_pref", { p_key: "defaultCurrencyCode", p_value: leido.v.divisa, p_hlc: p.reloj.siguiente() });
-  if (!divisa.ok) return divisa;
+  const { divisa, nombre, soloGastos } = leido.v;
+  const preferencias: [string, string][] = [["defaultCurrencyCode", divisa]];
+  if (nombre !== undefined) preferencias.push(["userName", nombre]);
+  if (soloGastos !== undefined) preferencias.push(["expensesOnlyMode", String(soloGastos)]);
+  for (const [p_key, p_value] of preferencias) {
+    const r = await p.rpc("web_apply_pref", { p_key, p_value, p_hlc: p.reloj.siguiente() });
+    if (!r.ok) return r;
+  }
   const estado = sembrado.value.state === "creada" ? "creada" : "ya_hecho";
   return { ok: true, status: estado === "creada" ? 201 : 200, body: { estado } };
 }

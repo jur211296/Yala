@@ -57,16 +57,20 @@ export const SECTIONS: readonly Sec[] = [
 ];
 
 /** Lo que vive en la nube completa: una cuenta «solo Grupos» no tiene nada que ver ahí. */
-export const FULL_CLOUD: readonly Sec[] = ["panel", "bandeja", "registros", "cuentas", "planificacion", "presupuestos", "pagos", "cuotas", "metas", "estadisticas", "reportes", "ia"];
+export const FULL_CLOUD: readonly Sec[] = ["mas", "panel", "bandeja", "registros", "cuentas", "planificacion", "presupuestos", "pagos", "cuotas", "metas", "estadisticas", "reportes", "ia"];
 
 /** La barra lateral, en el orden de la maqueta aprobada (28-dic-2026). Debajo van las cuentas y, al pie, Yala IA y Ajustes. */
 export const SIDE: readonly Sec[] = ["panel", "bandeja", "registros", "planificacion", "grupos", "estadisticas", "reportes"];
-/** Las pestañas del celular; junto a ellas, el «+». */
-export const TABS: readonly Sec[] = ["panel", "registros", "planificacion", "grupos", "mas"];
+/** Las que se pueden poner en la barra del celular (PANEL-39). Panel va siempre primero y «Más», al final. */
+export const ELEGIBLES: readonly Sec[] = ["registros", "planificacion", "grupos", "estadisticas", "reportes"];
+export const ELEGIBLES_MAX = 3;
+/** Las de fábrica. */
+export const PESTANAS: readonly Sec[] = ["registros", "planificacion", "grupos"];
+/** La barra del celular con las que eligió la persona (`disposicion.ts`); junto a ella, el «+». */
+export const barraCon = (elegidas: readonly Sec[]): readonly Sec[] => ["panel", ...elegidas, "mas"];
+export const TABS: readonly Sec[] = barraCon(PESTANAS);
 /** Las de una cuenta «solo Grupos»; junto a ellas, la búsqueda. */
 export const TABS_SOLO: readonly Sec[] = ["grupos", "configurar"];
-/** Lo que abre «Más», además de Buscar y Ajustes. */
-export const MAS: readonly Sec[] = ["bandeja", "estadisticas", "reportes", "ia"];
 
 /** Las direcciones que abren Planificación. */
 const PLAN: readonly Sec[] = ["planificacion", "presupuestos", "pagos", "cuotas", "metas"];
@@ -159,15 +163,15 @@ export function sideOf(s: Sec): Sec {
 }
 
 /**
- * La pestaña del celular que se marca. Panel, Registros, Planificación y Grupos son la suya; Cuentas cuelga del Panel y
- * Personas, de Grupos; la Bandeja tiene su botón arriba y no marca ninguna; el resto vive en «Más». Una cuenta «solo Grupos»
- * tiene dos pestañas: Grupos y Ajustes.
+ * La pestaña del celular que se marca. Las de `tabs` son la suya; Cuentas cuelga del Panel y Personas, de Grupos; la Bandeja
+ * tiene su botón arriba y no marca ninguna; el resto vive en «Más». Una cuenta «solo Grupos» tiene dos pestañas: Grupos y
+ * Ajustes.
  */
-export function tabOf(s: Sec, solo: boolean): Sec | null {
+export function tabOf(s: Sec, solo: boolean, tabs: readonly Sec[] = TABS): Sec | null {
   if (s === "bandeja") return null;
   const de = sideOf(s);
   if (solo) return TABS_SOLO.includes(de) ? de : null;
-  return TABS.includes(de) ? de : "mas";
+  return tabs.includes(de) ? de : "mas";
 }
 
 /** El atajo de la búsqueda como lo escribe cada sistema: ⌘K en Apple, Ctrl K en el resto. */
