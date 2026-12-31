@@ -89,6 +89,7 @@ export function GotaDePresupuesto({ p, nivel, onAjustar }: { p: ConAviso; nivel:
   const que = nivel === "pasado" ? tb.gota.paso(named(p.nombre), money(-p.restante, p.divisa)) : tb.gota.cerca(named(p.nombre), pct(Math.floor(p.porcentaje ?? 0)));
   return (
     <GotaDice
+      sitio="presupuestos"
       estado={nivel === "pasado" ? "presupuestoPasado" : "ayuda"}
       acciones={
         <>

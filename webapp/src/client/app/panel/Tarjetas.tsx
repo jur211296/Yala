@@ -39,7 +39,8 @@ import { Dona } from "../estadisticas/Dona";
 import { Barras, type Serie } from "../estadisticas/Grafica";
 import type { Metrica } from "../estadisticas/hallazgos";
 import { useAyuda, type Explica } from "../estadisticas/Piezas";
-import { Curva, EXPLICA } from "../estadisticas/Tendencias";
+import { promedioDeBarras } from "../estadisticas/promedio";
+import { Curva, EXPLICA, opcionesDePromedio } from "../estadisticas/Tendencias";
 import { cuantosFiltros, filtrosDeEst, repartoDe, soloTipo, type Dimension, type EstadoEst, type Estadisticas, type Reparto as DatosDeReparto, type Trozo } from "../estadisticas/tipos";
 import { money, named } from "../format";
 import { Monto, MontoCompleto } from "../Monto";
@@ -338,7 +339,7 @@ export function SeccionTendencias({ tarjetas, periodo, filtros, cal, entre }: { 
                     {t.est.salidas} <b className="amt">{money(d.total.gastos, d.divisa)}</b>
                   </span>
                 </div>
-                {vacio(d) ? <p className="empty">{tp.sinDatos}</p> : <Barras titulo={tt.entradasYSalidas} columna={tt.periodo} etiquetas={ejes(d).map((x) => x.largo)} ejes={ejes(d).map((x) => x.corto)} series={series} formato={(v) => money(v, d.divisa)} alto={120} />}
+                {vacio(d) ? <p className="empty">{tp.sinDatos}</p> : <Barras titulo={tt.entradasYSalidas} columna={tt.periodo} etiquetas={ejes(d).map((x) => x.largo)} ejes={ejes(d).map((x) => x.corto)} series={series} formato={(v) => money(v, d.divisa)} alto={120} promedios={soloGastos ? promedioDeBarras(d.total.tramos.map((x) => x.gastos), opcionesDePromedio(d.total.tramos, d.agrupacion)) : []} />}
               </>
             );
           }}

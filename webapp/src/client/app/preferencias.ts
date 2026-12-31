@@ -16,20 +16,26 @@ import {
   TARJETAS_PLANIFICACION,
   TARJETAS_TENDENCIAS,
   CIFRAS,
+  IDIOMAS_DE_VOZ,
+  NOMBRE_MAX,
   WIDGETS_DISTRIBUCION,
+  type IdiomaDeVoz,
   type Perfil,
   type Preferencias,
+  type SitiosDeLaGota,
   type WidgetDistribucion,
   type WidgetPlanificacion,
   type WidgetTendencias,
 } from "../../worker/lecturas/preferencias";
 import { PAY_CYCLE_KEYS } from "../../../../shared-core/src/logic/payCycle";
 import type { Calendario, Periodo, TipoPeriodo } from "../../worker/lecturas/periodos";
-import { locale } from "../i18n";
+import { lang, locale } from "../i18n";
+import { letras, recortar } from "./letras";
 import { ApiError, getJson, guardarPreferencias } from "./api";
 import { ORDEN_DE_LA_WEB } from "./panel/columnas";
 
-export type { Perfil, Preferencias, WidgetPlanificacion, WidgetTendencias };
+export { IDIOMAS_DE_VOZ, NOMBRE_MAX };
+export type { IdiomaDeVoz, Perfil, Preferencias, SitiosDeLaGota, WidgetPlanificacion, WidgetTendencias };
 
 let actuales: Preferencias = PREFERENCIAS_DE_FABRICA;
 
@@ -51,6 +57,7 @@ export function fijarPreferencias(p: Partial<Preferencias> | null | undefined): 
     cifra: p.cifra && CIFRAS.includes(p.cifra) ? p.cifra : "saldo",
     perfil: { ...PERFIL_DE_FABRICA, ...(p.perfil ?? {}) },
     resumen: { ...PREFERENCIAS_DE_FABRICA.resumen, ...(p.resumen ?? {}) },
+    gota: { ...PREFERENCIAS_DE_FABRICA.gota, ...(p.gota ?? {}) },
     divisasSecundarias: Array.isArray(p.divisasSecundarias) ? p.divisasSecundarias : [],
   };
   for (const f of oyentes) f();
@@ -206,7 +213,9 @@ export function mesEnFrase(d: Date, forma: Intl.DateTimeFormatOptions = { month:
 // ─── El perfil ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** Los nombres de serie: con ellos no hay iniciales (`ProfileStyleLogic.initials`). */
-const NOMBRES_DE_SERIE = new Set(["usuario", "user", "usuário", "utilisateur", "benutzer", "utente", "gebruiker", "użytkownik", "ユーザー", "用户"]);
+const NOMBRES_DE_SERIE = new Set(["usuario", "user", "usuário", "utilisateur", "benutzer", "utente", "gebruiker", "użytkownik", "utilizador", "ユーザー", "用户"]);
+
+const esDeSerie = (nombre: string | null): boolean => !!nombre && NOMBRES_DE_SERIE.has(nombre.trim().toLocaleLowerCase());
 
 /** Hasta dos iniciales: la primera letra de la primera palabra y la de la última. Con el nombre de serie, ninguna. */
 export function iniciales(nombre: string | null | undefined): string {
@@ -309,6 +318,8 @@ export function estiloDePreferencias(p: Preferencias = actuales): string {
   const reglas: string[] = [];
   if (p.soloGastos) reglas.push(".est-lados{display:none}");
   if (!p.variaciones) reglas.push(".var{display:none}");
+  // «Iconos coloridos» apagado: los cuadritos de Ajustes y los de «Más», sin color.
+  if (!p.iconosDeColor) reglas.push(".aj-sq,.tic{background:var(--suave)!important;color:var(--ink)}");
   return reglas.join("\n");
 }
 
@@ -439,7 +450,7 @@ export function periodosPorDefecto(p: Preferencias = actuales): TipoPeriodo[] {
 
 /** Un ajuste de «Personalización» → la clave de la app y su texto. `null`: no es un valor que la app sepa leer. */
 export function textoDePreferencia(
-  campo: "decimales" | "formato" | "variaciones" | "periodo" | "primerDia" | "soloGastos" | "iconosDeColor" | "divisa" | "gruposEnSaldo" | "gruposEnEstadisticas" | "gruposEnRegistros" | "diaDeCobro" | "presupuestosPorCobro",
+  campo: "decimales" | "formato" | "variaciones" | "periodo" | "primerDia" | "soloGastos" | "iconosDeColor" | "divisa" | "gruposEnSaldo" | "gruposEnEstadisticas" | "gruposEnRegistros" | "diaDeCobro" | "presupuestosPorCobro" | "promedio" | "idiomaDeVoz" | "ayudas",
   valor: unknown,
 ): Record<string, string> | null {
   switch (campo) {
@@ -472,9 +483,26 @@ export function textoDePreferencia(
       // El ciclo guardado se quita: con «Este mes» puesto en su clave, volvería a valer.
       return app ? { defaultPeriod: app, ...(actuales.cicloGuardado ? { [PAY_CYCLE_KEYS.defaultPeriod]: "" } : {}) } : null;
     }
+    case "promedio":
+      return valor === 0 || valor === 1 || valor === 2 ? { averageLineMode: String(valor) } : null;
+    case "idiomaDeVoz":
+      return (IDIOMAS_DE_VOZ as readonly unknown[]).includes(valor) ? { voiceLanguage: valor as IdiomaDeVoz } : null;
+    case "ayudas":
+      return typeof valor === "boolean" ? { showWidgetHints: String(valor) } : null;
     case "divisa":
       return typeof valor === "string" && /^[A-Z]{3}$/.test(valor) ? { defaultCurrencyCode: valor } : null;
   }
+}
+
+/** El interruptor de la Gota → la clave de la app: el general y los de cada sitio. */
+export function textoDeLaGota(sitio: keyof SitiosDeLaGota, valor: boolean): Record<string, string> {
+  const clave = { visible: "mascotaVisible", vacios: "mascotaEnVacios", presupuestos: "mascotaEnPresupuestos", grupos: "mascotaEnGrupos" }[sitio];
+  return { [clave]: String(valor) };
+}
+
+/** En qué idioma se manda la voz: el elegido en Ajustes o, con «Idioma de la app», el de la página. */
+export function idiomaDeVoz(p: Preferencias = actuales): string {
+  return p.idiomaDeVoz === "system" ? lang() : p.idiomaDeVoz;
 }
 
 /** Lo que edita la hoja «Editar perfil». */
@@ -499,14 +527,14 @@ export function estiloDeLaApp(e: Pick<EdicionPerfil, "tipo" | "emoji" | "color" 
   return JSON.stringify(o);
 }
 
-/**
- * Las preferencias del perfil que se guardan. El nombre solo viaja si no está vacío: la app ignora un nombre vacío que
- * llega de otro aparato, y la web y el teléfono acabarían distintos.
- */
-export function textosDelPerfil(e: EdicionPerfil): Record<string, string> {
+/** Lo escrito en el nombre, hasta el máximo de la app: las letras de más no entran. */
+export const nombreHasta30 = (s: string): string => (letras(s) > NOMBRE_MAX ? recortar(s, NOMBRE_MAX) : s);
+
+/** Las preferencias del perfil que se guardan. Un nombre vacío queda como en la app: el de serie, «Usuario» (`deSerie`). */
+export function textosDelPerfil(e: EdicionPerfil, deSerie: string): Record<string, string> {
   const nombre = e.nombre.replace(/\p{Cc}/gu, " ").replace(/\s+/g, " ").trim();
   return {
-    ...(nombre ? { userName: [...nombre].slice(0, 60).join("") } : {}),
+    userName: nombreHasta30(nombre).trim() || deSerie,
     userProfileIcon: e.simbolo || PERFIL_DE_FABRICA.simbolo,
     userProfileStyle: estiloDeLaApp(e),
   };
@@ -514,16 +542,14 @@ export function textosDelPerfil(e: EdicionPerfil): Record<string, string> {
 
 // ─── Lo que ofrece «Editar perfil» (`ProfileStyleLogic` de la app) ─────────────────────────────────────────────────
 
-/**
- * Los símbolos del selector de la app que la web sabe dibujar (`simbolos.ts`): 28 de los 36. Los otros ocho
- * (`face.smiling.fill`, `cat.fill`, `dog.fill`, `airplane`, `bicycle`, `camera.fill`, `mountain.2.fill`, `sparkles`) no
- * se ofrecen aquí; quien ya tiene uno lo conserva, sale primero en la rejilla y se guarda tal cual.
- */
+/** Los 36 símbolos del selector de la app, en su orden (`ProfileStyleLogic.symbols`; los compara la prueba). */
 export const PERFIL_SIMBOLOS = [
-  "person.fill", "star.fill", "heart.fill", "bolt.fill", "crown.fill", "leaf.fill", "flame.fill", "moon.fill",
-  "sun.max.fill", "cloud.fill", "drop.fill", "pawprint.fill", "bird.fill", "fish.fill", "tortoise.fill", "car.fill",
-  "figure.run", "dumbbell.fill", "gamecontroller.fill", "music.note", "paintpalette.fill", "book.fill",
-  "graduationcap.fill", "briefcase.fill", "cup.and.saucer.fill", "fork.knife", "globe.americas.fill", "gift.fill",
+  "person.fill", "face.smiling.fill", "star.fill", "heart.fill", "bolt.fill", "crown.fill", "leaf.fill", "flame.fill",
+  "moon.fill", "sun.max.fill", "cloud.fill", "drop.fill", "pawprint.fill", "cat.fill", "dog.fill", "bird.fill",
+  "fish.fill", "tortoise.fill", "airplane", "car.fill", "bicycle", "figure.run", "dumbbell.fill",
+  "gamecontroller.fill", "music.note", "paintpalette.fill", "camera.fill", "book.fill", "graduationcap.fill",
+  "briefcase.fill", "cup.and.saucer.fill", "fork.knife", "mountain.2.fill", "globe.americas.fill", "sparkles",
+  "gift.fill",
 ] as const;
 
 /** Los emojis del selector de la app, en su orden. */
@@ -541,7 +567,8 @@ export const PERFIL_COLORES = [
 /** La edición de partida del perfil, con el nombre de la app o, si no hay, el de la sesión. */
 export function edicionDelPerfil(perfil: Perfil, nombreDeLaSesion: string | null | undefined): EdicionPerfil {
   return {
-    nombre: perfil.nombre ?? nombreDeLaSesion ?? "",
+    // El de serie («Usuario») no se escribe en el campo, como en la app: sale vacío.
+    nombre: nombreHasta30(esDeSerie(perfil.nombre) ? "" : (perfil.nombre ?? nombreDeLaSesion ?? "")),
     tipo: perfil.tipo,
     simbolo: perfil.simbolo || PERFIL_DE_FABRICA.simbolo,
     emoji: perfil.emoji,

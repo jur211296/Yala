@@ -3,6 +3,7 @@ import { useId, useState, type ReactNode } from "react";
 import { ChevronRight, CircleHelp } from "lucide-react";
 import { tAyudas } from "../../i18n/areas/estadisticas-ayudas";
 import { nav } from "../navegacion";
+import { prefs } from "../preferencias";
 
 /** Lo que dice un «?»: párrafos, o una pregunta con su respuesta. */
 export type Explica = readonly (string | readonly [pregunta: string, respuesta: string])[];
@@ -11,7 +12,8 @@ export type Explica = readonly (string | readonly [pregunta: string, respuesta: 
 export function useAyuda(explica: Explica | undefined, nombre: string): { boton: ReactNode; texto: ReactNode } {
   const [abierta, setAbierta] = useState(false);
   const id = useId();
-  if (!explica || explica.length === 0) return { boton: null, texto: null };
+  // «Textos de ayuda» apagado en Ajustes, aquí o en el iPhone.
+  if (!explica || explica.length === 0 || !prefs().ayudas) return { boton: null, texto: null };
   return {
     boton: (
       <button type="button" className="ayuda" aria-expanded={abierta} aria-controls={id} aria-label={nombre} title={nombre} onClick={() => setAbierta(!abierta)}>

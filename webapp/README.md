@@ -370,6 +370,24 @@ primero sus líneas: si algo falla a medias, repetirlo lo termina.
   suyo (`filtrosDeFila`); con un solo tipo a la vista no hay «Te quedó».
 - **El próximo resumen** (`ajustes/proximoEnvio.ts`) es el port de `ReportUpcomingLogic`: si cambia uno, cambia el otro.
 
+## Perfil, temas y letra (YAL-883)
+
+- **Temas** (`src/client/tema.ts`, `app/ajustes/Temas.tsx`): los nueve de la app. La web sigue el del iPhone (`temaDeLaApp`, que solo sube
+  él) mientras en ese navegador no se elija otro; elegir aquí no cambia el teléfono. Sin Pro, uno de Pro se ve como Liquid Glass. Un tema
+  nuevo: sus variables en `styles.css`, su fondo en `FONDO`, su miniatura en `Temas.tsx` y su nombre en `TEMA_DE_LA_APP`. Encima de un
+  relleno `--fill` o `--acc` va `--on-fill`, nunca `#fff`: en Rosa, Teal y Minimalista es negro.
+- **La letra sigue a la del navegador.** Las hojas de estilo se escriben en px y `letraRelativa.ts` las pasa a `rem` al compilar, también los
+  cortes de ancho (y los de `matchMedia` en el código). Por eso `html` no lleva `font-size`. Se mira con
+  `--blink-settings=defaultFontSize=32` en Chrome.
+- **La Gota** se enciende por sitios (`gotaVisible("grupos")`), con los interruptores del iPhone. Una Gota nueva en un vacío, en presupuestos y
+  estadísticas o en grupos lleva su `sitio`; la IA, la ayuda y la bienvenida no.
+- **«Textos de ayuda»** apagado quita los «?» (`useAyuda`, `CifraPrincipal`) y **la línea de promedio** sale en el saldo, en las necesidades por
+  mes y, con «Solo gastos», en las barras de gasto (`estadisticas/promedio.ts`), como en la app.
+- **La foto del perfil** se queda en el navegador donde se puso (`app/ajustes/foto.ts`) y se borra al salir, como en cada aparato de la app.
+- **Los textos** que comparten con la app salen de ella: `python3 scripts/textos_apariencia.py`.
+- **SQL:** `supabase/web9_31_paridad_apariencia.sql`, después de web6_01. Prueba: `bash test/paridad3-perfil-ajustes/sql/correr.sh`. Sin ella
+  todo se lee igual, la Gota se sigue ocultando en ese navegador y lo demás contesta `escritura_apagada`.
+
 ## El Panel: la cifra grande, los filtros y la torta (YAL-881)
 
 - **La cifra grande** («Tu saldo hoy», «Tu dinero hoy» o «Te queda») es la preferencia `cifraGrande.elegida`, la misma del iPhone, y vale en

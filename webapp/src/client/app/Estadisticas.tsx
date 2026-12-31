@@ -154,13 +154,13 @@ function ParaDecidirHoy({ s, r, onTendencias }: { s: NonNullable<LecturaSalud["d
           switch (a.tipo) {
             case "pasado":
               return (
-                <GotaDice key={a.p.id} estado="presupuestoPasado" acciones={<Ir href={urlDePresupuestos({ id: a.p.id, porCobro: !!ciclo })}>{tSalud.budgetCtaView}</Ir>}>
+                <GotaDice sitio="presupuestos" key={a.p.id} estado="presupuestoPasado" acciones={<Ir href={urlDePresupuestos({ id: a.p.id, porCobro: !!ciclo })}>{tSalud.budgetCtaView}</Ir>}>
                   <b>{tf.tePasaste(a.p.nombre)}</b> <span className="amt-s est-deci-d">{tf.tePasastePor(de(a.p.aproximado, a.exceso, a.p.divisa), diaCorto(a.p.hasta))}</span>
                 </GotaDice>
               );
             case "cerca":
               return (
-                <GotaDice key={a.p.id} estado="ayuda" acciones={<Ir href={urlDePresupuestos({ id: a.p.id, porCobro: !!ciclo })}>{tSalud.budgetCtaView}</Ir>}>
+                <GotaDice sitio="presupuestos" key={a.p.id} estado="ayuda" acciones={<Ir href={urlDePresupuestos({ id: a.p.id, porCobro: !!ciclo })}>{tSalud.budgetCtaView}</Ir>}>
                   <b>{tf.vaAl(a.p.nombre, pct(Math.floor(a.porcentaje)))}</b>{" "}
                   <span className="amt-s est-deci-d">
                     {a.alDia === null ? tf.usasteTodo(diaCorto(a.p.hasta)) : tf.teQuedanAlDia(de(a.p.aproximado, a.queda, a.p.divisa), de(a.p.aproximado, a.alDia, a.p.divisa), diaCorto(a.p.hasta))}
@@ -169,13 +169,14 @@ function ParaDecidirHoy({ s, r, onTendencias }: { s: NonNullable<LecturaSalud["d
               );
             case "pagar":
               return (
-                <GotaDice key="pagar" estado="reposo" acciones={<Ir href={escribirDireccion({ sec: "pagos" }, "panel")}>{tSalud.billsCtaView}</Ir>}>
+                <GotaDice sitio="presupuestos" key="pagar" estado="reposo" acciones={<Ir href={escribirDireccion({ sec: "pagos" }, "panel")}>{tSalud.billsCtaView}</Ir>}>
                   <b className="amt-s">{tf.faltaPagar(de(false, a.importe, s.divisa))}</b> <span className="est-deci-d">{tf.pendientesHasta(a.cuantos, diaCorto(a.hasta))}</span>
                 </GotaDice>
               );
             case "gasto_diario":
               return (
                 <GotaDice
+                  sitio="presupuestos"
                   key="diario"
                   estado="ayuda"
                   acciones={

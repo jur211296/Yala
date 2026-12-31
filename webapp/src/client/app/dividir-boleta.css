@@ -205,7 +205,7 @@
 }
 .per-boleta-btn .circ {
   background: var(--fill);
-  color: #fff;
+  color: var(--on-fill);
 }
 .per-boleta-btn .circ svg {
   width: 20px;

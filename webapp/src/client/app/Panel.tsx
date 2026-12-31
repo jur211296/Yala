@@ -368,7 +368,7 @@ export function Panel({
               <RotuloDeCifra id="saldo-hoy" texto={rotuloDeCifra(elegida, grande?.importe ?? 0, { periodo: estado.periodo.tipo, cerrado, enElPanel: true })} periodo={estado.periodo} cerrado={cerrado} enElPanel />
               {elegida === "queda" ? (
                 explicaQueda.boton
-              ) : (
+              ) : !prefs().ayudas ? null : (
                 <button type="button" className="ayuda" aria-haspopup="dialog" aria-label={t.app.porQueMonto} title={t.app.porQueMonto} onClick={() => nav().abrir({ tipo: "saldo" })}>
                   <CircleHelp aria-hidden={true} focusable={false} />
                 </button>
@@ -541,10 +541,10 @@ export function Panel({
 
 /** La Gota dice la nota de salud: su tarjeta de siempre (`SaludFinanciera.tsx`) con la forma del globo, por CSS. */
 function SaludDeLaGota({ periodo, alCambiar }: { periodo: Periodo; alCambiar: () => void }) {
-  const conGota = useGotaVisible();
+  const conGota = useGotaVisible("presupuestos");
   return (
     <div className={`gota-dice pt-salud${conGota ? "" : " sola"}`}>
-      <Gota />
+      <Gota sitio="presupuestos" />
       <TarjetaSalud periodo={periodo} alCambiar={alCambiar} />
     </div>
   );

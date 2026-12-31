@@ -42,6 +42,6 @@ describe("la búsqueda", () => {
   const busqueda = leer("app/Busqueda.tsx");
   it("se puede cerrar sin teclado y, sin resultados, lo dice la Gota", () => {
     expect(busqueda).toMatch(/className="ib" type="button" onClick=\{onClose\}/);
-    expect(busqueda).toContain('<Gota estado="ayuda" lado={64} mov="gesto" />');
+    expect(busqueda).toContain('<Gota estado="ayuda" lado={64} mov="gesto" sitio="vacios" />');
   });
 });

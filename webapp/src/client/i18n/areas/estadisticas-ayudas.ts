@@ -58,7 +58,7 @@ const ES = {
   /** `accountCardGrouping.byLine`. */
   porLinea: "Por línea",
   /** `accountCardGrouping.label`. */
-  tarjetas: "Tarjetas con varias divisas",
+  tarjetas: "Tarjetas con varias monedas",
   seisEntradas: "Lo que entró y lo que salió en cada uno de los últimos seis meses.",
   seisNecesidades: "Lo que gastaste en cada uno de los últimos seis meses, separado por necesidad.",
   cadaDia: "Lo que gastaste cada día. Cuanto más fuerte el color, más gastaste.",

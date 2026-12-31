@@ -3,6 +3,9 @@
  * sin navegador. El dibujo está en `Gota.tsx`.
  */
 
+import type { SitiosDeLaGota } from "../../../worker/lecturas/preferencias";
+import { prefs, suscribirPreferencias } from "../preferencias";
+
 /** Los 18 estados de la app (`MascotaEstado.swift`). */
 export const ESTADOS = [
   "reposo", "bienvenida", "primerRegistro", "ayuda", "pidePermiso", "presupuestoPasado", "error", "sincronizando", "hito",
@@ -25,7 +28,13 @@ export function ladoVisible(lado: number, amplia = false): number {
 
 // ─── ¿Se muestra? ──────────────────────────────────────────────────────────────────────────────────────────────────
 
-const KEY = "yala-web-gota";
+/** Los sitios con interruptor propio (`MascotaSitio` en la app). Lo demás (la IA, la bienvenida, la ayuda) solo mira el general. */
+export type Sitio = Exclude<keyof SitiosDeLaGota, "visible">;
+
+/** La clave de antes, sin persona: la hereda quien entre primero y se borra. */
+const DE_ANTES = "yala-web-gota";
+/** Por persona: lo que una apagó aquí no se le esconde a la siguiente que entre en este navegador. */
+let KEY = DE_ANTES;
 
 /** El almacén del navegador, si lo hay (también compila con los tipos del Worker, donde lo leen las pruebas). */
 function storage(): { getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem(k: string): void } | undefined {
@@ -36,20 +45,43 @@ function storage(): { getItem(k: string): string | null; setItem(k: string, v: s
 let deLaVisita: boolean | null = null;
 const oyentes = new Set<() => void>();
 
-/** Encendida de fábrica. Se guarda en este navegador: en el iPhone tampoco viaja a la cuenta. */
-export function gotaVisible(): boolean {
-  if (deLaVisita !== null) return deLaVisita;
+/** La página ya sabe quién entró. */
+export function fijarPersonaDeLaGota(persona: string): void {
+  const clave = `${DE_ANTES}.${persona}`;
+  if (!persona || KEY === clave) return;
+  KEY = clave;
+  deLaVisita = null;
   try {
-    return storage()?.getItem(KEY) !== "0";
+    const v = storage()?.getItem(DE_ANTES);
+    if (v && storage()?.getItem(clave) === null) storage()?.setItem(clave, v);
+    storage()?.removeItem(DE_ANTES);
   } catch {
-    return true;
+    // Sin almacenamiento no hay nada que pasar.
   }
 }
 
+/** Lo elegido solo en este navegador, donde no coincide con la cuenta: de antes de que viajara, o porque aún no se pudo guardar en ella. */
+function deEsteNavegador(): boolean | null {
+  if (deLaVisita !== null) return deLaVisita;
+  try {
+    const v = storage()?.getItem(KEY);
+    return v === "0" ? false : v === "1" ? true : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Con el general apagado no sale en ningún sitio; encendido, manda el interruptor del sitio (`MascotaReglas.muestra`). */
+export function gotaVisible(sitio?: Sitio): boolean {
+  const { gota } = prefs();
+  return (deEsteNavegador() ?? gota.visible) && (sitio ? gota[sitio] : true);
+}
+
+/** El interruptor general en este navegador. Si ya coincide con la cuenta no guarda nada: manda la cuenta. */
 export function guardarGotaVisible(v: boolean): void {
   try {
-    if (v) storage()?.removeItem(KEY);
-    else storage()?.setItem(KEY, "0");
+    if (v === prefs().gota.visible) storage()?.removeItem(KEY);
+    else storage()?.setItem(KEY, v ? "1" : "0");
     deLaVisita = null;
   } catch {
     deLaVisita = v;
@@ -59,7 +91,11 @@ export function guardarGotaVisible(v: boolean): void {
 
 export function suscribirGotaVisible(f: () => void): () => void {
   oyentes.add(f);
-  return () => void oyentes.delete(f);
+  const soltar = suscribirPreferencias(f);
+  return () => {
+    oyentes.delete(f);
+    soltar();
+  };
 }
 
 // ─── ¿Cuál se mueve? ───────────────────────────────────────────────────────────────────────────────────────────────

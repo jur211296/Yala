@@ -1,6 +1,6 @@
 /**
- * Ajustes (antes «Configurar») en la beta: la cuenta, las sesiones web (cerrar las demás), ocultar montos al abrir, el
- * tema (Como el sistema, Claro, Oscuro o Liquid Glass; lote 1 de «Yala web como la app»), el idioma (los 16 de la app,
+ * Ajustes (antes «Configurar») en la beta: la cuenta, los navegadores conectados (cerrar las demás), ocultar montos al abrir, los
+ * temas de la app (`ajustes/Temas.tsx`, YAL-883), el idioma (los 16 de la app,
  * lote 2b) y salir. Yala Pro se cambia en el iPhone; las cuentas, en Cuentas.
  *
  * Lote 17 de la auditoría del 16-dic-2026 (`ajustes/Listas.tsx`): «Organización» arriba, como en la app (Yala Pro,
@@ -17,17 +17,21 @@
  * YAL-859: elegir la moneda principal y las secundarias (`ElegirMoneda.tsx`), y activar Yala completo, cerrar las demás sesiones con
  * confirmación y eliminar la cuenta (`CuentaYala.tsx`).
  *
- * «En esta web» lleva también el interruptor de la mascota (`mascota/`): se guarda en este navegador, como el tema.
+ * YAL-883: «Mascota de Yala IA» lleva los cuatro interruptores de la app, que viajan en la cuenta, y cada ajuste dice qué cambia.
  */
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { ArrowDownRight, Bell, CalendarDays, CalendarRange, ChartColumn, ChevronRight, Cloud, Coins, Droplet, EyeOff, Globe, Hash, Languages, List, Check, LogOut, Mail, Monitor, Palette, Pencil, Sparkles, Star, Trash2, TrendingUp, UserRound, Wallet, X } from "lucide-react";
+import { ArrowDownRight, Bell, CalendarDays, CalendarRange, ChartColumn, ChevronRight, CircleHelp, Cloud, Coins, Droplet, EyeOff, Globe, Hash, Languages, List, Check, LogOut, Mail, Mic, Minus, Monitor, Palette, Pencil, Sparkles, Star, Trash2, TrendingUp, UserRound, Wallet, X } from "lucide-react";
 import { chosenLang, LANGS, setChosenLang, texts, type Lang } from "../i18n";
 import { deArea, TEXTOS } from "../i18n/areas/comun";
-import { aplicarTema, guardarTema, temaElegido, TEMAS, type Tema } from "../tema";
+import { anotarPro, aplicarTema, temaDelIPhone, temaElegido, temaPropio } from "../tema";
 import { getJson, postJson, type Sesion } from "./api";
 import { ago, todayKey } from "./format";
 import { Avatar, readHidePref, writeHidePref, type Me } from "./Shell";
 import { Ayuda, Organizacion } from "./ajustes/Listas";
+import { FOTO_LADO, ponerFoto, useFoto } from "./ajustes/foto";
+import { HojaTemas, NOMBRE_DE_TEMA } from "./ajustes/Temas";
+import { fotoReducida } from "./apuntar/imagen";
+import { letras } from "./letras";
 import {
   aspectoTarjeta,
   calendarioDePrefs,
@@ -35,19 +39,24 @@ import {
   contenidoAvatar,
   edicionDelPerfil,
   guardarYRecargar,
+  IDIOMAS_DE_VOZ,
   iniciales,
+  NOMBRE_MAX,
+  nombreHasta30,
   PERFIL_COLORES,
   PERFIL_EMOJIS,
   PERFIL_SIMBOLOS,
   perfilDeEdicion,
   periodosPorDefecto,
   PLANTILLAS,
+  textoDeLaGota,
   textoDePreferencia,
   textosDelPerfil,
   textoSobre,
   usePreferencias,
   type EdicionPerfil,
   type Preferencias,
+  type SitiosDeLaGota,
 } from "./preferencias";
 import { Hoja } from "./Hoja";
 import { HojaDiaDeCobro } from "./MiMes";
@@ -56,13 +65,13 @@ import { tMiMes } from "../i18n/areas/mi-mes";
 import { Campo, Campos, SelectorIcono, Segmentos, textoDeFallo } from "./formulario";
 import { iconoLucide } from "./simbolos";
 import { tAjustes } from "../i18n/areas/ajustes";
+import { tApariencia as tx } from "../i18n/areas/apariencia";
 import { SeccionMonedas } from "./Divisas";
 import { HojaActivar, HojaEliminar, PreguntaCerrarDemas } from "./CuentaYala";
 import { tCuentaYala } from "../i18n/areas/cuenta-yala";
 import { tPreferencias as tp } from "../i18n/areas/preferencias";
 import { tRegistros as tr } from "../i18n/areas/registros";
 import { tCompartido as tco } from "../i18n/areas/compartido";
-import { tFavoritos } from "../i18n/areas/apuntar";
 import { tMascota } from "../i18n/areas/mascota";
 import { Gota, useGotaVisible } from "./mascota/Gota";
 import { guardarGotaVisible } from "./mascota/mascota";
@@ -97,10 +106,12 @@ function nombreDelPredeterminado(tipo: TipoPeriodo, p: Preferencias): string {
 const ed = tAjustes.edicion;
 
 /** Una fila de «Personalización» con su selector (paridad 7/9: se guarda en la cuenta y llega al iPhone). */
-function FilaSelect<T extends string | number>({ color, icono, titulo, valor, opciones, onChange, disabled }: {
+function FilaSelect<T extends string | number>({ color, icono, titulo, nota, valor, opciones, onChange, disabled }: {
   color: string;
   icono: ReactNode;
   titulo: string;
+  /** Qué cambia y dónde se ve, debajo del título. */
+  nota?: string;
   valor: T;
   opciones: readonly { v: T; texto: string }[];
   onChange: (v: T) => void;
@@ -109,7 +120,10 @@ function FilaSelect<T extends string | number>({ color, icono, titulo, valor, op
   return (
     <label className="aj-fila">
       <Cuadro color={color}>{icono}</Cuadro>
-      <span className="aj-t">{titulo}</span>
+      <span className="aj-t">
+        {titulo}
+        {nota ? <span>{nota}</span> : null}
+      </span>
       <select value={String(valor)} disabled={disabled} onChange={(e) => onChange(opciones.find((o) => String(o.v) === e.target.value)!.v)}>
         {opciones.map((o) => (
           <option key={String(o.v)} value={String(o.v)}>
@@ -160,7 +174,20 @@ function PreguntaSoloGastos({ encender, onSi, onNo }: { encender: boolean; onSi:
   );
 }
 
-const TEMA_NOMBRE: Record<Tema, string> = { sistema: t.app.temaValor, claro: t.app.temaClaro, oscuro: t.app.temaOscuro, liquid: t.app.temaLiquid };
+/** «Temas»: el que se ve o, si se sigue al del iPhone, eso. */
+const temaDeLaFila = (): string => (temaPropio() === null && temaDelIPhone() ? tx.comoEnTuIphone : NOMBRE_DE_TEMA[temaElegido()]);
+
+/** «Español», cada uno en su idioma, como en la app. */
+const nombreDeVoz = (v: string): string => {
+  if (v === "system") return tx.vozDeLaApp;
+  const n = new Intl.DisplayNames([v], { type: "language" }).of(v) ?? v;
+  return n.charAt(0).toLocaleUpperCase(v) + n.slice(1);
+};
+
+/** Los tres sitios de la Gota con interruptor propio, en el orden de la app. */
+const SITIOS: readonly (readonly [Exclude<keyof SitiosDeLaGota, "visible">, string])[] = [["vacios", tx.gotaVacios], ["presupuestos", tx.gotaPresupuestos], ["grupos", tx.gotaGrupos]];
+
+type SeccionDeAviso = "app" | "grupos" | "gota" | "web";
 
 function sessionTitle(s: Sesion): string {
   return t.app.en(s.navegador || t.app.navegador, s.sistema);
@@ -177,7 +204,9 @@ export function Configurar({ me, onToast, refresco, onCambio }: { me: Me; onToas
   const [busy, setBusy] = useState<string | null>(null);
   const [hideOnOpen, setHideOnOpen] = useState(readHidePref);
   const [idioma, setIdioma] = useState<Lang | "">(chosenLang() ?? "");
-  const [tema, setTema] = useState<Tema>(temaElegido);
+  const [tema, setTema] = useState(temaDeLaFila);
+  /** Si la cuenta tiene Pro, para el candado de los temas. `null`: aún no se sabe. */
+  const [pro, setPro] = useState<boolean | null>(null);
   const conGota = useGotaVisible();
   /** Lo que se pregunta antes de cambiar «Solo gastos»: encenderlo, apagarlo o nada. */
   const [preguntaSoloGastos, setPreguntaSoloGastos] = useState<boolean | null>(null);
@@ -188,10 +217,11 @@ export function Configurar({ me, onToast, refresco, onCambio }: { me: Me; onToas
   const hojaPerfil = capaDe(paso, "editar-perfil");
   const hojaCorreo = capaDe(paso, "correo-banco");
   const hojaAlertas = capaDe(paso, "alertas");
+  const hojaTemas = capaDe(paso, "temas");
   /** «¿Qué día te pagan?», al elegir «Mi mes» como predeterminado sin haberlo dicho antes. */
   const [eligiendoDia, setEligiendoDia] = useState(false);
   const [guardando, setGuardando] = useState(false);
-  const [aviso, setAviso] = useState<{ texto: string; error: boolean; en: "app" | "grupos" } | null>(null);
+  const [aviso, setAviso] = useState<{ texto: string; error: boolean; en: SeccionDeAviso } | null>(null);
   const categorias = useCategorias();
 
   const load = useCallback(() => {
@@ -199,6 +229,17 @@ export function Configurar({ me, onToast, refresco, onCambio }: { me: Me; onToas
     getJson<{ sesiones: Sesion[] }>("/api/sesiones").then((r) => setSesiones(r.sesiones), () => setError("carga"));
   }, []);
   useEffect(load, [load, refresco]);
+  useEffect(() => {
+    getJson<{ pro: boolean }>("/api/ajustes/plan").then(
+      (r) => {
+        setPro(r.pro);
+        anotarPro(r.pro);
+        aplicarTema(temaElegido());
+        setTema(temaDeLaFila());
+      },
+      () => undefined,
+    );
+  }, [refresco]);
 
   const close = async (id: string | null) => {
     setBusy(id ?? "todas");
@@ -225,7 +266,7 @@ export function Configurar({ me, onToast, refresco, onCambio }: { me: Me; onToas
   /** Con color o fondo elegidos, la tarjeta los lleva; sin elegir nada es una tarjeta más: el índigo relleno es de la acción. */
   const conFondo = p.guardadas && (p.perfil.tarjeta !== null || p.perfil.color !== null);
   const nombreDePerfil = (p.guardadas ? p.perfil.nombre : null) ?? nombre;
-  const guardar = async (cambios: Record<string, string> | null, en: "app" | "grupos" = "app") => {
+  const guardar = async (cambios: Record<string, string> | null, en: SeccionDeAviso = "app") => {
     if (!cambios) return;
     setGuardando(true);
     setAviso(null);
@@ -239,8 +280,20 @@ export function Configurar({ me, onToast, refresco, onCambio }: { me: Me; onToas
       setGuardando(false);
     }
   };
+  /** El general de la Gota: en la cuenta, como en la app. Si todavía no se puede guardar ahí, vale en este navegador. */
+  const mostrarGota = async (v: boolean) => {
+    // Antes de contestar la cuenta ya se ve: es de este navegador hasta que coincidan.
+    guardarGotaVisible(v);
+    if (me.soloGrupos) return;
+    try {
+      await guardarYRecargar(textoDeLaGota("visible", v));
+    } catch {
+      // Se queda en este navegador, como siempre.
+    }
+    guardarGotaVisible(v);
+  };
   /** Cada aviso, debajo de la sección donde se cambió. */
-  const avisoDe = (en: "app" | "grupos") =>
+  const avisoDe = (en: SeccionDeAviso) =>
     aviso?.en === en ? (
       <p className={aviso.error ? "fm-error aj-pie" : "aj-pie"} role={aviso.error ? "alert" : "status"}>
         {aviso.texto}
@@ -281,7 +334,7 @@ export function Configurar({ me, onToast, refresco, onCambio }: { me: Me; onToas
             <Cuadro color="#FFCC00">
               <Star {...I} />
             </Cuadro>
-            <span className="aj-t">{tFavoritos.titulo}</span>
+            <span className="aj-t">{tx.registrosFavoritos}</span>
             <ChevronRight className="aj-chev" {...I} />
           </button>
         </div>
@@ -434,6 +487,7 @@ export function Configurar({ me, onToast, refresco, onCambio }: { me: Me; onToas
               color="#5856D6"
               icono={<Hash {...I} />}
               titulo={tp.decimales}
+              nota={tx.decimales}
               valor={p.decimales}
               opciones={[
                 { v: 0, texto: tp.sinDecimales },
@@ -447,6 +501,7 @@ export function Configurar({ me, onToast, refresco, onCambio }: { me: Me; onToas
               color="#34C759"
               icono={<Coins {...I} />}
               titulo={tp.formato}
+              nota={tx.formato}
               valor={p.formato}
               opciones={[
                 { v: "simbolo", texto: tp.simbolo },
@@ -455,11 +510,12 @@ export function Configurar({ me, onToast, refresco, onCambio }: { me: Me; onToas
               onChange={(v) => void guardar(textoDePreferencia("formato", v))}
               disabled={guardando}
             />
-            <FilaSwitch color="#FF9500" icono={<TrendingUp {...I} />} titulo={tp.variaciones} valor={p.variaciones} onChange={(v) => void guardar(textoDePreferencia("variaciones", v))} disabled={guardando} />
+            <FilaSwitch color="#FF9500" icono={<TrendingUp {...I} />} titulo={tp.variaciones} nota={tx.variaciones} valor={p.variaciones} onChange={(v) => void guardar(textoDePreferencia("variaciones", v))} disabled={guardando} />
             <FilaSelect
               color="#FF3B30"
               icono={<CalendarDays {...I} />}
               titulo={tp.periodo}
+              nota={tx.periodo}
               valor={p.periodo ?? "mes"}
               opciones={periodosPorDefecto(p).map((v) => ({ v, texto: nombreDelPredeterminado(v, p) }))}
               onChange={(v) => (v === "cobro" && p.diaDeCobro === null ? setEligiendoDia(true) : void guardar(textoDePreferencia("periodo", v)))}
@@ -469,6 +525,7 @@ export function Configurar({ me, onToast, refresco, onCambio }: { me: Me; onToas
               color="#FF2D55"
               icono={<CalendarRange {...I} />}
               titulo={tp.primerDia}
+              nota={tx.primerDia}
               valor={p.primerDia}
               opciones={[
                 { v: 1, texto: tp.domingo },
@@ -498,7 +555,22 @@ export function Configurar({ me, onToast, refresco, onCambio }: { me: Me; onToas
                 }}
               />
             )}
-            <FilaSwitch color="#FFCC00" icono={<Sparkles {...I} />} titulo={tp.iconos} valor={p.iconosDeColor} onChange={(v) => void guardar(textoDePreferencia("iconosDeColor", v))} disabled={guardando} />
+            <FilaSwitch color="#FFCC00" icono={<Sparkles {...I} />} titulo={tp.iconos} nota={tx.iconos} valor={p.iconosDeColor} onChange={(v) => void guardar(textoDePreferencia("iconosDeColor", v))} disabled={guardando} />
+            <FilaSwitch color="#30B0C7" icono={<CircleHelp {...I} />} titulo={tx.ayudas} nota={tx.ayudasNota} valor={p.ayudas} onChange={(v) => void guardar(textoDePreferencia("ayudas", v))} disabled={guardando} />
+            <FilaSelect
+              color="#8E8E93"
+              icono={<Minus {...I} />}
+              titulo={tx.promedio}
+              nota={tx.promedioNota}
+              valor={p.promedio}
+              opciones={[
+                { v: 0, texto: tx.sinPromedio },
+                { v: 1, texto: tx.unPromedio },
+                { v: 2, texto: tx.porTramos },
+              ]}
+              onChange={(v) => void guardar(textoDePreferencia("promedio", v))}
+              disabled={guardando}
+            />
           </div>
           {avisoDe("app")}
           <p className="aj-pie">{tp.notaSincronizada}</p>
@@ -546,42 +618,14 @@ export function Configurar({ me, onToast, refresco, onCambio }: { me: Me; onToas
               }}
             />
           </label>
-          {/* La Gota se enciende y se apaga entera, como «Mostrar a Yala IA» en el iPhone; al volver, saluda. */}
-          <label className="aj-fila">
-            {conGota ? (
-              <Gota lado={30} mov="saluda" />
-            ) : (
-              <Cuadro color="#8E8E93">
-                <Droplet {...I} />
-              </Cuadro>
-            )}
-            <span className="aj-t">
-              {tMascota.mostrarGota}
-              <span>{tMascota.mostrarGotaDetalle}</span>
-            </span>
-            <input className="sw" type="checkbox" role="switch" checked={conGota} onChange={(e) => guardarGotaVisible(e.target.checked)} />
-          </label>
-          <label className="aj-fila">
+          <button className="aj-fila aj-ir" type="button" aria-haspopup="dialog" onClick={() => nav().abrir({ tipo: "temas" })}>
             <Cuadro color="#BF5AF2">
               <Palette {...I} />
             </Cuadro>
-            <span className="aj-t">{t.app.tema}</span>
-            <select
-              value={tema}
-              onChange={(e) => {
-                const v = e.target.value as Tema;
-                setTema(v);
-                guardarTema(v);
-                aplicarTema(v);
-              }}
-            >
-              {TEMAS.map((k) => (
-                <option key={k} value={k}>
-                  {TEMA_NOMBRE[k]}
-                </option>
-              ))}
-            </select>
-          </label>
+            <span className="aj-t">{tx.temas}</span>
+            <span className="aj-v">{tema}</span>
+            <ChevronRight className="aj-chev" {...I} />
+          </button>
           <label className="aj-fila">
             <Cuadro color="#FF9F0A">
               <Languages {...I} />
@@ -604,8 +648,55 @@ export function Configurar({ me, onToast, refresco, onCambio }: { me: Me; onToas
               ))}
             </select>
           </label>
+          {me.soloGrupos ? null : (
+            <FilaSelect
+              color="#FF2D55"
+              icono={<Mic {...I} />}
+              titulo={tx.voz}
+              nota={tx.vozNota}
+              valor={p.idiomaDeVoz}
+              opciones={IDIOMAS_DE_VOZ.map((v) => ({ v, texto: nombreDeVoz(v) }))}
+              onChange={(v) => void guardar(textoDePreferencia("idiomaDeVoz", v), "web")}
+              disabled={guardando}
+            />
+          )}
         </div>
+        {avisoDe("web")}
         <p className="aj-pie">{t.app.configurarNota}</p>
+      </section>
+      {hojaTemas ? <HojaTemas pro={pro} soloGratis={me.soloGrupos === true} onCambio={() => setTema(temaDeLaFila())} onClose={() => nav().cerrar()} /> : null}
+
+      {/* La Gota, como en Ajustes › Personalización › Mascota de Yala IA del iPhone: el general y, debajo, dónde aparece. */}
+      <section aria-labelledby="aj-gota">
+        <h2 className="aj-h" id="aj-gota">
+          {tx.mascota}
+        </h2>
+        <div className="aj-grupo" aria-busy={guardando}>
+          <label className="aj-fila">
+            {conGota ? (
+              <Gota lado={30} mov="saluda" />
+            ) : (
+              <Cuadro color="#8E8E93">
+                <Droplet {...I} />
+              </Cuadro>
+            )}
+            <span className="aj-t">
+              {tMascota.mostrarGota}
+              <span>{tMascota.mostrarGotaDetalle}</span>
+            </span>
+            <input className="sw" type="checkbox" role="switch" checked={conGota} onChange={(e) => void mostrarGota(e.target.checked)} />
+          </label>
+          {me.soloGrupos
+            ? null
+            : SITIOS.map(([sitio, titulo]) => (
+                <label className="aj-fila" key={sitio}>
+                  <span className="aj-t">{titulo}</span>
+                  <input className="sw" type="checkbox" role="switch" checked={p.gota[sitio]} disabled={guardando || !conGota} onChange={(e) => void guardar(textoDeLaGota(sitio, e.target.checked), "gota")} />
+                </label>
+              ))}
+        </div>
+        {avisoDe("gota")}
+        {me.soloGrupos ? null : <p className="aj-pie">{tx.gotaPie}</p>}
       </section>
 
       <Ayuda />
@@ -635,7 +726,8 @@ export function Configurar({ me, onToast, refresco, onCambio }: { me: Me; onToas
 }
 
 /** El avatar de la vista previa de «Editar perfil»: el mismo contenido que el de la barra y la tarjeta. */
-function AvatarVista({ e }: { e: EdicionPerfil }) {
+function AvatarVista({ e, foto }: { e: EdicionPerfil; foto: string | null }) {
+  if (foto) return <img className="av grande av-foto" src={foto} alt="" />;
   const c = contenidoAvatar(perfilDeEdicion(e), e.nombre);
   const fondo = e.color ?? COLOR_DE_FABRICA;
   const Icono = c.tipo === "simbolo" ? iconoLucide(c.simbolo, PERFIL_DE_FABRICA.simbolo) : null;
@@ -650,7 +742,7 @@ function AvatarVista({ e }: { e: EdicionPerfil }) {
 
 /**
  * «Editar perfil» (la personalización del perfil de la app, `PerfilPersonalizacion`): el nombre, qué lleva el avatar
- * (símbolo, emoji o iniciales), su color y el fondo de la tarjeta. La foto no: vive solo en el teléfono. Guarda
+ * (símbolo, emoji, iniciales o una foto, que se queda en este navegador), su color y el fondo de la tarjeta. Guarda
  * `userName`, `userProfileIcon` y `userProfileStyle` como los escribe la app, y el iPhone los baja al sincronizar.
  */
 function HojaPerfil({ nombreDeLaSesion, onClose }: { nombreDeLaSesion: string | null; onClose: () => void }) {
@@ -658,20 +750,32 @@ function HojaPerfil({ nombreDeLaSesion, onClose }: { nombreDeLaSesion: string | 
   const uid = useId();
   const ref = useRef<HTMLInputElement>(null);
   const [e, setE] = useState<EdicionPerfil>(() => edicionDelPerfil(p.perfil, nombreDeLaSesion));
+  const guardada = useFoto();
+  const [foto, setFoto] = useState(guardada);
+  /** Qué se está eligiendo: con foto, su pestaña. */
+  const [tipo, setTipo] = useState<EdicionPerfil["tipo"] | "foto">(guardada ? "foto" : e.tipo);
+  const archivo = useRef<HTMLInputElement>(null);
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const elegirFoto = async (f: File | undefined) => {
+    if (!f) return;
+    const url = await fotoReducida(f, FOTO_LADO);
+    setError(url ? null : tx.fotoFallo);
+    if (url) setFoto(url);
+  };
   const poner = <K extends keyof EdicionPerfil>(k: K, v: EdicionPerfil[K]) => setE((x) => ({ ...x, [k]: v }));
   const look = aspectoTarjeta(perfilDeEdicion(e));
   /** Sin color ni fondo elegidos, la tarjeta de Ajustes es una más (igual que fuera de la hoja). */
   const neutra = e.tarjeta === null && e.color === null;
   const conFondo = (tarjeta: string | null) => aspectoTarjeta({ ...perfilDeEdicion(e), tarjeta });
-  const sinIniciales = e.tipo === "iniciales" && !iniciales(e.nombre);
+  const sinIniciales = tipo === "iniciales" && !iniciales(e.nombre);
 
   const guardar = async () => {
     setOcupado(true);
     setError(null);
     try {
-      await guardarYRecargar(textosDelPerfil(e));
+      await guardarYRecargar(textosDelPerfil(e, tx.nombreDeSerie));
+      if (foto !== guardada) ponerFoto(foto);
       onClose();
     } catch (err) {
       setError(textoDeFallo(err, { userName: tp.nombre }));
@@ -690,14 +794,17 @@ function HojaPerfil({ nombreDeLaSesion, onClose }: { nombreDeLaSesion: string | 
       </div>
       <div className="fm-form">
         <section className="aj-perfil" aria-label={tp.tarjetaPerfil} style={{ background: neutra ? "var(--suave)" : look.fondo, color: neutra ? "inherit" : look.texto, borderRadius: "var(--radio-tarjeta)", padding: "18px 16px 16px", margin: 0 }}>
-          <AvatarVista e={e} />
+          <AvatarVista e={e} foto={foto} />
           {e.nombre.trim() ? <b>{e.nombre.trim()}</b> : null}
         </section>
         <Campos>
           <Campo etiqueta={tp.nombre} htmlFor={`${uid}-n`}>
-            <input id={`${uid}-n`} ref={ref} value={e.nombre} onChange={(x) => poner("nombre", x.target.value)} maxLength={60} autoComplete="name" />
+            <input id={`${uid}-n`} ref={ref} value={e.nombre} onChange={(x) => poner("nombre", nombreHasta30(x.target.value))} autoComplete="name" aria-describedby={`${uid}-c`} />
           </Campo>
         </Campos>
+        <p className="fm-nota" id={`${uid}-c`}>
+          {letras(e.nombre)}/{NOMBRE_MAX} {tx.caracteres}
+        </p>
         <Campos titulo={tp.tuAvatar}>
           <Segmentos
             etiqueta={tp.queLleva}
@@ -705,12 +812,46 @@ function HojaPerfil({ nombreDeLaSesion, onClose }: { nombreDeLaSesion: string | 
               { v: "simbolo", texto: tp.tipoSimbolo },
               { v: "emoji", texto: tp.tipoEmoji },
               { v: "iniciales", texto: tp.tipoIniciales },
+              { v: "foto", texto: tx.foto },
             ]}
-            valor={e.tipo}
-            onChange={(v) => setE((x) => ({ ...x, tipo: v, emoji: v === "emoji" ? (x.emoji ?? PERFIL_EMOJIS[0]!) : x.emoji }))}
+            valor={tipo}
+            onChange={(v) => {
+              setTipo(v);
+              if (v === "foto") return;
+              // Elegir otra cosa quita la foto, que iría por delante.
+              setFoto(null);
+              setE((x) => ({ ...x, tipo: v, emoji: v === "emoji" ? (x.emoji ?? PERFIL_EMOJIS[0]!) : x.emoji }));
+            }}
           />
-          {e.tipo === "simbolo" ? <SelectorIcono etiqueta={tp.tipoSimbolo} valor={e.simbolo} opciones={PERFIL_SIMBOLOS} color={e.color ?? COLOR_DE_FABRICA} onChange={(v) => poner("simbolo", v)} /> : null}
-          {e.tipo === "emoji" ? (
+          {tipo === "foto" ? (
+            <div className="fm-campo fm-col">
+              <input
+                ref={archivo}
+                className="solo-lectores"
+                type="file"
+                accept="image/*"
+                aria-label={foto ? tx.cambiarFoto : tx.elegirFoto}
+                tabIndex={-1}
+                onChange={(x) => {
+                  void elegirFoto(x.target.files?.[0]);
+                  x.target.value = "";
+                }}
+              />
+              <div className="aj-foto">
+                <button className="btn-s" type="button" onClick={() => archivo.current?.click()}>
+                  {foto ? tx.cambiarFoto : tx.elegirFoto}
+                </button>
+                {foto ? (
+                  <button className="btn-s" type="button" onClick={() => (setFoto(null), setTipo(e.tipo))}>
+                    {tx.quitarFoto}
+                  </button>
+                ) : null}
+              </div>
+              <span className="fade small">{tx.fotoNota}</span>
+            </div>
+          ) : null}
+          {tipo === "simbolo" ? <SelectorIcono etiqueta={tp.tipoSimbolo} valor={e.simbolo} opciones={PERFIL_SIMBOLOS} color={e.color ?? COLOR_DE_FABRICA} onChange={(v) => poner("simbolo", v)} /> : null}
+          {tipo === "emoji" ? (
             <div className="fm-campo fm-col">
               <span>{tp.tipoEmoji}</span>
               <div className="fm-iconos" role="radiogroup" aria-label={tp.tipoEmoji}>
@@ -751,7 +892,7 @@ function HojaPerfil({ nombreDeLaSesion, onClose }: { nombreDeLaSesion: string | 
             </div>
           </div>
         </Campos>
-        <button className="btn-s" type="button" onClick={() => setE((x) => ({ ...x, tipo: "simbolo", simbolo: PERFIL_DE_FABRICA.simbolo, emoji: null, color: null, tarjeta: null }))}>
+        <button className="btn-s" type="button" onClick={() => (setFoto(null), setTipo("simbolo"), setE((x) => ({ ...x, tipo: "simbolo", simbolo: PERFIL_DE_FABRICA.simbolo, emoji: null, color: null, tarjeta: null })))}>
           {tp.perfilDeSiempre}
         </button>
         <p className="aj-pie">{tp.notaSincronizada}</p>

@@ -117,7 +117,7 @@ function CifraDePersona({ data, filtro }: { data: PersonaDetalle; filtro: string
       : (soloEsto ?? (sentidosOpuestos(data.cortes, filtro) ? null : meDebe ? tp.tuNada : tp.nadaTe));
   const demas = lado.slice(1).map(texto);
   return (
-    <GotaDice estado={principal ? "cuentaSinTomarPartido" : "cuentasClaras"}>
+    <GotaDice sitio="grupos" estado={principal ? "cuentaSinTomarPartido" : "cuentasClaras"}>
       <span className="per-cifra">
         <b>{rotulo}</b>
         {principal ? (
@@ -486,7 +486,7 @@ export function Personas({
       />
       {todas.length === 0 ? (
         <div className="cd">
-          <Vacio estado="invita" titulo={data.puedeEscribir ? ta.vacioTitulo : tp.vacioTitulo} texto={data.puedeEscribir ? ta.vacio : tp.vacio} accion={botonAnadir("btn-p")} />
+          <Vacio sitio="grupos" estado="invita" titulo={data.puedeEscribir ? ta.vacioTitulo : tp.vacioTitulo} texto={data.puedeEscribir ? ta.vacio : tp.vacio} accion={botonAnadir("btn-p")} />
         </div>
       ) : null}
       <ListaYDetalle

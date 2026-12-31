@@ -32,10 +32,10 @@ const ES = {
   masDePorRevisar: (n: number) => `Más de ${n} por revisar en tu iPhone`,
   soloRecientes: (n: number) => `Aquí salen los ${n} más recientes. El resto está en la Bandeja de tu iPhone.`,
   zonaSupuesta: (tz: string) => `No sabemos tu zona horaria y usamos ${tz}: lo del primer y el último día puede caer en otro período.`,
-  divisaSupuesta: (d: string) => `No tienes una divisa principal guardada: usamos ${d}.`,
+  divisaSupuesta: (d: string) => `No tienes una moneda principal guardada: usamos ${d}.`,
   futuros: (n: number) => (n === 1 ? "1 movimiento con fecha posterior a hoy no está en tus saldos." : `${n} movimientos con fecha posterior a hoy no están en tus saldos.`),
-  saldoSinConvertir: "El saldo de alguna cuenta no está en el total: Yala no reconoce su divisa.",
-  movSinConvertir: (n: number) => (n === 1 ? "1 movimiento no está sumado: Yala no reconoce su divisa." : `${n} movimientos no están sumados: Yala no reconoce su divisa.`),
+  saldoSinConvertir: "El saldo de alguna cuenta no está en el total: Yala no reconoce su moneda.",
+  movSinConvertir: (n: number) => (n === 1 ? "1 movimiento no está sumado: Yala no reconoce su moneda." : `${n} movimientos no están sumados: Yala no reconoce su moneda.`),
   otroAviso: "Alguna cifra puede estar incompleta. Compruébala en tu iPhone.",
 };
 export type Comun = typeof ES;
@@ -87,7 +87,7 @@ export const TEXTOS: PorIdioma<Comun> = {
     noSeCerro: "No se pudo cerrar. Revisá tu conexión y volvé a intentarlo.",
     noSeDescarto: "No se pudo descartar. Volvé a intentarlo.",
     soloRecientes: (n) => `Acá salen los ${n} más recientes. El resto está en la Bandeja de tu iPhone.`,
-    divisaSupuesta: (d) => `No tenés una divisa principal guardada: usamos ${d}.`,
+    divisaSupuesta: (d) => `No tenés una moneda principal guardada: usamos ${d}.`,
     otroAviso: "Alguna cifra puede estar incompleta. Fijate en tu iPhone.",
   },
   "es-ES": {

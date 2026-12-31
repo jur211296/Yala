@@ -214,7 +214,7 @@ function Lista({ d, abierta, abrir, agregar, repartir, salio, verCuenta }: { d: 
       ) : null}
       {activas.length > 0 ? <div className="met-grid">{activas.map(fila)}</div> : null}
       {casi ? (
-        <GotaDice estado="hito">
+        <GotaDice sitio="presupuestos" estado="hito">
           <b>{tr.vaPor(named(casi.nombre), enteroAbajo(avance(casi)))}</b> <span className="amt-s">{tr.faltan(money(casi.objetivo - casi.actual, casi.divisa))}</span>
         </GotaDice>
       ) : null}

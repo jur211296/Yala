@@ -49,6 +49,18 @@
   min-width: 0;
 }
 
+/* Con su explicación debajo del título, el selector le deja sitio. */
+.aj-t:has(> span) + select {
+  max-width: 40%;
+}
+
+/* «Elegir foto» y «Quitar foto» en Editar perfil. */
+.aj-foto {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 /* Salir no es una deuda: el rojo de lo que se cierra, no el rosa. */
 .ajustes .aj-salir {
   color: var(--bad);

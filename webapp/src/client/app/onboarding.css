@@ -231,7 +231,7 @@
 .ob-tipo[aria-checked="true"] {
   border-color: var(--fill);
   background: var(--fill);
-  color: #fff;
+  color: var(--on-fill);
 }
 .ob-campo {
   display: flex;

@@ -629,6 +629,7 @@ function Propuesta({ d, onEditar, onAjustado }: { d: DetalleDePresupuesto; onEdi
   return (
     <>
       <GotaDice
+        sitio="presupuestos"
         estado="propone"
         acciones={
           <>

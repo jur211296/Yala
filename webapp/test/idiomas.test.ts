@@ -137,7 +137,16 @@ const SAME_AS_SPANISH = new Set([
   "app.origen.web",
   "app.descripcionPh",
   "app.panel",
-  "app.temaLiquid",
+  // Los temas de la app: «Liquid Glass» no se traduce y «Rosa», «Teal», «Indigo» coinciden en varios idiomas (YAL-883).
+  "liquid",
+  "rosa",
+  "teal",
+  "indigo",
+  // «Navegadores conectados», igual en portugués en la app (`connectedBrowsers.title`; YAL-883).
+  "app.sesiones",
+  // Iguales en portugués en la app: `settings.lote23chico.favoriteRecords` y `l20d.settings.exportRecords` (YAL-883).
+  "registrosFavoritos",
+  "exportarRegistros",
   // «1 gratis» es la insignia de la app (`conciliador.entry.badge.gift`) también en alemán, italiano y neerlandés (YAL-602).
   "regaloTag",
   // «Saldo inicial» es igual en portugués (YAL-596).
