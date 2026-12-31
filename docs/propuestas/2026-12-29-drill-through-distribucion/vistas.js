@@ -20,7 +20,7 @@ function hero(){
     return `<div class="hero"><div class="izq"><span class="rot">Gastos del período ${duda}</span><b class="cifra">${dinero(v)}</b>
       <span class="flujo">${variacion(v, suma(antes()))} <span>${cuenta(compras(l),'compra','compras')}</span></span></div>${periodoPildora()}</div>`;
   }
-  return `<div class="hero"><div class="izq"><span class="rot">Tu saldo hoy ${ic('chevron.down','mini')} ${duda}</span><b class="cifra">${E.caso==='vacio'?dinero(0):dinero(104273.55)}</b>
+  return `<div class="hero"><div class="izq"><span class="rot">Tu saldo hoy ${ic('chevron.down','mini')} ${duda}</span><b class="cifra">${E.caso==='vacio'?dinero(0):dinero(99069.40)}</b>
     <span class="flujo"><span class="gr"><i class="fl ent">${ic('arrow.up.right')}</i>${dinero(i)} ${i&&ia?variacion(i,ia).replace('sube','xx').replace('baja','sube').replace('xx','baja'):''}</span><span class="gr"><i class="fl sal">${ic('arrow.down.right')}</i>${dinero(g)} ${ga?variacion(g,ga):''}</span></span></div>${periodoPildora()}</div>`;
 }
 const ICONO_PASO = p => p.dim==='tag' ? 'tag.fill' : p.dim==='need' ? 'heart.fill' : null;
@@ -45,7 +45,7 @@ function torta(gs, {chico=false}={}){
   const v = gs.filter(g => g.monto > 0), total = v.reduce((a,g) => a+g.monto, 0);
   if (!total) return '';
   const T = chico?150:200, c = T/2, R = chico?40:62, r = R*.5, B = chico?56:89, sep = v.length>1 ? (chico?.05:.045) : 0;
-  const hay = E.prop!=='A' && v.some(puesto);
+  const hay = E.prop!=='A' && (v.some(puesto) || E.prop==='D' && tiene(dimDe(paso(v[0]))));
   let a = -Math.PI/2, arcos = '', lin = '', bur = '', ult = -9;
   v.forEach(g => {
     const w = g.monto/total*2*Math.PI, k = reg(g), b = a+w, m = a+w/2, luz = !hay || puesto(g);
@@ -66,10 +66,10 @@ function torta(gs, {chico=false}={}){
   return `<div class="torta${chico?' chica':''}"><svg viewBox="0 0 ${T} ${T}" role="img" aria-label="${esc(v.map(g => `${g.nombre} ${pct(g.monto/total*100,0)}`).join(', '))}"><g class="lin">${lin}</g>${arcos}</svg>${bur}</div>`;
 }
 function leyenda(gs){
-  const hay = E.prop!=='A' && gs.some(puesto);
+  const hay = E.prop!=='A' && (gs.some(puesto) || E.prop==='D' && gs.length && tiene(dimDe(paso(gs[0]))));
   return `<div class="leyenda">${gs.filter(g=>g.monto>0).map(g => bt('tocar', `<i class="pto" style="background:${g.color}"></i><span>${esc(g.nombre)}</span><small>${pct(g.pct,0)}</small>`, {k:reg(g), c:hay&&!puesto(g)?'tenue':'', al:`${g.nombre}, ${pct(g.pct,0)}`})).join('')}</div>`;
 }
-const QUE = {cat:'categoría', sub:'subcategoría', com:'comercio', need:'necesidad', tag:'etiqueta'};
+const QUE = {cat:'categoría', sub:'subcategoría', com:'comercio', need:'necesidad', tag:'etiqueta', cta:'cuenta'};
 function filas(gs, {de='del gasto', chevron=E.prop!=='B', limpio=false}={}){
   const max = Math.max(...gs.map(g => g.monto), 1), hay = E.prop==='B' && !limpio && gs.some(puesto);
   return gs.map(g => {
@@ -96,7 +96,7 @@ function cab(t, v, a, extra=''){
   return `<div class="cab"><div><h4>${t} ${duda}</h4><span class="mon">${dinero(v)}${a!=null&&a>0?` <small class="vs">vs ${dinero(a)}</small>`:''}</span></div><div class="cd">${variacion(v,a)}<small>vs ${P().contra}</small></div>${extra}</div>`;
 }
 const vacio = (t, s, b='') => `<div class="vacio">${ic('chart.pie')}<b>${t}</b><p>${s}</p>${b}</div>`;
-const NOMBRE = {cat:'Categorías', sub:'Subcategorías', com:'Comercios', reg:'Registros', tag:'Etiquetas', need:'Necesidades'};
+const NOMBRE = {cat:'Categorías', sub:'Subcategorías', com:'Comercios', reg:'Registros', tag:'Etiquetas', need:'Necesidades', cta:'Cuentas'};
 
 function necesidades(c=''){
   const sinNeed = E.ruta.filter(p => p.dim!=='need'), base = E.prop==='B' ? sinNeed : E.ruta;
@@ -112,8 +112,8 @@ const fijo = d => E.prop!=='B' && E.ruta.some(p => p.dim===d);
 // ---------- el nivel (A) ----------
 function resumenNivel(r=E.ruta){
   const v = suma(ahora(r)), a = suma(antes(r)), arriba = r.slice(0,-1), va = suma(ahora(arriba)), u = r[r.length-1];
-  const col = u.dim==='cat' ? (u.id===SIN?GRIS:cat(u.id).color) : u.dim==='need' ? NECESIDADES[u.id].color : u.dim==='tag' ? ETIQUETAS[u.id] : ahora(r)[0]?.c ? cat(ahora(r)[0].c).color : GRIS;
-  const ico = u.dim==='cat' ? (u.id===SIN?'questionmark':cat(u.id).icono) : u.dim==='sub' ? (ahora(r)[0]?.s && cat(ahora(r)[0].c).subs[ahora(r)[0].s]?.i || 'questionmark') : u.dim==='com' ? (u.id===SIN?'text.badge.xmark':'storefront.fill') : u.dim==='need'?'heart.fill':u.dim==='tag'?'tag.fill':'ellipsis';
+  const col = u.dim==='cat' ? (u.id===SIN?GRIS:cat(u.id).color) : u.dim==='need' ? NECESIDADES[u.id].color : u.dim==='tag' ? ETIQUETAS[u.id] : u.dim==='cta' ? '#6366F1' : ahora(r)[0]?.c ? cat(ahora(r)[0].c).color : GRIS;
+  const ico = u.dim==='cat' ? (u.id===SIN?'questionmark':cat(u.id).icono) : u.dim==='sub' ? (ahora(r)[0]?.s && cat(ahora(r)[0].c).subs[ahora(r)[0].s]?.i || 'questionmark') : u.dim==='com' ? (u.id===SIN?'text.badge.xmark':'storefront.fill') : u.dim==='need'?'heart.fill':u.dim==='tag'?'tag.fill':u.dim==='cta'?'creditcard.fill':'ellipsis';
   const parte = va>0 ? `${pct(v/va*100)} de ${arriba.length ? esc(arriba[arriba.length-1].nombre) : 'tu gasto'}` : '';
   return {v, a, u, col, ico, parte, n:compras(ahora(r))};
 }
@@ -141,15 +141,15 @@ function nivelRegistros(){
 
 // ---------- flujo de dinero ----------
 function flujo(){
-  const conRuta = E.ruta.length>0, r = E.prop==='B' ? E.ruta.filter(p=>!['cat','sub','com'].includes(p.dim)) : E.ruta, nv = E.prop==='B' ? {dim:'cat'} : nivel();
+  const D = E.prop==='D', B = E.prop==='B'||D, r = D ? base('cat') : E.prop==='B' ? E.ruta.filter(p=>!['cat','sub','com'].includes(p.dim)) : E.ruta , nv = B ? {dim:'cat'} : nivel(), conRuta = D ? r.length>0 : E.ruta.length>0;
   const gs = conOtros(grupos(ahora(r), nv.dim==='reg'?'com':nv.dim), 8), tot = gs.reduce((a,g)=>a+g.monto,0);
   if (!tot) return '';
-  const W=370, K=Math.max(210, gs.length*24)/tot, H=gs.reduce((a,g)=>a+Math.max(30,g.monto*K),0), x1=conRuta&&E.prop!=='B'?0:112, x2=218, an=7, sep=6;
-  const hay = E.prop==='B' && gs.some(puesto), u = E.ruta[E.ruta.length-1], centro = conRuta&&E.prop!=='B' ? resumenNivel() : null;
+  const W=370, K=Math.max(210, gs.length*24)/tot, H=gs.reduce((a,g)=>a+Math.max(30,g.monto*K),0), x1=conRuta&&(D||!B)?0:112, x2=218, an=7, sep=6;
+  const hay = D ? tiene('cat') : B && gs.some(puesto), centro = conRuta&&!B ? resumenNivel() : null;
   let y=0, yc=0, s='';
   const cen = centro?.col || '#FF0080', nom = centro ? centro.u.nombre : 'Gastos';
   const hc = tot*K, oy=(H-hc)/2;
-  const izq = !centro;
+  const izq = !centro && !(D&&conRuta);
   let ing = '';
   if (izq){
     const is = grupos(gastos([], P().desde, P().hasta, true), 'sub').map(g=>({...g,monto:-g.monto})).filter(g=>g.monto>5).sort((a,b)=>b.monto-a.monto), ti = is.reduce((a,g)=>a+g.monto,0);
@@ -164,12 +164,12 @@ function flujo(){
     y=y0+slot; yc+=hh; });
   return titulo('Flujo de dinero') + tarjeta(`<div class="cab"><div><h4>${centro?`De ${esc(nom)}, a dónde va`:'Distribución del flujo'} ${duda}</h4><span class="mon">${dinero(tot)}</span></div></div>
     <svg class="flujoSvg" viewBox="0 -8 ${W} ${H+16}">${ing}<rect x="${x1}" y="${oy}" width="${an}" height="${hc}" rx="3" fill="${cen}"/>${s}
-    <text x="${x1+an+7}" y="${H/2-2}" class="n">${esc(nom.length>18?nom.slice(0,17)+'…':nom)}</text><text x="${x1+an+7}" y="${H/2+11}" class="m">${E.ojo?'••••':plano(tot)}</text></svg>`, 'flu');
+    <text x="${x1+an+7}" y="${H/2-2}" class="n">${esc(nom.length>18?nom.slice(0,17)+'…':nom)}</text><text x="${x1+an+7}" y="${H/2+11}" class="m">${E.ojo?'••••':plano(tot)}</text></svg>${D?linea('cat'):''}`, 'flu');
 }
 
 // ---------- distribución ----------
 function etiquetas(){
-  const base = E.prop==='B' ? E.ruta.filter(p=>p.dim!=='tag') : E.ruta, l = ahora(base), gs = grupos(l,'tag',antes(base)).filter(g=>g.monto>0), v = suma(l.filter(t=>t.tags.length)), a = suma(antes(base).filter(t=>t.tags.length));
+  const rb = E.prop==='B'||E.prop==='D' ? E.ruta.filter(p=>p.dim!=='tag') : E.ruta, l = ahora(rb), gs = grupos(l,'tag',antes(rb)).filter(g=>g.monto>0), v = suma(l.filter(t=>t.tags.length)), a = suma(antes(rb).filter(t=>t.tags.length));
   return cab('Distribución por etiqueta', v, a) + (gs.length ? `<div class="tl">${torta(gs)}${leyenda(gs)}</div>` : vacio('Sin etiquetas aquí','Ninguno de estos gastos lleva etiqueta.'));
 }
 function carrusel(pags){
@@ -177,8 +177,12 @@ function carrusel(pags){
   return `<div class="carr" data-carr>${pags.map(p=>tarjeta(p,'pag')).join('')}</div><div class="ptos">${pags.map((_,i)=>bt('pagina','',{k:String(i), c:i===E.pag?'si':'', al:`Página ${i+1} de ${pags.length}`})).join('')}</div>`;
 }
 const comparado = () => `<p class="comp">Comparado con el ${P().contra.replace('nov','de noviembre').replace('oct','de octubre')}</p>`;
+// Las cuatro listas de Distribución › Detalle (2.4, YAL-886).
+const LISTAS = [['cat','Categorías','square.grid.2x2.fill'],['sub','Subcategorías','list.bullet.rectangle'],['com','Comercios','storefront.fill'],['cta','Cuentas','creditcard.fill']];
+const chipsLista = () => `<div class="listas">${LISTAS.map(([k,n,i]) => bt('lista', ic(i)+n, {k, c:E.lista===k?'si':''})).join('')}</div>`;
 function modos(){ return `<div class="seg">${[['detalle','Detalle'],['graficas','Gráficas']].map(([k,n])=>bt('modo',n,{k,c:E.modo===k?'si':''})).join('')}</div>`; }
 function distribucion(){
+  if (E.prop==='D') return distD();
   if (!ahora([]).length || (E.prop!=='B' && !ahora().length)) return sinNada();
   return modos() + (E.prop==='B' ? distB() : distA());
 }
@@ -195,7 +199,7 @@ function distA(){ // también la usa C, que en la página no baja
     s = titulo(dentro?`${NOMBRE[nv.dim]} de ${esc(E.ruta[E.ruta.length-1].nombre)}`:'Análisis del gasto') + (dentro?'':comparado()) + avisoSalto(nv) + carrusel(pags) + (dentro?ultimos():'') + flujo() + (fijo('need')?'':titulo('Necesidades')+necesidades());
   } else {
     const g = nv.dim==='com' ? conOtros(gs,7) : dentro||E.verTodo ? gs : gs;
-    s = (dentro ? tarjeta(cabNivel()) : '') + avisoSalto(nv) + titulo(dentro?NOMBRE[nv.dim]:'Categorías principales') + tarjeta(`<div class="filas">${filas(g,{de})}</div>`) + (dentro?ultimos():'') + (fijo('need')?'':titulo('Necesidades')+necesidades());
+    s = (dentro ? tarjeta(cabNivel()) : '') + avisoSalto(nv) + titulo(dentro?NOMBRE[nv.dim]:`${NOMBRE[E.lista]} principales`) + (dentro?'':chipsLista()) + tarjeta(`<div class="filas">${filas(dentro?g:conOtros(grupos(l,E.lista,antes()),E.lista==='cat'?12:8),{de})}</div>`) + (dentro?ultimos():'') + (fijo('need')?'':titulo('Necesidades')+necesidades());
   }
   return `<div class="nivel">${s}</div>`;
 }
@@ -209,25 +213,29 @@ function distB(){ // cada tarjeta es un nivel; lo elegido en una filtra a las de
 }
 
 // ---------- resumen, tendencias, registros ----------
-function hormiga(){
-  const m = new Map(); ahora().filter(t => t.n && -t.m>0 && -t.m<=57).forEach(t => { const k=clave.com(t); m.set(k,(m.get(k)||[]).concat(t)); });
+function hormiga(de=ahora()){
+  const m = new Map(); de.filter(t => t.n && -t.m>0 && -t.m<=57).forEach(t => { const k=clave.com(t); m.set(k,(m.get(k)||[]).concat(t)); });
   const gs = [...m.values()].filter(l=>l.length>=3).map(l=>({dim:'com', id:clave.com(l[0]), nombre:l[0].n, l, monto:suma(l), n:l.length, color:'#F97316', icono:'storefront.fill'})).sort((a,b)=>b.monto-a.monto);
   return gs;
 }
 function resumen(){
+  if (E.prop==='D') return resumenD();
   const l = ahora(); if (!l.length) return sinNada();
   const nv = E.prop==='B' ? {dim:'cat'} : nivel(), gs = grupos(l, nv.dim==='reg'?'com':nv.dim), top = gs[0], ne = grupos(l,'need').filter(g=>g.monto>0), h = hormiga(), th = h.reduce((a,g)=>a+g.monto,0), dia = suma(l)/P().dias, pre = suma(antes())/P().dias;
-  return `<div class="nivel">${tarjeta(`<div class="salud"><span class="nota91" style="--p:91">91</span><div><b>Tu salud financiera</b><small>Lo que más la baja: Presupuestos</small></div></div>`)}
+  return `<div class="nivel">${tarjeta(`<div class="salud"><span class="nota91">90</span><div><b>Tu salud financiera</b><small>Lo que más la baja: Presupuestos</small></div></div>`)}
     ${tarjeta(`<div class="pesa">${bt('tocar', `<span>Lo que más pesa: <b>${esc(top.nombre)}</b> · ${pct(top.pct,0)}</span>${ic('chevron.right','ch')}`, {k:reg(top), c:'pl'})}
       <div class="necbar">${ne.map(g=>`<i style="flex:${g.monto};background:${g.color}" data-a="tocar" data-k="${reg(g)}"></i>`).join('')}</div><div class="necley">${ne.map(g=>bt('tocar',`<i class="pto" style="background:${g.color}"></i>${g.nombre} <small>${pct(g.monto/suma(l)*100,0)}</small>`,{k:reg(g)})).join('')}</div></div>`)}
     <div class="duo">${tarjeta(`<small class="g">Gasto por día</small><b class="med">${dinero(dia)}</b>${variacion(dia,pre)}`)}${tarjeta(`<small class="g">Compras</small><b class="med">${compras(l)}</b>${variacion(compras(l),compras(antes()))}`)}</div>
     ${h.length?tarjeta(`<div class="cab"><div class="hor"><span class="ico na">${ic('ant.fill')}</span><h4>Gastos hormiga</h4></div><span class="var hc">${h.reduce((a,g)=>a+g.n,0)} compras</span></div><b class="cifra m">${dinero(th)}</b><small class="g">En compras de hasta S/ 57.00 que repites</small>
       <div class="horf">${h.slice(0,3).map(g=>bt('tocar',`<span>${esc(g.nombre)}</span><i class="bol">${'•'.repeat(Math.min(12,g.n))}</i><b>${dinero(g.monto)}</b>${ic('chevron.right','ch')}`,{k:reg(g)})).join('')}</div>`):''}</div>`;
 }
+// Gasto medio de cada día de la semana, como en la app: lo gastado en sábados entre los sábados del período.
+function semana(l){ const v = [1,2,3,4,5,6,0], n = {}; for (let i=0;i<P().dias;i++){ const f = P().desde.slice(0,8)+String(i+1).padStart(2,'0'), w = diaSem(f); n[w] = (n[w]||0)+1; } return v.map(w => suma(l.filter(t => diaSem(t.f)===w))/(n[w]||1)); }
 function tendencias(){
+  if (E.prop==='D') return tendenciasD();
   const l = ahora(); if (!l.length) return sinNada();
   const v = suma(l), n = P().dias, d = Array.from({length:n},(_,i)=>suma(l.filter(t=>+t.f.slice(8)===i+1))), mx = Math.max(...d,1), pr = v/n, col = E.ruta.length ? resumenNivel().col : '#FF0080';
-  const W=340,H=120, sem = [1,2,3,4,5,6,0].map(w => suma(l.filter(t => { const [a,m,x]=t.f.split('-').map(Number); return new Date(a,m-1,x).getDay()===w; }))), ms = Math.max(...sem,1), iw = sem.indexOf(ms);
+  const W=340,H=120, sem = semana(l), ms = Math.max(...sem,1), iw = sem.indexOf(ms);
   const nv = E.prop==='B' ? {dim:tras(sinDim('com'))==='reg'?'com':tras(sinDim('com'))} : nivel(), g = conOtros(grupos(l, nv.dim==='reg'?'com':nv.dim, antes()),3);
   return `<div class="nivel">${titulo('Tendencias')}${comparado()}
     ${tarjeta(cab('Gastos', v, suma(antes()))+`<svg class="barsvg" viewBox="0 0 ${W} ${H+18}" role="img" aria-label="Gasto por día">${d.map((x,i)=>`<rect x="${i*W/n+1.2}" y="${H-Math.max(0,x)/mx*H}" width="${W/n-2.4}" height="${Math.max(x>0?2:0,x/mx*H)}" rx="2" fill="${col}"/>`).join('')}<line x1="0" x2="${W}" y1="${H-pr/mx*H}" y2="${H-pr/mx*H}" class="med"/><text x="0" y="${H+14}">1 ${P().dia1}</text><text x="${W/2}" y="${H+14}" text-anchor="middle">15 ${P().dia1}</text><text x="${W}" y="${H+14}" text-anchor="end">${n} ${P().dia1}</text></svg><small class="g">Promedio ${E.ojo?'••••':plano(pr)} al día</small>`)}
@@ -235,6 +243,7 @@ function tendencias(){
     ${titulo('Gasto por día de la semana')}${tarjeta(`<div class="sem">${sem.map((x,i)=>`<span class="${i===iw?'si':''}"><small>${E.ojo?'•••':Math.round(x)}</small><i style="height:${Math.max(3,x/ms*92)}px"></i><em>${['Lu','Ma','Mi','Ju','Vi','Sá','Do'][i]}</em></span>`).join('')}</div>`)}</div>`;
 }
 function registrosPest(){
+  if (E.prop==='D') return registrosD();
   const l = ahora(), c = E.ruta.find(p=>p.dim==='cat'), s = E.ruta.find(p=>p.dim==='sub');
   return `<div class="nivel"><div class="rapidos"><span class="pildora">${ic('creditcard.fill')}Cuenta</span><span class="pildora ${c?'si':''}">${ic('tag')}${esc(s?s.nombre:c?c.nombre:'Categoría')}</span><span class="redondo">${ic('line.3.horizontal.decrease')}</span></div>${l.length?`<div class="lista">${porDias(l,40)}</div>${l.length>40?'<p class="nota c">Siguen más abajo en la app.</p>':''}`:sinNada()}</div>`;
 }
@@ -249,6 +258,7 @@ function chica(dim, r, t){
   return tarjeta(`<div class="cab"><h4>${t} ${duda}</h4>${bt('irDist',ic('chevron.right'),{c:'chi',al:'Abrir Distribución'})}</div>${gs.length?torta(gs,{chico:true}):'<p class="nota">Sin gastos</p>'}`, 'chq');
 }
 function panel(){
+  if (E.prop==='D') return panelD();
   const l = ahora(), B = E.prop==='B', nv = B ? {dim:'cat'} : E.prop==='A' ? nivel() : {dim:tras(E.ruta)}, u = E.ruta[E.ruta.length-1];
   let pareja;
   if (!ahora([]).length) pareja = tarjeta(sinNada());
@@ -258,9 +268,9 @@ function panel(){
   else { const sig = SIGUE[nv.dim]; pareja = (u?tarjeta(cabNivel())+avisoSalto(nv):'') + `<div class="duo">${chica(nv.dim, E.ruta, NOMBRE[nv.dim])}${sig!=='reg'?chica(sig, E.ruta, NOMBRE[sig]):tarjeta(`<div class="cab"><h4>Compras</h4></div><b class="cifra m">${compras(l)}</b><small class="g">Promedio</small><b class="med">${dinero(suma(l)/(compras(l)||1))}</b><small class="g">Última: ${fecha(l[0].f)}</small>`,'chq')}</div>`; }
   const rm = B ? sinDim('com') : E.ruta, gm = grupos(ahora(rm),'com').filter(g=>g.monto>0), con = gm.filter(g=>g.id!==SIN), sin = gm.find(g=>g.id===SIN), tm = suma(ahora(rm));
   const hayM = B && gm.some(puesto), dtop = nv.dim==='reg'?null:nv.dim, rt = B ? sinDim('cat','sub','com') : E.ruta, top = dtop ? grupos(ahora(rt), dtop, antes(rt)) : [];
-  const donde = con.length||sin ? tarjeta(`<div class="cab"><h4>Dónde gastas</h4><small class="g">${P().nombre}</small></div><div class="rank">${con.slice(0,5).map((g,i)=>bt('tocar',`<em>${i+1}</em><span class="cu"><span class="l1"><b>${esc(g.nombre)}</b>${dinero(g.monto)}</span><span class="barra"><i style="width:${g.monto/con[0].monto*100}%;background:var(--ac)"></i></span><small>${cuenta(g.n,'compra','compras')} · ${pct(g.monto/tm*100,0)} ${rm.length?'de lo elegido':'del gasto'}</small></span>`,{k:reg(g),c:hayM&&!puesto(g)?'tenue':''})).join('')}
+  const donde = con.length||sin ? tarjeta(`<div class="cab"><h4>Tu gasto del mes</h4><small class="g">${P().nombre}</small></div><div class="seg s"><button type="button" class="si" data-a="nada">Dónde gastas</button><button type="button" data-a="nada">Con qué cuenta</button></div><div class="rank">${con.slice(0,5).map((g,i)=>bt('tocar',`<em>${i+1}</em><span class="cu"><span class="l1"><b>${esc(g.nombre)}</b>${dinero(g.monto)}</span><span class="barra"><i style="width:${g.monto/con[0].monto*100}%;background:var(--ac)"></i></span><small>${cuenta(g.n,'compra','compras')} · ${pct(g.monto/tm*100,0)} ${rm.length?'de lo elegido':'del gasto'}</small></span>`,{k:reg(g),c:hayM&&!puesto(g)?'tenue':''})).join('')}
     ${con.length>5?bt('tocar',`Y otros ${cuenta(con.length-5,'comercio','comercios')} · ${E.ojo?'••••':plano(con.slice(5).reduce((a,g)=>a+g.monto,0))}`,{c:'resto',k:reg({dim:'otros',de:'com',ids:con.slice(5).map(g=>g.id),nombre:`Otros ${con.length-5}`})}):''}${sin?bt('tocar',`Sin descripción · ${E.ojo?'••••':plano(sin.monto)}`,{c:'resto',k:reg(sin)}):''}</div>`) : '';
-  return `<div class="hero p"><div class="izq"><span class="rot">Tu saldo hoy ${ic('chevron.down','mini')} ${duda}</span><b class="cifra">${dinero(E.caso==='vacio'?0:104273.55)}${bt('ojo',ic(E.ojo?'eye.slash':'eye'),{c:'ojo',al:E.ojo?'Mostrar montos':'Ocultar montos'})}</b></div><div class="periodo">${bt('periodo', ic('calendar')+P().nombre, {c:'pildora', k:E.periodo==='mes'?'pasado':'mes', al:'Cambiar período, '+P().nombre})}</div></div>${banda()}
+  return `<div class="hero p"><div class="izq"><span class="rot">Tu saldo hoy ${ic('chevron.down','mini')} ${duda}</span><b class="cifra">${dinero(E.caso==='vacio'?0:99069.40)}${bt('ojo',ic(E.ojo?'eye.slash':'eye'),{c:'ojo',al:E.ojo?'Mostrar montos':'Ocultar montos'})}</b></div><div class="periodo">${bt('periodo', ic('calendar')+P().nombre, {c:'pildora', k:E.periodo==='mes'?'pasado':'mes', al:'Cambiar período, '+P().nombre})}</div></div>${banda()}
     <div class="nivel">${titulo(`Distribución ${bt('irDist',ic('chevron.right'),{c:'redondo peq',al:'Abrir Distribución'})}`)}${pareja}${l.length&&!fijo('need')?necesidades():''}${fijo('com')?'':donde}
     ${top.length&&l.length?tarjeta(cab(u&&!B?`${NOMBRE[dtop]} de ${esc(u.nombre)}`:'Top categorías', suma(ahora(rt)), suma(antes(rt)))+`<div class="filas">${filas(top.slice(0,3),{de:u&&!B?'de '+u.nombre:'del gasto'})}</div>`):''}
     ${l.length?titulo('Últimos registros',bt('verRegistros',ic('chevron.right'),{c:'redondo peq',al:'Ver en Registros'}))+`<div class="lista">${l.slice(0,E.ruta.length?5:3).map(registro).join('')}</div>`:''}</div>`;
@@ -292,7 +302,7 @@ function hojaMenu(h){ // la hoja corta de hoy («Ver solo / Ocultar»), con «Ve
 function hojas(){
   if (!E.hoja && E.regAbierto==null) return '';
   let s = '';
-  if (E.hoja) s += `<div class="velo" data-a="cerrar"></div><div class="hoja ${E.hoja.tipo}" role="dialog" aria-modal="true">${E.hoja.tipo==='explora'?hojaExplora(E.hoja):hojaMenu(E.hoja)}</div>`;
+  if (E.hoja) s += `<div class="velo" data-a="cerrar"></div><div class="hoja ${E.hoja.tipo}" role="dialog" aria-modal="true">${E.hoja.tipo==='explora'?hojaExplora(E.hoja):E.hoja.tipo==='elige'?hojaElige(E.hoja):hojaMenu(E.hoja)}</div>`;
   if (E.regAbierto!=null) s += `<div class="velo" data-a="cerrarReg"></div><div class="hoja regis" role="dialog" aria-modal="true">${hojaRegistro({i:E.regAbierto})}</div>`;
   return s;
 }

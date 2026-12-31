@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Explorar tus gastos tocando la Distribución</title>
-<meta name="claude:search" content="Maqueta interactiva de la app de finanzas Yala con tres propuestas para explorar gastos: tocar una categoría y bajar a subcategoría, comercio y registro, y volver. Incluye capturas de la app de hoy, referencias de otras apps y un voto. También: drill-through, drill-down, filtros cruzados, prototipo de iPhone.">
+<meta name="claude:search" content="Maqueta interactiva de la app de finanzas Yala con cuatro propuestas para explorar gastos: tocar una categoría, resaltarla y filtrar lo demás, y bajar a subcategoría, comercio y registro. Incluye capturas de la app de hoy, referencias de otras apps y un voto. También: drill-through, drill-down, filtros cruzados, prototipo de iPhone.">
 <link rel="stylesheet" href="maqueta.css">
 <link rel="stylesheet" href="pagina.css">
 </head>
@@ -14,7 +14,7 @@
   <div class="ancho rejilla">
     <div class="texto">
       <h1>Toca un gasto y baja hasta la compra</h1>
-      <p class="intro">Tres formas de explorar tus datos con un solo gesto, igual en el Panel y en Estadísticas. El teléfono funciona: tócalo.</p>
+      <p class="intro">Cuatro formas de explorar tus datos con un solo gesto, igual en el Panel y en Estadísticas. La D es tu idea del 29 de diciembre. El teléfono funciona: tócalo.</p>
       <div class="props" role="tablist" aria-label="Propuestas" id="props"></div>
       <div class="ficha" id="ficha" aria-live="polite"></div>
     </div>
@@ -36,8 +36,9 @@
 
 <section class="hoy" id="hoy">
   <div class="ancho">
-    <h2>Hoy la exploración se corta en tres sitios</h2>
-    <p class="lead">Misma categoría (Alimentación) y mismo período (este mes) en todas. Capturas tomadas hoy en el simulador con la versión 2.4.</p>
+    <h2>Hoy la exploración se corta en cuatro sitios</h2>
+    <p class="lead">Misma categoría (Alimentación) y mismo período (este mes) en todas. Capturas de la versión 2.4 en el simulador, del 31 de diciembre.</p>
+    <div class="seg2 temacap" id="temacap" role="group" aria-label="Tema de las capturas"></div>
     <div class="tira scroll" id="tira" tabindex="0" aria-label="Capturas de hoy"></div>
     <h3>Qué hace hoy cada toque</h3>
     <table class="stack">
@@ -46,46 +47,71 @@
         <tr><td>Panel: categoría, subcategoría, etiqueta o necesidad</td><td>Filtra ahí mismo. Otro toque lo quita.</td><td>Subcategoría. «Dónde gastas» no sigue el filtro: con Alimentación puesta, sigue primero Alquiler.</td></tr>
         <tr><td>Distribución: categoría (torta, lista o flujo de dinero)</td><td>Abre otra página. No filtra nada.</td><td>Se acaba ahí. Las subcategorías se ven, pero no se tocan.</td></tr>
         <tr><td>Distribución: subcategoría, etiqueta o necesidad</td><td>Filtra, como en el Panel.</td><td>Subcategoría. No hay paso a comercios.</td></tr>
+        <tr><td>Distribución: comercio o cuenta</td><td>Nada. Las filas no se tocan.</td><td>Se acaba ahí.</td></tr>
         <tr><td>«Ver en Registros», en el detalle</td><td>Filtra la categoría y te lleva a Registros.</td><td>La lista completa de la categoría, sin escalones intermedios.</td></tr>
       </tbody>
     </table>
     <p class="chico">La página de detalle llegó el 11 de noviembre con la 2.3 (tu decisión 25 de esa revisión). Reemplazó el filtro directo que Distribución tenía hasta ese día.</p>
-    <p class="chico"><b>Dos cifras de hoy que no cuadran con un filtro puesto.</b> Necesidades compara Alimentación contra todo el gasto de noviembre, por eso dice -62.9% cuando la categoría subió 16.6%. Y Distribución deja arriba S/ 9,958.00 aunque solo veas una subcategoría. Van en su propio arreglo, elijas lo que elijas.</p>
+    <p class="chico"><b>Dos cifras de hoy que no cuadran con un filtro puesto.</b> Necesidades compara Alimentación contra todo el gasto de noviembre, por eso dice -62.9% cuando la categoría subió 16.6%. Y Distribución deja arriba S/ 10,114.00 aunque solo veas Restaurantes, que son S/ 727.00. Van en su propio arreglo, elijas lo que elijas.</p>
+    <p class="chico"><b>La sección «Distribución» del Panel viene apagada.</b> Para estas capturas la encendí en «Configurar Panel». Quien no la enciende solo tiene Necesidades y «Tu gasto del mes» para tocar ahí.</p>
   </div>
 </section>
 
 <section class="compara" id="comparar">
   <div class="ancho">
-    <h2>Recomiendo A: baja sin sacarte de la página</h2>
-    <p class="lead">Es la única que filtra y baja con el mismo toque. Conserva lo que ya te gusta del Panel y le añade los dos escalones que faltan: comercio y compra.</p>
-    <table class="stack">
-      <thead><tr><th></th><th>A · Baja en el sitio</th><th>B · Filtro cruzado</th><th>C · Hoja para explorar</th></tr></thead>
+    <h2>Ahora recomiendo D: ves el todo mientras miras la parte</h2>
+    <p class="lead">Antes recomendé A. Cambio porque en A, al bajar, dejas de ver las otras categorías juntas. En D el reparto completo sigue a la vista y el resto de la app se filtra igual. Lo que cuesta: la página crece hacia abajo y hay más trabajo por gráfica.</p>
+    <table class="stack cuatro">
+      <thead><tr><th></th><th>A · Baja en el sitio</th><th>B · Filtro cruzado</th><th>C · Hoja para explorar</th><th>D · Resalta y filtra</th></tr></thead>
       <tbody>
-        <tr><td>Al tocar Alimentación</td><td>La tarjeta pasa a sus subcategorías y todo se filtra</td><td>Se resalta y filtra las tarjetas de abajo</td><td>Se abre una hoja encima. La página no cambia</td></tr>
-        <tr><td>Hasta una compra de Almuerzo</td><td>4 toques, sin desplazarte</td><td>4 toques, desplazándote entre tarjetas</td><td>4 toques dentro de la hoja</td></tr>
-        <tr><td>Volver</td><td>Tocas cualquier tramo de la ruta</td><td>Tocas lo mismo otra vez o la ✕ de su cápsula</td><td>Flecha atrás, o cierras la hoja</td></tr>
-        <tr><td>Al pasar a otra pantalla</td><td>La ruta te acompaña</td><td>Las cápsulas te acompañan</td><td>Solo si tocas «Ver solo esto en toda la app»</td></tr>
-        <tr><td>Ocultar</td><td>Mantén presionado, o el menú «···»</td><td>Mantén presionado. Si ya hay algo oculto, pregunta, como hoy</td><td>Botón fijo en la hoja</td></tr>
-        <tr><td>La página de detalle de hoy</td><td>Se quita. Su cifra y su comparación pasan a la tarjeta; sus registros, debajo</td><td>Se quita. Su contenido se reparte en las tarjetas</td><td>Se convierte en la hoja, ahora tocable</td></tr>
-        <tr><td>Lo que pierdes</td><td>Al bajar dejas de ver las otras categorías juntas</td><td>La página se alarga y cuesta ver el efecto del toque</td><td>El Panel deja de filtrar al primer toque</td></tr>
+        <tr><td>Al tocar Alimentación</td><td>La tarjeta pasa a sus subcategorías y todo se filtra</td><td>Se resalta y filtra las tarjetas de abajo</td><td>Se abre una hoja encima. La página no cambia</td><td>Se resalta con su monto y su porcentaje. Las demás gráficas se filtran</td></tr>
+        <tr><td>Hasta una compra de Almuerzo</td><td>4 toques, sin desplazarte</td><td>4 toques, desplazándote entre tarjetas</td><td>4 toques dentro de la hoja</td><td>4 toques. Cada nivel se abre bajo el anterior</td></tr>
+        <tr><td>Pasar a otra categoría</td><td>Subes y vuelves a bajar</td><td>1 toque</td><td>1 toque a la vecina, con las flechas</td><td>1 toque a cualquiera</td></tr>
+        <tr><td>Volver</td><td>Tocas cualquier tramo de la ruta</td><td>Tocas lo mismo otra vez o la ✕ de su cápsula</td><td>Flecha atrás, o cierras la hoja</td><td>Tocas lo mismo otra vez o la ✕ de su cápsula</td></tr>
+        <tr><td>Al pasar a otra pantalla</td><td>La ruta te acompaña</td><td>Las cápsulas te acompañan</td><td>Solo si tocas «Ver solo esto en toda la app»</td><td>El filtro te acompaña, y cada gráfica que reparte lo mismo también lo resalta</td></tr>
+        <tr><td>Ocultar</td><td>Mantén presionado, o el menú «···»</td><td>Mantén presionado. Si ya hay algo oculto, pregunta, como hoy</td><td>Botón fijo en la hoja</td><td>Mantén presionado, o el menú «···». Tocar nunca pregunta</td></tr>
+        <tr><td>La página de detalle de hoy</td><td>Se quita. Su cifra y su comparación pasan a la tarjeta; sus registros, debajo</td><td>Se quita. Su contenido se reparte en las tarjetas</td><td>Se convierte en la hoja, ahora tocable</td><td>Se quita. Su cifra y su comparación quedan en la gráfica; sus subcategorías y registros, debajo</td></tr>
+        <tr><td>Lo que pierdes</td><td>Al bajar dejas de ver las otras categorías juntas</td><td>La página se alarga y cuesta ver el efecto del toque</td><td>El Panel deja de filtrar al primer toque</td><td>La página se alarga donde tocas, y el tercer nivel queda más angosto</td></tr>
       </tbody>
     </table>
   </div>
 </section>
 
+<section class="reglas" id="bajar">
+  <div class="ancho">
+    <h2>En la D, cómo se baja de nivel</h2>
+    <p class="lead">Si la gráfica ya no cambia, las subcategorías necesitan otro sitio. Comparé tu idea con otras dos y en la maqueta construí la primera.</p>
+    <dl class="tres">
+      <div><dt>Se abre bajo lo que tocas · construida</dt><dd>Es tu tarjeta de subcategorías, en el sitio del toque. Bajo una torta aparece una tarjeta; dentro de una lista, el nivel se abre bajo la fila. Cada nivel resalta y atenúa igual. Lo tocado y su contenido quedan juntos y la página no salta.</dd></div>
+      <div><dt>Una tarjeta fija por nivel</dt><dd>Subcategorías, comercios y registros, cada uno en su tarjeta, siempre en el mismo orden. Se entiende rápido, pero es la B: con Alimentación elegida, los comercios quedan bajo la segunda tarjeta y no ves lo que tu toque cambió.</dd></div>
+      <div><dt>Una tarjeta con pestañas</dt><dd>Subcategorías, Comercios y Registros en una sola tarjeta. Es la más corta y deja ir directo a comercios. Pide un toque más por nivel y oculta dónde estás: al cambiar de pestaña dejas de ver de qué subcategoría vienes.</dd></div>
+    </dl>
+    <h3>Las dudas que resuelve la maqueta</h3>
+    <dl>
+      <div><dt>Tocas una segunda gráfica</dt><dd>Los filtros se suman. Con «Opcional» elegido, tocas Entretenimiento: Necesidades pasa a mostrar solo Entretenimiento y las categorías, solo lo Opcional. Cada una resalta lo suyo.</dd></div>
+      <div><dt>Cambias de elemento</dt><dd>El nuevo reemplaza al anterior, y se quita lo que habías elegido dentro de él.</dd></div>
+      <div><dt>El filtro viene de otro lado</dt><dd>Una gráfica que reparte lo mismo lo resalta como si lo hubieras tocado ahí. Las demás se filtran. Pruébalo en Registros con «Cuenta» o «Categoría».</dd></div>
+      <div><dt>Dos gráficas reparten lo mismo</dt><dd>La torta y el flujo de dinero resaltan las dos. Lo de dentro se abre una sola vez, donde tocaste.</dd></div>
+      <div><dt>En el Panel no se abre nada</dt><dd>Sus tarjetas ya son los niveles: categorías, subcategorías, comercios, cuentas y registros. Tocar una filtra las otras.</dd></div>
+      <div><dt>Lo elegido se queda sin gastos</dt><dd>Sigue resaltado en S/ 0.00 y dice que no hay gastos en ese período. Hay un botón para quitarlo.</dd></div>
+      <div><dt>Eliges un día</dt><dd>La gráfica por día y la de días de la semana siguen la misma regla. Si cambias de período, el día se quita y la app lo avisa.</dd></div>
+    </dl>
+  </div>
+</section>
+
 <section class="reglas" id="reglas">
   <div class="ancho">
-    <h2>Lo que vale en las tres</h2>
+    <h2>Lo que vale en las cuatro</h2>
     <dl>
       <div><dt>Un solo gesto en todas partes</dt><dd>Torta, burbuja, leyenda, fila, flujo de dinero y necesidades responden igual en Panel, Resumen, Tendencias y Distribución. En Registros la lista llega ya filtrada.</dd></div>
       <div><dt>El período no se toca</dt><dd>Bajar, subir o cambiar de pantalla no lo mueve. Si cambias de período, sigues en el mismo punto del recorrido.</dd></div>
       <div><dt>Comercio es la descripción</dt><dd>La app no guarda un comercio aparte. Usa la descripción de la compra, ya limpia, como hace hoy «Dónde gastas» en el Panel.</dd></div>
-      <div><dt>Sin descripción</dt><dd>Esas compras van juntas en una fila que también se abre. Este mes son S/ 2,213.00 de los datos de muestra, así que no se esconden.</dd></div>
+      <div><dt>Sin descripción</dt><dd>Esas compras van juntas en una fila que también se abre. Este mes son S/ 2,338.00 de los datos de muestra, así que no se esconden.</dd></div>
       <div><dt>Sin categoría</dt><dd>Hoy no se puede tocar. Pasa a abrirse: va directo a sus comercios y sus registros.</dd></div>
       <div><dt>Otros</dt><dd>Con más de siete partes, las menores se juntan en «Otros». Al tocarlo, se despliegan.</dd></div>
       <div><dt>Etiquetas y necesidades</dt><dd>Son otra puerta de entrada: «Vacaciones» u «Opcional» y, dentro, sus categorías.</dd></div>
       <div><dt>Un nivel con una sola opción se salta</dt><dd>Alquiler tiene un solo comercio, así que pasa directo a sus registros y lo dice.</dd></div>
-      <div><dt>Si no hay nada</dt><dd>Se explica qué falta y hay un botón para subir un nivel. El recorrido no se pierde.</dd></div>
+      <div><dt>Si no hay nada</dt><dd>Se explica qué falta y hay un botón para subir un nivel o quitar ese filtro. El recorrido no se pierde.</dd></div>
       <div><dt>Una devolución resta</dt><dd>En su categoría, su comercio y el total, como ya decidiste. Y el ojo tapa todos los montos.</dd></div>
     </dl>
   </div>
@@ -104,7 +130,7 @@
     <h2>¿Con cuál te quedas?</h2>
     <div class="urnas" id="urnas" role="radiogroup" aria-label="Tu voto"></div>
     <label for="coment">Qué cambiarías (opcional)</label>
-    <textarea id="coment" rows="3" placeholder="Por ejemplo: A, pero con el botón de ocultar a la vista"></textarea>
+    <textarea id="coment" rows="3" placeholder="Por ejemplo: D, pero con el tercer nivel en su propia tarjeta"></textarea>
     <div class="acc"><button type="button" id="guardar" class="lleno">Guardar mi voto</button><button type="button" id="copiar">Copiar mi voto</button></div>
     <p id="estado" role="status"></p>
     <p class="chico">Con tu voto, la propuesta elegida se construye por piezas en la 2.4. Hasta entonces no cambia nada en la app.</p>
@@ -115,6 +141,7 @@
 <script src="motor.js"></script>
 <script src="vistas.js"></script>
 <script src="toques.js"></script>
+<script src="propuesta-d.js"></script>
 <script src="pagina.js"></script>
 </body>
 </html>
