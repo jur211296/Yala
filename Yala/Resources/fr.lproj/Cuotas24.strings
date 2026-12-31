@@ -84,6 +84,8 @@
 "cuotas.detail.remove" = "Retirer les mensualités";
 "cuotas.detail.removeTitle" = "Retirer les mensualités ?";
 "cuotas.detail.removeMessage" = "L'achat reste une dépense normale de la carte et est facturé en entier à son arrêté.";
+"cuotas.detail.removeImpact.one %@" = "Il reste 1 mensualité pour %@ : elle n'est plus répartie.";
+"cuotas.detail.removeImpact.many %1$d %2$@" = "Il reste %1$d mensualités pour %2$@ : elles ne sont plus réparties.";
 "cuotas.detail.removeConfirm" = "Retirer";
 "cuotas.detail.prepay" = "Anticiper des mensualités";
 "cuotas.prepay.intro" = "Tu paies maintenant le capital des dernières mensualités. Ton achat se termine plus tôt et tu évites leurs intérêts.";

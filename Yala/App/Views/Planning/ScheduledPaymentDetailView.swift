@@ -586,6 +586,15 @@ struct ScheduledPaymentDetailView: View {
             } else {
                 detailRow(icon: "calendar", label: L10n.Scheduled.Editor.paymentDate, value: formatDate(payment.nextDueDate))
             }
+            if let reminder = ScheduledPaymentReminderText.text(
+                onDueDate: payment.notifyOnDueDate, daysBefore: payment.notifyDaysBefore) {
+                detailRow(icon: "bell", label: L10n.AsistentePagoPlanificado.resumenAviso, value: reminder)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("scheduled_detail_reminder")
+            }
+            if let note = payment.note?.trimmingCharacters(in: .whitespacesAndNewlines), !note.isEmpty {
+                noteRow(note)
+            }
 
             if !payment.isScheduleFinished {
                 Divider()
@@ -609,6 +618,29 @@ struct ScheduledPaymentDetailView: View {
         }
         .padding(DS.Spacing.xl)
         .solidCard(padding: 0, radius: DS.Panel.widgetRadius)
+    }
+
+    /// La nota, debajo de su rótulo y entera: puede tener varias líneas (PAGO-44).
+    private func noteRow(_ note: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.md) {
+            Image(systemName: "note.text")
+                .font(DS.Typography.body)
+                .foregroundStyle(.secondary)
+                .frame(width: dynamicTypeSize.isAccessibilitySize ? nil : 24)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+                Text(L10n.Transaction.note)
+                    .font(DS.Typography.subheadline)
+                    .foregroundStyle(.secondary)
+                Text(note)
+                    .font(DS.Typography.label)
+                    .foregroundStyle(.primary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("scheduled_detail_note")
     }
 
     private func detailRow(icon: String, label: String, value: String) -> some View {

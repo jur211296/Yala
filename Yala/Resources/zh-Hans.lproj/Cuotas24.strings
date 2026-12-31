@@ -84,6 +84,8 @@
 "cuotas.detail.remove" = "取消分期";
 "cuotas.detail.removeTitle" = "取消分期？";
 "cuotas.detail.removeMessage" = "这笔购物会变回普通的信用卡支出，并在账单日按全额结算。";
+"cuotas.detail.removeImpact.one %@" = "还剩 1 期，共 %@：不再分期。";
+"cuotas.detail.removeImpact.many %1$d %2$@" = "还剩 %1$d 期，共 %2$@：不再分期。";
 "cuotas.detail.removeConfirm" = "取消";
 "cuotas.detail.prepay" = "提前还款";
 "cuotas.prepay.intro" = "现在支付最后几期的本金。这笔分期会提前结束，也不用付这几期的利息。";

@@ -328,6 +328,21 @@ nonisolated enum CompraEnCuotasLogic {
         max(0, t.ultimaCuota - normalesFacturadas(t, hastaPagoDe: referencia, calendar: calendar))
     }
 
+    /// Lo que deja de repartirse al quitar las cuotas (PAGO-74): las que el calendario del detalle marca «Este mes» o
+    /// «Por venir», con lo que suman (interés incluido). Ni las pagadas ni las adelantadas. `nil` si no queda ninguna.
+    static func quedanAlQuitar(_ t: Terminos, hoy: Date, calendar: Calendar) -> (cuotas: Int, monto: Double)? {
+        guard let plan = t.plan else { return nil }
+        let esteMes = numeroDeCuota(t, enPagoDe: hoy, calendar: calendar)
+        let inicioDeHoy = calendar.startOfDay(for: hoy)
+        let quedan = plan.filas.filter { fila in
+            guard !t.esAdelantada(fila.numero) else { return false }
+            return fila.numero == esteMes
+                || CuotasCalculo.fecha(cuota: fila.numero, primera: t.primerPago, calendar: calendar) >= inicioDeHoy
+        }
+        guard !quedan.isEmpty else { return nil }
+        return (quedan.count, quedan.reduce(Int64(0)) { $0 + CuotasCalculo.cents($1.cuota) }.asMoney)
+    }
+
     /// El capital de las cuotas ya adelantadas: lo que se pagó por adelantado.
     static func montoAdelantado(_ t: Terminos) -> Double {
         guard t.cuotasAdelantadas > 0, let plan = t.plan else { return 0 }

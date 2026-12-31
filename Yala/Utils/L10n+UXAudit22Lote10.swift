@@ -64,6 +64,10 @@ extension L10n {
             String(format: l10("scheduled.l10.hero.paidOf"), paid, total)
         }
         static var heroScope: String { l10("scheduled.l10.hero.scope") }
+        /// «Tus suscripciones equivalen a S/ 233 al mes»
+        static func heroMonthlyEquivalent(_ amount: String) -> String {
+            String(format: l10("scheduled.l10.hero.monthlyEquivalent"), amount)
+        }
 
         // MARK: - Detalle (L10-7, L10-8, L10-10)
 

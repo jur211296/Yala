@@ -222,6 +222,20 @@ struct ScheduledPaymentsListView: View {
                 // Detalle de la cifra: deja de crecer en AX2, como en el Panel.
                 .dynamicTypeSize(...HeroFigureFonts.sidesMaxTypeSize)
             }
+
+            // También en un mes sin nada que pagar: una suscripción anual no se cobra casi nunca (PAGO-42).
+            if tab == .subscriptions,
+               let perMonth = viewModel.subscriptionsPerMonth(preferredCurrencyCode: currencyCode) {
+                Text(L10n.UXL10.heroMonthlyEquivalent(
+                    appPreferences.currency(perMonth.amount, currencyCode: currencyCode, isEstimate: perMonth.isEstimate)
+                ))
+                .font(DS.Typography.label)
+                .foregroundStyle(.primary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, DS.Spacing.xs)
+                .dynamicTypeSize(...HeroFigureFonts.sidesMaxTypeSize)
+                .accessibilityIdentifier("scheduled_hero_monthly_equivalent")
+            }
         }
         .padding(.horizontal, DS.Spacing.lg)
         .padding(.top, DS.Spacing.md)

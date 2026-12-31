@@ -1,0 +1,15 @@
+{
+  "scenarioIDs": [
+    "PAGO-42",
+    "PAGO-44"
+  ],
+  "coverage": "unit:YalaTests/Paridad4SuscripcionesAlMesTests + unit:YalaTests/Paridad4AvisosDelPagoTests + xcuitest:YalaUITests/Paridad4PagosCuotasUITests#test_suscripciones_dicenCuantoEquivalenAlMes_yElDetalleEnsenaNotaYAvisos (YAL-890): en Suscripciones, bajo «Te falta pagar», cuánto equivalen al mes (S/ 120 al año = S/ 10), sin pausadas, ingresos ni las de una sola vez, y con «≈» si alguna es variable o la tasa aproximada pesa; el detalle de un pago enseña su nota y cuándo avisa.",
+  "lastVerified": "2026-12-31",
+  "codeGlobs": [
+    "Yala/App/Logic/EquivalenteMensual.swift",
+    "Yala/App/Logic/ScheduledPaymentReminderText.swift",
+    "Yala/App/ViewModels/ScheduledPaymentsViewModel.swift",
+    "Yala/App/Views/Planning/ScheduledPaymentsListView.swift",
+    "Yala/App/Views/Planning/ScheduledPaymentDetailView.swift"
+  ]
+}

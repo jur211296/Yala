@@ -84,6 +84,8 @@
 "cuotas.detail.remove" = "分割払いを解除";
 "cuotas.detail.removeTitle" = "分割払いを解除しますか？";
 "cuotas.detail.removeMessage" = "この買い物は通常のカード支出に戻り、締め日に全額が請求されます。";
+"cuotas.detail.removeImpact.one %@" = "残り1回・%@：分割されなくなります。";
+"cuotas.detail.removeImpact.many %1$d %2$@" = "残り%1$d回・%2$@：分割されなくなります。";
 "cuotas.detail.removeConfirm" = "解除";
 "cuotas.detail.prepay" = "分割払いを繰り上げ返済";
 "cuotas.prepay.intro" = "最後の回の元金を今支払います。購入の支払いが早く終わり、その分の利息はかかりません。";

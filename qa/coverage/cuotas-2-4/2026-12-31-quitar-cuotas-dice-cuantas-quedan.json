@@ -1,0 +1,11 @@
+{
+  "scenarioIDs": [
+    "PAGO-74"
+  ],
+  "coverage": "unit:YalaTests/Paridad4QuitarCuotasTests + xcuitest:YalaUITests/Paridad4PagosCuotasUITests#test_quitarCuotas_diceCuantasQuedanYCuantoSuman (YAL-890): «¿Quitar las cuotas?» dice cuántas quedan y cuánto suman, con intereses y sin las pagadas ni las adelantadas.",
+  "lastVerified": "2026-12-31",
+  "codeGlobs": [
+    "Yala/App/Logic/Cuotas24/CompraEnCuotasLogic.swift",
+    "Yala/App/Views/Planning/Cuotas24/CompraEnCuotasDetailView.swift"
+  ]
+}

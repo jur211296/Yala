@@ -7400,6 +7400,7 @@
 "scheduled.l10.hero.toPay" = "Nog te betalen";
 "scheduled.l10.hero.paidOf" = "Je hebt %1$@ van %2$@ betaald";
 "scheduled.l10.hero.scope" = "Zonder inkomsten en gepauzeerde betalingen";
+"scheduled.l10.hero.monthlyEquivalent" = "Je abonnementen komen neer op %@ per maand";
 "scheduled.l10.detail.monthPaid" = "%@ is al betaald";
 "scheduled.l10.detail.monthSkipped" = "Je hebt %@ overgeslagen";
 "scheduled.l10.detail.monthSettled" = "%@ is bijgewerkt";

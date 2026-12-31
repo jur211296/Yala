@@ -6637,6 +6637,7 @@
 "scheduled.l10.hero.toPay" = "Falta pagar";
 "scheduled.l10.hero.paidOf" = "Pagaste %1$@ de %2$@";
 "scheduled.l10.hero.scope" = "Sem receitas nem pagamentos em pausa";
+"scheduled.l10.hero.monthlyEquivalent" = "As tuas subscrições equivalem a %@ por mês";
 "scheduled.l10.detail.monthPaid" = "%@ já está pago";
 "scheduled.l10.detail.monthSkipped" = "Saltaste %@";
 "scheduled.l10.detail.monthSettled" = "%@ já está em dia";

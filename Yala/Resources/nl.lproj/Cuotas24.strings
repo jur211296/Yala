@@ -84,6 +84,8 @@
 "cuotas.detail.remove" = "Termijnen verwijderen";
 "cuotas.detail.removeTitle" = "Termijnen verwijderen?";
 "cuotas.detail.removeMessage" = "De aankoop blijft een gewone kaartuitgave en wordt volledig gefactureerd bij de afsluiting.";
+"cuotas.detail.removeImpact.one %@" = "Nog 1 termijn voor %@: die wordt niet meer gespreid.";
+"cuotas.detail.removeImpact.many %1$d %2$@" = "Nog %1$d termijnen voor %2$@: ze worden niet meer gespreid.";
 "cuotas.detail.removeConfirm" = "Verwijderen";
 "cuotas.detail.prepay" = "Termijnen vervroegd betalen";
 "cuotas.prepay.intro" = "Je betaalt nu de hoofdsom van de laatste termijnen. Je aankoop is eerder klaar en je betaalt hun rente niet.";

@@ -84,6 +84,8 @@
 "cuotas.detail.remove" = "Usuń raty";
 "cuotas.detail.removeTitle" = "Usunąć raty?";
 "cuotas.detail.removeMessage" = "Zakup zostaje zwykłym wydatkiem na karcie i jest rozliczany w całości w dniu zamknięcia wyciągu.";
+"cuotas.detail.removeImpact.one %@" = "Pozostała 1 rata na %@: przestaje być rozkładana.";
+"cuotas.detail.removeImpact.many %1$d %2$@" = "Pozostałe raty: %1$d na łącznie %2$@. Przestają być rozkładane.";
 "cuotas.detail.removeConfirm" = "Usuń";
 "cuotas.detail.prepay" = "Spłać raty wcześniej";
 "cuotas.prepay.intro" = "Płacisz teraz kapitał ostatnich rat. Zakup kończy się wcześniej i nie płacisz ich odsetek.";
