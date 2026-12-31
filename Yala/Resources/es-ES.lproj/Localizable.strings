@@ -2701,6 +2701,7 @@
 "settings.deleteDataUnknownError" = "Algo salió mal al eliminar los datos. Intenta de nuevo.";
 "settings.deletingData" = "Eliminando datos...";
 "settings.exchangeRate" = "Tipo de cambio";
+"settings.exchangeRate.yours" = "Tus monedas";
 "settings.expensesOnlyActivateConfirm" = "Activar";
 "settings.expensesOnlyActivateMessage" = "Se ocultarán los ingresos, transferencias y saldos en toda la app. Puedes revertirlo en cualquier momento.";
 "settings.expensesOnlyActivateTitle" = "¿Activar modo solo gastos?";

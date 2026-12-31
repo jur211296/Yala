@@ -1135,6 +1135,7 @@
 "settings.currencyDescription" = "Escolha sua moeda principal e consulte as taxas de câmbio atualizadas.";
 "settings.preferredCurrency" = "Moeda preferida";
 "settings.exchangeRate" = "Taxa de câmbio";
+"settings.exchangeRate.yours" = "Suas moedas";
 "settings.secondaryCurrencies" = "Moedas secundárias";
 "settings.secondaryCurrenciesHint" = "Selecione até 2 moedas para comparar com sua moeda preferida no widget de taxas de câmbio.";
 "settings.showMoreCurrencies" = "Ver mais moedas";

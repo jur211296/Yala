@@ -32,6 +32,7 @@ const CLAVES = [
   "panelPlanificacionHidden",
   "panelDistribucionOrder",
   "panelDistribucionHidden",
+  "cifraGrande.elegida",
   "secondaryCurrencies",
   "userProfileIcon",
   "userProfileStyle",
@@ -63,6 +64,24 @@ export const TARJETAS_TENDENCIAS = ["tendencia_saldo", "flujo_efectivo", "gasto_
 export const TARJETAS_PLANIFICACION = ["presupuestos", "pagos_planificados"] as const;
 export type WidgetTendencias = (typeof TARJETAS_TENDENCIAS)[number];
 export type WidgetPlanificacion = (typeof TARJETAS_PLANIFICACION)[number];
+
+/** Los de Distribución, por su `rawValue`, en el orden de fábrica de la sección (`PanelDefaults.section(.distribucion)`). */
+export const WIDGETS_DISTRIBUCION = ["categorias_torta", "subcategorias_torta", "gastos_por_naturaleza", "gasto_del_mes", "categorias_principales", "subcategorias_principales", "distribucion_por_etiquetas"] as const;
+export type WidgetDistribucion = (typeof WIDGETS_DISTRIBUCION)[number];
+/** El nombre de cada uno en Swift: una lista vieja se pudo guardar así. */
+const NOMBRE_EN_SWIFT: Readonly<Record<string, WidgetDistribucion>> = {
+  categoriesPie: "categorias_torta",
+  topSpending: "categorias_principales",
+  subcategoriesPie: "subcategorias_torta",
+  topSubcategories: "subcategorias_principales",
+  expensesByNeed: "gastos_por_naturaleza",
+  gastoDelMes: "gasto_del_mes",
+  tagsPie: "distribucion_por_etiquetas",
+};
+
+/** Las cifras que se pueden ver en grande, por su `rawValue` en la app (`CifraGrande`). */
+export const CIFRAS = ["saldo", "dinero", "queda"] as const;
+export type CifraGrande = (typeof CIFRAS)[number];
 
 /** Lo que la web guardó hasta la 2.4 con el nombre del caso de Swift y no con el del iPhone, que no lo reconocía. Solo se lee. */
 const NOMBRE_VIEJO: Readonly<Record<string, WidgetPlanificacion>> = { scheduledPayments: "pagos_planificados", budgets: "presupuestos" };
@@ -137,6 +156,8 @@ export interface Preferencias {
   /** 1 = domingo, 2 = lunes (`FirstWeekday`). */
   primerDia: 1 | 2;
   soloGastos: boolean;
+  /** Qué cifra se ve en grande en el Panel, Estadísticas y Registros (`CifraGrandeStore`). De fábrica, el saldo. */
+  cifra: CifraGrande;
   iconosDeColor: boolean;
   /**
    * Los tres de «Visibilidad» en los ajustes de Compartido de la app: si las cuentas de grupos suman en tu saldo, si sus
@@ -205,6 +226,7 @@ export const PREFERENCIAS_DE_FABRICA: Preferencias = {
   alertasDePresupuesto: false,
   primerDia: 2,
   soloGastos: false,
+  cifra: "saldo",
   iconosDeColor: true,
   gruposEnSaldo: true,
   gruposEnEstadisticas: true,
@@ -271,6 +293,7 @@ export function leerPreferencias(filas: PreferenceRow[]): Preferencias {
   const clavesDelPanel = ["panelSectionsHidden", "panelSectionsOrder", "panelTendenciasOrder", "panelTendenciasHidden", "panelPlanificacionOrder", "panelPlanificacionHidden", "panelDistribucionOrder", "panelDistribucionHidden"];
   const plan = [lista(m.get("panelPlanificacionOrder")), lista(m.get("panelPlanificacionHidden"))] as const;
   const delIPhone = (l: readonly string[]) => [...new Set(l.map((w) => NOMBRE_VIEJO[w] ?? w))];
+  const porValor = (l: readonly string[]) => [...new Set(l.map((w) => NOMBRE_EN_SWIFT[w] ?? w))];
   const panel: PreferenciasDelPanel | null = clavesDelPanel.some((k) => m.has(k))
     ? {
         ocultas: lista(m.get("panelSectionsHidden")),
@@ -278,7 +301,7 @@ export function leerPreferencias(filas: PreferenceRow[]): Preferencias {
         tendencias: { orden: lista(m.get("panelTendenciasOrder")), ocultos: lista(m.get("panelTendenciasHidden")) },
         planificacion: { orden: delIPhone(plan[0]), ocultos: delIPhone(plan[1]) },
         nombresViejos: plan.some((l) => l.some((w) => w in NOMBRE_VIEJO)),
-        distribucion: { orden: lista(m.get("panelDistribucionOrder")), ocultos: lista(m.get("panelDistribucionHidden")) },
+        distribucion: { orden: porValor(lista(m.get("panelDistribucionOrder"))), ocultos: porValor(lista(m.get("panelDistribucionHidden"))) },
       }
     : null;
 
@@ -294,6 +317,8 @@ export function leerPreferencias(filas: PreferenceRow[]): Preferencias {
     presupuestosPorCobro: m.get(PAY_CYCLE_KEYS.budgets) === "true" && payDay(m.get(PAY_CYCLE_KEYS.day)) !== null,
     primerDia: p === 1 ? 1 : 2,
     soloGastos: bool(m.get("expensesOnlyMode"), false),
+    // Uno que esta versión no conoce, como en la app: la de fábrica.
+    cifra: CIFRAS.find((c) => c === m.get("cifraGrande.elegida")) ?? "saldo",
     iconosDeColor: bool(m.get("colorfulIcons"), true),
     gruposEnSaldo: bool(m.get("includeGroupsInPanelTotal"), true),
     gruposEnEstadisticas: bool(m.get("includeGroupTransactionsInStats"), true),
@@ -365,7 +390,10 @@ export const CLAVES_ESCRIBIBLES = [
   PAY_CYCLE_KEYS.defaultPeriod,
   PAY_CYCLE_KEYS.budgets,
 ] as const;
-export type ClaveEscribible = (typeof CLAVES_ESCRIBIBLES)[number];
+/** Las de web9_29, que van por su propia función: la cifra grande y las tarjetas de Distribución (YAL-881). */
+export const CLAVES_POR_SU_FUNCION = ["cifraGrande.elegida", "panelDistribucionOrder", "panelDistribucionHidden"] as const;
+export type ClaveEscribible = (typeof CLAVES_ESCRIBIBLES)[number] | (typeof CLAVES_POR_SU_FUNCION)[number];
+const porSuFuncion = (clave: string) => (CLAVES_POR_SU_FUNCION as readonly string[]).includes(clave);
 
 /**
  * Las que rechaza una base a la que le falta la última migración: sin web9_02, las de Tendencias y los nombres del iPhone en
@@ -388,6 +416,8 @@ const SECCIONES_RE = "(accounts|health|tendencias|distribucion|planificacion|lat
 const MOVIBLES_RE = "(tendencias|distribucion|planificacion|latestRecords|tools)";
 const TENDENCIAS_RE = `(${TARJETAS_TENDENCIAS.join("|")})`;
 const PLANIFICACION_RE = `(${TARJETAS_PLANIFICACION.join("|")})`;
+const DISTRIBUCION_RE = `(${WIDGETS_DISTRIBUCION.join("|")})`;
+const sinRepetir = (v: string) => new Set(v.split(",")).size === v.split(",").length;
 const listaDe = (x: string) => new RegExp(`^(${x}(,${x})*)?$`);
 const esBool = (v: string) => v === "true" || v === "false";
 const VALOR: Record<ClaveEscribible, (v: string) => boolean> = {
@@ -397,6 +427,9 @@ const VALOR: Record<ClaveEscribible, (v: string) => boolean> = {
   panelTendenciasHidden: (v) => listaDe(TENDENCIAS_RE).test(v),
   panelPlanificacionOrder: (v) => listaDe(PLANIFICACION_RE).test(v),
   panelPlanificacionHidden: (v) => listaDe(PLANIFICACION_RE).test(v),
+  panelDistribucionOrder: (v) => listaDe(DISTRIBUCION_RE).test(v) && sinRepetir(v),
+  panelDistribucionHidden: (v) => listaDe(DISTRIBUCION_RE).test(v) && sinRepetir(v),
+  "cifraGrande.elegida": (v) => (CIFRAS as readonly string[]).includes(v),
   defaultCurrencyCode: (v) => /^[A-Z]{3}$/.test(v) && divisaConocida(v) !== null,
   currencyDisplayFormat: (v) => v === "symbol" || v === "code",
   decimalPlaces: (v) => v === "0" || v === "1" || v === "2",
@@ -438,7 +471,7 @@ function estiloValido(v: string): boolean {
 
 /** ¿Es `valor` un texto que la app sabe leer para `clave`? Una clave fuera de la lista blanca, nunca. */
 export function preferenciaValida(clave: string, valor: unknown): valor is string {
-  if (!(CLAVES_ESCRIBIBLES as readonly string[]).includes(clave)) return false;
+  if (!(CLAVES_ESCRIBIBLES as readonly string[]).includes(clave) && !porSuFuncion(clave)) return false;
   return typeof valor === "string" && valor.length <= 400 && VALOR[clave as ClaveEscribible](valor);
 }
 
@@ -450,7 +483,8 @@ export function preferenciaValida(clave: string, valor: unknown): valor is strin
  * Todo se valida antes de llamar: una clave que no vale es 400 `entrada` con su `campo` y no se guarda ninguna. Si la base
  * falla a mitad, lo ya guardado se queda (cada clave es independiente, como en `/prefs/push`) y la respuesta es el error:
  * la página vuelve a leer `/api/preferencias`. Sin web7_03, 409 `escritura_apagada`. Con web7_03 y sin web9_02, web9_06 o
- * web9_15, la base dice que no a las claves de `CLAVES_RECIENTES`: las demás se guardan y esas vuelven en `sin_guardar`, para que la página lo diga.
+ * web9_15, la base dice que no a las claves de `CLAVES_RECIENTES`; sin web9_29, a las de `CLAVES_POR_SU_FUNCION`. Las demás se guardan y esas
+ * vuelven en `sin_guardar`, para que la página lo diga.
  */
 /**
  * Lo que la ruta usa de `PeticionDeEscritura` (`rutasEscritura.ts`), escrito aquí de forma estructural: este fichero lo
@@ -459,7 +493,7 @@ export function preferenciaValida(clave: string, valor: unknown): valor is strin
 export interface PeticionDePreferencias<E extends string> {
   cuerpo: unknown;
   reloj: { siguiente(): string };
-  rpc: (fn: "web_apply_pref", args: Record<string, unknown>) => Promise<{ ok: true; value: Record<string, unknown> } | { ok: false; error: E }>;
+  rpc: (fn: "web_apply_pref" | "web_set_panel_pref", args: Record<string, unknown>) => Promise<{ ok: true; value: Record<string, unknown> } | { ok: false; error: E }>;
 }
 
 export type RespuestaDePreferencias<E extends string> =
@@ -471,7 +505,7 @@ export async function guardarPreferencias<E extends string>(p: PeticionDePrefere
   const prefs = cuerpo?.prefs && typeof cuerpo.prefs === "object" && !Array.isArray(cuerpo.prefs) ? (cuerpo.prefs as Record<string, unknown>) : null;
   if (!prefs) return { ok: false, error: "invalid", campo: "prefs" };
   const pares = Object.entries(prefs);
-  if (pares.length === 0 || pares.length > CLAVES_ESCRIBIBLES.length) return { ok: false, error: "invalid", campo: "prefs" };
+  if (pares.length === 0 || pares.length > CLAVES_ESCRIBIBLES.length + CLAVES_POR_SU_FUNCION.length) return { ok: false, error: "invalid", campo: "prefs" };
   for (const [clave, valor] of pares) {
     if (!preferenciaValida(clave, valor)) return { ok: false, error: "invalid", campo: clave };
   }
@@ -485,9 +519,11 @@ export async function guardarPreferencias<E extends string>(p: PeticionDePrefere
       sinGuardar.push(clave);
       continue;
     }
-    const r = await p.rpc("web_apply_pref", { p_key: clave, p_value: valor, p_hlc: p.reloj.siguiente() });
+    const suya = porSuFuncion(clave);
+    const r = await p.rpc(suya ? "web_set_panel_pref" : "web_apply_pref", { p_key: clave, p_value: valor, p_hlc: p.reloj.siguiente() });
     // El valor ya pasó la misma validación que hace la base: si lo rechaza, es que le falta web9_02, web9_06 o web9_15.
-    if (!r.ok && r.error === "invalid" && CLAVES_RECIENTES.includes(clave)) {
+    // Sin web9_29 su función no existe: «escritura apagada» solo para esa clave, y lo demás se guarda.
+    if (!r.ok && ((r.error === "invalid" && CLAVES_RECIENTES.includes(clave)) || (suya && r.error === ("disabled" as E)))) {
       sinGuardar.push(clave);
       continue;
     }

@@ -1133,6 +1133,7 @@
 "settings.currencyDescription" = "Elige tu moneda principal y consulta los tipos de cambio actualizados.";
 "settings.preferredCurrency" = "Moneda principal";
 "settings.exchangeRate" = "Tipo de cambio";
+"settings.exchangeRate.yours" = "Tus monedas";
 "settings.secondaryCurrencies" = "Monedas secundarias";
 "settings.secondaryCurrenciesHint" = "Selecciona hasta 2 monedas para comparar con tu moneda principal en el widget de tipos de cambio.";
 "settings.showMoreCurrencies" = "Ver más monedas";

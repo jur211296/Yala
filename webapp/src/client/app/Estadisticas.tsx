@@ -19,6 +19,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { ChartLine, ChartNoAxesColumn, ChartPie, ChevronRight, Gauge, SlidersHorizontal } from "lucide-react";
 import { locale, texts } from "../i18n";
 import { deArea, TEXTOS } from "../i18n/areas/comun";
+import { tCuentas } from "../i18n/areas/cuentas";
 import { tEstadisticas as te } from "../i18n/areas/estadisticas";
 import { tFrases as tf } from "../i18n/areas/estadisticas-frases";
 import { tAyudas as ta } from "../i18n/areas/estadisticas-ayudas";
@@ -29,6 +30,8 @@ import { tSalud } from "../i18n/areas/salud-financiera";
 import { canonicalMerchant } from "../../../../shared-core/src/logic/merchant";
 import { escribirPeriodo, limites, type Calendario, type Periodo } from "../../worker/lecturas/periodos";
 import { empaquetar, filtroHormiga, getJson, marcar, montoHasta, poner, sinMontoSuelto, type Filtros, type Movimiento, type OpcionesRegistros, type Pagos } from "./api";
+import { rotuloDeCifra } from "./cifraLogica";
+import { RotuloDeCifra, useCifraDelPeriodo } from "./CifraGrande";
 import { dayLabel, money, todayKey } from "./format";
 import { calendarioDePrefs, periodoInicial, prefs, urlDePresupuestos } from "./preferencias";
 import { tPreferencias as tp } from "../i18n/areas/preferencias";
@@ -89,12 +92,12 @@ function Skeleton() {
 const enMayuscula = (s: string) => s.charAt(0).toLocaleUpperCase(locale()) + s.slice(1);
 
 /** Una de las cuatro cifras de arriba. `explica`: el texto del «?». */
-function Kpi({ rotulo, explica, sub, children }: { rotulo: string; explica?: Explica; sub: ReactNode; children: ReactNode }) {
+function Kpi({ rotulo, menu, explica, sub, children }: { rotulo: string; /** El nombre como botón que cambia la cifra. */ menu?: ReactNode; explica?: Explica; sub: ReactNode; children: ReactNode }) {
   const { boton, texto } = useAyuda(explica, t.app.porQueMonto);
   return (
     <section className="cd est-kpi" aria-label={rotulo}>
       <span className="est-kr">
-        {rotulo}
+        {menu ?? rotulo}
         {boton}
       </span>
       <span className="amt">{children}</span>
@@ -346,12 +349,15 @@ function LoQuePesa({ d, onDistribucion }: { d: Data; onDistribucion: () => void 
   );
 }
 
-function Resumen({ d, periodo, enCurso, contra, tipo, onAbrir, onCompras, onTope, onTendencias, onDistribucion, query }: { d: Data; periodo: Periodo; enCurso: boolean; contra: string | null; /** El único que deja ver el filtro de tipo. */ tipo: "gasto" | "ingreso" | null; onAbrir: (categoria: string) => void; onCompras: (tope: number, grupos: Hormiga["grupos"]) => void; onTope: () => void; onTendencias: () => void; onDistribucion: () => void; query: string }) {
+function Resumen({ d, periodo, cal, filtros, refresco, enCurso, contra, tipo, onAbrir, onCompras, onTope, onTendencias, onDistribucion, query }: { d: Data; periodo: Periodo; cal: Calendario; filtros: Filtros; refresco: number; enCurso: boolean; contra: string | null; /** El único que deja ver el filtro de tipo. */ tipo: "gasto" | "ingreso" | null; onAbrir: (categoria: string) => void; onCompras: (tope: number, grupos: Hormiga["grupos"]) => void; onTope: () => void; onTendencias: () => void; onDistribucion: () => void; query: string }) {
   const r = d.resumen;
   const salud = useSalud(periodo);
   const { soloGastos, variaciones, resumen: ve } = prefs();
   const aprox = r.aproximado.ingresos || r.aproximado.gastos || r.aproximado.neto;
   const lista = d.distribucion.categorias.slice(0, CATEGORIAS);
+  // La cifra que eligió la persona para toda la app (PANEL-14); con un solo lado en el filtro o en «Solo gastos», manda ese lado.
+  const g = useCifraDelPeriodo({ periodo, cal, filtros, neto: { importe: r.neto, aproximado: r.aproximado.neto }, refresco, pide: !soloGastos && tipo === null });
+  const explicaCifra: Explica = g.cifra === "queda" ? [t.est.netoExplica, ...(aprox ? [t.est.aproximado] : [])] : [g.cifra === "saldo" ? t.app.saldoExplica : tCuentas.dineroExplica, ...(g.figura?.aproximado ? [t.est.aproximado] : [])];
   return (
     <>
       <div className="est-kpis">
@@ -367,9 +373,9 @@ function Resumen({ d, periodo, enCurso, contra, tipo, onAbrir, onCompras, onTope
             <Monto importe={r.gastos} divisa={r.divisa} tam="media" />
           </Kpi>
         ) : (
-          <Kpi rotulo={enCurso ? t.app.teQueda : t.app.teQuedo} explica={[t.est.netoExplica, ...(aprox ? [t.est.aproximado] : [])]} sub={r.ingresos > 0 ? <span className="amt-s">{tv.deLoQueEntro(money(r.ingresos, r.divisa))}</span> : r.movimientos === 0 ? te.vacio : t.est.movimientos(r.movimientos)}>
-            {r.aproximado.neto ? "≈ " : ""}
-            <Monto importe={r.neto} divisa={r.divisa} tam="media" />
+          <Kpi rotulo={g.rotulo} menu={<RotuloDeCifra texto={g.rotulo} periodo={periodo} cerrado={g.cerrado} />} explica={explicaCifra} sub={g.cifra !== "queda" ? <>{rotuloDeCifra("queda", r.neto, { periodo: periodo.tipo, cerrado: g.cerrado })} <b className="amt-s">{r.aproximado.neto ? "≈ " : ""}{money(Math.abs(r.neto), r.divisa)}</b></> : r.ingresos > 0 ? <span className="amt-s">{tv.deLoQueEntro(money(r.ingresos, r.divisa))}</span> : r.movimientos === 0 ? te.vacio : t.est.movimientos(r.movimientos)}>
+            {g.figura?.aproximado ? "≈ " : ""}
+            {g.figura ? <Monto importe={g.figura.importe} divisa={g.divisa ?? r.divisa} tam="media" /> : g.fallo ? "—" : <span className="skel" style={{ width: 110, height: 24, margin: 0 }} />}
           </Kpi>
         )}
         {ve.cifras ? (
@@ -564,7 +570,7 @@ export function Estadisticas({ dir, refresco }: { dir: Direccion; refresco: numb
           ) : !data ? (
             <Skeleton />
           ) : tab === "resumen" ? (
-            <Resumen d={data} periodo={periodo} enCurso={enCurso} contra={contra} tipo={soloTipo(filtros)} onDistribucion={() => cambiar({ tab: "distribucion" })} onAbrir={abrir} onCompras={verCompras} onTope={() => setCreando("asistente")} onTendencias={() => cambiar({ tab: "tendencias" })} query={query} />
+            <Resumen d={data} periodo={periodo} cal={cal} filtros={filtros} refresco={refresco} enCurso={enCurso} contra={contra} tipo={soloTipo(filtros)} onDistribucion={() => cambiar({ tab: "distribucion" })} onAbrir={abrir} onCompras={verCompras} onTope={() => setCreando("asistente")} onTendencias={() => cambiar({ tab: "tendencias" })} query={query} />
           ) : (
             <Distribucion
               d={data}

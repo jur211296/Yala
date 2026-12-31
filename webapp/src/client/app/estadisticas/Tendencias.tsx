@@ -237,13 +237,13 @@ function useProyeccion(query: string, refresco: number, pide: boolean) {
   return { p, cargando: falta, fallo: pide && !p && !falta, retry: () => (setFallo(null), setLeido(null)) };
 }
 
-const EXPLICA: Record<Metrica, Explica> = {
+export const EXPLICA: Record<Metrica, Explica> = {
   saldo: [ta.tendencia, [ta.saldoP, ta.saldoR]],
   ingresos: [ta.ingresos, [ta.noCuentaP, ta.noCuentaR], ta.conFiltros],
   gastos: [ta.gastos, [ta.noCuentaP, ta.noCuentaR], ta.conFiltros],
 };
 
-interface EntradaGrande {
+interface EntradaDeCurva {
   /** Con los tramos de la curva (`comoCurva`). */
   d: Data;
   antes: Data | null;
@@ -253,21 +253,43 @@ interface EntradaGrande {
   query: string;
   refresco: number;
   metrica: Metrica;
-  onMetrica: (m: Metrica) => void;
+  /** Los días 1 y 2 del mes no se dice cuánto cambió (`inicioDeMes.ts`). */
+  sinComparar?: boolean;
+  alto?: number;
 }
 
 /** La línea del período anterior viene encendida, como en la maqueta de la web; en el iPhone se enciende a mano (EST-35). */
 const ANTERIOR_ENCENDIDO = true;
 
-function Grande({ d, antes, periodo, filtros, contra, query, refresco, metrica: m, onMetrica }: EntradaGrande) {
-  const { soloGastos, variaciones } = prefs();
+const TITULO: Record<Metrica, string> = { saldo: tv.tuSaldo, ingresos: tv.loQueEntro, gastos: tv.loQueSalio };
+
+function Grande({ onMetrica, ...e }: EntradaDeCurva & { onMetrica: (m: Metrica) => void }) {
+  const m = e.metrica;
+  return (
+    <Tarjeta
+      titulo={TITULO[m]}
+      explica={EXPLICA[m]}
+      lado={prefs().soloGastos ? null : <Chips<Metrica> valor={m} etiqueta={TITULO[m]} onChange={onMetrica} opciones={[["saldo", tt.saldo], ["ingresos", t.est.entradas], ["gastos", t.est.salidas]]} />}
+    >
+      <Curva {...e} />
+    </Tarjeta>
+  );
+}
+
+/**
+ * La cifra del período con su variación, de dónde partió, y la línea contra el anterior o con «Ver proyectado». La pintan Tendencias y la
+ * tarjeta de Tendencias del Panel (PANEL-16), que así dicen lo mismo.
+ */
+export function Curva({ d, antes, periodo, filtros, contra, query, refresco, metrica: m, sinComparar = false, alto = 260 }: EntradaDeCurva) {
+  const { soloGastos, variaciones: conVariaciones } = prefs();
+  const variaciones = conVariaciones && !sinComparar;
   const [verAntes, setVerAntes] = useState(ANTERIOR_ENCENDIDO);
   const [proyectado, setProyectado] = useState(false);
   const { hoy } = d.calendario;
   const proyecta = proyectado && finDeLaProyeccion(periodo, d.calendario) !== null;
   const { p, cargando, fallo, retry } = useProyeccion(query, refresco, proyecta);
 
-  const titulo: Record<Metrica, string> = { saldo: tv.tuSaldo, ingresos: tv.loQueEntro, gastos: tv.loQueSalio };
+  const titulo = TITULO;
   const tramosAntes = antes?.total.tramos ?? d.total_anterior?.tramos ?? [];
   const ahora = m === "saldo" ? d.saldo.valores : acumulado(d.total.tramos, m);
   const previa: readonly (number | null)[] = m === "saldo" ? (antes?.saldo ?? d.saldo_anterior)?.valores ?? [] : acumulado(tramosAntes, m);
@@ -288,11 +310,7 @@ function Grande({ d, antes, periodo, filtros, contra, query, refresco, metrica: 
   const ultimo = p?.dias.at(-1);
 
   return (
-    <Tarjeta
-      titulo={titulo[m]}
-      explica={EXPLICA[m]}
-      lado={soloGastos ? null : <Chips<Metrica> valor={m} etiqueta={titulo[m]} onChange={onMetrica} opciones={[["saldo", tt.saldo], ["ingresos", t.est.entradas], ["gastos", t.est.salidas]]} />}
-    >
+    <>
       <div className="gg-cifra">
         <span className="amt gg-total">
           {(m === "saldo" ? d.saldo.aproximado : d.total.aproximado) ? "≈ " : ""}
@@ -302,7 +320,7 @@ function Grande({ d, antes, periodo, filtros, contra, query, refresco, metrica: 
         {m === "saldo" ? (
           frase && (
             <p className="gg-contra">
-              <span className="amt-s">{frase}</span> {inicio === null ? null : <Cambio valor={variacion(final, inicio)} subir="mejor" />}
+              <span className="amt-s">{frase}</span> {inicio === null ? null : sinComparar ? null : <Cambio valor={variacion(final, inicio)} subir="mejor" />}
             </p>
           )
         ) : variaciones ? (
@@ -334,7 +352,7 @@ function Grande({ d, antes, periodo, filtros, contra, query, refresco, metrica: 
           previa={conPrevia ? previa : null}
           proyectada={larga && { nombre: tFlujo.estimado, valores: larga.puntos }}
           formato={(v) => money(v, d.divisa)}
-          alto={260}
+          alto={alto}
           clase={m === "saldo" ? "saldo" : m === "ingresos" ? "in" : "out"}
           leyenda
         />
@@ -354,7 +372,7 @@ function Grande({ d, antes, periodo, filtros, contra, query, refresco, metrica: 
       ) : null}
       {fallo && !vacia ? <NoCargo onRetry={retry} /> : null}
       {m === "saldo" && saldoIgnora(filtros) ? <p className="est-nota">{tt.saldoNoCambia}</p> : null}
-    </Tarjeta>
+    </>
   );
 }
 

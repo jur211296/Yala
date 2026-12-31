@@ -8,49 +8,74 @@
 import SwiftData
 import SwiftUI
 
+/// Cómo se reparte la tabla de tasas (PANEL-51): «Tus monedas» arriba y las demás por continente, sin repetir ninguna, como en la web.
+nonisolated enum ExchangeRatesGroupsLogic {
+    typealias Group = (continent: Continent, currencies: [CurrencyCode])
+
+    /// Las secundarias y las de las cuentas que suman en el saldo, sin la principal.
+    static func yours(secondary: [String], accountCurrencies: [String], preferred: CurrencyCode) -> Set<CurrencyCode> {
+        Set((secondary + accountCurrencies).compactMap { CurrencyCode(rawValue: $0.uppercased()) }).subtracting([preferred])
+    }
+
+    /// `yours` conserva el orden por nombre. Un continente que se queda sin ninguna no sale.
+    static func split(
+        _ groups: [Group], yours: Set<CurrencyCode>, preferred: CurrencyCode, name: (CurrencyCode) -> String, matches: (CurrencyCode) -> Bool
+    ) -> (yours: [CurrencyCode], rest: [Group]) {
+        let mine = groups.flatMap(\.currencies).filter { yours.contains($0) && $0 != preferred && matches($0) }
+            .sorted { name($0).localizedCaseInsensitiveCompare(name($1)) == .orderedAscending }
+        let rest = groups.compactMap { group -> Group? in
+            let currencies = group.currencies.filter { $0 != preferred && !yours.contains($0) && matches($0) }
+            return currencies.isEmpty ? nil : (continent: group.continent, currencies: currencies)
+        }
+        return (mine, rest)
+    }
+}
+
 struct ExchangeRatesSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     @Environment(CurrencyConverter.self) private var currencyConverter
     @Environment(ExchangeRateService.self) private var exchangeRateService
+    @Environment(AppPreferences.self) private var appPreferences
+    @Query private var accounts: [Account]
 
     let preferredCurrency: CurrencyCode
 
     /// UX 2.2 · L16-4: buscador arriba. Son 54 divisas y la persona viene a mirar una.
     @State private var searchText = ""
 
-    /// All currencies except the preferred one, grouped by continent (y filtradas por el buscador).
-    private var availableCurrencies: [(continent: Continent, currencies: [CurrencyCode])] {
-        CurrencyCode.groupedByContinent.compactMap { group in
-            let filtered = group.currencies.filter { currency in
-                guard currency != preferredCurrency else { return false }
+    /// All currencies except the preferred one: las tuyas y, detrás, las demás por continente (filtradas por el buscador).
+    private var availableCurrencies: (yours: [CurrencyCode], rest: [ExchangeRatesGroupsLogic.Group]) {
+        ExchangeRatesGroupsLogic.split(
+            CurrencyCode.groupedByContinent,
+            yours: ExchangeRatesGroupsLogic.yours(
+                secondary: appPreferences.secondaryCurrencies,
+                accountCurrencies: accounts.filter(\.sumsInBalance).map(\.currencyCode),
+                preferred: preferredCurrency
+            ),
+            preferred: preferredCurrency,
+            name: { currencyInfo(for: $0).name },
+            matches: { currency in
                 let info = currencyInfo(for: currency)
                 return ExchangeRateRowLogic.matches(query: searchText, code: info.code, name: info.name)
             }
-            guard !filtered.isEmpty else { return nil }
-            return (continent: group.continent, currencies: filtered)
-        }
+        )
     }
 
     var body: some View {
+        let available = availableCurrencies
         NavigationStack {
             ScrollView {
                 LazyVStack(spacing: DS.Spacing.lg) {
-                        ForEach(availableCurrencies, id: \.continent) { group in
-                            SectionBox(title: group.continent.localizedName) {
-                                VStack(spacing: DS.Spacing.none) {
-                                    ForEach(Array(group.currencies.enumerated()), id: \.element) {
-                                        index, currency in
-                                        if index > 0 {
-                                            SubsectionDivider()
-                                        }
-                                        exchangeRateRow(currency: currency)
-                                    }
-                                }
-                            }
+                        if !available.yours.isEmpty {
+                            currencyGroup(title: L10n.Settings.exchangeRateYours, currencies: available.yours)
+                                .accessibilityIdentifier("exchange_rates_yours")
+                        }
+                        ForEach(available.rest, id: \.continent) { group in
+                            currencyGroup(title: group.continent.localizedName, currencies: group.currencies)
                         }
 
-                        if availableCurrencies.isEmpty {
+                        if available.yours.isEmpty, available.rest.isEmpty {
                             ContentUnavailableView.search(text: searchText)
                         }
 
@@ -84,6 +109,19 @@ struct ExchangeRatesSheet: View {
                     YalaToolbarButton(systemName: "xmark", label: L10n.Action.close) {
                         dismiss()
                     }
+                }
+            }
+        }
+    }
+
+    private func currencyGroup(title: String, currencies: [CurrencyCode]) -> some View {
+        SectionBox(title: title) {
+            VStack(spacing: DS.Spacing.none) {
+                ForEach(Array(currencies.enumerated()), id: \.element) { index, currency in
+                    if index > 0 {
+                        SubsectionDivider()
+                    }
+                    exchangeRateRow(currency: currency)
                 }
             }
         }
@@ -172,5 +210,5 @@ struct ExchangeRatesSheet: View {
 
 #Preview {
     ExchangeRatesSheet(preferredCurrency: .pen)
-        .modelContainer(for: [ExchangeRate.self])
+        .modelContainer(for: [ExchangeRate.self, Account.self])
 }

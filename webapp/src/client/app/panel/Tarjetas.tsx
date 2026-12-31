@@ -1,9 +1,9 @@
 /**
  * Las tarjetas del Panel con período (lote 16 de la auditoría del 16-dic-2026), como las secciones del Panel de la app:
  *
- * - **Tendencias**: lo gastado contra el período anterior (`GraficaGasto.tsx`) o el saldo, en una tarjeta con selector, como en
- *   la app; las entradas y salidas, y el gasto por día de la semana. Cuáles salen y en qué orden, `preferencias.ts`.
- * - **Distribución**: categorías, subcategorías, necesidades y etiquetas; y «Tu gasto del mes» por comercio y por cuenta.
+ * - **Tendencias**: lo gastado, lo que entró o el saldo contra el período anterior o con «Ver proyectado», en una tarjeta con
+ *   selector (`Curva`, la de Estadísticas); las entradas y salidas, y el gasto por día de la semana. Cuáles salen y en qué orden, `preferencias.ts`.
+ * - **Distribución**: categorías, subcategorías, necesidades y etiquetas, con su torta, su total y su variación; y «Tu gasto del mes» por comercio y por cuenta.
  * - **Planificación**: lo que falta pagar del mes a la vista, con su avance y los cuatro pagos que siguen, y los presupuestos
  *   favoritos.
  * - **Por revisar**: los tres pendientes más recientes de la Bandeja, los mismos datos que ya cargó `Shell.tsx`.
@@ -18,9 +18,11 @@
  * los devuelve y la dirección no lleva nada buscado.
  */
 import { Fragment, useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
-import { ChevronRight, SlidersHorizontal, X } from "lucide-react";
+import { ChevronRight, SlidersHorizontal } from "lucide-react";
 import { locale, texts } from "../../i18n";
+import { tAyudas as ta } from "../../i18n/areas/estadisticas-ayudas";
 import { tPanel as tp } from "../../i18n/areas/panel";
+import { tAyudasPanel as tap } from "../../i18n/areas/panel-ayudas";
 import { tRegistros as tr } from "../../i18n/areas/registros";
 import { tTendencias as tt } from "../../i18n/areas/tendencias";
 import { tPagos } from "../../i18n/areas/pagos";
@@ -29,35 +31,37 @@ import type { GastoDelMes } from "../../../worker/lecturas/panel";
 import { escribirPeriodo, leerPeriodo, limites, type Calendario, type Periodo } from "../../../worker/lecturas/periodos";
 import type { Agrupacion, Tendencias as DatosTendencias, Tramo } from "../../../worker/lecturas/tendencias";
 import type { Borrador } from "../../../worker/lecturas/bandeja";
-import { empaquetar, getJson, marcar, mismosFiltros, poner, valores, type Filtros, type OpcionesRegistros, type Presupuesto, type Presupuestos } from "../api";
+import { empaquetar, getJson, poner, valores, type Filtros, type Presupuesto, type Presupuestos } from "../api";
 import { Circulo, importeDe, nombreDeOrigen, simboloDe, textoFalta } from "../BandejaDetalle";
 import { useCategorias } from "../categorias";
-import { CirculoTrozo, colorTrozo, nombreTrozo, pct } from "../estadisticas/Distribucion";
-import { Barras, Lineas, type Serie } from "../estadisticas/Grafica";
-import { repartoDe, type Dimension, type EstadoEst, type Estadisticas, type Trozo } from "../estadisticas/tipos";
+import { Cambio, CirculoTrozo, colorTrozo, nombreTrozo, pct, SUBIR } from "../estadisticas/Distribucion";
+import { Dona } from "../estadisticas/Dona";
+import { Barras, type Serie } from "../estadisticas/Grafica";
+import type { Metrica } from "../estadisticas/hallazgos";
+import { useAyuda, type Explica } from "../estadisticas/Piezas";
+import { Curva, EXPLICA } from "../estadisticas/Tendencias";
+import { cuantosFiltros, filtrosDeEst, repartoDe, soloTipo, type Dimension, type EstadoEst, type Estadisticas, type Reparto as DatosDeReparto, type Trozo } from "../estadisticas/tipos";
 import { money, named } from "../format";
-import { Hoja } from "../Hoja";
 import { Monto, MontoCompleto } from "../Monto";
 import { escribirDireccion, nav } from "../navegacion";
 import { Avance, conSigno, cuando, freq, rotuloMes } from "../Pagos";
 import { textoEstado } from "../PagosCalendario";
-import { calendarioDePrefs, prefs, urlDePresupuestos, type WidgetPlanificacion, type WidgetTendencias } from "../preferencias";
-import { FILTROS_PANEL, guardarEstadoPanel, haciaEstadisticas } from "../filtrosCompartidos";
-import { PieDeFiltros, useCierre } from "../RegistrosFiltros";
+import { calendarioDePrefs, prefs, urlDePresupuestos, type TarjetaDistribucion, type WidgetPlanificacion, type WidgetTendencias } from "../preferencias";
+import { guardarEstadoPanel, haciaEstadisticas } from "../filtrosCompartidos";
 import { urlRegistros } from "../Registros";
 import { NoCargo } from "../Shell";
 import { COLOR_POR_DEFECTO, colorSeguro } from "../simbolos";
 import { anteriorEntero, comoCurva } from "./gasto";
 import { inicioDeMes } from "./inicioDeMes";
-import { GraficaGasto, tituloDelGasto } from "./GraficaGasto";
+import { tituloDelGasto } from "./GraficaGasto";
 import "../estadisticas/tendencias.css";
 import "./panel.css";
 
 const t = texts();
 
-// ─── El estado del Panel: período y filtros ───────────────────────────────────────────────────────────────────
+// ─── El estado del Panel: período y filtros, los de la hoja de Estadísticas ───────────────────────────────────────────────────────────────────
 
-export { FILTROS_PANEL, guardarEstadoPanel };
+export { guardarEstadoPanel };
 
 export interface EstadoPanel {
   periodo: Periodo;
@@ -73,38 +77,7 @@ export function leerEstadoPanel(guardado: string, inicial: Periodo): EstadoPanel
     // No es un estado.
   }
   if (g.panel !== 1) return { periodo: inicial, filtros: {} };
-  const f = (typeof g.filtros === "object" && g.filtros !== null ? g.filtros : {}) as Record<string, unknown>;
-  let filtros: Filtros = {};
-  for (const c of FILTROS_PANEL) for (const k of [c, `no_${c}`] as const) if (typeof f[k] === "string") filtros = poner(filtros, k, (f[k] as string).split(",").filter(Boolean));
-  return { periodo: leerPeriodo(typeof g.periodo === "string" ? g.periodo : null) ?? inicial, filtros };
-}
-
-export function cuantosFiltrosPanel(f: Filtros): number {
-  return FILTROS_PANEL.reduce((n, c) => n + valores(f, c).length + valores(f, `no_${c}`).length, 0);
-}
-
-/** Una cuenta que no existe: «Solo» una moneda que ninguna cuenta lleva no deja pasar nada. */
-const NINGUNA = "00000000-0000-0000-0000-000000000000";
-
-/**
- * Los filtros tal como los entiende Estadísticas, que no filtra por moneda: «Solo PEN» pasa a «solo las cuentas en PEN»
- * (junto a las cuentas elegidas, las que estén en las dos listas) y «Sin PEN», a «sin las cuentas en PEN». `null` mientras
- * no se sepa la moneda de cada cuenta. Un movimiento en otra moneda dentro de una cuenta en soles cuenta como de esa cuenta.
- */
-export function filtrosParaEstadisticas(f: Filtros, cuentas: readonly { id: string; divisa: string | null }[] | null): Filtros | null {
-  const [si, no] = [valores(f, "divisa"), valores(f, "no_divisa")];
-  let r = poner(poner(f, "divisa", []), "no_divisa", []);
-  if (si.length === 0 && no.length === 0) return r;
-  if (!cuentas) return null;
-  const en = (lista: string[]) => cuentas.filter((c) => c.divisa !== null && lista.includes(c.divisa.toUpperCase())).map((c) => c.id);
-  if (si.length > 0) {
-    const elegidas = valores(f, "cuenta");
-    const deLaMoneda = en(si.map((d) => d.toUpperCase()));
-    const quedan = elegidas.length > 0 ? elegidas.filter((id) => deLaMoneda.includes(id)) : deLaMoneda;
-    r = poner(r, "cuenta", quedan.length > 0 ? quedan : [NINGUNA]);
-  }
-  if (no.length > 0) r = poner(r, "no_cuenta", [...new Set([...valores(f, "no_cuenta"), ...en(no.map((d) => d.toUpperCase()))])]);
-  return r;
+  return { periodo: leerPeriodo(typeof g.periodo === "string" ? g.periodo : null) ?? inicial, filtros: filtrosDeEst((typeof g.filtros === "object" && g.filtros !== null ? g.filtros : {}) as Record<string, unknown>) };
 }
 
 /** La consulta de una lectura de Estadísticas: el período y los filtros, como la arma `Estadisticas.tsx`. */
@@ -117,44 +90,7 @@ export function consultaDelGasto(filtros: Filtros): string {
   return new URLSearchParams(Object.fromEntries(Object.entries(filtros).filter(([k]) => k === "cuenta" || k === "no_cuenta"))).toString();
 }
 
-// ─── Qué tarjetas y en qué orden: lo de la app ─────────────────────────────────────────────────────────────────
-
-export type TarjetaDistribucion = "categorias" | "subcategorias" | "necesidades" | "gasto" | "etiquetas";
-
-/**
- * Los widgets de Distribución de la app (`WidgetType`), por su valor guardado, y la tarjeta de la web que los enseña: la torta y la lista de una misma cosa son aquí una sola tarjeta.
- */
-const WIDGET_A_TARJETA: Record<string, TarjetaDistribucion> = {
-  categorias_torta: "categorias",
-  categorias_principales: "categorias",
-  subcategorias_torta: "subcategorias",
-  subcategorias_principales: "subcategorias",
-  gastos_por_naturaleza: "necesidades",
-  gasto_del_mes: "gasto",
-  distribucion_por_etiquetas: "etiquetas",
-};
-/** El nombre de cada widget (`WidgetType`) y su valor guardado (`rawValue`). */
-const NOMBRE_A_VALOR: Record<string, string> = {
-  categoriesPie: "categorias_torta",
-  topSpending: "categorias_principales",
-  subcategoriesPie: "subcategorias_torta",
-  topSubcategories: "subcategorias_principales",
-  expensesByNeed: "gastos_por_naturaleza",
-  gastoDelMes: "gasto_del_mes",
-  tagsPie: "distribucion_por_etiquetas",
-};
-/** El orden de fábrica de la sección en la app (`PanelDefaults.section(.distribucion)`). */
-const DE_FABRICA = ["categorias_torta", "subcategorias_torta", "gastos_por_naturaleza", "gasto_del_mes", "categorias_principales", "subcategorias_principales", "distribucion_por_etiquetas"];
-
-/** Las tarjetas de Distribución visibles, en el orden de la app. Sin preferencias guardadas, todas. */
-export function tarjetasDeDistribucion(lista: { orden: string[]; ocultos: string[] } | null): TarjetaDistribucion[] {
-  if (!lista) return ["categorias", "subcategorias", "necesidades", "gasto", "etiquetas"];
-  // Un widget se puede haber guardado por su valor o por su nombre: se compara siempre por su valor.
-  const valor = (w: string) => NOMBRE_A_VALOR[w] ?? w;
-  const ocultos = new Set(lista.ocultos.map(valor));
-  const orden = [...lista.orden.map(valor), ...DE_FABRICA].filter((w) => WIDGET_A_TARJETA[w] && !ocultos.has(w));
-  return [...new Set(orden.map((w) => WIDGET_A_TARJETA[w]!))];
-}
+// ─── Qué tarjetas ocupan la fila ──────────────────────────────────────────────────────────────────────────────
 
 /**
  * Las tarjetas de Tendencias que ocupan la fila entera: la principal, siempre, y la que se quedaría sola en su fila de dos.
@@ -258,20 +194,25 @@ function Enlace({ href, ir, className, children, etiqueta }: { href: string; ir:
   );
 }
 
-/** Una tarjeta: el título y, a la derecha, el enlace a su pantalla. `ancha`: ocupa la fila entera. */
-export function Tarjeta({ titulo, sub, a, href, ir, children, ancha, className }: { titulo: string; sub?: string; a: string; href: string; ir: () => void; children: ReactNode; ancha?: boolean; className?: string }) {
+/** Una tarjeta: el título con su «?» y, a la derecha, el enlace a su pantalla. `ancha`: ocupa la fila entera. `explica`: lo que dice el «?» (PANEL-37). */
+export function Tarjeta({ titulo, sub, explica, a, href, ir, children, ancha, className }: { titulo: string; sub?: string; explica?: Explica; a: string; href: string; ir: () => void; children: ReactNode; ancha?: boolean; className?: string }) {
+  const { boton, texto } = useAyuda(explica, `${titulo}. ${ta.queVes}`);
   return (
     <section className={["cd pt-card", ancha && "ancha", className].filter(Boolean).join(" ")} aria-label={titulo}>
       <header className="pt-cab">
-        <h2 className="pt-t">
-          {titulo}
-          {sub ? <span className="pt-sub">{sub}</span> : null}
-        </h2>
+        <div className="pt-tit">
+          <h2 className="pt-t">
+            {titulo}
+            {sub ? <span className="pt-sub">{sub}</span> : null}
+          </h2>
+          {boton}
+        </div>
         <Enlace href={href} ir={ir} className="pt-ir" etiqueta={`${titulo}: ${a}`}>
           {a}
           <ChevronRight aria-hidden={true} focusable={false} />
         </Enlace>
       </header>
+      {texto}
       {children}
     </section>
   );
@@ -326,15 +267,18 @@ const diaSemana = (n: number, estilo: "long" | "short") => fmt({ weekday: estilo
 // ─── Tendencias ────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** `tarjetas`: las visibles, en su orden. `entre`: lo que va detrás de la primera (con una sola columna, la salud y lo pendiente). */
-export function SeccionTendencias({ tarjetas, periodo, filtros, filtrosEst, cal, entre }: { tarjetas: readonly WidgetTendencias[]; periodo: Periodo; filtros: Filtros; filtrosEst: Filtros | null; cal: Calendario; entre?: ReactNode }) {
+export function SeccionTendencias({ tarjetas, periodo, filtros, cal, entre }: { tarjetas: readonly WidgetTendencias[]; periodo: Periodo; filtros: Filtros; cal: Calendario; entre?: ReactNode }) {
   const [ref, cerca] = useCerca<HTMLElement>();
-  const l = useLectura<DatosTendencias>(cerca && filtrosEst ? `/api/estadisticas/tendencias?${consultaDe(periodo, filtrosEst)}` : null);
+  const consulta = consultaDe(periodo, filtros);
+  const l = useLectura<DatosTendencias>(cerca ? `/api/estadisticas/tendencias?${consulta}` : null);
   const anterior = anteriorEntero(periodo, cal);
-  const antes = useLectura<DatosTendencias>(cerca && filtrosEst && anterior && tarjetas.includes("tendencia_saldo") ? `/api/estadisticas/tendencias?${consultaDe(anterior, filtrosEst)}` : null);
+  const antes = useLectura<DatosTendencias>(cerca && anterior && tarjetas.includes("tendencia_saldo") ? `/api/estadisticas/tendencias?${consultaDe(anterior, filtros)}` : null);
   const { soloGastos } = prefs();
-  const [vista, setVista] = useState<"gastos" | "saldo">("gastos");
-  const enSaldo = vista === "saldo" && !soloGastos;
-  const ir = aEstadisticas({ periodo, filtros: filtrosEst ?? filtros, tab: "tendencias" });
+  const [elegida, setMetrica] = useState<Metrica | null>(null);
+  // Con solo ingresos en el filtro, la de gastos saldría vacía.
+  const metrica: Metrica = soloGastos ? "gastos" : (elegida ?? (soloTipo(filtros) === "ingreso" ? "ingresos" : "gastos"));
+  const titulo: Record<Metrica, string> = { gastos: tituloDelGasto(periodo, limites(periodo, cal)), saldo: tt.saldo, ingresos: tr.ingresos };
+  const ir = aEstadisticas({ periodo, filtros, tab: "tendencias" });
   const anchas = anchasDeTendencias(tarjetas, entre ? 1 : 0);
   const vacio = (d: DatosTendencias) => d.total.ingresos === 0 && d.total.gastos === 0;
   const ejes = (d: DatosTendencias) => {
@@ -342,41 +286,38 @@ export function SeccionTendencias({ tarjetas, periodo, filtros, filtrosEst, cal,
     return d.total.tramos.map((x) => nombres(x, d.agrupacion, conAnio));
   };
   const tarjeta: Record<WidgetTendencias, () => ReactNode> = {
+    // La misma pieza de Estadísticas › Tendencias, con su selector, su variación, de dónde partió y «Ver proyectado» (PANEL-16).
     tendencia_saldo: () => (
-      <Tarjeta titulo={enSaldo ? tt.saldo : tituloDelGasto(periodo, limites(periodo, cal))} a={t.app.estadisticas} {...ir} ancha>
+      <Tarjeta titulo={titulo[metrica]} explica={EXPLICA[metrica]} a={t.app.estadisticas} {...ir} ancha>
         {soloGastos ? null : (
-          <div className="seg pt-seg" role="group" aria-label={tp.tendencias}>
-            <button type="button" aria-pressed={!enSaldo} onClick={() => setVista("gastos")}>
-              {tr.gastos}
-            </button>
-            <button type="button" aria-pressed={enSaldo} onClick={() => setVista("saldo")}>
-              {tt.saldo}
-            </button>
+          <div className="seg seg3 pt-seg" role="group" aria-label={tp.tendencias}>
+            {([["gastos", tr.gastos], ["ingresos", tr.ingresos], ["saldo", tt.saldo]] as const).map(([m, nombre]) => (
+              <button key={m} type="button" aria-pressed={metrica === m} onClick={() => setMetrica(m)}>
+                {nombre}
+              </button>
+            ))}
           </div>
         )}
         <Segun l={l} alto={250}>
-          {(d) =>
-            !enSaldo ? (
-              <GraficaGasto d={d} antes={antes.d} periodo={periodo} sinComparar={inicioDeMes(periodo, cal) !== null} />
-            ) : (
-              <>
-                <b className="amt pt-cifra">
-                  {d.saldo.aproximado ? "≈ " : ""}
-                  <Monto importe={d.saldo.final} divisa={d.divisa} />
-                </b>
-                {d.saldo.valores.every((v) => v === null) ? (
-                  <p className="empty">{tp.sinDatos}</p>
-                ) : (
-                  <Lineas titulo={tt.saldo} columna={tt.periodo} etiquetas={ejes(comoCurva(d)).map((x) => x.largo)} ejes={ejes(comoCurva(d)).map((x) => x.corto)} series={[{ nombre: tt.saldo, valores: d.saldo.valores, clase: "saldo" }]} formato={(v) => money(v, d.divisa)} alto={200} ajustada />
-                )}
-              </>
-            )
-          }
+          {(d) => (
+            <Curva
+              d={comoCurva(d)}
+              antes={antes.d && antes.d.curva.agrupacion === d.curva.agrupacion ? comoCurva(antes.d) : null}
+              periodo={periodo}
+              filtros={filtros}
+              contra="anterior"
+              query={consulta}
+              refresco={0}
+              metrica={metrica}
+              sinComparar={inicioDeMes(periodo, cal) !== null}
+              alto={200}
+            />
+          )}
         </Segun>
       </Tarjeta>
     ),
     flujo_efectivo: () => (
-      <Tarjeta titulo={soloGastos ? t.est.salidas : tt.entradasYSalidas} a={tp.tendencias} {...ir} ancha={anchas.has("flujo_efectivo")}>
+      <Tarjeta titulo={soloGastos ? t.est.salidas : tt.entradasYSalidas} explica={[ta.entradas, [ta.flujoP, ta.flujoR]]} a={tp.tendencias} {...ir} ancha={anchas.has("flujo_efectivo")}>
         <Segun l={l}>
           {(d) => {
             const series: Serie[] = [
@@ -405,7 +346,7 @@ export function SeccionTendencias({ tarjetas, periodo, filtros, filtrosEst, cal,
       </Tarjeta>
     ),
     gasto_por_dia: () => (
-      <Tarjeta titulo={tt.semanaTitulo} a={tp.tendencias} {...ir} ancha={anchas.has("gasto_por_dia")}>
+      <Tarjeta titulo={tt.semanaTitulo} explica={[ta.semana]} a={tp.tendencias} {...ir} ancha={anchas.has("gasto_por_dia")}>
         <Segun l={l}>{(d) => <Semana d={d} />}</Segun>
       </Tarjeta>
     ),
@@ -468,22 +409,25 @@ function Semana({ d }: { d: DatosTendencias }) {
 
 const DIMENSION: Record<Exclude<TarjetaDistribucion, "gasto">, Dimension> = { categorias: "categorias", subcategorias: "subcategorias", necesidades: "necesidades", etiquetas: "etiquetas" };
 const TITULO: Record<TarjetaDistribucion, () => string> = { categorias: () => tp.categorias, subcategorias: () => tp.subcategorias, necesidades: () => tp.necesidades, etiquetas: () => tp.etiquetas, gasto: () => tp.gasto.titulo };
+const EXPLICA_REPARTO: Record<TarjetaDistribucion, Explica> = { categorias: [tap.categorias], subcategorias: [tap.subcategorias], necesidades: [ta.necesidad], etiquetas: [ta.etiquetas], gasto: [tap.gasto] };
 const EN_LA_TARJETA = 5;
 
-export function SeccionDistribucion({ periodo, filtros, filtrosEst, tarjetas }: { periodo: Periodo; filtros: Filtros; filtrosEst: Filtros | null; tarjetas: TarjetaDistribucion[] }) {
+export function SeccionDistribucion({ periodo, filtros, tarjetas, sinComparar }: { periodo: Periodo; filtros: Filtros; tarjetas: TarjetaDistribucion[]; sinComparar: boolean }) {
   const [ref, cerca] = useCerca<HTMLElement>();
   const conReparto = tarjetas.some((x) => x !== "gasto");
-  const l = useLectura<Estadisticas>(cerca && conReparto && filtrosEst ? `/api/estadisticas?${consultaDe(periodo, filtrosEst)}` : null);
-  const gasto = useLectura<GastoDelMes>(cerca && tarjetas.includes("gasto") && filtrosEst ? `/api/panel/gasto-del-mes?${consultaDelGasto(filtrosEst)}` : null);
+  const l = useLectura<Estadisticas>(cerca && conReparto ? `/api/estadisticas?${consultaDe(periodo, filtros)}` : null);
+  const gasto = useLectura<GastoDelMes>(cerca && tarjetas.includes("gasto") ? `/api/panel/gasto-del-mes?${consultaDelGasto(filtros)}` : null);
+  // Con solo ingresos en el filtro se reparte lo que entró; si no, lo gastado, como siempre.
+  const lado = soloTipo(filtros) === "ingreso" && !prefs().soloGastos ? "ingreso" : "gasto";
   return (
     <section ref={ref} className="pt-sec" aria-label={tp.distribucion}>
       <div className="pt-cards">
         {tarjetas.map((x) =>
           x === "gasto" ? (
-            <TarjetaGasto key={x} l={gasto} filtros={filtrosEst ?? filtros} />
+            <TarjetaGasto key={x} l={gasto} filtros={filtros} />
           ) : (
-            <Tarjeta key={x} titulo={TITULO[x]()} a={tp.distribucion} {...aEstadisticas({ periodo, filtros: filtrosEst ?? filtros, tab: "distribucion", dim: DIMENSION[x] })}>
-              <Segun l={l}>{(d) => <Reparto d={d} dim={DIMENSION[x]} />}</Segun>
+            <Tarjeta key={x} titulo={TITULO[x]()} explica={EXPLICA_REPARTO[x]} a={tp.distribucion} {...aEstadisticas({ periodo, filtros, tab: "distribucion", lado, dim: DIMENSION[x] })}>
+              <Segun l={l}>{(d) => <Reparto d={d} lado={lado} dim={DIMENSION[x]} sinComparar={sinComparar} />}</Segun>
             </Tarjeta>
           ),
         )}
@@ -492,16 +436,44 @@ export function SeccionDistribucion({ periodo, filtros, filtrosEst, tarjetas }: 
   );
 }
 
-/** Los primeros de un reparto del gasto, con su barra: la misma lista que Estadísticas › Distribución. */
-function Reparto({ d, dim }: { d: Estadisticas; dim: Dimension }) {
-  const r = repartoDe(d, "gasto");
+/** El total de una tarjeta y cuánto cambió (`PieChartVariationHeader`). El de las etiquetas es lo que suman ellas, como en la app. */
+export function totalDe(r: DatosDeReparto, dim: Dimension): { importe: number; variacion: number | null; aproximado: boolean } {
+  const deEtiquetas = dim === "etiquetas" ? (r.total_etiquetas ?? { importe: r.etiquetas.reduce((n, x) => n + x.importe, 0), variacion: null }) : null;
+  return deEtiquetas ? { ...deEtiquetas, aproximado: r.etiquetas.some((x) => x.aproximado) } : { importe: r.total, variacion: r.variacion, aproximado: r.aproximado };
+}
+
+/** La torta: cada trozo con su color y, desde el sexto, el resto junto en gris. Solo se mira: no se toca (ajuste del 29-dic-2026). */
+export function trozosDeLaTorta(lista: readonly Trozo[], dim: Dimension): { color: string; porcentaje: number }[] {
+  const resto = lista.slice(EN_LA_TARJETA).reduce((n, x) => n + x.porcentaje, 0);
+  return [...lista.slice(0, EN_LA_TARJETA).map((x, i) => ({ color: colorTrozo(x, dim, i), porcentaje: x.porcentaje })), ...(resto > 0 ? [{ color: "color-mix(in srgb, var(--ink2) 45%, transparent)", porcentaje: resto }] : [])].filter((x) => x.porcentaje > 0);
+}
+
+/** La torta con el total y su variación, y los primeros con su barra: la misma lista que Estadísticas › Distribución. */
+function Reparto({ d, lado, dim, sinComparar }: { d: Estadisticas; lado: "gasto" | "ingreso"; dim: Dimension; sinComparar: boolean }) {
+  const r = repartoDe(d, lado);
   const lista: Trozo[] = r[dim];
   if (lista.length === 0) return <p className="empty">{tp.sinDatos}</p>;
+  const total = totalDe(r, dim);
+  const cambio = prefs().variaciones && !sinComparar ? total.variacion : null;
   const arriba = lista.slice(0, EN_LA_TARJETA);
   const max = Math.max(1, ...arriba.map((x) => Math.abs(x.importe)));
   const divisa = d.resumen.divisa;
   return (
     <div className="dist-p">
+      <div className="pt-torta">
+        <Dona trozos={trozosDeLaTorta(lista, dim)} lado={84} />
+        <p>
+          <span className="amt pt-cifra">
+            {total.aproximado ? "≈ " : ""}
+            <Monto importe={total.importe} divisa={divisa} />
+          </span>
+          {cambio === null ? null : (
+            <small>
+              <Cambio valor={cambio} subir={SUBIR[lado]} /> {tp.contraAnterior}
+            </small>
+          )}
+        </p>
+      </div>
       {arriba.map((c, i) => {
         const color = colorTrozo(c, dim, i);
         return (
@@ -534,7 +506,7 @@ function TarjetaGasto({ l, filtros }: { l: Lectura<GastoDelMes>; filtros: Filtro
   const [vista, setVista] = useState<"comercios" | "cuentas">("comercios");
   const cuentas = poner(poner({}, "cuenta", valores(filtros, "cuenta")), "no_cuenta", valores(filtros, "no_cuenta"));
   return (
-    <Tarjeta titulo={tp.gasto.titulo} sub={tp.gasto.esteMes} a={t.app.registros} {...aRegistros({ tipo: "mes" }, cuentas)}>
+    <Tarjeta titulo={tp.gasto.titulo} sub={tp.gasto.esteMes} explica={EXPLICA_REPARTO.gasto} a={t.app.registros} {...aRegistros({ tipo: "mes" }, cuentas)}>
       <Segun l={l}>
         {(d) => {
           if (d.comercios.length === 0 && d.sin_comercio === 0 && d.cuentas.length === 0) {
@@ -665,7 +637,7 @@ function TarjetaPagos({ l, ir }: { l: Lectura<MesDePagos>; ir: () => void }) {
   const deHoy = !l.d || l.d.mes === l.d.hoy.slice(0, 7);
   const mes = l.d ? rotuloMes(l.d.mes) : "";
   return (
-    <Tarjeta titulo={deHoy ? tp.loQueViene : tp.pagos} sub={deHoy ? undefined : mes} a={t.app.pagos} href="/pagos" ir={ir}>
+    <Tarjeta titulo={deHoy ? tp.loQueViene : tp.pagos} sub={deHoy ? undefined : mes} explica={[tap.pagos]} a={t.app.pagos} href="/pagos" ir={ir}>
       <Segun l={l}>
         {(d) => {
           const tot = d.totales[filtro];
@@ -757,7 +729,7 @@ export function SeccionPlanificacion({ widgets, periodo, cal, onGo }: { widgets:
     pagos_planificados: <TarjetaPagos l={pagos} ir={() => onGo("pagos")} />,
     presupuestos:
       presupuestos.d && presupuestosDelPanel(presupuestos.d.presupuestos).length === 0 ? null : (
-        <Tarjeta titulo={tp.presupuestos} a={t.app.verTodos} href={urlDePresupuestos()} ir={() => nav().ir(urlDePresupuestos())}>
+        <Tarjeta titulo={tp.presupuestos} explica={[tap.presupuestos]} a={t.app.verTodos} href={urlDePresupuestos()} ir={() => nav().ir(urlDePresupuestos())}>
           <Segun l={presupuestos}>
             {(d) => (
               <div className="pt-pres">
@@ -840,96 +812,13 @@ export function PorRevisar({ pendientes, fallo, onRetry, onBandeja }: { pendient
 // ─── La barra: período y filtros ───────────────────────────────────────────────────────────────────────────────
 
 export function BotonFiltros({ filtros, onClick }: { filtros: Filtros; onClick: () => void }) {
-  const n = cuantosFiltrosPanel(filtros);
+  const n = cuantosFiltros(filtros);
   return (
     <button className={`cap-btn${n ? " on" : ""}`} type="button" onClick={onClick}>
       <SlidersHorizontal aria-hidden={true} focusable={false} />
       {tp.filtros}
       {n ? <span className="fil-n">{n}</span> : null}
     </button>
-  );
-}
-
-function Opcion({ nombre, marcada, otro, color, onClick }: { nombre: string; marcada: boolean; otro?: string | false; color?: string | null; onClick: () => void }) {
-  return (
-    <button type="button" className={`fil-op${otro ? " otro" : ""}`} aria-pressed={marcada} onClick={onClick}>
-      {color !== undefined ? <i style={{ background: colorSeguro(color, COLOR_POR_DEFECTO) }} aria-hidden="true" /> : null}
-      <span>{otro || nombre}</span>
-    </button>
-  );
-}
-
-function Grupo({ titulo, children }: { titulo: string; children: ReactNode }) {
-  const id = useId();
-  return (
-    <section className="fil-s" role="group" aria-labelledby={id}>
-      <h3 id={id}>{titulo}</h3>
-      {children}
-    </section>
-  );
-}
-
-/** La hoja de filtros del Panel: las cuatro de la barra de la app, con el «Mostrar solo / Ocultar» de Registros. */
-export function HojaFiltrosPanel({ filtros, opciones, fallo, onRetry, onAplicar, onClose }: { filtros: Filtros; opciones: OpcionesRegistros | null; fallo: boolean; onRetry: () => void; onAplicar: (f: Filtros) => void; onClose: () => void }) {
-  const [f, setF] = useState(filtros);
-  const [ocultar, setOcultar] = useState(false);
-  const titulo = useId();
-  const cambio = !mismosFiltros(f, filtros);
-  const { cerrar, pregunta } = useCierre(cambio, onClose);
-  const opcionesDe = (clave: (typeof FILTROS_PANEL)[number], lista: { id: string; nombre: string; color?: string | null }[]) => {
-    const puestas = valores(f, ocultar ? `no_${clave}` : clave);
-    const enElOtro = valores(f, ocultar ? clave : `no_${clave}`);
-    return (
-      <div className="fil-ops">
-        {lista.map((x) => (
-          <Opcion key={x.id} nombre={x.nombre} color={x.color} marcada={puestas.includes(x.id)} otro={enElOtro.includes(x.id) && (ocultar ? tr.solo(x.nombre) : tr.sin(x.nombre))} onClick={() => setF(marcar(f, clave, ocultar, [x.id], !puestas.includes(x.id)))} />
-        ))}
-      </div>
-    );
-  };
-  return (
-    <>
-    <Hoja className="fil" etiquetadaPor={titulo} onClose={cerrar} onSubmit={() => opciones && onAplicar(f)}>
-      <div className="det-h">
-        <h2 id={titulo}>{tp.filtros}</h2>
-        <button className="ib cerrar" type="button" onClick={cerrar} aria-label={t.app.cerrar}>
-          <X aria-hidden={true} focusable={false} />
-        </button>
-      </div>
-      <div className="seg" role="group" aria-label={tp.filtros}>
-        <button type="button" aria-pressed={!ocultar} onClick={() => setOcultar(false)}>
-          {tr.mostrarSolo}
-        </button>
-        <button type="button" aria-pressed={ocultar} onClick={() => setOcultar(true)}>
-          {tr.ocultar}
-        </button>
-      </div>
-      <p className="fil-nota" aria-live="polite">
-        {ocultar ? tr.ocultarExplica : tr.soloExplica} {tr.combinan}
-      </p>
-      {!opciones ? (
-        fallo ? (
-          <NoCargo onRetry={onRetry} />
-        ) : (
-          <Esqueleto />
-        )
-      ) : (
-        <div className="fil-cuerpo">
-          <Grupo titulo={tr.cuentas}>{opcionesDe("cuenta", opciones.cuentas.filter((c) => !c.archivada).map((c) => ({ id: c.id, nombre: named(c.nombre), color: c.color })))}</Grupo>
-          <Grupo titulo={tr.necesidad}>{opcionesDe("necesidad", Object.entries(t.app.necesidades).map(([id, nombre]) => ({ id, nombre })))}</Grupo>
-          {opciones.etiquetas.length > 0 ? <Grupo titulo={tr.etiquetas}>{opcionesDe("etiqueta", opciones.etiquetas)}</Grupo> : null}
-          {opciones.divisas.length > 1 ? (
-            <Grupo titulo={tr.moneda}>
-              {opcionesDe("divisa", opciones.divisas.map((d) => ({ id: d, nombre: d })))}
-              <p className="fil-nota">{tp.divisaNota}</p>
-            </Grupo>
-          ) : null}
-        </div>
-      )}
-      <PieDeFiltros hayQueLimpiar={cambio || Object.keys(filtros).length > 0} listo={opciones !== null} onLimpiar={() => onAplicar({})} />
-    </Hoja>
-    {pregunta}
-    </>
   );
 }
 

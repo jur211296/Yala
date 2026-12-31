@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "2026-12-30-tus-monedas-arriba"
+  ],
+  "coverage": "unit:YalaTests/Paridad3PanelCifra/Paridad3PanelCifraTests — 2026-12-30 (YAL-881, PANEL-51): la tabla de tasas empieza por «Tus monedas» (las secundarias y las de las cuentas que suman en el saldo) y ninguna se repite en su continente; el buscador vale para los dos grupos.",
+  "lastVerified": "2026-12-30",
+  "codeGlobs": [
+    "Yala/App/Views/Settings/ExchangeRatesSheet.swift"
+  ]
+}

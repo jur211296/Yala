@@ -11,6 +11,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { Download, Share2, TriangleAlert } from "lucide-react";
 import { locale, localeNumeros, texts } from "../i18n";
+import { Dona } from "./estadisticas/Dona";
 import { tGrupoEst as te } from "../i18n/areas/grupo-estadisticas";
 import {
   conversorDeTasas,
@@ -169,37 +170,6 @@ function QuienPusoMas({ lista, divisa, nombre, titulo }: { lista: QuienPuso[]; d
         ))}
       </ul>
     </section>
-  );
-}
-
-/** La dona en SVG: un arco por categoría, con una raya de separación. */
-function Dona({ trozos }: { trozos: { color: string; porcentaje: number }[] }) {
-  const r = 52;
-  const c = 2 * Math.PI * r;
-  const suma = trozos.reduce((n, x) => n + Math.max(0, x.porcentaje), 0) || 1;
-  const raya = trozos.length > 1 ? 1.5 : 0;
-  let acc = 0;
-  return (
-    <svg className="gest-dona" viewBox="0 0 128 128" width={128} height={128} aria-hidden={true} focusable={false}>
-      <circle cx={64} cy={64} r={r} className="gest-dona-fondo" />
-      {trozos.map((x, i) => {
-        const largo = (Math.max(0, x.porcentaje) / suma) * c;
-        const el = (
-          <circle
-            key={i}
-            cx={64}
-            cy={64}
-            r={r}
-            stroke={x.color}
-            strokeDasharray={`${Math.max(0, largo - raya)} ${c}`}
-            strokeDashoffset={-acc}
-            transform="rotate(-90 64 64)"
-          />
-        );
-        acc += largo;
-        return el;
-      })}
-    </svg>
   );
 }
 

@@ -5067,6 +5067,8 @@ nonisolated enum L10n {
             ls("settings.preferredCurrency", comment: "")
         }
         static var exchangeRate: String { ls("settings.exchangeRate", comment: "") }
+        /// El grupo de arriba de la tabla de tasas: las secundarias y las de tus cuentas.
+        static var exchangeRateYours: String { ls("settings.exchangeRate.yours", comment: "") }
         static var secondaryCurrencies: String {
             ls("settings.secondaryCurrencies", comment: "")
         }

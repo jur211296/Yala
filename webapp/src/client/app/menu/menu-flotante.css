@@ -1,0 +1,130 @@
+/* El menú de una opción entre varias, el nombre de la cifra grande que lo abre y el «⋯» de una cuenta (YAL-881). */
+.fila-opciones.mf-elige {
+  width: min(320px, calc(100vw - 16px));
+}
+.mf-elige .fila-op > span {
+  flex: 1;
+  min-width: 0;
+}
+.fila-op svg.mf-si {
+  color: var(--acc);
+}
+
+/* El nombre de la cifra: se lee como un rótulo y se toca como un botón. */
+.cifra-r {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  margin: -6px 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink2);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.cifra-r svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.cifra-r:is(:hover, [aria-expanded="true"]) {
+  color: var(--ink);
+}
+.cifra-r:focus-visible {
+  border-radius: 6px;
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}
+/* Si no se guardó, se dice debajo, sin apretar el nombre. */
+:is(.saldo-l, .est-kr, .reg-res-n):has(> .cifra-fallo) {
+  flex-wrap: wrap;
+}
+.cifra-fallo {
+  display: block;
+  flex: 1 0 100%;
+  order: 9;
+  max-width: 60ch;
+  margin: 0;
+  font-weight: 400;
+  color: var(--bad);
+  font-size: 13px;
+}
+@media (max-width: 760px) {
+  .cifra-r {
+    min-height: 44px;
+    margin: -12px 0;
+  }
+}
+
+/* La cifra del Panel, que lleva a Estadísticas. */
+.cifra-ir {
+  align-self: flex-start;
+  max-width: 100%;
+  border-radius: 10px;
+  color: inherit;
+  text-decoration: none;
+}
+.cifra-ir:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 4px;
+}
+
+/* Una cuenta con su «⋯»: se ve al pasar por encima o con el teclado; donde no hay ratón, siempre. */
+.cta-con {
+  position: relative;
+}
+.cta-mas {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  width: 30px;
+  height: 30px;
+  margin-top: -15px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.cta-mas:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: -2px;
+}
+.lctas .cta-con {
+  color: var(--ink2);
+}
+.lctas .cta-mas {
+  background: var(--sheet);
+  box-shadow: 0 0 0 1px var(--card-borde);
+  opacity: 0;
+}
+.lctas .cta-con:hover .cta-mas,
+.lctas .cta-mas:is(:focus-visible, [aria-expanded="true"]) {
+  opacity: 1;
+}
+.finanzas .cta-con > .cuenta {
+  padding-right: 44px;
+}
+.finanzas .cta-mas {
+  right: 8px;
+  width: 36px;
+  height: 44px;
+  margin-top: -22px;
+}
+@media (hover: none) {
+  .lctas .cta-con > .lcta {
+    padding-right: 38px;
+  }
+  .lctas .cta-mas {
+    background: none;
+    box-shadow: none;
+    opacity: 1;
+  }
+}

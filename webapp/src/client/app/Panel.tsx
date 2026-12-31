@@ -18,12 +18,19 @@
 import { Fragment, useEffect, useId, useState, type ReactNode } from "react";
 import { ArrowDown, ArrowDownRight, ArrowUp, ArrowUpRight, Banknote, ChevronRight, CircleHelp, CircleSlash2, Download, Plus, SlidersHorizontal, X, type LucideIcon } from "lucide-react";
 import { texts } from "../i18n";
+import { tCifra } from "../i18n/areas/cifra-grande";
 import { tCuentas } from "../i18n/areas/cuentas";
+import { tAyudas as ta } from "../i18n/areas/estadisticas-ayudas";
+import { tAyudasPanel as tap } from "../i18n/areas/panel-ayudas";
 import type { Cuentas, GrupoDeCuentas } from "../../worker/lecturas/cuentas";
-import { getJson, type Movimiento, type OpcionesRegistros, type Panel as PanelData } from "./api";
+import { getJson, sinMontoSuelto, type Movimiento, type OpcionesRegistros, type Panel as PanelData } from "./api";
+import { CIFRAS, lineaChica, nombreDeCifra, pintada, QUE_SUMA, quedaDe, rotuloDeCifra, type CifraGrande, type Figura } from "./cifraLogica";
+import { RotuloDeCifra } from "./CifraGrande";
+import { ConMenuDeCuenta } from "./MenuDeCuenta";
 import { alNavegar, urlCuenta } from "./CuentaDetalle";
 import { money, named, todayKey } from "./format";
-import type { DistribucionPanel } from "./estadisticas/tipos";
+import { useAyuda } from "./estadisticas/Piezas";
+import type { DistribucionPanel, Estadisticas } from "./estadisticas/tipos";
 import type { BandejaConTope } from "./Bandeja";
 import { FilaRegistro } from "./FilaRegistro";
 import { TarjetaSalud } from "./SaludFinanciera";
@@ -42,9 +49,11 @@ import {
   prefs,
   restablecerOrden,
   seccionesDelPanel,
+  tarjetasDeDistribucion,
   usePreferencias,
   type EdicionPanel,
   type SeccionMovible,
+  type TarjetaDistribucion,
   type Visible,
   type WidgetPlanificacion,
   type WidgetTendencias,
@@ -53,7 +62,7 @@ import { Hoja } from "./Hoja";
 import { textoDeFallo } from "./formulario";
 import { tAjustes } from "../i18n/areas/ajustes";
 import { useAncho } from "./Registros";
-import { ChipsFiltros, nombrePeriodo, SelectorPeriodo } from "./RegistrosFiltros";
+import { ChipsFiltros, HojaFiltros, nombrePeriodo, SelectorPeriodo } from "./RegistrosFiltros";
 import { tPanel } from "../i18n/areas/panel";
 import { escribirPeriodo, leerPeriodo, limites, type Calendario, type Periodo } from "../../worker/lecturas/periodos";
 import type { Tendencias } from "../../worker/lecturas/tendencias";
@@ -66,13 +75,12 @@ import { fondoDe } from "./tarjeta/Cara";
 import { NuevaCuenta } from "./tarjeta/NuevaCuenta";
 import { columnasDelPanel, COLUMNA } from "./panel/columnas";
 import {
+  aEstadisticas,
   BotonFiltros,
   consultaDe,
   consultaDelGasto,
   calendarioDelPanel,
-  filtrosParaEstadisticas,
   guardarEstadoPanel,
-  HojaFiltrosPanel,
   leerEstadoPanel,
   PorRevisar,
   SeccionDistribucion,
@@ -80,7 +88,6 @@ import {
   SeccionTendencias,
   Segun,
   Tarjeta,
-  tarjetasDeDistribucion,
   useLectura,
   type EstadoPanel,
 } from "./panel/Tarjetas";
@@ -132,17 +139,18 @@ function useOpcional<T>(path: string | null): { d: T | null; fallo: boolean; ret
  * Una cuenta: abre su detalle encima del Panel. Con líneas en otra divisa, el total en la principal y, debajo, lo de cada una.
  * Una que no suma en «Tu saldo hoy» lleva su marca. En «Solo gastos», lo gastado en el período en lugar del saldo.
  */
-function TarjetaCuenta({ c, divisa, fuera, soloGastos, periodo }: { /** El del Panel: la cuenta abre en él. */ periodo: string; c: Pick<GrupoDeCuentas, "id" | "nombre" | "icono" | "color" | "divisa" | "saldo" | "total" | "gastado" | "total_gastado"> & Partial<Pick<GrupoDeCuentas, "lineas" | "tipo" | "sistema" | "diseno">>; divisa: string; fuera: boolean; soloGastos: boolean }) {
+function TarjetaCuenta({ c, divisa, fuera, soloGastos, periodo, alCambiar }: { /** El del Panel: la cuenta abre en él. */ periodo: Periodo; /** Se editó o se eliminó: todo se vuelve a pedir. */ alCambiar: () => void; c: Pick<GrupoDeCuentas, "id" | "nombre" | "icono" | "color" | "divisa" | "saldo" | "total" | "gastado" | "total_gastado"> & Partial<Pick<GrupoDeCuentas, "lineas" | "tipo" | "sistema" | "diseno" | "archivada">>; divisa: string; fuera: boolean; soloGastos: boolean }) {
   const cifra = cifraDeCuenta(c, soloGastos);
   // El ícono de la cuenta en las listas de la app (`displayIconName`) y su color, oscurecido en la tarjeta para que el texto
   // blanco se lea con cualquier color guardado.
   // Con un diseño elegido, la tarjeta entera lleva el suyo (CTA-35).
   const a = c.diseno && !c.sistema ? aspectoDe({ ...c, tipo: c.tipo ?? null, sistema: false, diseno: c.diseno }) : null;
   const Icono = iconoLucide(a?.icono ?? c.icono, "building.columns.fill");
-  const url = urlCuenta(c.id, { periodo });
+  const url = urlCuenta(c.id, { periodo: escribirPeriodo(periodo) });
   const { url: aqui, texto } = nav().paso();
   return (
     <div className="cta-li" role="listitem">
+      <ConMenuDeCuenta c={{ ...c, sistema: c.sistema ?? false, lineas: c.lineas ?? [], archivada: c.archivada ?? false }} periodo={periodo} alCambiar={alCambiar}>
       <a className={`cuenta${a ? " tj-capsula" : ""}`} href={url} style={a ? fondoDe(a) : { ["--c" as string]: colorSeguro(c.color, COLOR_POR_DEFECTO) }} onClick={alNavegar(url, () => nav().ir(url, { debajo: aqui, texto }))}>
         <span className="cuenta-n">
           <span className="cuenta-ic" aria-hidden="true">
@@ -167,12 +175,34 @@ function TarjetaCuenta({ c, divisa, fuera, soloGastos, periodo }: { /** El del P
           {cifra && c.lineas && c.lineas.length > 0 ? <span className="cta-divisas amt-s">{[c, ...c.lineas].map((l) => money((soloGastos ? l.gastado : l.saldo) ?? 0, l.divisa)).join(" · ")}</span> : null}
         </span>
       </a>
+      </ConMenuDeCuenta>
     </div>
   );
 }
 
+/** La cifra de arriba, que lleva a Estadísticas con lo elegido en el Panel, como en la app (PANEL-52). */
+function CifraGrandeDelPanel({ importe, aproximado, divisa, ir }: Figura & { divisa: string; ir: { href: string; ir: () => void } }) {
+  return (
+    <a className="big cifra-ir" href={ir.href} title={tCifra.verDetalle} onClick={alNavegar(ir.href, ir.ir)}>
+      {aproximado ? "≈ " : ""}
+      <Monto importe={importe} divisa={divisa} tam="hero" />
+      <span className="solo-lectores">. {tCifra.verDetalle}</span>
+    </a>
+  );
+}
+
+/** «Ver detalle», al lado del nombre: dice que la cifra lleva a Estadísticas. */
+function VerDetalle({ ir }: { ir: { href: string; ir: () => void } }) {
+  return (
+    <a className="pt-ir saldo-ir" href={ir.href} onClick={alNavegar(ir.href, ir.ir)}>
+      {tCifra.verDetalle}
+      <ChevronRight aria-hidden={true} focusable={false} />
+    </a>
+  );
+}
+
 /** «Gastos de noviembre» con su cifra y cuánto cambió: la de arriba en «Solo gastos». Solo la mueven el período y las cuentas. */
-function GastoDelPeriodo({ periodo, cuentas, cal, sinComparar }: { periodo: Periodo; cuentas: string; cal: Calendario; sinComparar: boolean }) {
+function GastoDelPeriodo({ periodo, cuentas, cal, sinComparar, ir }: { ir: { href: string; ir: () => void }; periodo: Periodo; cuentas: string; cal: Calendario; sinComparar: boolean }) {
   const l = useLectura<Tendencias>(`/api/estadisticas/tendencias?${consultaDe(periodo, {})}${cuentas ? `&${cuentas}` : ""}`);
   const d = l.d;
   const antes = d?.total_anterior?.gastos ?? 0;
@@ -183,12 +213,10 @@ function GastoDelPeriodo({ periodo, cuentas, cal, sinComparar }: { periodo: Peri
         <span className="cap" id="saldo-hoy">
           {tituloDelGasto(periodo, limites(periodo, cal))}
         </span>
+        <VerDetalle ir={ir} />
       </div>
       {d ? (
-        <span className="big">
-          {d.total.aproximado ? "≈ " : ""}
-          <Monto importe={d.total.gastos} divisa={d.divisa} tam="hero" />
-        </span>
+        <CifraGrandeDelPanel importe={d.total.gastos} aproximado={d.total.aproximado} divisa={d.divisa} ir={ir} />
       ) : l.error ? (
         <NoLlego onRetry={l.retry} />
       ) : (
@@ -254,6 +282,7 @@ export function Panel({
   bandeja,
   bandejaFallo,
   onBandeja,
+  alCambiar,
 }: {
   /** `distribucion`: `null` si esa cuenta falló; el resto del Panel sale igual. */
   data: (PanelData & { distribucion?: DistribucionPanel | null }) | null;
@@ -268,6 +297,8 @@ export function Panel({
   bandeja: BandejaConTope | null;
   bandejaFallo: boolean;
   onBandeja: () => void;
+  /** Se cambió una cuenta desde aquí: saldos, Panel y listas se vuelven a pedir. */
+  alCambiar: () => void;
 }) {
   const paso = usePaso();
   // Paridad 7/9: al guardar «Configurar Panel» las preferencias cambian y el Panel se vuelve a pintar con ellas.
@@ -276,7 +307,10 @@ export function Panel({
   const estado = leerEstadoPanel(paso.texto, periodoInicial());
   const sinDatos = !!data && data.ultimos.movimientos.length === 0;
   const opciones = useOpcional<OpcionesRegistros>(data && !sinDatos ? "/api/registros/filtros" : null);
-  const { soloGastos } = prefs();
+  const { soloGastos, cifra: elegida } = prefs();
+  // «Te queda» es la resta del período y los filtros del Panel; el saldo y el dinero son siempre los de hoy (PANEL-14).
+  const delPeriodo = useLectura<Estadisticas>(data && !soloGastos && elegida === "queda" ? `/api/estadisticas?${consultaDe(estado.periodo, estado.filtros)}` : null);
+  const explicaQueda = useAyuda([ta.queda, ...(delPeriodo.d?.resumen.aproximado.neto ? [t.est.aproximado] : [])], t.app.porQueMonto);
   const recientes = useLectura<{ movimientos: Movimiento[] }>(data && !sinDatos ? `/api/panel/ultimos?${consultaDe(estado.periodo, soloGastos ? { ...estado.filtros, tipo: "gasto" } : estado.filtros)}` : null);
   // Con cuentas filtradas, lo que entró y salió en el mes también es lo de ellas: el mismo cálculo de Estadísticas.
   const mesFiltrado = useLectura<Tendencias>(data && saldo.filtro ? `/api/estadisticas/tendencias?periodo=mes&${saldo.filtro}` : null);
@@ -303,7 +337,16 @@ export function Panel({
   /** Las secciones visibles con su orden: el de la app con preferencias; sin ellas, el de la maqueta. */
   const bloques = secciones.orden;
   const cal = calendarioDelPanel(todayKey());
-  const filtrosEst = filtrosParaEstadisticas(estado.filtros, opciones.d?.cuentas ?? null);
+  const irAEstadisticas = aEstadisticas({ periodo: estado.periodo, filtros: estado.filtros });
+  const cerrado = limites(estado.periodo, cal).hasta < cal.hoy;
+  const queda = delPeriodo.d && { ...quedaDe(delPeriodo.d.resumen.neto, delPeriodo.d.resumen.aproximado.neto), divisa: delPeriodo.d.resumen.divisa };
+  const dinero = saldo.d?.dinero ?? null;
+  // El dinero llega con las cuentas; sin ninguna fuera, es el saldo.
+  const grande = elegida === "queda" ? queda : elegida === "dinero" ? saldo.d && { ...(dinero ?? saldo.d.saldo), divisa: saldo.d.divisa } : cifra;
+  const chica = cifra && lineaChica(elegida, cifra, dinero);
+  const [falloGrande, reintentarGrande] = elegida === "queda" ? [delPeriodo.error, delPeriodo.retry] : [saldo.fallo, saldo.reintentar];
+  /** Con «Te queda» en grande, lo que entró y salió es lo de su período; si no, lo del mes. */
+  const movido = elegida === "queda" ? delPeriodo.d && { ingresos: delPeriodo.d.resumen.ingresos, gastos: delPeriodo.d.resumen.gastos, divisa: delPeriodo.d.resumen.divisa } : mes;
   const inicio = sinDatos ? null : inicioDeMes(estado.periodo, cal);
   const gastadoEn = soloGastos ? leerPeriodo(agrupadas?.gastado_en) : null;
   /** Lo elegido aquí vale también al entrar en Registros y en Estadísticas. */
@@ -316,45 +359,46 @@ export function Panel({
     <div className="panel">
       <section className="saldo" aria-labelledby="saldo-hoy">
         {soloGastos ? (
-          <GastoDelPeriodo periodo={estado.periodo} cuentas={consultaDelGasto(estado.filtros)} cal={cal} sinComparar={inicio !== null} />
+          <GastoDelPeriodo periodo={estado.periodo} cuentas={consultaDelGasto(estado.filtros)} cal={cal} sinComparar={inicio !== null} ir={irAEstadisticas} />
         ) : (
           <>
             <div className="saldo-l">
-              <span className="cap" id="saldo-hoy">
-                {t.app.saldoHoy}
-              </span>
-              <button type="button" className="ayuda" aria-haspopup="dialog" aria-label={t.app.porQueMonto} title={t.app.porQueMonto} onClick={() => nav().abrir({ tipo: "saldo" })}>
-                <CircleHelp aria-hidden={true} focusable={false} />
-              </button>
+              <RotuloDeCifra id="saldo-hoy" texto={rotuloDeCifra(elegida, grande?.importe ?? 0, { periodo: estado.periodo.tipo, cerrado, enElPanel: true })} periodo={estado.periodo} cerrado={cerrado} enElPanel />
+              {elegida === "queda" ? (
+                explicaQueda.boton
+              ) : (
+                <button type="button" className="ayuda" aria-haspopup="dialog" aria-label={t.app.porQueMonto} title={t.app.porQueMonto} onClick={() => nav().abrir({ tipo: "saldo" })}>
+                  <CircleHelp aria-hidden={true} focusable={false} />
+                </button>
+              )}
+              <VerDetalle ir={irAEstadisticas} />
             </div>
-            {cifra ? (
-              <span className="big">
-                {cifra.aproximado ? "≈ " : ""}
-                <Monto importe={cifra.importe} divisa={cifra.divisa} tam="hero" />
-              </span>
-            ) : saldo.fallo ? (
-              <NoLlego onRetry={saldo.reintentar} />
+            {elegida === "queda" ? explicaQueda.texto : null}
+            {grande ? (
+              <CifraGrandeDelPanel {...pintada(elegida, grande)} divisa={grande.divisa} ir={irAEstadisticas} />
+            ) : falloGrande ? (
+              <NoLlego onRetry={reintentarGrande} />
             ) : (
               <div className="skel" style={{ width: "40%", height: 48 }} aria-busy="true" />
             )}
-            {saldo.d?.dinero ? (
+            {chica && cifra ? (
               <p className="cta-dinero">
-                {tCuentas.dineroHoy}{" "}
+                {chica.nombre}{" "}
                 <b className="amt">
-                  {saldo.d.dinero.aproximado ? "≈ " : ""}
-                  {money(saldo.d.dinero.importe, saldo.d.divisa)}
+                  {chica.figura.aproximado ? "≈ " : ""}
+                  {money(chica.figura.importe, cifra.divisa)}
                 </b>
               </p>
             ) : null}
-            {mes ? (
+            {movido ? (
               <div className="inout">
                 <span>
                   <ArrowUpRight className="entra" aria-hidden={true} focusable={false} />
-                  {t.app.entradas} {t.app.delMes} <b className="amt in">{money(mes.ingresos, mes.divisa)}</b>
+                  {t.app.entradas} {elegida === "queda" ? null : t.app.delMes} <b className="amt in">{money(movido.ingresos, movido.divisa)}</b>
                 </span>
                 <span>
                   <ArrowDownRight className="sale" aria-hidden={true} focusable={false} />
-                  {t.app.salidas} {t.app.delMes} <b>{money(mes.gastos, mes.divisa)}</b>
+                  {t.app.salidas} {elegida === "queda" ? null : t.app.delMes} <b>{money(movido.gastos, movido.divisa)}</b>
                 </span>
               </div>
             ) : null}
@@ -370,7 +414,7 @@ export function Panel({
           ) : visibles.length > 0 ? (
             <div className="cuentas" role="list">
               {visibles.map((c) => (
-                <TarjetaCuenta key={c.id} c={c} divisa={agrupadas?.divisa ?? total.divisa} fuera={c.fuera !== null} soloGastos={soloGastos} periodo={escribirPeriodo(estado.periodo)} />
+                <TarjetaCuenta key={c.id} c={c} divisa={agrupadas?.divisa ?? total.divisa} fuera={c.fuera !== null} soloGastos={soloGastos} periodo={estado.periodo} alCambiar={alCambiar} />
               ))}
               <div className="cta-li" role="listitem">
                 <a className="cuenta cta-todas" href="/cuentas" onClick={alNavegar("/cuentas", () => onGo("cuentas"))}>
@@ -391,14 +435,15 @@ export function Panel({
             <SelectorPeriodo periodo={estado.periodo} cal={cal} onChange={(periodo) => cambiar({ periodo })} />
             <BotonFiltros filtros={estado.filtros} onClick={() => nav().abrir({ tipo: "panel-filtros" })} />
           </div>
-          <ChipsFiltros filtros={estado.filtros} opciones={opciones.d} cuentas={[]} onChange={(filtros) => cambiar({ filtros })} onLimpiar={() => cambiar({ filtros: {} })} />
+          <ChipsFiltros filtros={estado.filtros} opciones={opciones.d} cuentas={[]} onChange={(f) => cambiar({ filtros: opciones.d ? sinMontoSuelto(f, opciones.d.divisas) : f })} onLimpiar={() => cambiar({ filtros: {} })} />
         </div>
       )}
       {capaDe(paso, "panel-filtros") ? (
-        <HojaFiltrosPanel
+        <HojaFiltros
           filtros={estado.filtros}
           opciones={opciones.d}
           fallo={opciones.fallo}
+          sinTransferencias
           onRetry={opciones.retry}
           onAplicar={(filtros) => {
             compartir("panel", estado.periodo, filtros);
@@ -420,12 +465,12 @@ export function Panel({
           </>
         );
         /** Parte 9 de la IA web: el análisis de Yala IA del período y los filtros del Panel, bajo demanda. */
-        const analisis = sinDatos || !filtrosEst ? null : <InsightsIA consulta={consultaDe(estado.periodo, filtrosEst)} />;
+        const analisis = sinDatos ? null : <InsightsIA consulta={consultaDe(estado.periodo, estado.filtros)} />;
         const bloque = (k: SeccionMovible, entre?: ReactNode): ReactNode => {
           switch (k) {
             case "latestRecords":
               return sinDatos ? null : (
-                <Tarjeta titulo={t.app.ultimos} a={t.app.verTodos} href="/registros" ir={() => onGo("registros")} className="panel-ult">
+                <Tarjeta titulo={t.app.ultimos} explica={[tap.registros]} a={t.app.verTodos} href="/registros" ir={() => onGo("registros")} className="panel-ult">
                   <Segun l={recientes} alto={180}>
                     {({ movimientos }) =>
                       movimientos.length === 0 ? (
@@ -442,9 +487,9 @@ export function Panel({
                 </Tarjeta>
               );
             case "tendencias":
-              return sinDatos ? null : <SeccionTendencias tarjetas={secciones.tendencias} periodo={estado.periodo} filtros={estado.filtros} filtrosEst={filtrosEst} cal={cal} entre={entre} />;
+              return sinDatos ? null : <SeccionTendencias tarjetas={secciones.tendencias} periodo={estado.periodo} filtros={estado.filtros} cal={cal} entre={entre} />;
             case "distribucion":
-              return sinDatos ? null : <SeccionDistribucion periodo={estado.periodo} filtros={estado.filtros} filtrosEst={filtrosEst} tarjetas={tarjetasDeDistribucion(p?.distribucion ?? null)} />;
+              return sinDatos ? null : <SeccionDistribucion periodo={estado.periodo} filtros={estado.filtros} tarjetas={tarjetasDeDistribucion(p?.distribucion ?? null)} sinComparar={inicio !== null} />;
             case "tools":
               return sinDatos ? null : <TarjetaTipoCambio periodo={estado.periodo} />;
             case "planificacion":
@@ -600,18 +645,23 @@ const NOMBRE_SECCION: Record<SeccionMovible, () => string> = {
   latestRecords: () => t.app.ultimos,
   tools: () => tPanel.herramientas,
 };
-const NOMBRE_WIDGET: Record<WidgetTendencias | WidgetPlanificacion, () => string> = {
-  // En la web es una tarjeta con las dos gráficas; en «Solo gastos» se queda la del gasto.
-  tendencia_saldo: () => (prefs().soloGastos ? tr.gastos : `${tr.gastos} · ${tt.saldo}`),
+const NOMBRE_WIDGET: Record<WidgetTendencias | WidgetPlanificacion | TarjetaDistribucion, () => string> = {
+  // En la web es una tarjeta con las tres gráficas; en «Solo gastos» se queda la del gasto.
+  tendencia_saldo: () => (prefs().soloGastos ? tr.gastos : `${tr.gastos} · ${tr.ingresos} · ${tt.saldo}`),
   flujo_efectivo: () => (prefs().soloGastos ? t.est.salidas : tt.entradasYSalidas),
   gasto_por_dia: () => tt.semanaTitulo,
+  categorias: () => tPanel.categorias,
+  subcategorias: () => tPanel.subcategorias,
+  necesidades: () => tPanel.necesidades,
+  gasto: () => tPanel.gasto.titulo,
+  etiquetas: () => tPanel.etiquetas,
   pagos_planificados: () => tPanel.pagos,
   presupuestos: () => tPanel.presupuestos,
 };
 
 /**
  * «Configurar Panel» de la app (`PanelSectionsConfigView`), en la web: qué secciones se ven y en qué orden, y las
- * tarjetas de Tendencias y de Planificación. «Tus finanzas» y la nota de salud van siempre arriba: solo se ocultan. Guarda lo que
+ * tarjetas de Tendencias, Distribución y Planificación, y arriba qué cifra se ve en grande. «Tus finanzas» y la nota de salud van siempre arriba: solo se ocultan. Guarda lo que
  * cambió en la cuenta (`/api/preferencias/guardar`) y el iPhone las baja en su siguiente sincronización.
  */
 function HojaConfigurarPanel({ onCerrar }: { onCerrar: () => void }) {
@@ -636,7 +686,7 @@ function HojaConfigurarPanel({ onCerrar }: { onCerrar: () => void }) {
     }
   };
   /** Las tarjetas de una sección: su interruptor y su orden dentro de ella. */
-  const tarjetas = <T extends WidgetTendencias | WidgetPlanificacion>(titulo: string, lista: Visible<T>[], poner: (l: Visible<T>[]) => void) => (
+  const tarjetas = <T extends WidgetTendencias | WidgetPlanificacion | TarjetaDistribucion>(titulo: string, lista: Visible<T>[], poner: (l: Visible<T>[]) => void) => (
     <>
       <h3 className="aj-h">{titulo}</h3>
       <div className="aj-grupo">
@@ -656,6 +706,24 @@ function HojaConfigurarPanel({ onCerrar }: { onCerrar: () => void }) {
         </button>
       </div>
       <div className="fm-form">
+        {p.soloGastos ? null : (
+          <div className="aj-grupo">
+            <div className="aj-fila pt-cifra-f">
+              <label htmlFor={`${uid}-c`} className="aj-t">
+                <b>{tCifra.fila}</b>
+                <span>{tCifra.filaNota}</span>
+              </label>
+              <select id={`${uid}-c`} value={e.cifra} aria-describedby={`${uid}-cn`} onChange={(ev) => cambiar("cifra", ev.target.value as CifraGrande)}>
+                {CIFRAS.map((c) => (
+                  <option key={c} value={c}>
+                    {nombreDeCifra(c, { cerrado: false })}
+                  </option>
+                ))}
+              </select>
+              <small id={`${uid}-cn`}>{QUE_SUMA[e.cifra]}</small>
+            </div>
+          </div>
+        )}
         <div className="aj-grupo">
           <FilaConfig nombre={t.app.tusFinanzas} desc={tPanel.desc.accounts} visible={e.cuentas} onVisible={(v) => cambiar("cuentas", v)} />
           <FilaConfig nombre={tPanel.salud} desc={tPanel.desc.health} visible={e.salud} onVisible={(v) => cambiar("salud", v)} />
@@ -676,6 +744,7 @@ function HojaConfigurarPanel({ onCerrar }: { onCerrar: () => void }) {
           ))}
         </div>
         {tarjetas(tPanel.tendencias, e.tendencias, (l) => cambiar("tendencias", l))}
+        {tarjetas(tPanel.distribucion, e.distribucion, (l) => cambiar("distribucion", l))}
         {tarjetas(t.app.planificacion, e.planificacion, (l) => cambiar("planificacion", l))}
         <p className="aj-pie">
           {tPanel.configurarPie} {tp.notaSincronizada}

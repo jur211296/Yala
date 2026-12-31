@@ -269,7 +269,7 @@ export function leerOrden(guardado: string | null): Map<string, number> {
 const CLAVES = { dinero: "panelMoneyAccountOverrides", orden: "accountsSortOrderNames", disenos: "accountCardDesigns" } as const;
 
 /** Lo que la persona eligió de sus cuentas en la app. Si no se puede leer, lo de fábrica: por nombre, lo de cada tipo y sin diseño. */
-async function eleccionesDe(reader: YalaReader): Promise<Pick<Contexto, "elegidas" | "orden" | "disenos">> {
+export async function eleccionesDe(reader: YalaReader): Promise<Pick<Contexto, "elegidas" | "orden" | "disenos">> {
   const filas = await reader
     .one<{ key: string; value: string | null }>("user_preferences", [["select", "key,value"], ["key", `in.(${Object.values(CLAVES).join(",")})`]], 3)
     .catch(() => []);

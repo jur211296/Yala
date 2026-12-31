@@ -1133,6 +1133,7 @@
 "settings.currencyDescription" = "Kies je hoofdvaluta en bekijk actuele wisselkoersen.";
 "settings.preferredCurrency" = "Voorkeursvaluta";
 "settings.exchangeRate" = "Wisselkoers";
+"settings.exchangeRate.yours" = "Jouw valuta";
 "settings.secondaryCurrencies" = "Secundaire valuta's";
 "settings.secondaryCurrenciesHint" = "Selecteer maximaal 2 valuta's om te vergelijken met je voorkeursvaluta in de wisselkoers-widget.";
 "settings.showMoreCurrencies" = "Meer valuta's tonen";

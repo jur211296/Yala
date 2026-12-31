@@ -1135,6 +1135,7 @@
 "settings.currencyDescription" = "Choisis ta devise principale et consulte les taux de change actualisés.";
 "settings.preferredCurrency" = "Devise préférée";
 "settings.exchangeRate" = "Taux de change";
+"settings.exchangeRate.yours" = "Tes devises";
 "settings.secondaryCurrencies" = "Devises secondaires";
 "settings.secondaryCurrenciesHint" = "Sélectionne jusqu'à 2 devises à comparer avec ta devise préférée dans le widget de taux de change.";
 "settings.showMoreCurrencies" = "Voir plus de devises";

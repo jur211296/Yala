@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "2026-12-30-cifra-grande-en-la-cuenta"
+  ],
+  "coverage": "unit:YalaTests/Paridad3PanelCifra/Paridad3PanelCifraTests + webapp/test/paridad3-panel-cifra — 2026-12-30 (YAL-881, PANEL-14): la cifra que se ve en grande viaja en la cuenta, la que ya estaba elegida en el teléfono sube una vez, y la que llega de otro aparato cambia la pantalla abierta. «Te queda» con 3,000 de ingresos y 2,100 de gastos da 900 en la app y en la web.",
+  "lastVerified": "2026-12-30",
+  "codeGlobs": [
+    "Yala/App/Logic/CifraGrande/CifraGrandeStore.swift"
+  ]
+}

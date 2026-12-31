@@ -277,6 +277,8 @@ struct AppPreferencesSyncedMirrorResetTests {
         .payCycleDay, .payCycleBudgets, .payCycleDefaultPeriod,
         // La marca «Sugerido por Yala IA»: `AvisoBancoSugeridos` lee el almacén al pintar cada fila.
         .bandejaSugeridosIA,
+        // La cifra grande: `CifraGrandeStore`, que relee en `resetLive`.
+        .mainFigure,
     ]
 
     /// Un valor de dueño por key, válido para su tipo y distinto del de fábrica.
@@ -291,6 +293,7 @@ struct AppPreferencesSyncedMirrorResetTests {
         d.set(AutoFocusField.amount.rawValue, forKey: AppPreferences.Keys.autoFocusField)
         d.set("Ahorros|Corriente", forKey: AppPreferences.Keys.accountsSortOrderNames)
         d.set("Viaje|Casa", forKey: AppPreferences.Keys.tagsSortOrderNames)
+        d.set("queda", forKey: PrefSyncKey.mainFigure.rawValue)
         d.set(InsightTone.allCases.first { $0 != .normal }?.rawValue, forKey: AppPreferences.Keys.insightsTone)
         d.set(InsightFocus.allCases.first { $0 != .balanced }?.rawValue, forKey: AppPreferences.Keys.insightsFocus)
         for key in [AppPreferences.Keys.panelTendenciasOrder, AppPreferences.Keys.panelTendenciasHidden,
@@ -523,6 +526,7 @@ struct GroupsOnlySignUpPreferenceResetWiringTests {
             "AppBootstrapper.shared.appPreferences.resetSyncedMirrorToFactoryDefaults()",
             "session.formattingVersion += 1",
             "CicloDeCobroStore.shared.reloadFromDisk()",
+            "CifraGrandeStore.shared.reloadFromDisk()",
             "if removed.contains(.appLanguageOverride) {",
             "NotificationCenter.default.post(name: .languageDidChange, object: nil)",
             "}",

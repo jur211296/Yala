@@ -58,6 +58,7 @@ import { tRegistrosDetalle as td } from "../i18n/areas/registros-detalle";
 import type { CampoDeBusqueda, DetalleRegistro as Extra, Elegible } from "../../worker/lecturas/registros";
 import { money, todayKey } from "./format";
 import { DetalleRegistro, DiaRegistros, FilaRegistro } from "./FilaRegistro";
+import { RotuloDeCifra, useCifraDelPeriodo, type CifraDelPeriodo } from "./CifraGrande";
 import { gastadoDelDia, mesesConDatos, mesesDeLaLista, MINIMO, resumenDelDia, tipoALaVista, tituloDe, type MesDeLista } from "./registro";
 import type { ParaPartir } from "../../worker/recetaDeTuParte";
 import { tLista as tl } from "../i18n/areas/registros-lista";
@@ -663,7 +664,8 @@ export function Registros({
     }
     return resumenFallo && !(cursor && ultimo) ? gastadoDelDia(g.rows) : null;
   };
-  const enCurso = limites(periodo, cal).hasta >= cal.hoy;
+  // La cifra que eligió la persona para toda la app (PANEL-14). En «Solo gastos» no hay ninguna que elegir.
+  const grande = useCifraDelPeriodo({ periodo, cal, filtros, neto: resumen && { importe: resumen.neto, aproximado: resumen.aproximado.neto }, refresco, pide: !soloGastos });
   const abrirFiltros = (seccion?: SeccionFiltros) => nav().abrir(seccion ? { tipo: "filtros", seccion } : { tipo: "filtros" });
   const idsDelDia = (g: (typeof groups)[number]) => losDelDia.get(g.day ?? "") ?? g.rows.map((m) => m.id);
   const cuantos = (clave: "cuenta" | "categoria") => valores(filtros, clave).length + valores(filtros, `no_${clave}`).length;
@@ -913,10 +915,10 @@ export function Registros({
             <span className="reg-n">{t.est.movimientos(resumen.registros)}</span>
           </section>
         ) : resumen ? (
-          <section className="reg-res" aria-label={enCurso ? t.app.teQueda : t.app.teQuedo}>
+          <section className="reg-res" aria-label={grande.rotulo}>
             <CifraResumen nombre={t.app.entradas} importe={resumen.ingresos} divisa={resumen.divisa} entra />
             <CifraResumen nombre={t.app.salidas} importe={resumen.gastos} divisa={resumen.divisa} />
-            <CifraResumen nombre={enCurso ? t.app.teQueda : t.app.teQuedo} importe={resumen.neto} divisa={resumen.divisa} aprox={resumen.aproximado.neto} />
+            <CifraElegida c={grande} periodo={periodo} divisa={resumen.divisa} />
             <span className="reg-n">{t.est.movimientos(resumen.registros)}</span>
           </section>
         ) : !resumenFallo ? (
@@ -1222,6 +1224,25 @@ function CifraResumen({ nombre, importe, divisa, aprox, entra }: { nombre: strin
         {aprox ? "≈ " : ""}
         <Monto importe={importe} divisa={divisa} tam="media" />
       </span>
+    </div>
+  );
+}
+
+/** La tercera: la que eligió la persona para toda la app (PANEL-14). Su nombre abre el menú para cambiarla. */
+function CifraElegida({ c, periodo, divisa }: { c: CifraDelPeriodo; periodo: Periodo; divisa: string }) {
+  return (
+    <div>
+      <span className="reg-res-n">
+        <RotuloDeCifra texto={c.rotulo} periodo={periodo} cerrado={c.cerrado} />
+      </span>
+      {c.figura ? (
+        <span className="reg-res-c amt">
+          {c.figura.aproximado ? "≈ " : ""}
+          <Monto importe={c.figura.importe} divisa={c.divisa ?? divisa} tam="media" />
+        </span>
+      ) : (
+        <span className="reg-res-c" aria-busy={!c.fallo}>{c.fallo ? "—" : <span className="skel" style={{ width: 110, height: 24, margin: 0 }} />}</span>
+      )}
     </div>
   );
 }

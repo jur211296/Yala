@@ -2738,6 +2738,7 @@
 "settings.deleteDataUnknownError" = "Algo salió mal al eliminar los datos. Intentá de nuevo.";
 "settings.deletingData" = "Eliminando datos...";
 "settings.exchangeRate" = "Tipo de cambio";
+"settings.exchangeRate.yours" = "Tus monedas";
 "settings.expensesOnlyActivateConfirm" = "Activar";
 "settings.expensesOnlyActivateTitle" = "¿Activar modo solo gastos?";
 "settings.expensesOnlyActive" = "Activo";

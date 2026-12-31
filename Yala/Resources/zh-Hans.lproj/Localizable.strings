@@ -1133,6 +1133,7 @@
 "settings.currencyDescription" = "选择你的主货币并查看最新汇率。";
 "settings.preferredCurrency" = "首选货币";
 "settings.exchangeRate" = "汇率";
+"settings.exchangeRate.yours" = "你的货币";
 "settings.secondaryCurrencies" = "次要货币";
 "settings.secondaryCurrenciesHint" = "选择最多 2 种货币与你的首选货币在汇率小组件中对比。";
 "settings.showMoreCurrencies" = "显示更多货币";

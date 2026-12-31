@@ -230,7 +230,7 @@ paths:
   una pestaña, y una línea más bajo la cifra se pregunta: Jürgen las quitó. Pin: `YalaTests/HeroEstadisticasLimpio/`.
 - **La cifra grande se elige una vez y vale en el Panel, Estadísticas y Registros (opción C de Jürgen, 27-dic-2026,
   YAL-24; sustituye «Estadísticas enseña siempre «Tu dinero hoy»» del 20-nov).** De fábrica «Tu saldo hoy»; las otras,
-  «Tu dinero hoy» y «Te queda». Vive en `Logic/CifraGrande/`: `CifraGrandeStore` (la preferencia, por teléfono),
+  «Tu dinero hoy» y «Te queda». Vive en `Logic/CifraGrande/`: `CifraGrandeStore` (la preferencia, que viaja en la cuenta y también manda en la web desde YAL-881),
   `CifraGrandeLogic` (importe, rótulo y marca «≈») y `CifraGrandeRotulo` (el nombre, que es el menú). ⇒ **un hero nuevo
   con la cifra de las cuentas lee de ahí**, nunca fija una. «Te queda» lleva la marca del NETO, no la de sus dos lados.
   «Solo gastos», los chips y las métricas de un lado no la siguen. Pin: `YalaTests/CifraGrande/`.

@@ -15,6 +15,7 @@ import { queuedWebDrafts } from "./drafts";
 import type { Env } from "./env";
 import { archivados, contarArchivados, contarPendientes, limiteDe, pendientes as leerPendientes, TOPE_ARCHIVADOS } from "./lecturas/bandeja";
 import { repetidosDeGrupo } from "./lecturas/bandejaRepetidos";
+import { cifraDeCuentas } from "./lecturas/cifraGrande";
 import { cuentas, detalleDeCuenta } from "./lecturas/cuentas";
 import { cuentaEditable } from "./escrituraCatalogos";
 import { tasaDelDia } from "./escrituraMovimientos";
@@ -111,6 +112,8 @@ const RUTAS = new Map<string, RutaDeLectura>([
   ["/api/metas", completa((l) => metas(l.lector))],
   ["/api/metas/disponible", completa((l) => disponibleParaMetas(l.lector))],
   ["/api/cuentas", completa((l) => cuentas(l.lector, l.q))],
+  // PANEL-14: «Tu saldo» y «Tu dinero» de hoy o al cierre de un período, para Estadísticas y Registros.
+  ["/api/cuentas/cifra", completa((l) => cifraDeCuentas(l.lector, l.q))],
   ["/api/cuentas/detalle", completa((l) => detalleDeCuenta(l.lector, l.q))],
   ["/api/cuentas/editable", completa((l) => cuentaEditable(l.lector, l.q))],
   ["/api/planificacion/editable", completa((l) => planificacionEditable(l.lector, l.q))],

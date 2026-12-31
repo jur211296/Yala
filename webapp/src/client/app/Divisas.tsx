@@ -9,12 +9,15 @@
  *   divisa en una hoja (`FXPnLDetailSheet`). Solo sale si pasa el umbral de la app.
  *
  * La gráfica es propia y no la `Lineas` de Estadísticas: aquélla arranca en cero, y unas tasas que se mueven entre 3,70 y
- * 3,80 saldrían planas. Ésta ajusta el eje a lo que hay, como la app (`calculateYDomain`), y lleva su tabla.
+ * 3,80 saldrían planas. Ésta ajusta el eje a lo que hay, como la app (`calculateYDomain`), y lleva su tabla. Al pasar por ella, o con las
+ * flechas, dice la tasa de ese día (PANEL-18); las dos monedas se ven siempre.
  */
 import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { ArrowLeftRight, ChevronRight, Coins, Globe2 } from "lucide-react";
 import { lang, locale, localeNumeros, texts } from "../i18n";
 import { tDivisas as td } from "../i18n/areas/divisas";
+import { tAyudas } from "../i18n/areas/estadisticas-ayudas";
+import { tAyudasPanel as tap } from "../i18n/areas/panel-ayudas";
 import type { ResumenCambio } from "../../worker/lecturas/cambio";
 import type { Divisas as DatosDivisas, Motivo, SerieDivisas, Tasa } from "../../worker/lecturas/divisas";
 import type { Preferencias } from "../../worker/lecturas/preferencias";
@@ -22,10 +25,13 @@ import { escribirPeriodo, type Periodo } from "../../worker/lecturas/periodos";
 import { getJson } from "./api";
 import { money } from "./format";
 import { HojaPrincipal, HojaSecundarias } from "./ElegirMoneda";
+import { useActivo } from "./estadisticas/Grafica";
+import { useAyuda } from "./estadisticas/Piezas";
 import { Hoja } from "./Hoja";
 import { capaDe, nav, usePaso } from "./navegacion";
 import { fijarPreferencias } from "./preferencias";
 import { NoCargo } from "./Shell";
+import "./estadisticas/tendencias.css";
 import "./divisas.css";
 
 const t = texts();
@@ -294,6 +300,7 @@ const CLASES = ["dv-a", "dv-b"] as const;
 
 /** La tarjeta del Panel, en la sección Herramientas, como en la app: viene apagada y se enciende en «Configurar Panel». */
 export function TarjetaTipoCambio({ periodo }: { periodo: Periodo }) {
+  const ayuda = useAyuda([tap.tasas, [tap.tasasP, tap.tasasR]], `${td.titulo}. ${tAyudas.queVes}`);
   const l = useLectura<SerieDivisas>(`/api/divisas/serie?${new URLSearchParams({ periodo: escribirPeriodo(periodo) })}`);
   if (l.error) return <NoCargo onRetry={l.retry} />;
   const d = l.d;
@@ -309,7 +316,11 @@ export function TarjetaTipoCambio({ periodo }: { periodo: Periodo }) {
   if (d.divisas.length === 0) {
     return (
       <section className="cd dv-tarjeta" aria-label={td.titulo}>
-        <h3 className="pt-t">{td.titulo}</h3>
+        <div className="pt-tit">
+          <h3 className="pt-t">{td.titulo}</h3>
+          {ayuda.boton}
+        </div>
+        {ayuda.texto}
         <p className="dv-nota">
           {td.sinSecundarias} {td.rutaAjustes}
         </p>
@@ -319,14 +330,18 @@ export function TarjetaTipoCambio({ periodo }: { periodo: Periodo }) {
   const aprox = d.actuales.filter((x) => x.calidad !== "exact");
   return (
     <section className="cd dv-tarjeta" aria-label={td.titulo}>
-      <h3 className="pt-t">
-        <span>{td.titulo}</span>
-        {d.actualizada ? (
-          <span className="pt-sub">
-            {td.actualizado} {cuandoSeActualizo(d.actualizada)}
-          </span>
-        ) : null}
-      </h3>
+      <div className="pt-tit">
+        <h3 className="pt-t">
+          <span>{td.titulo}</span>
+          {d.actualizada ? (
+            <span className="pt-sub">
+              {td.actualizado} {cuandoSeActualizo(d.actualizada)}
+            </span>
+          ) : null}
+        </h3>
+        {ayuda.boton}
+      </div>
+      {ayuda.texto}
       <ul className="dv-pills">
         {d.actuales.map((x) => (
           <li key={x.divisa}>
@@ -369,6 +384,8 @@ function useAncho(): [(el: HTMLDivElement | null) => void, number] {
 }
 
 const ALTO = 150;
+/** Lo que ocupa el globo con la tasa de un día: en una tarjeta estrecha no se sale de ella. */
+const ANCHO_DE_LA_TASA = 172;
 const M = { arriba: 10, abajo: 22, izq: 4, der: 4 };
 
 /** Las líneas de las tasas, con el eje ajustado a lo que hay (15 % de margen) y su tabla para lectores. */
@@ -390,12 +407,16 @@ function GraficaTasas({ d }: { d: SerieDivisas }) {
   const h = ALTO - M.arriba - M.abajo;
   const x = (i: number) => M.izq + (n > 1 ? (i * w) / (n - 1) : w / 2);
   const y = (v: number) => M.arriba + ((max - v) / (max - min)) * h;
+  const { activo, manejadores } = useActivo(n, M.izq, n > 1 ? w / (n - 1) : 0);
+  const vivo = useId();
+  /** La tasa de cada moneda ese día; una sin tasa no sale. */
+  const delDia = activo === null ? [] : d.divisas.flatMap((c, k) => (d.puntos[activo]?.tasas[c] === undefined ? [] : [{ c, clase: CLASES[k]!, tasa: d.puntos[activo]!.tasas[c]! }]));
   const marcas = n <= 2 ? d.puntos.map((_, i) => i) : [0, Math.floor((n - 1) / 2), n - 1];
   return (
     <div className="dv-graf">
-      <div ref={ref} className="dv-plot" aria-hidden="true">
+      <div ref={ref} className="tg-plot dv-plot" tabIndex={0} role="group" aria-label={td.titulo} aria-describedby={vivo} {...manejadores}>
         {ancho > 0 ? (
-          <svg width={ancho} height={ALTO} focusable={false}>
+          <svg width={ancho} height={ALTO} aria-hidden={true} focusable={false}>
             {d.divisas.map((c, k) => {
               const pts = d.puntos.map((p, i) => (p.tasas[c] === undefined ? null : `${x(i).toFixed(1)},${y(p.tasas[c]!).toFixed(1)}`)).filter(Boolean) as string[];
               if (pts.length === 0) return null;
@@ -405,6 +426,10 @@ function GraficaTasas({ d }: { d: SerieDivisas }) {
                 <polyline key={c} className={`dv-linea ${CLASES[k]}`} points={pts.join(" ")} />
               );
             })}
+            {activo !== null ? <line className="tg-guia" x1={x(activo)} x2={x(activo)} y1={M.arriba} y2={ALTO - M.abajo} /> : null}
+            {delDia.map((z) => (
+              <circle key={z.c} className={`dv-punto ${z.clase}`} cx={x(activo!)} cy={y(z.tasa)} r={4} />
+            ))}
             {marcas.map((i) => (
               <text key={i} className="dv-x" x={x(i)} y={ALTO - 6} textAnchor={n > 1 && i === 0 ? "start" : n > 1 && i === n - 1 ? "end" : "middle"}>
                 {etiquetaDe(d.puntos[i]!.dia)}
@@ -412,6 +437,19 @@ function GraficaTasas({ d }: { d: SerieDivisas }) {
             ))}
           </svg>
         ) : null}
+        {activo !== null && delDia.length > 0 && ancho > 0 ? (
+          <div className="tg-cifra" style={x(activo) > ancho / 2 ? { right: Math.min(ancho - x(activo) + 8, Math.max(0, ancho - ANCHO_DE_LA_TASA)) } : { left: Math.min(x(activo) + 8, Math.max(0, ancho - ANCHO_DE_LA_TASA)) }}>
+            <b>{etiquetaDe(d.puntos[activo]!.dia)}</b>
+            {delDia.map((z) => (
+              <span key={z.c}>
+                <i className={`dv-p ${z.clase}`} aria-hidden={true} /> <b className="amt">{textoTasa(z.c, z.tasa, d.principal)}</b>
+              </span>
+            ))}
+          </div>
+        ) : null}
+        <span id={vivo} className="solo-lectores" aria-live="polite">
+          {activo === null ? "" : [etiquetaDe(d.puntos[activo]!.dia), ...delDia.map((z) => textoTasa(z.c, z.tasa, d.principal))].join(", ")}
+        </span>
       </div>
       <table className="solo-lectores">
         <caption>{td.titulo}</caption>

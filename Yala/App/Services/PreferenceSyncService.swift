@@ -477,6 +477,7 @@ final class PreferenceSyncService {
             case .cashFlowPlan: SessionState.shared.incrementDataVersion()
             case .payCycle:
                 if CicloDeCobroStore.shared.adoptRemoteValues() { SessionState.shared.paydayDidChange() }
+            case .mainFigure: CifraGrandeStore.shared.adoptRemoteValue()
             }
         }
     }

@@ -1,20 +1,15 @@
 /**
- * «Gastos de diciembre»: la tarjeta que abre la columna ancha del Panel. La cifra del período, cuánto menos o más que en el
- * anterior a la misma altura y las dos líneas: la de ahora, rellena, hasta hoy; la del anterior, en gris, entera.
- *
- * El dibujo es `LineaContra`, el mismo de Estadísticas › Tendencias, que toma de aquí los nombres y la comparación.
+ * Lo que se dice de «Gastos de diciembre»: su título, cuánto menos o más que en el anterior a la misma altura y cómo se llama cada tramo y
+ * cada línea. La tarjeta del Panel y la de Estadísticas › Tendencias las pinta la misma pieza (`Curva`, en `estadisticas/Tendencias.tsx`).
  */
 import { locale } from "../../i18n";
 import { tPanel as tp } from "../../i18n/areas/panel";
 import { tPreferencias } from "../../i18n/areas/preferencias";
-import { tTendencias as tt } from "../../i18n/areas/tendencias";
 import type { Periodo } from "../../../worker/lecturas/periodos";
 import type { Agrupacion, Tendencias, Tramo } from "../../../worker/lecturas/tendencias";
-import { LineaContra } from "../estadisticas/LineaContra";
 import { money } from "../format";
-import { Monto } from "../Monto";
 import { mesEnFrase } from "../preferencias";
-import { acumulado, contraElAnterior, enCurso, esUnMes, type Flujo } from "./gasto";
+import { contraElAnterior, enCurso, esUnMes, type Flujo } from "./gasto";
 
 const fecha = (dia: string) => new Date(Number(dia.slice(0, 4)), Number(dia.slice(5, 7)) - 1, Number(dia.slice(8, 10)));
 const fmt = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale(), o);
@@ -68,36 +63,6 @@ export function Comparacion({ d, periodo, entero, de = "gastos" }: { d: Tendenci
     <p className="gg-contra">
       {frase.split("**").map((s, i) => (i % 2 === 1 ? <b key={i} className="amt">{s}</b> : s))}
     </p>
-  );
-}
-
-/**
- * `antes`: la lectura del período anterior entero, si ya llegó. Con un solo tramo no hay línea que dibujar: queda la cifra.
- * `sinComparar`: los días 1 y 2 del mes no se dice cuánto cambió (`inicioDeMes.ts`); las líneas siguen, como en la app.
- */
-export function GraficaGasto({ d, antes, periodo, sinComparar = false }: { d: Tendencias; antes: Tendencias | null; periodo: Periodo; sinComparar?: boolean }) {
-  // Con otra agrupación (años frente a meses) los tramos no se corresponden: queda lo que ya trae la lectura.
-  const entero = antes && antes.agrupacion === d.agrupacion ? antes : null;
-  const ahora = acumulado(d.total.tramos);
-  const previa = acumulado(entero ? entero.total.tramos : (d.total_anterior?.tramos ?? []));
-  const conPrevia = previa.some((v) => v !== 0);
-  const n = Math.max(ahora.length, conPrevia ? previa.length : 0, 1);
-
-  return (
-    <>
-      <div className="gg-cifra">
-        <span className="amt gg-total">
-          {d.total.aproximado ? "≈ " : ""}
-          <Monto importe={d.total.gastos} divisa={d.divisa} tam="grande" />
-        </span>
-        {sinComparar ? null : <Comparacion d={d} periodo={periodo} entero={entero ? previa : null} />}
-      </div>
-      {!conPrevia && ahora.every((v) => v === 0) ? (
-        <p className="empty">{tp.sinDatos}</p>
-      ) : n === 1 ? null : (
-        <LineaContra titulo={tituloDelGasto(periodo, d.limites)} columna={tt.periodo} {...tramosDe(d, entero, periodo, n)} ahora={ahora} previa={conPrevia ? previa : null} formato={(v) => money(v, d.divisa)} />
-      )}
-    </>
   );
 }
 

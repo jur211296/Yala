@@ -238,10 +238,10 @@ describe("la sección, pintada", () => {
   beforeEach(() => fijarPreferencias(null));
   const cuantas = (h: string) => h.match(/<section class="cd pt-card/g)?.length ?? 0;
 
-  it("sin tocar nada, una tarjeta con las dos gráficas, que abre en el gasto; en «Solo gastos», sin selector", () => {
+  it("sin tocar nada, una tarjeta con las tres gráficas, que abre en el gasto; en «Solo gastos», sin selector", () => {
     const h = html({});
     expect(cuantas(h)).toBe(1);
-    expect(h.match(/aria-pressed="(true|false)"/g)).toEqual(['aria-pressed="true"', 'aria-pressed="false"']);
+    expect(h.match(/aria-pressed="(true|false)"/g)).toEqual(['aria-pressed="true"', 'aria-pressed="false"', 'aria-pressed="false"']);
     fijarPreferencias(leer({ expensesOnlyMode: "true" }));
     expect(html({})).not.toContain("aria-pressed");
   });

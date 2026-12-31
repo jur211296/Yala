@@ -1133,6 +1133,7 @@
 "settings.currencyDescription" = "メイン通貨を選択し、最新の為替レートを確認します。";
 "settings.preferredCurrency" = "優先通貨";
 "settings.exchangeRate" = "為替レート";
+"settings.exchangeRate.yours" = "あなたの通貨";
 "settings.secondaryCurrencies" = "副通貨";
 "settings.secondaryCurrenciesHint" = "為替レートウィジェットで優先通貨と比較する通貨を最大2つ選択してください。";
 "settings.showMoreCurrencies" = "もっと通貨を表示";

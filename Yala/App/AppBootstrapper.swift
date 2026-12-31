@@ -433,6 +433,10 @@ final class AppBootstrapper {
             InsightsVisibilityUpload.uploadOnce(canPublish: preferenceSync.canPublish) {
                 preferenceSync.set(bool: $1, forKey: $0.rawValue)
             }
+            // Y la cifra que se ve en grande (YAL-881).
+            CifraGrandeStore.uploadOnce(canPublish: preferenceSync.canPublish) {
+                preferenceSync.set(string: $0, forKey: PrefSyncKey.mainFigure.rawValue)
+            }
         }
 
         // 9. Update widget cache

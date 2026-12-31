@@ -60,3 +60,8 @@ deja la cuenta vacía. Ajustes es `/configurar`. Si el paso anterior dejó una h
 
 **Con las notificaciones de Ajustes (30-dic-2026, YAL-876, Max):** `~/Claude/entregas/Yala--paridad3-estadisticas-reportes/arnes/`. `servidor.mts`
 contesta `/api/alertas/listar` con un resumen semanal: el fake no tiene esa lista y sin eso la hoja sale con error. `ir.sh <dist> <plan.json>`.
+
+**Con preferencias guardadas y tasas de varios días (30-dic-2026, YAL-881, Max):** `~/Claude/entregas/Yala--paridad3-panel-cifra/arnes/`.
+`ir.sh <dist> <plan.json> [TASAS=1] [SIN_SQL=1] ['PREFS={"clave":"valor"}']` siembra preferencias del iPhone, guarda de verdad las que cambia la
+página y pasa el cursor por una gráfica con `PointerEvent`. Al marcar un filtro y pulsar «Aplicar» hacen falta dos pasos: en el mismo `js`,
+React aún no repintó y se aplica sin nada.

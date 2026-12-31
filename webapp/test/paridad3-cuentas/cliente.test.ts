@@ -76,7 +76,8 @@ describe("colores, textos, líneas y período", () => {
     expect(lineaRenombrada("Mis dólares", "Visa", "Visa Oro", "USD", [])).toBeNull();
   });
   it("con el Panel en «Este año», la cuenta abre con el año (CTA-39)", () => {
-    for (const f of ["Panel.tsx", "Shell.tsx"]) expect(fuente(`src/client/app/${f}`)).toContain("urlCuenta(c.id, { periodo })");
+    expect(fuente("src/client/app/Panel.tsx")).toContain("urlCuenta(c.id, { periodo: escribirPeriodo(periodo) })");
+    expect(fuente("src/client/app/Shell.tsx")).toContain("urlCuenta(c.id, { periodo })");
   });
   it("«Filtrar por esta cuenta» deja el Panel solo con ella (CTA-41)", () => {
     expect(panel.leerEstadoPanel(panel.guardarEstadoPanel({ periodo: { tipo: "anio" }, filtros: { cuenta: "aaaaaaaa-0000-4000-8000-000000000001" } }), { tipo: "mes" })).toEqual({ periodo: { tipo: "anio" }, filtros: { cuenta: "aaaaaaaa-0000-4000-8000-000000000001" } });

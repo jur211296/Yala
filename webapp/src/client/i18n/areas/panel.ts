@@ -68,8 +68,6 @@ const ES = {
     registro: { titulo: "Registra un gasto", texto: "Con cada registro te muestro en qué se va tu dinero.", boton: "Registrar" },
     importar: { titulo: "Trae lo que ya tienes", texto: "Sube un Excel o el estado de cuenta de tu banco.", boton: "Importar" },
   },
-  /** Solo de la web: Estadísticas no filtra por moneda, así que el Panel la traduce a cuentas. */
-  divisaNota: "En Tendencias y Distribución, una moneda elige las cuentas que la llevan.",
   /** `cuentas24.gasto.*` (Cuentas24.strings): «Tu gasto del mes». */
   gasto: {
     titulo: "Tu gasto del mes",
@@ -144,8 +142,6 @@ const ES_AR: Textos = {
     registro: { titulo: "Registrá un gasto", texto: "Con cada registro te muestro en qué se va tu plata.", boton: "Registrar" },
     importar: { titulo: "Traé lo que ya tenés", texto: "Subí un Excel o el resumen de tu banco.", boton: "Importar" },
   },
-  /** Solo de la web: Estadísticas no filtra por moneda, así que el Panel la traduce a cuentas. */
-  divisaNota: "En Tendencias y Distribución, una moneda elige las cuentas que la llevan.",
   /** `cuentas24.gasto.*` (Cuentas24.strings): «Tu gasto del mes». */
   gasto: {
     titulo: "Tu gasto del mes",
@@ -218,8 +214,6 @@ const ES_ES: Textos = {
     registro: { titulo: "Registra un gasto", texto: "Con cada registro te muestro en qué se va tu dinero.", boton: "Registrar" },
     importar: { titulo: "Trae lo que ya tienes", texto: "Sube un Excel o el extracto de tu banco.", boton: "Importar" },
   },
-  /** Solo de la web: Estadísticas no filtra por moneda, así que el Panel la traduce a cuentas. */
-  divisaNota: "En Tendencias y Distribución, una moneda elige las cuentas que la llevan.",
   /** `cuentas24.gasto.*` (Cuentas24.strings): «Tu gasto del mes». */
   gasto: {
     titulo: "Tu gasto del mes",
@@ -292,8 +286,6 @@ const EN: Textos = {
     registro: { titulo: "Log an expense", texto: "With each record I'll show you where your money goes.", boton: "Log" },
     importar: { titulo: "Bring what you already have", texto: "Upload an Excel file or your bank statement.", boton: "Import" },
   },
-  /** Solo de la web: Estadísticas no filtra por moneda, así que el Panel la traduce a cuentas. */
-  divisaNota: "In Trends and Distribution, a currency picks the accounts held in it.",
   /** `cuentas24.gasto.*` (Cuentas24.strings): «Tu gasto del mes». */
   gasto: {
     titulo: "Your spending this month",
@@ -366,8 +358,6 @@ const DE: Textos = {
     registro: { titulo: "Ausgabe erfassen", texto: "Mit jedem Eintrag zeige ich dir, wohin dein Geld geht.", boton: "Erfassen" },
     importar: { titulo: "Bring mit, was du schon hast", texto: "Lade eine Excel-Datei oder deinen Kontoauszug hoch.", boton: "Importieren" },
   },
-  /** Solo de la web: Estadísticas no filtra por moneda, así que el Panel la traduce a cuentas. */
-  divisaNota: "In Trends und Verteilung wählt eine Währung die Konten in dieser Währung.",
   /** `cuentas24.gasto.*` (Cuentas24.strings): «Tu gasto del mes». */
   gasto: {
     titulo: "Deine Ausgaben im Monat",
@@ -440,8 +430,6 @@ const FR: Textos = {
     registro: { titulo: "Note une dépense", texto: "À chaque enregistrement, je te montre où part ton argent.", boton: "Noter" },
     importar: { titulo: "Apporte ce que tu as déjà", texto: "Importe un fichier Excel ou ton relevé bancaire.", boton: "Importer" },
   },
-  /** Solo de la web: Estadísticas no filtra por moneda, así que el Panel la traduce a cuentas. */
-  divisaNota: "Dans Tendances et Répartition, une devise choisit les comptes tenus dans cette devise.",
   /** `cuentas24.gasto.*` (Cuentas24.strings): «Tu gasto del mes». */
   gasto: {
     titulo: "Tes dépenses du mois",
@@ -514,8 +502,6 @@ const IT: Textos = {
     registro: { titulo: "Registra una spesa", texto: "Con ogni registrazione ti mostro dove vanno i tuoi soldi.", boton: "Registra" },
     importar: { titulo: "Porta quello che hai già", texto: "Carica un file Excel o l’estratto conto della tua banca.", boton: "Importa" },
   },
-  /** Solo de la web: Estadísticas no filtra por moneda, así que el Panel la traduce a cuentas. */
-  divisaNota: "In Tendenze e Distribuzione, una valuta sceglie i conti in quella valuta.",
   /** `cuentas24.gasto.*` (Cuentas24.strings): «Tu gasto del mes». */
   gasto: {
     titulo: "La tua spesa del mese",
@@ -588,8 +574,6 @@ const JA: Textos = {
     registro: { titulo: "支出を記録", texto: "記録するたびに、お金の使い道をお見せします。", boton: "記録する" },
     importar: { titulo: "すでにあるデータを取り込む", texto: "Excelファイルや銀行の明細をアップロードできます。", boton: "インポート" },
   },
-  /** Solo de la web: Estadísticas no filtra por moneda, así que el Panel la traduce a cuentas. */
-  divisaNota: "推移と内訳では、通貨を選ぶとその通貨の口座が選ばれます。",
   /** `cuentas24.gasto.*` (Cuentas24.strings): «Tu gasto del mes». */
   gasto: {
     titulo: "今月の支出",
@@ -662,8 +646,6 @@ const NL: Textos = {
     registro: { titulo: "Boek een uitgave", texto: "Met elke boeking laat ik je zien waar je geld naartoe gaat.", boton: "Boeken" },
     importar: { titulo: "Neem mee wat je al hebt", texto: "Upload een Excel-bestand of je bankafschrift.", boton: "Importeren" },
   },
-  /** Solo de la web: Estadísticas no filtra por moneda, así que el Panel la traduce a cuentas. */
-  divisaNota: "In Trends en Verdeling kiest een valuta de rekeningen in die valuta.",
   /** `cuentas24.gasto.*` (Cuentas24.strings): «Tu gasto del mes». */
   gasto: {
     titulo: "Je uitgaven deze maand",
@@ -736,8 +718,6 @@ const PL: Textos = {
     registro: { titulo: "Dodaj wydatek", texto: "Z każdym wpisem pokazuję ci, na co idą twoje pieniądze.", boton: "Dodaj wpis" },
     importar: { titulo: "Przenieś to, co już masz", texto: "Prześlij plik Excel lub wyciąg z banku.", boton: "Importuj" },
   },
-  /** Solo de la web: Estadísticas no filtra por moneda, así que el Panel la traduce a cuentas. */
-  divisaNota: "W Trendach i Podziale waluta wybiera konta prowadzone w tej walucie.",
   /** `cuentas24.gasto.*` (Cuentas24.strings): «Tu gasto del mes». */
   gasto: {
     titulo: "Twoje wydatki w tym miesiącu",
@@ -810,8 +790,6 @@ const PT_BR: Textos = {
     registro: { titulo: "Registre um gasto", texto: "A cada registro, mostro para onde vai seu dinheiro.", boton: "Registrar" },
     importar: { titulo: "Traga o que você já tem", texto: "Envie um Excel ou o extrato do seu banco.", boton: "Importar" },
   },
-  /** Solo de la web: Estadísticas no filtra por moneda, así que el Panel la traduce a cuentas. */
-  divisaNota: "Em Tendências e Distribuição, uma moeda escolhe as contas nessa moeda.",
   /** `cuentas24.gasto.*` (Cuentas24.strings): «Tu gasto del mes». */
   gasto: {
     titulo: "Seu gasto do mês",
@@ -884,8 +862,6 @@ const PT_PT: Textos = {
     registro: { titulo: "Regista uma despesa", texto: "A cada registo, mostro-te para onde vai o teu dinheiro.", boton: "Registar" },
     importar: { titulo: "Traz o que já tens", texto: "Envia um Excel ou o extrato do teu banco.", boton: "Importar" },
   },
-  /** Solo de la web: Estadísticas no filtra por moneda, así que el Panel la traduce a cuentas. */
-  divisaNota: "Em Tendências e Distribuição, uma moeda escolhe as contas nessa moeda.",
   /** `cuentas24.gasto.*` (Cuentas24.strings): «Tu gasto del mes». */
   gasto: {
     titulo: "O teu gasto do mês",
@@ -958,8 +934,6 @@ const ZH: Textos = {
     registro: { titulo: "记一笔支出", texto: "每记一笔，我都会告诉你钱花在哪里。", boton: "记账" },
     importar: { titulo: "导入已有的数据", texto: "上传 Excel 文件或银行对账单。", boton: "导入" },
   },
-  /** Solo de la web: Estadísticas no filtra por moneda, así que el Panel la traduce a cuentas. */
-  divisaNota: "在趋势和分布中，选择币种即选择该币种的账户。",
   /** `cuentas24.gasto.*` (Cuentas24.strings): «Tu gasto del mes». */
   gasto: {
     titulo: "本月支出",
