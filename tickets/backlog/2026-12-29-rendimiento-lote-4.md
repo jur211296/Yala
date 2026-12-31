@@ -4,7 +4,7 @@ status: backlog
 priority: medium
 area: "reports, performance"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-31
 source: Análisis de rendimiento en el iPhone 14 (YAL-845).
 toca: Yala/App/Views/Reports/FinancialReportView.swift, Yala/App/Views/Reports/ReportComparisonViews.swift, Yala/App/Views/Reports/CashFlow/CashFlowMonthDetailView.swift, Yala/App/Views/Reports/CashFlow/CashFlowTableView.swift, Yala/App/Logic/ComparativeLabelsLogic.swift, Yala/App/Logic/PrediccionGasto/PrediccionGastoEntrada.swift, YalaTests/, qa/coverage/
 ---
@@ -27,3 +27,11 @@ La medición: `docs/rendimiento/2026-12-29-iphone14/` (iPhone 14, iOS 27.2, Yala
 **Propuesta.** Los dos nombres se calculan una vez por `body` y se pasan a las filas, con el formateador guardado por idioma. El pronóstico del mes va por tramos (`CesionDelHilo`) y llega después de la tabla.
 
 **Listo cuando**, en el iPhone 14 con la misma semilla y mediana de 3: entrar a Flujo de caja y a Comparativa ≤ 300 ms, y los textos de los períodos no cambian en los 16 idiomas (tests actuales en verde).
+
+## Estado (31-dic-2026)
+
+**Código hecho y probado, sin medir en el iPhone 14** (YAL-913): el teléfono estuvo `unavailable` toda la sesión. El ticket sigue en backlog hasta tener las cifras.
+
+**Qué cambió.** Los dos nombres se calculan una vez por pasada y se pasan a las filas, con el formateador guardado por idioma. El pronóstico del mes se calcula por tramos y llega después de la tabla.
+
+**Falta.** En el iPhone 14, mediana de 3: entrar a Flujo de caja y a Comparativa ≤ 300 ms. Todo listo para correrlo: `docs/rendimiento/2026-12-30-arreglos-resto/scripts/medir.sh`, con las dos builds en `~/Claude/entregas/2026-12-31-rendimiento-arreglos-resto/` de la Max (`antes/` y `despues/`). La card de la medición es YAL-952.
