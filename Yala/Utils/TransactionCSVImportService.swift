@@ -206,6 +206,10 @@ nonisolated struct RawImportRow {
     /// Las columnas de la ida y vuelta de H8: qué es la fila y la pareja de su transferencia. `nil` sin columna.
     var kind: String? = nil
     var transferID: String? = nil
+    /// La persona eligió las columnas (REG-58): sin moneda en la fila, vale la de la cuenta a la que va.
+    var usesAccountCurrency: Bool = false
+    /// El signo que pone el tipo del banco («Cargo 50.00» es un gasto), o `nil` si manda el del archivo.
+    var amountSign: FloatingPointSign? = nil
     /// La fila no se pudo leer entera (más columnas que la cabecera): se informa con su número al validar.
     var readFailure: ImportError? = nil
 
@@ -1033,13 +1037,18 @@ nonisolated enum TransactionCSVImportService {
         if calendar.compare(date, to: rules.now, toGranularity: .day) == .orderedDescending { return nil }
 
         // 3. Moneda (antes que el importe: sus decimales deciden la lectura propuesta de «1,500»).
-        let currency = normalizeCurrencyInput(row.currency)
+        // Sin moneda en un archivo con las columnas elegidas, la de la cuenta a la que va (REG-58).
+        let writtenCurrency = normalizeCurrencyInput(row.currency)
+        let currency = writtenCurrency.isEmpty && row.usesAccountCurrency
+            ? accountCurrency(
+                of: row, destination: destination, resolver: resolver, preferredCurrency: rules.preferredCurrency)
+            : writtenCurrency
         guard !currency.isEmpty else {
             throw ImportError.invalidCurrency(row: rowNumber, value: row.currency)
         }
 
         // 4. Importe (H1).
-        let reading: ImportAmountParser.Reading
+        var reading: ImportAmountParser.Reading
         if row.amountIsNumber, let value = ImportAmountParser.parseNumericCell(row.amount) {
             reading = ImportAmountParser.Reading(value: value, isDoubtful: false)
         } else if let parsed = ImportAmountParser.parse(
@@ -1048,6 +1057,12 @@ nonisolated enum TransactionCSVImportService {
             reading = parsed
         } else {
             throw ImportError.invalidAmount(row: rowNumber, value: row.amount)
+        }
+        // El tipo del banco pone el signo, salvo en una transferencia o un ajuste, que conservan el suyo.
+        if let sign = row.amountSign, systemRole(forImportedSubcategoryName: trimmedSubcategory) == nil {
+            let magnitude = abs(reading.value)
+            reading = ImportAmountParser.Reading(
+                value: sign == .minus ? -magnitude : magnitude, isDoubtful: reading.isDoubtful)
         }
 
         // 4b. La tasa fija y la naturaleza (H18), opcionales. Un valor que no se entiende deja la fila fuera con su
@@ -1206,6 +1221,21 @@ nonisolated enum TransactionCSVImportService {
             draft.transferID = (row.transferID ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         }
         return (draft, target, reading)
+    }
+
+    /// La moneda de una fila que no la trae: la de la cuenta a la que va.
+    private static func accountCurrency(
+        of row: RawImportRow, destination: ImportDestination, resolver: ImportAccountResolver?, preferredCurrency: String
+    ) -> String {
+        switch destination {
+        case .account(let account):
+            return normalizeCurrencyCode(account.currencyCode)
+        case .byCurrency(let map):
+            // Con varias monedas en el archivo y esta fila sin ninguna, la preferida si tiene cuenta; si no, se avisa.
+            return map[preferredCurrency] == nil ? "" : preferredCurrency
+        case .accountColumn:
+            return resolver?.currency(ofAccountNamed: row.account, preferred: preferredCurrency) ?? preferredCurrency
+        }
     }
 
     // MARK: - Crear el movimiento

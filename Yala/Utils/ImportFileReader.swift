@@ -41,6 +41,11 @@ nonisolated struct ImportHeader: Equatable {
     let indexByField: [ImportField: Int]
     /// Las columnas que el import no usa, como estaban escritas.
     let ignoredColumns: [String]
+    /// Las columnas las eligió la persona (REG-58): solo la fecha y el monto son obligatorias, y una fila sin moneda toma
+    /// la de su cuenta.
+    var isChosen = false
+    /// La columna de tipo es de un banco («Cargo», «Abono») y no la `kind` de Yala: `ImportBankKindLogic` la traduce.
+    var hasBankKind = false
 
     /// El nombre de una columna sin mayúsculas, sin espacios alrededor y con los de dentro como `_`
     /// («Split Total» = `split_total`). Fuera también el BOM de UTF-8.
@@ -73,6 +78,24 @@ nonisolated struct ImportHeader: Equatable {
         return ImportHeader(indexByField: indexByField, ignoredColumns: ignored)
     }
 
+    /// La cabecera con las columnas que eligió la persona, se llamen como se llamen.
+    ///
+    /// - Throws: `ImportError.missingColumns` si falta la de la fecha o la del monto.
+    static func chosen(_ columns: ImportColumnMapping, cells: [String]) throws -> ImportHeader {
+        let missing = [ImportField.date, .amount].filter { columns[$0] == nil }.map(\.rawValue)
+        guard missing.isEmpty else { throw ImportError.missingColumns(missing) }
+        let used = Set(columns.indexByField.values)
+        var ignored: [String] = []
+        for (index, cell) in cells.enumerated() where !used.contains(index) && !normalized(cell).isEmpty {
+            let shown = cell.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !ignored.contains(shown) { ignored.append(shown) }
+        }
+        let kindName = columns[.kind].map { cells.indices.contains($0) ? cells[$0] : "" }
+        return ImportHeader(
+            indexByField: columns.indexByField, ignoredColumns: ignored, isChosen: true,
+            hasBankKind: kindName.map { normalized($0) != ImportField.kind.rawValue } ?? false)
+    }
+
     /// La fila cruda a partir de sus celdas, por posición.
     func row(number: Int, cells: [String], amountIsNumber: Bool = false, exchangeRateIsNumber: Bool = false) -> RawImportRow {
         func value(_ field: ImportField) -> String? {
@@ -96,7 +119,8 @@ nonisolated struct ImportHeader: Equatable {
             need: value(.need),
             exchangeRateIsNumber: exchangeRateIsNumber,
             kind: value(.kind),
-            transferID: value(.transferID)
+            transferID: value(.transferID),
+            usesAccountCurrency: isChosen
         )
     }
 }
@@ -116,31 +140,51 @@ nonisolated struct ImportTable {
 nonisolated struct ImportScan: Equatable {
     let currencies: Set<String>
     let usesAccountColumn: Bool
+    /// Hay filas sin moneda que toman la de su cuenta: la persona elige a qué cuenta van.
+    var usesAccountCurrency = false
 }
 
 nonisolated enum ImportFileReader {
 
-    /// Lee un CSV o un Excel.
-    static func readTable(from url: URL) throws -> ImportTable {
+    /// Lee un CSV o un Excel. Con `columns`, por las columnas que eligió la persona; sin ellas, por los nombres de Yala.
+    static func readTable(from url: URL, columns: ImportColumnMapping? = nil) throws -> ImportTable {
         switch url.pathExtension.lowercased() {
-        case "csv": return try readCSV(from: url)
-        case "xlsx": return try XLSXReader.readTable(from: url)
+        case "csv": return try readCSV(from: url, columns: columns)
+        case "xlsx": return try XLSXReader.readTable(from: url, columns: columns)
+        default: throw ImportError.invalidFileExtension
+        }
+    }
+
+    /// Los nombres de las columnas y unas filas de muestra, para elegir qué columna es cada dato (REG-58).
+    static func readColumns(from url: URL) throws -> ImportColumnsFile {
+        switch url.pathExtension.lowercased() {
+        case "csv": return try parseColumns(try readText(from: url))
+        case "xlsx": return try XLSXReader.readColumns(from: url)
         default: throw ImportError.invalidFileExtension
         }
     }
 
     /// Las monedas del archivo y si trae cuenta por fila.
-    static func scan(_ url: URL) throws -> ImportScan {
-        let table = try readTable(from: url)
+    static func scan(_ url: URL, columns: ImportColumnMapping? = nil) throws -> ImportScan {
+        let table = try readTable(from: url, columns: columns)
         var currencies = Set<String>()
         for row in table.rows {
             let code = TransactionCSVImportService.normalizeCurrencyInput(row.currency)
             if !code.isEmpty { currencies.insert(code) }
         }
-        return ImportScan(currencies: currencies, usesAccountColumn: table.usesAccountColumn)
+        return ImportScan(
+            currencies: currencies, usesAccountColumn: table.usesAccountColumn,
+            usesAccountCurrency: table.rows.contains {
+                $0.usesAccountCurrency && $0.readFailure == nil && normalizedCurrencyIsEmpty($0)
+            })
+    }
+
+    private static func normalizedCurrencyIsEmpty(_ row: RawImportRow) -> Bool {
+        row.currency.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     static func table(rows: [RawImportRow], header: ImportHeader) -> ImportTable {
+        let rows = header.hasBankKind ? ImportBankKindLogic.translate(rows) : rows
         let usesAccount = header.indexByField[.account] != nil
             && rows.contains { !($0.account ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
         return ImportTable(rows: rows, ignoredColumns: header.ignoredColumns, usesAccountColumn: usesAccount)
@@ -148,7 +192,11 @@ nonisolated enum ImportFileReader {
 
     // MARK: - CSV
 
-    static func readCSV(from url: URL) throws -> ImportTable {
+    static func readCSV(from url: URL, columns: ImportColumnMapping? = nil) throws -> ImportTable {
+        try parseCSV(try readText(from: url), columns: columns)
+    }
+
+    private static func readText(from url: URL) throws -> String {
         guard url.pathExtension.lowercased() == "csv" else { throw ImportError.invalidFileExtension }
 
         // Los archivos que llegan del selector de archivos piden permiso explícito en un dispositivo real.
@@ -164,7 +212,7 @@ nonisolated enum ImportFileReader {
             throw ImportError.unreadableFile
         }
         guard let contents = decodeText(data) else { throw ImportError.unreadableFile }
-        return try parseCSV(contents)
+        return contents
     }
 
     /// El texto del archivo en la codificación en la que venga (H13). Hasta el 2026-11-12 solo se leía UTF-8, y el «CSV»
@@ -205,7 +253,14 @@ nonisolated enum ImportFileReader {
         return false
     }
 
-    static func parseCSV(_ contents: String) throws -> ImportTable {
+    /// Las filas con texto de un CSV y su separador.
+    private struct CSVLines {
+        let delimiter: Character
+        let padding: CharacterSet
+        let lines: [TransactionCSVImportService.CSVRow]
+    }
+
+    private static func csvLines(_ contents: String) throws -> CSVLines {
         // El BOM fuera antes de partir: delante de una cabecera entre comillas impedía abrir la comilla.
         let contents = contents.hasPrefix("\u{FEFF}") ? String(contents.dropFirst()) : contents
         // El separador sale de la cabecera, la primera línea con texto; hace falta ANTES de partir las filas, porque
@@ -216,15 +271,38 @@ nonisolated enum ImportFileReader {
         // Con tabulador como separador, un tabulador al principio o al final es una celda vacía, no relleno.
         let padding: CharacterSet = delimiter == "\t" ? CharacterSet.newlines.union(CharacterSet(charactersIn: " ")) : .whitespacesAndNewlines
 
-        var lines = TransactionCSVImportService.splitCSVRows(contents, delimiter: delimiter)
+        let lines = TransactionCSVImportService.splitCSVRows(contents, delimiter: delimiter)
             .filter { !$0.text.trimmingCharacters(in: padding).isEmpty }
         guard !lines.isEmpty else { throw ImportError.emptyFile }
+        return CSVLines(delimiter: delimiter, padding: padding, lines: lines)
+    }
+
+    /// Los nombres de la primera fila y unas filas de muestra de un CSV.
+    static func parseColumns(_ contents: String) throws -> ImportColumnsFile {
+        let csv = try csvLines(contents)
+        let cells = csv.lines.prefix(ImportColumnsFile.sampleRowCount + 1).map { line in
+            TransactionCSVImportService.splitCSVFields(
+                line.text.trimmingCharacters(in: csv.padding), delimiter: csv.delimiter)
+                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+        }
+        guard csv.lines.count > 1, let headers = cells.first else { throw ImportError.emptyFile }
+        return ImportColumnsFile(headers: headers, sample: Array(cells.dropFirst()))
+    }
+
+    static func parseCSV(_ contents: String, columns: ImportColumnMapping? = nil) throws -> ImportTable {
+        let csv = try csvLines(contents)
+        let delimiter = csv.delimiter
+        let padding = csv.padding
+        var lines = csv.lines
 
         let headerLine = lines.removeFirst().text
         let headerCells = TransactionCSVImportService.splitCSVFields(headerLine, delimiter: delimiter)
-        let header = try ImportHeader.map(headerCells)
+        let header = try columns.map { try ImportHeader.chosen($0, cells: headerCells) } ?? ImportHeader.map(headerCells)
         // La nota recoge los delimitadores de más solo si es la última columna con nombre.
-        let lastNamed = headerCells.lastIndex { !ImportHeader.normalized($0).isEmpty } ?? 0
+        // Una columna sin nombre que la persona eligió cuenta igual.
+        let lastNamed = max(
+            headerCells.lastIndex { !ImportHeader.normalized($0).isEmpty } ?? 0,
+            header.indexByField.values.max() ?? 0)
         let noteIndex = header.indexByField[.note]
         let columnCount = lastNamed + 1
 

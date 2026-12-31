@@ -1,0 +1,28 @@
+/*
+  ImportarColumnas.strings
+  Yala
+
+  Importar registros: elegir qué columna del archivo es cada dato (REG-58, paridad con Yala web, 30-dic-2026).
+  Tabla propia, fuera de Localizable.strings. Los textos son los de `webapp/src/client/i18n/areas/importar.ts`.
+*/
+
+"importColumns.title" = "各項目はどの列ですか？";
+"importColumns.hint" = "1 行目の名前から選びました。違う場合は変更してください。";
+"importColumns.notInFile" = "ファイルにない";
+"importColumns.missing" = "続けるには、日付の列と金額の列を選んでください。";
+"importColumns.signHint" = "種類の列がない場合、支出にはマイナス記号を付けます：-50.00。";
+"importColumns.continue" = "続ける";
+"importColumns.field.date" = "日付";
+"importColumns.field.amount" = "金額";
+"importColumns.field.note" = "メモ";
+"importColumns.field.currency" = "通貨";
+"importColumns.field.kind" = "種類";
+"importColumns.field.account" = "口座";
+"importColumns.field.category" = "カテゴリ";
+"importColumns.field.subcategory" = "サブカテゴリ";
+"importColumns.field.tags" = "タグ";
+"importColumns.field.time" = "時刻";
+"importColumns.field.exchange_rate" = "為替レート";
+"importColumns.field.rate_currency" = "レートの通貨";
+"importColumns.field.need" = "性質";
+"importColumns.field.transfer_id" = "振替ペア";

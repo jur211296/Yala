@@ -1,0 +1,28 @@
+/*
+  ImportarColumnas.strings
+  Yala
+
+  Importar registros: elegir qué columna del archivo es cada dato (REG-58, paridad con Yala web, 30-dic-2026).
+  Tabla propia, fuera de Localizable.strings. Los textos son los de `webapp/src/client/i18n/areas/importar.ts`.
+*/
+
+"importColumns.title" = "Welke kolom is elk gegeven?";
+"importColumns.hint" = "We hebben ze gekozen op de namen in de eerste rij. Pas ze aan als het niet klopt.";
+"importColumns.notInFile" = "Niet in het bestand";
+"importColumns.missing" = "Kies de kolom voor de datum en die voor het bedrag om door te gaan.";
+"importColumns.signHint" = "Zonder kolom voor de soort krijgen uitgaven een minteken: -50.00.";
+"importColumns.continue" = "Doorgaan";
+"importColumns.field.date" = "Datum";
+"importColumns.field.amount" = "Bedrag";
+"importColumns.field.note" = "Notitie";
+"importColumns.field.currency" = "Valuta";
+"importColumns.field.kind" = "Soort";
+"importColumns.field.account" = "Rekening";
+"importColumns.field.category" = "Categorie";
+"importColumns.field.subcategory" = "Subcategorie";
+"importColumns.field.tags" = "Labels";
+"importColumns.field.time" = "Tijd";
+"importColumns.field.exchange_rate" = "Wisselkoers";
+"importColumns.field.rate_currency" = "Valuta van de koers";
+"importColumns.field.need" = "Noodzaak";
+"importColumns.field.transfer_id" = "Overboekingspaar";
