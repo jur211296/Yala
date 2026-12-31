@@ -34,12 +34,13 @@ import { MontoCompleto } from "./Monto";
 import { simboloPorNombre, useCategorias } from "./categorias";
 import { COLOR_POR_DEFECTO, colorSeguro, iconoLucide } from "./simbolos";
 import { Desactualizado, ultimoPedido } from "./Shell";
-import { enOrden, equalSplit } from "../../../../shared-core/src/logic/groupSplit";
+import { enOrden } from "../../../../shared-core/src/logic/groupSplit";
+import { CampoCategoria, cuerpoDelReparto, errorDelReparto, OpcionesRapidas, pareja, partesDelReparto, RepartoGasto, repartoNuevo } from "./RepartoGasto";
 import { tBoleta, tGestion, tGrupos as tg } from "../i18n/areas/grupos";
 import { HojaActivar } from "./CuentaYala";
 import { DividirBoleta } from "./DividirBoleta";
 import { GastoGrupoHoja } from "./GastoGrupo";
-import { AccionesDeGasto, AjustesHoja, BorrarPago, BotonAjustes, Confirmar, EditarGastoHoja, MiembrosDelGrupo, NuevoGrupoHoja } from "./GrupoGestion";
+import { AccionesDeGasto, AjustesHoja, BorrarPago, BotonAjustes, Confirmar, EditarGastoHoja, MiembrosDelGrupo, monedasPara, NuevoGrupoHoja } from "./GrupoGestion";
 import { csvDeVarios, descargarArchivo, EstadisticasDelGrupo, PresupuestoDelGrupo } from "./GrupoEstadisticas";
 import { ResumenHoja } from "./GrupoResumen";
 import { tCuentaYala } from "../i18n/areas/cuenta-yala";
@@ -414,28 +415,36 @@ export function ExpenseSheet({ data, grupos = [], onGrupo, inicial, preparar, on
 }) {
   const id = useOnceId();
   const me = data.miembros.find((m) => m.esTu);
-  // La web no estrena divisas en un grupo: si la del pendiente no es una de las suyas, el monto se escribe a mano.
-  const cabe = !inicial?.divisa || data.divisas.includes(inicial.divisa);
+  const divisas = monedasPara(data.divisas);
+  // Una divisa que la app no conoce: el monto se escribe a mano.
+  const cabe = !inicial?.divisa || divisas.includes(inicial.divisa);
   const [importe, setImporte] = useState(cabe ? (inicial?.importe ?? "") : "");
   const [divisa, setDivisa] = useState((cabe && inicial?.divisa) || data.divisa || data.divisas[0] || "PEN");
   const [descripcion, setDescripcion] = useState(inicial?.descripcion ?? "");
   const [pagadoPor, setPagadoPor] = useState(me?.clave ?? data.miembros[0]?.clave ?? "");
   const [fecha, setFecha] = useState(inicial?.fecha ?? todayKey());
-  const [entre, setEntre] = useState<string[]>(data.miembros.map((m) => m.clave));
+  const personas = data.miembros.map((m) => ({ clave: m.clave, etiqueta: m.esTu ? t.grp.tu : who(m.nombre), esTu: m.esTu }));
+  const par = pareja(personas);
+  const [reparto, setReparto] = useState(() => repartoNuevo(data.repartoPorDefecto, enOrden(personas.map((p) => p.clave), data.ordenReparto)));
+  // En un grupo de dos se empieza por las opciones rápidas, salvo que el grupo reparta de otra forma.
+  const [completo, setCompleto] = useState(!par || reparto.modo !== "equal");
+  const [categoria, setCategoria] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const amountRef = useRef<HTMLInputElement>(null);
   useEffect(() => amountRef.current?.focus(), []);
   const n = importeValido(importe);
-  const ordered = enOrden(entre, data.ordenReparto);
-  const parts = useMemo(() => new Map((n ? equalSplit(n, ordered) ?? [] : []).map((p) => [p.member, p.amount])), [n, ordered.join("|")]);
-  const label = (m: Miembro) => (m.esTu ? t.grp.tu : who(m.nombre));
+  const repartirAsi = (r: typeof reparto) => {
+    setReparto(r);
+    setError(null);
+  };
+  const partes = partesDelReparto(reparto, n, data.ordenReparto);
   const viva = useHojaViva();
 
   const send = async () => {
     if (n === null) return setError(t.grp.errores.importe!);
     if (!descripcion.trim()) return setError(t.grp.errores.descripcion!);
-    if (ordered.length === 0) return setError(t.grp.errores.participantes!);
+    if (!partes) return setError(errorDelReparto(reparto));
     setSending(true);
     setError(null);
     const listo = preparar ? await preparar() : { gasto: id };
@@ -443,7 +452,7 @@ export function ExpenseSheet({ data, grupos = [], onGrupo, inicial, preparar, on
       setError(listo.error);
       return setSending(false);
     }
-    const cuerpo = { grupo: data.id, id: listo.gasto, descripcion: descripcion.trim(), importe: n, divisa, pagadoPor, fecha: instantFor(fecha), participantes: ordered };
+    const cuerpo = { grupo: data.id, id: listo.gasto, descripcion: descripcion.trim(), importe: n, divisa, pagadoPor, fecha: instantFor(fecha), ...(categoria ? { categoria } : {}), ...cuerpoDelReparto(reparto, partes) };
     await enviarDesdeHoja({
       viva,
       titulo: t.grp.nuevoGasto,
@@ -473,40 +482,45 @@ export function ExpenseSheet({ data, grupos = [], onGrupo, inicial, preparar, on
           </select>
         </label>
       ) : null}
-      <AmountField divisa={divisa} divisas={data.divisas} setDivisa={setDivisa} value={importe} onChange={setImporte} inputRef={amountRef} />
+      <AmountField divisa={divisa} divisas={divisas} setDivisa={setDivisa} value={importe} onChange={setImporte} inputRef={amountRef} />
       <label className="fld">
         <span>{t.app.descripcion}</span>
         <input value={descripcion} onChange={(e) => setDescripcion(e.target.value)} placeholder={t.app.descripcionPh} maxLength={120} required />
       </label>
-      <label className="fld">
-        <span>{t.grp.pagadoPorCampo}</span>
-        <select value={pagadoPor} onChange={(e) => setPagadoPor(e.target.value)}>
-          {data.miembros.map((m) => (
-            <option key={m.clave} value={m.clave}>
-              {label(m)}
-            </option>
-          ))}
-        </select>
-      </label>
+      <CampoCategoria nombre={categoria} onCambio={setCategoria} deshabilitado={sending} />
+      {completo ? (
+        <label className="fld">
+          <span>{t.grp.pagadoPorCampo}</span>
+          <select value={pagadoPor} onChange={(e) => setPagadoPor(e.target.value)}>
+            {personas.map((p) => (
+              <option key={p.clave} value={p.clave}>
+                {p.etiqueta}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
       <label className="fld">
         <span>{t.app.fecha}</span>
         <input type="date" value={fecha} max={todayKey()} onChange={(e) => setFecha(e.target.value)} required />
       </label>
-      <fieldset className="fld who-list">
-        <legend>{t.grp.entre}</legend>
-        {data.miembros.map((m) => {
-          const on = entre.includes(m.clave);
-          const part = parts.get(m.clave);
-          return (
-            <label className="who" key={m.clave}>
-              <input type="checkbox" checked={on} onChange={() => setEntre((xs) => (on ? xs.filter((x) => x !== m.clave) : [...xs, m.clave]))} />
-              <span className="t">{label(m)}</span>
-              <span className="amt">{on && part !== undefined ? moneyCompleto(part, divisa) : ""}</span>
-            </label>
-          );
-        })}
-      </fieldset>
-      <p className="note-y">{t.grp.soloIgual}</p>
+      {par && !completo ? (
+        <OpcionesRapidas
+          {...par}
+          reparto={reparto}
+          paga={pagadoPor}
+          total={n}
+          divisa={divisa}
+          orden={data.ordenReparto}
+          onElegir={(r, paga) => {
+            repartirAsi(r);
+            setPagadoPor(paga);
+          }}
+          onMas={() => setCompleto(true)}
+        />
+      ) : (
+        <RepartoGasto personas={personas} orden={data.ordenReparto} reparto={reparto} paga={pagadoPor} total={n} divisa={divisa} onCambio={repartirAsi} onRapidas={par ? () => setCompleto(false) : undefined} />
+      )}
       {error ? (
         <p className="err" role="alert">
           {error}
@@ -530,13 +544,24 @@ export function comoQuedan(tras: TrasElPago, debe: number, divisa: string, de: L
 
 type QuienPaga = Pick<Miembro, "clave" | "nombre" | "esTu">;
 /** Lo que la hoja de pago necesita de un grupo. */
-export type DatosDePago = Pick<GrupoDetalle, "id" | "divisa" | "divisas"> & { miembros: QuienPaga[] };
+export type DatosDePago = Pick<GrupoDetalle, "id" | "divisa" | "divisas"> & Partial<Pick<GrupoDetalle, "unaSolaMoneda" | "cambio">> & { miembros: QuienPaga[] };
 
 export interface PagoInicial {
   de: string;
   a: string;
   importe: number;
   divisa: string;
+}
+
+/**
+ * La deuda en otra divisa, con las tasas de hoy (GRU-25). Solo si el grupo ve las deudas en una moneda: si no, cada divisa se
+ * salda por su lado y no se convierte nada (`null`).
+ */
+export function deudaEn(deuda: Pick<Deuda, "importe" | "divisa">, divisa: string, data: Pick<DatosDePago, "unaSolaMoneda" | "cambio">): number | null {
+  if (deuda.divisa === divisa) return deuda.importe;
+  const tasa = (d: string) => (d === data.unaSolaMoneda ? 1 : data.cambio?.[d]);
+  const [de, a] = [tasa(deuda.divisa), tasa(divisa)];
+  return data.unaSolaMoneda && de && a ? Math.round(((deuda.importe * de) / a) * 100) / 100 : null;
 }
 
 /**
@@ -571,14 +596,26 @@ export function SettleSheet({ data, inicial, deudas = [], onClose, onDone }: {
   };
   // `SettlementSaldar23Logic.confirmsOnRecord`: si no lo apunta ni quien paga ni quien recibe, espera a quien recibe.
   const pendiente = !!me && me.clave !== de && me.clave !== a;
-  // Si la divisa del pago no está entre las del grupo (una deuda convertida), se añade para que el selector la enseñe.
-  const divisas = data.divisas.includes(divisa) ? data.divisas : [...data.divisas, divisa];
+  const divisas = monedasPara(data.divisas);
 
   const viva = useHojaViva();
   const n = importeValido(importe);
-  const debe = inicial && inicial.de === de && inicial.a === a && inicial.divisa === divisa
-    ? inicial.importe
-    : (deudas.find((d) => d.deClave === de && d.aClave === a && d.divisa === divisa)?.importe ?? null);
+  const debeEn = (d: string): number | null => {
+    if (inicial && inicial.de === de && inicial.a === a) {
+      const x = deudaEn(inicial, d, data);
+      if (x !== null) return x;
+    }
+    const suyas = deudas.filter((x) => x.deClave === de && x.aClave === a);
+    const suya = suyas.find((x) => x.divisa === d) ?? suyas[0];
+    return suya ? deudaEn(suya, d, data) : null;
+  };
+  const debe = debeEn(divisa);
+  /** Con «una sola moneda», al cambiar de divisa se vuelve a proponer la deuda entera, como en la app. */
+  const cambiarDivisa = (d: string) => {
+    setDivisa(d);
+    const entera = data.unaSolaMoneda ? debeEn(d) : null;
+    if (entera !== null) setImporte(entera.toFixed(2));
+  };
   const tras = debe !== null && n !== null ? trasElPago(debe, n) : null;
   const elegir = (texto: string) => {
     setImporte(texto);
@@ -629,7 +666,7 @@ export function SettleSheet({ data, inicial, deudas = [], onClose, onDone }: {
           ))}
         </select>
       </label>
-      <AmountField divisa={divisa} divisas={divisas} setDivisa={setDivisa} value={importe} onChange={setImporte} inputRef={amountRef} />
+      <AmountField divisa={divisa} divisas={divisas} setDivisa={cambiarDivisa} value={importe} onChange={setImporte} inputRef={amountRef} />
       {debe !== null ? (
         <>
           <div className="seg" role="group" aria-label={ts.cuantoSePaga}>

@@ -8,7 +8,7 @@
  *
  * Todo va por el Worker (`/api/grupos/...`), que lo pasa al gateway: la página nunca arma un cambio de la base.
  */
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Check, Copy, Settings, Trash2 } from "lucide-react";
 import { texts } from "../i18n";
 import { tGestion as tx } from "../i18n/areas/grupos";
@@ -23,7 +23,8 @@ import { enviarDesdeHoja, useHojaViva } from "./envioDesdeHoja";
 import { Avatar } from "./Avatar";
 import { tonoDe } from "./saldosDeGrupo";
 import { AmountField, Sheet, useOnceId, who } from "./Grupos";
-import { enOrden, equalSplit } from "../../../../shared-core/src/logic/groupSplit";
+import { CampoCategoria, cuerpoDelReparto, errorDelReparto, mismoReparto, OpcionesRapidas, pareja, participan, partesDelReparto, rapidaDe, RepartoGasto, repartoGuardado } from "./RepartoGasto";
+import { tReparto as tr } from "../i18n/areas/grupos-reparto";
 import "./grupos-detalle.css";
 
 const t = texts();
@@ -43,8 +44,14 @@ export const MONEDAS = [
   "PEN", "USD", "EUR",
   "AED", "ARS", "AUD", "BOB", "BRL", "CAD", "CHF", "CLP", "CNY", "COP", "CRC", "CZK", "DKK", "DOP", "EGP", "GBP", "GTQ",
   "HKD", "HNL", "HUF", "IDR", "ILS", "INR", "JPY", "KES", "KRW", "KWD", "MAD", "MXN", "MYR", "NGN", "NIO", "NOK", "NZD",
-  "PAB", "PHP", "PLN", "PYG", "QAR", "RON", "RUB", "SAR", "SEK", "SGD", "THB", "TWD", "UAH", "UYU", "VND", "ZAR",
+  "PAB", "PHP", "PLN", "PYG", "QAR", "RON", "RUB", "SAR", "SEK", "SGD", "THB", "TRY", "TWD", "UAH", "UYU", "VND",
+  "ZAR",
 ] as const;
+
+/** Las de un gasto o un pago: primero las que usa el grupo y después las demás (GRU-09). */
+export function monedasPara(delGrupo: readonly string[]): string[] {
+  return [...new Set([...delGrupo, ...MONEDAS])];
+}
 
 /** El id de un grupo nuevo con la forma de la app (`SplitGroupZone`: `SplitGroup-` y un UUID en mayúsculas). */
 export function idDeGrupoNuevo(uuid: string = crypto.randomUUID()): string {
@@ -347,7 +354,7 @@ export function personasDelGasto(data: Pick<GrupoDetalle, "miembros" | "salieron
 /**
  * Qué reparto manda la edición. Mientras no cambie ni el importe ni quién participa, las partes guardadas tal cual, también
  * las de un gasto en partes iguales: recalcularlas movía el céntimo que sobra (GRU-03). Si cambia, partes iguales entre los
- * marcados, y si el gasto tenía otro reparto la hoja lo avisa.
+ * marcados. La hoja solo lo usa con el gasto sin tocar (YAL-902); lo demás sale de `RepartoGasto`.
  */
 export function repartoAlEditar(g: Gasto, importe: number, marcados: readonly string[]):
   | { tipo: "iguales"; participantes: string[] }
@@ -372,29 +379,34 @@ export function EditarGastoHoja({ data, g, onClose, onDone }: { data: GrupoDetal
   const [descripcion, setDescripcion] = useState(g.descripcion);
   const [pagadoPor, setPagadoPor] = useState(g.pagadoPorClave ?? data.miembros.find((m) => m.esTu)?.clave ?? "");
   const [fecha, setFecha] = useState(diaOriginal);
-  const personas = personasDelGasto(data, g);
-  const [entre, setEntre] = useState<string[]>(() => {
-    const p = participantesDe(g).filter((k) => personas.some((m) => m.clave === k));
-    return p.length > 0 ? p : data.miembros.map((m) => m.clave);
-  });
+  const personas = personasDelGasto(data, g).map((m) => ({ clave: m.clave, esTu: m.esTu, etiqueta: m.esTu ? t.grp.tu : m.salio ? `${who(m.nombre)} · ${ts.salio}` : who(m.nombre) }));
+  const par = pareja(personas);
+  // Se abre como se guardó: en su modo, con sus porcentajes, proporciones o montos.
+  const [guardado] = useState(() => repartoGuardado(g, data.ordenReparto));
+  const [reparto, setReparto] = useState(guardado);
+  const [completo, setCompleto] = useState(!par || !rapidaDe(guardado, pagadoPor, par.yo.clave, par.otra.clave));
+  const [categoria, setCategoria] = useState(g.categoria);
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const amountRef = useRef<HTMLInputElement>(null);
   const n = importeValido(importe);
-  const ordered = enOrden(entre, data.ordenReparto);
-  const reparto = n === null ? null : repartoAlEditar(g, n, ordered);
-  const parts = useMemo(() => {
-    if (!reparto || n === null) return new Map<string, number>();
-    if (reparto.tipo === "exacto") return new Map(reparto.partes.map((p) => [p.clave, p.importe]));
-    return new Map((equalSplit(n, reparto.participantes) ?? []).map((p) => [p.member, p.amount]));
-  }, [n, ordered.join("|"), reparto?.tipo]);
-  const divisas = data.divisas.includes(divisa) ? data.divisas : [...data.divisas, divisa];
-  const label = (m: (typeof personas)[number]) => (m.esTu ? t.grp.tu : m.salio ? `${who(m.nombre)} · ${ts.salio}` : who(m.nombre));
+  const repartirAsi = (r: typeof reparto) => {
+    setReparto(r);
+    setError(null);
+  };
+  const partes = partesDelReparto(reparto, n, data.ordenReparto);
+  // Sin tocar ni el importe ni el reparto van las partes guardadas, sin modo: recalcularlas movería céntimos (GRU-03).
+  const intacto = n !== null && Math.abs(n - g.importe) < 0.005 && mismoReparto(reparto, guardado, data.ordenReparto) ? repartoAlEditar(g, n, participan(reparto, data.ordenReparto)) : null;
+  const divisas = monedasPara(data.divisas.includes(g.divisa) ? data.divisas : [...data.divisas, g.divisa]);
 
   const send = async () => {
-    if (n === null || !reparto) return setError(t.grp.errores.importe!);
+    if (n === null) return setError(t.grp.errores.importe!);
     if (!descripcion.trim()) return setError(t.grp.errores.descripcion!);
-    if (ordered.length === 0) return setError(t.grp.errores.participantes!);
+    const suyo = intacto ? (intacto.tipo === "exacto" ? { partes: intacto.partes } : { participantes: intacto.participantes }) : partes ? cuerpoDelReparto(reparto, partes) : null;
+    if (!suyo) return setError(errorDelReparto(reparto));
+    const recategoriza = categoria !== g.categoria;
+    // Una base que aún no cambia la categoría lo dice y no guarda nada: así se sabe por qué.
+    const textoDe = (err: unknown) => (recategoriza && err instanceof ApiError && err.body.error === "escritura_apagada" ? tr.categoriaNo : textoDeError(err));
     setSending(true);
     setError(null);
     const cuerpo = {
@@ -407,7 +419,8 @@ export function EditarGastoHoja({ data, g, onClose, onDone }: { data: GrupoDetal
       pagadoPor,
       // El mismo día conserva la hora que tenía: cambiarla movería el gasto entre pagos de ese día.
       fecha: fecha === diaOriginal && g.fecha ? g.fecha : instantFor(fecha),
-      ...(reparto.tipo === "exacto" ? { partes: reparto.partes } : { participantes: reparto.participantes }),
+      ...(recategoriza ? { categoria } : {}),
+      ...suyo,
     };
     await enviarDesdeHoja({
       viva,
@@ -417,8 +430,8 @@ export function EditarGastoHoja({ data, g, onClose, onDone }: { data: GrupoDetal
         await postJson("/api/grupos/gasto-editar", cuerpo);
         onDone(tx.gastoEditado);
       },
-      alFallar: (err) => setError(textoDeError(err)),
-      textoDe: textoDeError,
+      alFallar: (err) => setError(textoDe(err)),
+      textoDe,
       hecho: tx.gastoEditado,
     });
     setSending(false);
@@ -431,35 +444,50 @@ export function EditarGastoHoja({ data, g, onClose, onDone }: { data: GrupoDetal
         <span>{t.app.descripcion}</span>
         <input value={descripcion} onChange={(e) => setDescripcion(e.target.value)} maxLength={120} required />
       </label>
-      <label className="fld">
-        <span>{t.grp.pagadoPorCampo}</span>
-        <select value={pagadoPor} onChange={(e) => setPagadoPor(e.target.value)}>
-          {personas.map((m) => (
-            <option key={m.clave} value={m.clave}>
-              {label(m)}
-            </option>
-          ))}
-        </select>
-      </label>
+      <CampoCategoria nombre={categoria} onCambio={setCategoria} deshabilitado={sending} />
+      {completo ? (
+        <label className="fld">
+          <span>{t.grp.pagadoPorCampo}</span>
+          <select value={pagadoPor} onChange={(e) => setPagadoPor(e.target.value)}>
+            {personas.map((m) => (
+              <option key={m.clave} value={m.clave}>
+                {m.etiqueta}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
       <label className="fld">
         <span>{t.app.fecha}</span>
         <input type="date" value={fecha} max={todayKey()} onChange={(e) => setFecha(e.target.value)} required />
       </label>
-      <fieldset className="fld who-list">
-        <legend>{t.grp.entre}</legend>
-        {personas.map((m) => {
-          const on = entre.includes(m.clave);
-          const part = parts.get(m.clave);
-          return (
-            <label className="who" key={m.clave}>
-              <input type="checkbox" checked={on} onChange={() => setEntre((xs) => (on ? xs.filter((x) => x !== m.clave) : [...xs, m.clave]))} />
-              <span className="t">{label(m)}</span>
-              <span className="amt">{on && part !== undefined ? moneyCompleto(part, divisa) : ""}</span>
-            </label>
-          );
-        })}
-      </fieldset>
-      {g.reparto.tipo !== "equal" && reparto?.tipo === "iguales" ? <p className="note-y">{tx.repartoAIguales}</p> : null}
+      {par && !completo ? (
+        <OpcionesRapidas
+          {...par}
+          reparto={reparto}
+          paga={pagadoPor}
+          total={n}
+          divisa={divisa}
+          orden={data.ordenReparto}
+          onElegir={(r, paga) => {
+            repartirAsi(r);
+            setPagadoPor(paga);
+          }}
+          onMas={() => setCompleto(true)}
+        />
+      ) : (
+        <RepartoGasto
+          personas={personas}
+          orden={data.ordenReparto}
+          reparto={reparto}
+          paga={pagadoPor}
+          total={n}
+          divisa={divisa}
+          guardadas={intacto?.tipo === "exacto" ? new Map(intacto.partes.map((p) => [p.clave, p.importe])) : null}
+          onCambio={repartirAsi}
+          onRapidas={par ? () => setCompleto(false) : undefined}
+        />
+      )}
       <Fallo texto={error} />
       <button className="btn-p" type="submit" disabled={sending}>
         {sending ? t.grp.guardando : tx.guardarCambios}

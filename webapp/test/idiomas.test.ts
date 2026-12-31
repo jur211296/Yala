@@ -198,6 +198,8 @@ const SAME_AS_SPANISH = new Set([
   "meses",
   // «Por grupo» es igual en portugués (`compartido.detail.stats.byGroup`; YAL-880).
   "porGrupo",
+  // «Restante: S/ 10.00» es igual en portugués (`groups.expense.remainingAmount`; YAL-902).
+  "restante",
 ]);
 
 const ALL: Lang[] = LANGS.map((l) => l.code);
