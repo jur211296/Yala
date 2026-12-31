@@ -737,3 +737,141 @@
   background: color-mix(in srgb, var(--bad) 10%, transparent);
   color: color-mix(in srgb, var(--bad) 80%, var(--ink));
 }
+/* El reparto de un gasto (`RepartoGasto.tsx`): los cuatro modos, las personas y la insignia. */
+.rgs .rgs-modos {
+  margin: 4px 0 10px;
+}
+.rgs-cab,
+.rgs-pie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.rgs-cab {
+  color: var(--ink2);
+}
+.rgs-pista {
+  margin: 0 0 6px;
+  color: var(--ink2);
+  font-size: 13px;
+}
+.rgs-pie:not(:has(button)) .rgs-insignia:empty {
+  display: none;
+}
+.rgs-pie {
+  margin-top: 6px;
+}
+.rgs-insignia {
+  margin-left: auto;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.rgs-insignia:empty {
+  padding: 0;
+}
+.rgs-insignia.cuadra {
+  background: color-mix(in srgb, var(--ok) 12%, transparent);
+  color: var(--ok);
+}
+.rgs-insignia.falta {
+  background: var(--suave);
+  color: var(--ink);
+}
+.rgs-insignia.sobra {
+  background: color-mix(in srgb, var(--bad) 10%, transparent);
+  color: color-mix(in srgb, var(--bad) 80%, var(--ink));
+}
+.rgs-fila .t small {
+  display: block;
+  color: var(--ink2);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.rgs-valor {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink2);
+}
+.fld.who-list .who .rgs-valor input {
+  height: auto;
+  min-height: 36px;
+  width: 92px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 7px 10px;
+  background: transparent;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.rgs-valor > span {
+  min-width: 44px;
+}
+/* Grupo de dos: dos columnas, quién pagó, con sus dos opciones. */
+.rgs-rapidas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: start;
+  gap: 8px;
+}
+.rgs-rapidas > span:first-child,
+.rgs-rapidas > .btn-s {
+  grid-column: 1 / -1;
+}
+.rgs-rapidas > .btn-s {
+  justify-self: start;
+}
+.rgs-par {
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: span 3;
+  min-width: 0;
+}
+.rgs-par > p {
+  margin: 0;
+  color: var(--ink2);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.rgs-rapida {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 62px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 10px 12px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.rgs-rapida span {
+  color: var(--ink2);
+  font-size: 13px;
+}
+.rgs-rapida[aria-pressed="true"] {
+  border-color: var(--fill);
+  box-shadow: inset 0 0 0 1px var(--fill);
+  background: color-mix(in srgb, var(--fill) 8%, transparent);
+}
+/* La lista de categorías se abre debajo, a todo el ancho. */
+.rgs-categoria {
+  flex-wrap: wrap;
+}
+.rgs-categoria .cap-sel {
+  max-width: 70%;
+}
+.rgs-categoria .nr-cats {
+  flex-basis: 100%;
+}
+.fld.rgs-categoria .nr-cats input {
+  text-align: left;
+}

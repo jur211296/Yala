@@ -36,6 +36,7 @@ import {
   type LatestConverter,
 } from "../../../shared-core/src/logic/groupBalances";
 import { convertOn, type RateBook } from "../../../shared-core/src/logic/fx";
+import { STATIC_RATES_PER_USD } from "../../../shared-core/src/logic/fx-static";
 import { appMemberRef, memberRefResolver } from "../../../shared-core/src/logic/groupMemberRef";
 import { ordenDeReparto } from "../../../shared-core/src/logic/groupSplit";
 import {
@@ -387,7 +388,7 @@ function compradoresDe(groups: readonly WebGroupRows[]) {
 }
 
 /** Un grupo de la persona: sus deudas contigo, y lo que hace falta para saldarlas. */
-function corteDe({ g, debts, convertido }: Contada, suyos: string[], canWrite: boolean) {
+function corteDe({ g, debts, convertido }: Contada, suyos: string[], canWrite: boolean, convert: LatestConverter) {
   const corte: Corte = {
     grupo: g.group_id,
     nombre: str(g.group?.name).trim(),
@@ -400,6 +401,7 @@ function corteDe({ g, debts, convertido }: Contada, suyos: string[], canWrite: b
   const { puedeEscribir, puedeCorregir, divisas } = writeFlags(g, canWrite);
   return {
     ...corte,
+    ...cambioAlSaldar(g, convert),
     // Lo que se deben otros dos no es de esta pantalla.
     deudas: deudasDelPar(corte),
     archivado: bool(g.group?.is_archived),
@@ -431,7 +433,7 @@ async function detalleDePersona(groups: WebGroupRows[], truncated: boolean, id: 
       divisaBase: base,
       divisaPrincipal: preferida,
       tasas: tasasA(base, [...conGrupo.flatMap(({ c }) => c.g.expenses.map((e) => code(e.currency_code))), preferida], convert),
-      cortes: conGrupo.map(({ c, suyos }) => corteDe(c, suyos, canWrite)),
+      cortes: conGrupo.map(({ c, suyos }) => corteDe(c, suyos, canWrite, convert)),
       prestamos: prestamos(pagosSinGrupo(p, contadas)),
       gastos: conGrupo
         .flatMap(({ c: { g }, suyos }) => {
@@ -702,7 +704,7 @@ export async function groupDetail(binding: GroupsReaderBinding | undefined, toke
     archivado: bool(meta.is_archived),
     incompleto: truncated,
     menosPagos: source.simplifyDebts,
-    unaSolaMoneda: source.singleCurrency,
+    ...cambioAlSaldar(g, convert),
     miembros: g.members
       .filter((m) => str(m.status) === "active")
       .map((m) => ({
@@ -754,6 +756,15 @@ function tasasA(divisa: string, otras: Iterable<string | null>, convert: LatestC
   const tasas: Record<string, number> = {};
   if (divisa) for (const d of new Set(otras)) if (d && d !== divisa) tasas[d] = convert(1, d, divisa);
   return tasas;
+}
+
+/**
+ * GRU-25: con «una sola moneda», al saldar en otra se propone la deuda entera convertida, como en la app. `cambio`: lo que vale
+ * hoy 1 de cada una de las 54 divisas en la del grupo. Va aparte de `tasas`, que son solo las que usan las estadísticas.
+ */
+function cambioAlSaldar(g: WebGroupRows, convert: LatestConverter) {
+  const unaSolaMoneda = toSource(g).singleCurrency;
+  return { unaSolaMoneda, cambio: unaSolaMoneda ? tasasA(unaSolaMoneda, Object.keys(STATIC_RATES_PER_USD), convert) : null };
 }
 
 /** «Mi balance» del CSV: sin consolidar, por divisa (`GroupsExportBuilder`). */

@@ -37,14 +37,23 @@ export interface WebExpenseInput {
   paidBy: string;
   date: string;
   participants: string[];
+  /** YAL-902: el nombre de la subcategoría, como lo guarda la app. */
+  category?: string;
 }
+
+/** Los repartos que llegan con el importe de cada persona ya calculado (YAL-902), espejo de `PartsSplit` en el gateway. */
+export type PartsSplit = "exact" | "percentage" | "shares";
 
 /**
  * Un gasto con la parte exacta de cada miembro (YAL-597), espejo del `parts` de `addExpense` en el gateway. Va SIN
  * `participants` a propósito: un gateway anterior a YAL-597 no conoce `parts` y, sin `participants`, lo rechaza sin
  * escribir nada en vez de repartirlo a partes iguales (`gatewaySinRepartoExacto`).
  */
-export type WebExactExpenseCall = Omit<WebExpenseInput, "participants"> & { parts: { member: string; amount: number }[] };
+export type WebExactExpenseCall = Omit<WebExpenseInput, "participants"> & {
+  parts: { member: string; amount: number }[];
+  /** Cómo se repartió. Sin él, `exact`. */
+  split?: PartsSplit;
+};
 
 /** Un registro tuyo que pasa al grupo (YAL-850), espejo de `moveRecord` en el gateway. Lo pagaste tú: no lleva `paidBy`. */
 export interface WebMoveRecordInput extends Omit<WebExpenseInput, "paidBy"> {
@@ -138,6 +147,10 @@ export interface WebEditExpenseInput {
   date: string;
   participants?: string[];
   parts?: { member: string; amount: number }[];
+  /** Con `parts`, el modo elegido. Sin él, son las guardadas sin tocar y su reparto se queda como estaba. */
+  split?: PartsSplit;
+  /** La categoría nueva, o `null` para quitarla. Sin ella no se toca. */
+  category?: string | null;
 }
 
 export interface WebRowRef {
@@ -190,8 +203,42 @@ const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : NaN
 
 export type Parsed<T> = { ok: true; value: T } | { ok: false; campo: string };
 
-/** El formulario de «Nuevo gasto». La validación de fondo (miembros, divisas, céntimos) la hace el gateway. */
-export function parseExpense(body: unknown): Parsed<WebExpenseInput> {
+/** `partes` de la página: una por persona y suman el importe al céntimo. `null`: no valen. */
+function partesDe(raw: unknown[], amount: number): { member: string; amount: number }[] | null {
+  const parts = raw.map((p) => ({ member: s((p as Record<string, unknown>)?.clave), amount: n((p as Record<string, unknown>)?.importe) }));
+  if (parts.length === 0 || parts.length > 50 || parts.some((p) => !KEY_RE.test(p.member) || !(p.amount >= 0))) return null;
+  return parts.reduce((a, p) => a + centimos(p.amount), 0) === centimos(amount) ? parts : null;
+}
+
+/** El modo que acompaña a `partes`. Con partes iguales van `participantes`, no partes. */
+const modoDePartes = (v: unknown): PartsSplit | null => (v === "exact" || v === "percentage" || v === "shares" ? v : null);
+
+/** El nombre de una subcategoría: el tope del gateway (120). `null`: no vale. */
+function nombreDeCategoria(v: unknown): string | null {
+  const c = s(v).trim();
+  return c && c.length <= 120 ? c : null;
+}
+
+/** El formulario de «Nuevo gasto»: en partes iguales entre `participantes`, o con `partes` y su modo (`reparto`). */
+export function parseExpense(body: unknown): Parsed<WebExpenseInput | WebExactExpenseCall> {
+  const b = (body ?? {}) as Record<string, unknown>;
+  const conPartes = Array.isArray(b.partes);
+  const base = parseEqualExpense(conPartes ? { ...b, participantes: ["x"] } : b);
+  if (!base.ok) return base;
+  const category = b.categoria === undefined || b.categoria === null ? undefined : nombreDeCategoria(b.categoria);
+  if (category === null) return { ok: false, campo: "categoria" };
+  const conCategoria = category ? { category } : {};
+  if (!conPartes) return { ok: true, value: { ...base.value, ...conCategoria } };
+  const parts = partesDe(b.partes as unknown[], base.value.amount);
+  if (!parts) return { ok: false, campo: "partes" };
+  const split = modoDePartes(b.reparto);
+  if (!split) return { ok: false, campo: "reparto" };
+  const { participants: _, ...value } = base.value;
+  return { ok: true, value: { ...value, parts, split, ...conCategoria } };
+}
+
+/** Lo común de un gasto, en partes iguales. La validación de fondo (miembros, divisas, céntimos) la hace el gateway. */
+function parseEqualExpense(body: unknown): Parsed<WebExpenseInput> {
   const b = (body ?? {}) as Record<string, unknown>;
   const groupId = s(b.grupo);
   if (!GROUP_ID_RE.test(groupId)) return { ok: false, campo: "grupo" };
@@ -226,7 +273,7 @@ export interface RegistroParaGrupo {
  * registro (`registro`), y la base comprueba que sigan siéndolo.
  */
 export function parseMoveRecord(body: unknown, registro: RegistroParaGrupo): Parsed<WebMoveRecordInput> {
-  const r = parseExpense({ ...((body ?? {}) as Record<string, unknown>), importe: registro.importe, divisa: registro.divisa, fecha: registro.fecha, pagadoPor: "yo" });
+  const r = parseEqualExpense({ ...((body ?? {}) as Record<string, unknown>), importe: registro.importe, divisa: registro.divisa, fecha: registro.fecha, pagadoPor: "yo" });
   if (!r.ok) return r;
   const { paidBy: _, ...value } = r.value;
   return { ok: true, value: { ...value, record: registro.id, ...(registro.categoria ? { category: registro.categoria } : {}) } };
@@ -340,7 +387,7 @@ export function parseGroupSettings(body: unknown): Parsed<WebUpdateGroupInput> {
   return { ok: true, value: out };
 }
 
-/** El formulario de «Editar gasto»: reparto igual (`participantes`) o cuotas exactas (`partes`). */
+/** El formulario de «Editar gasto»: partes iguales (`participantes`) o `partes`, con su modo si se tocó el reparto. */
 export function parseExpenseEdit(body: unknown): Parsed<WebEditExpenseInput> {
   const b = (body ?? {}) as Record<string, unknown>;
   const groupId = s(b.grupo);
@@ -359,13 +406,15 @@ export function parseExpenseEdit(body: unknown): Parsed<WebEditExpenseInput> {
   if (!KEY_RE.test(paidBy)) return { ok: false, campo: "pagadoPor" };
   const date = s(b.fecha);
   if (!date || !Number.isFinite(Date.parse(date))) return { ok: false, campo: "fecha" };
-  const base = { groupId, id, editId, description, amount, currency, paidBy, date };
+  const category = b.categoria === undefined || b.categoria === null ? b.categoria : (nombreDeCategoria(b.categoria) ?? false);
+  if (category === false) return { ok: false, campo: "categoria" };
+  const base = { groupId, id, editId, description, amount, currency, paidBy, date, ...(category === undefined ? {} : { category }) };
   if (Array.isArray(b.partes)) {
-    const parts = b.partes.map((p) => ({ member: s((p as Record<string, unknown>)?.clave), amount: n((p as Record<string, unknown>)?.importe) }));
-    if (parts.length === 0 || parts.length > 50 || parts.some((p) => !KEY_RE.test(p.member) || !(p.amount >= 0))) return { ok: false, campo: "partes" };
-    const sum = parts.reduce((a, p) => a + centimos(p.amount), 0);
-    if (sum !== centimos(amount)) return { ok: false, campo: "partes" };
-    return { ok: true, value: { ...base, parts } };
+    const parts = partesDe(b.partes, amount);
+    if (!parts) return { ok: false, campo: "partes" };
+    const split = b.reparto === undefined ? undefined : modoDePartes(b.reparto);
+    if (split === null) return { ok: false, campo: "reparto" };
+    return { ok: true, value: { ...base, parts, ...(split ? { split } : {}) } };
   }
   const participants = Array.isArray(b.participantes) ? b.participantes.map(s) : [];
   if (participants.length === 0 || participants.length > 50 || participants.some((p) => !KEY_RE.test(p))) return { ok: false, campo: "participantes" };
@@ -462,6 +511,8 @@ export function writeErrorResponse(r: { error: WebWriteError; detail?: string })
     budget: "presupuesto",
     consent: "acepto",
     role: "admin",
+    split: "reparto",
+    category: "categoria",
   };
   switch (r.error) {
     case "invalid":
@@ -760,7 +811,7 @@ export interface WebExactExpenseInput {
 
 /** El formulario del gasto con cuotas exactas. Las cuotas tienen que sumar el importe al céntimo. */
 export function parseExactExpense(body: unknown): Parsed<WebExactExpenseInput> {
-  const base = parseExpense({
+  const base = parseEqualExpense({
     ...((body ?? {}) as Record<string, unknown>),
     participantes: ["x"],
   });

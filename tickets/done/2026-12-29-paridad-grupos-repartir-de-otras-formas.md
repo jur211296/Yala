@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-grupos-repartir-de-otras-formas
-status: backlog
+status: done
 priority: high
 area: "web, groups"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-31
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - gateway/src/web/groupsWriter.ts
@@ -69,3 +69,15 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-31, YAL-853 y YAL-902)
+
+El servidor lo preparó el PR 1792 (YAL-853); la web, YAL-902. Las pruebas de cierre están en `webapp/test/paridad2-grupos/`.
+
+- **GRU-05.** «Nuevo gasto» y «Editar gasto» reparten en partes iguales, por monto exacto, porcentaje o proporciones (`RepartoGasto.tsx`). La cena al 70/30 de S/ 100 pasa a 84 y 36 al subir a S/ 120. No se guarda lo que no cuadra.
+- **GRU-07.** El gasto lleva su categoría al crear y al editar. El grupo guarda el nombre.
+- **GRU-09.** Las 54 monedas, primero las del grupo, en gasto y en pago. A la lista de la web le faltaba la lira turca.
+- **GRU-25.** Con «una sola moneda», Saldar propone la deuda entera convertida al cambiar de moneda, también en «Personas».
+- **GRU-58.** En un grupo de dos, cuatro opciones de un toque y «Más opciones».
+
+Funciona en producción cuando se despliegue: `web9_13`, después el gateway y después la web.

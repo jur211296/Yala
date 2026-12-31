@@ -1352,6 +1352,10 @@ export interface GrupoDetalle {
   incompleto: boolean;
   menosPagos: boolean;
   unaSolaMoneda: string | null;
+  /** YAL-902: con «una sola moneda», lo que vale hoy 1 de cada divisa en la del grupo, para saldar en otra. */
+  cambio?: Record<string, number> | null;
+  /** El modo en que abre un gasto nuevo. */
+  repartoPorDefecto?: string;
   miembros: { clave: string; nombre: string; rol: string; esTu: boolean }[];
   /** Las claves de los miembros en el orden en que la app reparte: a los primeros les toca el céntimo que sobra. */
   ordenReparto: string[];
