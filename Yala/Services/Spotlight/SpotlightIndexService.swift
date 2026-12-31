@@ -17,10 +17,12 @@
 //  La reconciliación no puede ocupar el hilo principal de una vez (lote 3 de eficiencia, 26-nov-2026): con 16.004
 //  movimientos en el iPhone 14 leerlos con sus relaciones costaba ~1,8 s seguidos, y uno de los dos cierres del vigilante
 //  de iOS en segundo plano (`0x8BADF00D`) cayó ahí dentro. Ahora lee por tramos, cada uno en un contexto propio que se
-//  suelta al terminarlo (sus filas no se quedan vivas en el contexto de la app), y cede el hilo entre tramo y tramo;
-//  las entradas, el plan y el estado guardado se calculan fuera del hilo principal. Al pasar a segundo plano se corta lo
-//  que esté en vuelo y se olvida su firma, así que la vuelta siguiente reconcilia.
-//  Leer los modelos FUERA del hilo principal no se puede: son del main actor (`SWIFT_DEFAULT_ACTOR_ISOLATION`).
+//  suelta al terminarlo (sus filas no se quedan vivas en el contexto de la app); las entradas, el plan y el estado
+//  guardado se calculan fuera del hilo principal. Al pasar a segundo plano se corta lo que esté en vuelo y se olvida su
+//  firma, así que la vuelta siguiente reconcilia.
+//  Los tramos también se leen FUERA del hilo principal (YAL-913, 31-dic-2026): en él costaban ~294 ms con 3.100
+//  movimientos, 2 s después de guardar, encima del vuelo del gasto a su fila. Vale porque cada tramo crea su contexto, lo
+//  usa y lo suelta en el mismo sitio y de él solo salen valores: el molde de `ImportFueraDelHilo`.
 //
 
 import AppIntents
@@ -214,8 +216,8 @@ enum SpotlightIndexService {
     /// Lo que tiene que haber en el índice según el store de ahora.
     ///
     /// Lee los movimientos por tramos de `readSliceSize`, cada tramo en un contexto propio sobre el mismo almacén (sus
-    /// filas se sueltan al terminar el tramo) y cediendo el hilo principal entre uno y otro; lanza `CancellationError`
-    /// si la tarea se cancela entre dos tramos. Las entradas se arman fuera del hilo principal. Lo que el contexto de la
+    /// filas se sueltan al terminar el tramo) y fuera del hilo principal; lanza `CancellationError` si la tarea se
+    /// cancela entre dos tramos. Las entradas se arman también fuera. Lo que el contexto de la
     /// app tenga sin guardar no se ve aquí: entra con su guardado, que vuelve a pedir reconciliar (`updateCache`).
     static func desiredEntries(
         context: ModelContext, spotlightContext fixedContext: SpotlightIndexLogic.Context? = nil
@@ -229,12 +231,14 @@ enum SpotlightIndexService {
         var seen = Set<PersistentIdentifier>()
         var offset = 0
         while true {
-            let slice = try readSlice(container: container, offset: offset, seen: &seen)
-            inputs.append(contentsOf: slice.inputs)
+            // Lo que espera su borrado con «Deshacer» se mira aquí, en el hilo principal, y viaja al tramo como valores.
+            let slice = try await readSlice(container: container, offset: offset, pending: PendingDeletion(.shared))
+            // Lo ya visto en un tramo anterior (un guardado entre dos tramos desplaza las posiciones) se descarta.
+            inputs.append(contentsOf: slice.rows.filter { seen.insert($0.id).inserted }.map(\.input))
             guard slice.fetched >= readSliceSize else { break }
             offset += slice.fetched
-            // Un milisegundo y no `Task.yield()`: el run loop tiene que atender el paso a segundo plano y los toques
-            // entre tramo y tramo (molde de `PanelViewModel.fetchTransactionsInSlices`).
+            // Un respiro entre tramos: el almacén atiende de uno en uno, y así lo que pida la pantalla pasa delante.
+            // Cancelada, la espera lanza y el recorrido se corta aquí.
             try await Task.sleep(for: .milliseconds(1))
         }
         let transactions = inputs
@@ -244,11 +248,34 @@ enum SpotlightIndexService {
         }.value
     }
 
-    /// Un tramo: los movimientos en el orden de siempre desde `offset`, leídos en un contexto que muere al salir. Lo ya
-    /// visto en un tramo anterior (un guardado entre dos tramos desplaza las posiciones) se descarta por su identidad.
-    private static func readSlice(
-        container: ModelContainer, offset: Int, seen: inout Set<PersistentIdentifier>
-    ) throws -> (inputs: [SpotlightIndexLogic.TransactionInput], fetched: Int) {
+    /// Lo que `RecordPendingDeletion` esconde ahora, en valores que pueden salir del hilo principal.
+    nonisolated struct PendingDeletion: Sendable {
+        let ids: Set<PersistentIdentifier>
+        let transferPairIDs: Set<String>
+
+        @MainActor init(_ pending: RecordPendingDeletion) {
+            ids = pending.pendingIDs
+            transferPairIDs = pending.pendingTransferPairIDs
+        }
+
+        /// La misma respuesta que `RecordPendingDeletion.hides`.
+        func hides(_ id: PersistentIdentifier, transferPairID: String?) -> Bool {
+            ids.contains(id) || transferPairID.map(transferPairIDs.contains) ?? false
+        }
+    }
+
+    /// Un tramo leído: solo valores. Ningún `TransactionItem` sale de su contexto.
+    nonisolated private struct Slice: Sendable {
+        let rows: [(id: PersistentIdentifier, input: SpotlightIndexLogic.TransactionInput)]
+        let fetched: Int
+    }
+
+    /// Un tramo: los movimientos en el orden de siempre desde `offset`, leídos fuera del hilo principal en un contexto
+    /// que nace y muere aquí.
+    @concurrent
+    nonisolated private static func readSlice(
+        container: ModelContainer, offset: Int, pending: PendingDeletion
+    ) async throws -> Slice {
         let sliceContext = ModelContext(container)
         sliceContext.autosaveEnabled = false
         var descriptor = FetchDescriptor<TransactionItem>(sortBy: [
@@ -257,32 +284,47 @@ enum SpotlightIndexService {
         ])
         descriptor.fetchOffset = offset
         descriptor.fetchLimit = readSliceSize
-        descriptor.relationshipKeyPathsForPrefetching = [\.category, \.subcategory, \.account]
+        // Todo lo que lee `input(of:)`: el hilo principal puede borrar una etiqueta con el tramo a medias.
+        descriptor.relationshipKeyPathsForPrefetching = [\.category, \.subcategory, \.account, \.tags]
         let transactions = try sliceContext.fetch(descriptor)
-        let pendingDeletion = RecordPendingDeletion.shared
-        var inputs: [SpotlightIndexLogic.TransactionInput] = []
-        inputs.reserveCapacity(transactions.count)
-        for tx in transactions where seen.insert(tx.persistentModelID).inserted {
-            inputs.append(SpotlightIndexLogic.TransactionInput(
-                recordToken: SpotlightRecordLink.token(for: tx.persistentModelID),
-                date: tx.date,
-                amount: tx.amount,
-                currencyCode: tx.currencyCode,
-                note: tx.note,
-                categoryName: tx.category?.name,
-                subcategoryName: tx.subcategory?.name,
-                accountName: tx.account?.name,
-                tagNames: (tx.tags ?? []).map(\.name),
-                isIncome: TransactionClassificationLogic.isIncome(tx),
-                isTransfer: tx.transferPairID != nil,
-                isBalanceAdjustment: tx.balanceAdjustmentType != nil,
-                // «Oculta su historial» (`Account.keepsHistory`): una cuenta archivada sigue enseñando sus registros.
-                accountExcludedFromStatistics: tx.account.map { !$0.keepsHistory } ?? false,
-                isGroupBridged: tx.splitExpenseID != nil || tx.splitSettlementID != nil,
-                isPendingDeletion: pendingDeletion.hides(tx.persistentModelID, transferPairID: tx.transferPairID)
-            ))
+        let rows = transactions.map { tx in
+            (id: tx.persistentModelID, input: input(of: tx, pending: pending))
         }
-        return (inputs, transactions.count)
+        return Slice(rows: rows, fetched: transactions.count)
+    }
+
+    /// Lo que mira el índice de un movimiento. `nonisolated`: lo lee quien tenga el contexto del movimiento.
+    nonisolated static func input(
+        of tx: TransactionItem, pending: PendingDeletion
+    ) -> SpotlightIndexLogic.TransactionInput {
+        let account = tx.account
+        let amount = tx.amount
+        let converted = tx.amountInPreferredCurrency
+        // El criterio de `TransactionClassificationLogic.isIncome(_:)`, que es del hilo principal: sin convertido escrito
+        // (`CashFlowCalculator.storedConversionIsMissing`) manda el signo del nativo. Un test los compara.
+        let signed = converted == 0 && amount != 0 ? amount : converted
+        return SpotlightIndexLogic.TransactionInput(
+            recordToken: SpotlightRecordLink.token(for: tx.persistentModelID),
+            date: tx.date,
+            amount: amount,
+            currencyCode: tx.currencyCode,
+            note: tx.note,
+            categoryName: tx.category?.name,
+            subcategoryName: tx.subcategory?.name,
+            accountName: account?.name,
+            tagNames: (tx.tags ?? []).map(\.name),
+            isIncome: TransactionClassificationLogic.isIncome(
+                categoryIsIncome: tx.category?.isIncome, signedAmount: signed),
+            isTransfer: tx.transferPairID != nil,
+            isBalanceAdjustment: tx.balanceAdjustmentType != nil,
+            // «Oculta su historial» (`Account.keepsHistory`): una cuenta archivada sigue enseñando sus registros.
+            accountExcludedFromStatistics: account.map {
+                !AccountScopeLogic.keepsHistory(
+                    isExcludedFromStatistics: $0.excludeFromStatistics, isArchived: $0.isArchived)
+            } ?? false,
+            isGroupBridged: tx.splitExpenseID != nil || tx.splitSettlementID != nil,
+            isPendingDeletion: pending.hides(tx.persistentModelID, transferPairID: tx.transferPairID)
+        )
     }
 
     /// Lo que decide si la vuelta a primer plano reconcilia (`SpotlightAlVolver`): lo que puede cambiar el índice.

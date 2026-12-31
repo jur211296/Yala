@@ -4,7 +4,7 @@ status: backlog
 priority: medium
 area: "panel, groups, performance"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-31
 source: Análisis de rendimiento en el iPhone 14 (YAL-845).
 toca: Yala/App/Models/AppRouter.swift, Yala/App/Views/Shared/RouterConsumer.swift, Yala/App/Views/Panel/BudgetsWidget.swift, Yala/App/Views/Panel/PanelView.swift, Yala/App/Views/Groups/GroupDetailView.swift, Yala/App/ViewModels/GroupDetailViewModel.swift, Yala/Services/CloudSync/CloudAuthService.swift, YalaTests/, qa/coverage/
 ---
@@ -32,3 +32,11 @@ Desplazar el Panel: 15,7, 27,5 y 38 ms de tirón por segundo (Apple llama críti
 **Propuesta.** `markReady` no avisa si no hay nada en cola. La medida de las tarjetas se guarda en el `cache` del `Layout`. La sesión se lee una vez por carga. Si el grupo ya tiene datos en el teléfono, entra sin esqueleto.
 
 **Listo cuando**, en el iPhone 14 con la misma semilla y mediana de 3: volver al Panel ≤ 250 ms desde las cinco páginas, abrir un grupo ≤ 300 ms, y en el vídeo de abrir un grupo con datos no aparece el esqueleto. Los avisos y ofertas siguen saliendo (tests del router).
+
+## Estado (31-dic-2026)
+
+**Código hecho y probado, sin medir en el iPhone 14** (YAL-913): el teléfono estuvo `unavailable` toda la sesión. El ticket sigue en backlog hasta tener las cifras.
+
+**Qué cambió.** El router no avisa con la cola vacía, las tarjetas pequeñas guardan su medida, la sesión se lee una vez por carga y un grupo con datos en el teléfono entra sin esqueleto. El desplazamiento del Panel no se tocó.
+
+**Falta.** En el iPhone 14, mediana de 3: volver al Panel ≤ 250 ms desde las cinco páginas, abrir un grupo ≤ 300 ms y el vídeo de abrir un grupo. Volver a medir el desplazamiento del Panel antes de tocarlo. Todo listo para correrlo: `docs/rendimiento/2026-12-30-arreglos-resto/scripts/medir.sh`, con las dos builds en `~/Claude/entregas/2026-12-31-rendimiento-arreglos-resto/` de la Max (`antes/` y `despues/`). La card de la medición es YAL-952.

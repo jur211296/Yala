@@ -86,6 +86,11 @@ enum MascotaReglas {
     /// duplica el gasto (11 animadas quietas: 42–43 %). Por batería, no por fluidez: una sola se mueve.
     static let animadasALaVez = 1
 
+    /// Los segundos sin tocar la pantalla tras los que la Gota viva del «+» se duerme (Jürgen, 30-dic-2026). Cada dibujo
+    /// suyo, por chico que sea, obliga a recomponer la pantalla: con el Panel quieto gastaba el 13,5 % del procesador de un
+    /// iPhone 14, y sin ella, el 0,8 %.
+    nonisolated static let sinToquesParaDormir: TimeInterval = 10
+
     /// ¿Se muestra la mascota en este sitio? La función pura detrás de `AppPreferences.muestraMascota(en:)`.
     static func muestra(
         en sitio: MascotaSitio,

@@ -4,7 +4,7 @@ status: backlog
 priority: low
 area: "mascota, performance"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-31
 source: Análisis de rendimiento en el iPhone 14 (YAL-845).
 toca: Yala/App/DesignSystem/Mascota/MascotaGota.swift, Yala/App/Views/Shared/GotaVivaSobreElMas.swift, Yala/App/DesignSystem/Mascota/MascotaReglas.swift, YalaTests/Mascota/, qa/coverage/
 ---
@@ -29,3 +29,11 @@ Lo que queda es el vidrio y la composición de la pantalla: cada dibujo, por chi
 **Propuesta.** A los 10 s sin toques, la respiración termina su ciclo y la línea de tiempo se para. Con Reducir movimiento no cambia nada.
 
 **Listo cuando**, en el iPhone 14 con el Panel quieto y pasados 15 s, el procesador de Yala más `backboardd` queda en ≤ 2 % y la Gota despierta en el primer toque.
+
+## Estado (31-dic-2026)
+
+**Código hecho y probado, sin medir en el iPhone 14** (YAL-913): el teléfono estuvo `unavailable` toda la sesión. El ticket sigue en backlog hasta tener las cifras.
+
+**Qué cambió.** A los 10 s sin toques la Gota del «+» termina la respiración, cierra los ojos y deja de dibujarse. El primer toque en cualquier parte de la ventana la despierta. Con Reducir movimiento no cambia nada.
+
+**Falta.** En el iPhone 14, con el Panel quieto y pasados 15 s: Yala más `backboardd` ≤ 2 %. Todo listo para correrlo: `docs/rendimiento/2026-12-30-arreglos-resto/scripts/medir.sh`, con las dos builds en `~/Claude/entregas/2026-12-31-rendimiento-arreglos-resto/` de la Max (`antes/` y `despues/`). La card de la medición es YAL-952.

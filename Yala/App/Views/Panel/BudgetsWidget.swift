@@ -363,16 +363,38 @@ struct SmallCardMinHeightLayout: Layout {
     /// Sin esto se queda en el mínimo (o en el alto de su pareja) aunque su contenido pida más.
     var growsWithContent = true
 
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    /// El tamaño ideal de la tarjeta para cada ancho que le propusieron. Medirla recorre todo su contenido, y el Panel se
+    /// lo preguntaba varias veces por pasada, también oculto (YAL-913). SwiftUI llama a `updateCache` en cuanto cambia el
+    /// contenido, y ahí se vacía.
+    struct Medidas {
+        fileprivate(set) var ideales: [CGFloat?: CGSize] = [:]
+    }
+
+    func makeCache(subviews: Subviews) -> Medidas { Medidas() }
+
+    func updateCache(_ cache: inout Medidas, subviews: Subviews) { cache.ideales.removeAll() }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout Medidas) -> CGSize {
         guard let card = subviews.first else { return .zero }
         guard let minHeight else { return card.sizeThatFits(proposal) }
-        let ideal = card.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil))
         // Si la fila del par le propone más alto (su pareja crece con el texto grande), lo llena: así las dos miden igual.
         let offered = proposal.height.flatMap { $0.isFinite ? $0 : nil } ?? 0
+        // Con el texto normal el alto no depende del contenido: no hay nada que medir.
+        if !growsWithContent, let width = proposal.width {
+            return CGSize(width: width, height: max(minHeight, offered))
+        }
+        let ideal = ideal(of: card, width: proposal.width, cache: &cache)
         return CGSize(width: proposal.width ?? ideal.width, height: growsWithContent ? max(minHeight, ideal.height, offered) : max(minHeight, offered))
     }
 
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    private func ideal(of card: LayoutSubview, width: CGFloat?, cache: inout Medidas) -> CGSize {
+        if let medida = cache.ideales[width] { return medida }
+        let medida = card.sizeThatFits(ProposedViewSize(width: width, height: nil))
+        cache.ideales[width] = medida
+        return medida
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Medidas) {
         guard let card = subviews.first else { return }
         card.place(at: bounds.origin, proposal: ProposedViewSize(width: bounds.width, height: bounds.height))
     }

@@ -261,7 +261,9 @@ struct FinancialReportView: View {
     // MARK: - Comparativa
 
     private var comparativaContent: some View {
-        ScrollView(.vertical, showsIndicators: false) {
+        // Los dos nombres, una vez por pasada: la cabecera, la frase y cada fila los leían por su cuenta (YAL-913).
+        let nombres = nombresDePeriodos
+        return ScrollView(.vertical, showsIndicators: false) {
             // Los márgenes de `scrollViewGlassEdges` no van con la barra de chips, que pone los suyos.
             ReportChipsHeaderStack(horizontalBleed: DS.Spacing.lg) {
                 VStack(spacing: DS.Spacing.xl) {
@@ -270,13 +272,13 @@ struct FinancialReportView: View {
                     ContextualGuideBanner.comparative()
                         .padding(.horizontal, DS.Spacing.lg)
                     filterBar
-                    comparisonHeader
+                    comparisonHeader(nombres)
                     GroupingChipsBar(state: $viewModel.groupingState)
                     accountCardGroupingPicker
 
                     if viewModel.hasData {
                         allTimeCard
-                        pivotTable
+                        pivotTable(nombres)
 
                         // «Te quedó» (= neto con signo) no aplica en Solo Gastos (sin ingresos);
                         // el comparativo de gasto ya está en la fila raíz "Gastos" del pivot.
@@ -287,8 +289,8 @@ struct FinancialReportView: View {
                                 variation: viewModel.netFlowVariation,
                                 currencyCode: preferredCurrencyCode,
                                 showsComparison: viewModel.supportsComparison,
-                                previousPeriodName: comparedPeriodName?.inSentence ?? "",
-                                previousIsDayRange: comparedPeriodName?.isDayRange ?? false,
+                                previousPeriodName: nombres.comparado?.inSentence ?? "",
+                                previousIsDayRange: nombres.comparado?.isDayRange ?? false,
                                 currentIsApproximate: viewModel.netFlowCurrentIsApproximate,
                                 previousIsApproximate: viewModel.netFlowPreviousIsApproximate
                             )
@@ -324,6 +326,16 @@ struct FinancialReportView: View {
         PivotColumnWidths(current: currentColumnWidth, change: changeColumnWidth, previous: previousColumnWidth)
     }
 
+    /// El período que se mira y el tramo con el que se compara, como se escriben en la Comparativa.
+    private struct NombresDePeriodos {
+        let actual: ComparativeLabelsLogic.Name
+        let comparado: ComparativeLabelsLogic.Name?
+    }
+
+    private var nombresDePeriodos: NombresDePeriodos {
+        NombresDePeriodos(actual: currentPeriodName, comparado: comparedPeriodName)
+    }
+
     /// El nombre del período que se mira («Octubre»; en curso, el tramo que entra: «1–7 nov», decisión 32 de 2.3).
     private var currentPeriodName: ComparativeLabelsLogic.Name {
         ComparativeLabelsLogic.currentName(
@@ -347,12 +359,12 @@ struct FinancialReportView: View {
     /// El monto anterior en su propia columna solo en ventana ancha; en el iPhone, debajo del actual.
     private var showsPreviousColumn: Bool { horizontalSizeClass == .regular }
 
-    private var pivotTable: some View {
+    private func pivotTable(_ nombres: NombresDePeriodos) -> some View {
         LazyVStack(spacing: DS.Spacing.none) {
-            if comparedPeriodName != nil {
+            if let comparado = nombres.comparado {
                 PivotHeaderRow(
-                    currentName: currentPeriodName.column,
-                    previousName: comparedPeriodName?.column ?? "",
+                    currentName: nombres.actual.column,
+                    previousName: comparado.column,
                     widths: pivotColumnWidths,
                     showsPreviousColumn: showsPreviousColumn
                 )
@@ -366,10 +378,10 @@ struct FinancialReportView: View {
                     showsComparison: viewModel.supportsComparison,
                     widths: pivotColumnWidths,
                     showsPreviousColumn: showsPreviousColumn,
-                    currentPeriodName: currentPeriodName.inSentence,
-                    previousPeriodName: comparedPeriodName?.inSentence ?? "",
-                    previousIsDayRange: comparedPeriodName?.isDayRange ?? false,
-                    previousPeriodColumnName: comparedPeriodName?.column ?? ""
+                    currentPeriodName: nombres.actual.inSentence,
+                    previousPeriodName: nombres.comparado?.inSentence ?? "",
+                    previousIsDayRange: nombres.comparado?.isDayRange ?? false,
+                    previousPeriodColumnName: nombres.comparado?.column ?? ""
                 )
 
                 if row.id != viewModel.flattenedRows.last?.id {
@@ -542,10 +554,10 @@ struct FinancialReportView: View {
     /// «Octubre comparado con setiembre» y los dos chips en palabras. En la Comparativa sustituye a la frase-menú de
     /// Estadísticas (decisión de la variante 3: frase arriba y chips).
     @ViewBuilder
-    private var comparisonHeader: some View {
-        if let compared = comparedPeriodName {
+    private func comparisonHeader(_ nombres: NombresDePeriodos) -> some View {
+        if let compared = nombres.comparado {
             ReportComparisonHeader(
-                heading: ComparativeLabelsLogic.heading(current: currentPeriodName, compared: compared),
+                heading: ComparativeLabelsLogic.heading(current: nombres.actual, compared: compared),
                 // Con o sin «Mostrar variaciones»: en la Comparativa elegir con qué comparar no depende de ese ajuste.
                 showsChips: PreviousPeriodHelper.isSelectorVisible(for: viewModel.detailPeriod),
                 previousTitle: ComparativeLabelsLogic.previousChipTitle(for: viewModel.detailPeriod),

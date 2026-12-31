@@ -1,0 +1,12 @@
+{
+  "scenarioIDs": [
+    "YAL-913-VOLVER-AL-PANEL"
+  ],
+  "coverage": "2026-12-31 (card YAL-913): una pantalla lista no avisa al router con la cola vacía y las ofertas en cola siguen saliendo; la tarjeta pequeña guarda su medida y crece o encoge con su contenido con texto grande. unit:YalaTests/RendimientoArreglosResto/AvisosDelRouterTests y PanelYFormularioTests. Falta medir los tiempos en el iPhone 14.",
+  "lastVerified": "2026-12-31",
+  "codeGlobs": [
+    "Yala/App/Models/AppRouter.swift",
+    "Yala/App/Views/Panel/BudgetsWidget.swift",
+    "Yala/App/Views/Panel/PanelView.swift"
+  ]
+}

@@ -122,6 +122,8 @@ struct AppRouterTests {
 
     @MainActor @Test func markReady_bumpsRevision() {
         let router = freshRouter()
+        // Con algo en cola: con la cola vacía ya no avisa (YAL-913, `AvisosDelRouterTests`).
+        router.enqueue(.presentInboxSheet)
         let before = router.revision
         router.markReady(.panel, in: nil)
         #expect(router.revision > before)

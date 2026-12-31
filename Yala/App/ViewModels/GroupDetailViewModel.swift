@@ -48,6 +48,11 @@ final class GroupDetailViewModel {
     /// skeleton en vez de contenido a medio poblar (espejo de `GroupsViewModel.hasLoadedOnce`).
     private(set) var isReady: Bool = false
 
+    /// `true` desde el primer `setContext`. El detalle no monta sus pestañas hasta entonces: la carga es síncrona y va en
+    /// su `onAppear`, así que montarlas antes ponía un esqueleto que se fundía encima de los gastos ya leídos (YAL-913).
+    /// Si tras el intento aún no hay nada que enseñar (`isReady` sigue en `false`), el esqueleto sale como siempre.
+    private(set) var entradaIntentada = false
+
     /// Card th4n: el grupo se abrió desde su aviso y el esqueleto se queda hasta que baje el cambio que avisa (o venza
     /// `notificationEntryHoldCeiling`). Mientras, un `fetchData()` carga pero no marca `isReady`.
     private var holdsForNotificationSync = false
@@ -115,8 +120,74 @@ final class GroupDetailViewModel {
     /// aquí cuelgan los dos banners de estado de `GroupDetailView` (:136 y :138), así que el
     /// rechazado se quedaba sin cartel y —porque `discardRejectedGroup` solo se llama desde ese
     /// banner— sin salida.
-    var currentUserMember: SplitMember? {
-        GroupExpenseService.resolveCurrentUserMember(from: members)
+    var currentUserMember: SplitMember? { identidad.miembro }
+
+    /// Quién soy en este grupo y qué puedo hacer, resuelto una vez y guardado mientras no cambie nada de lo que lo decide.
+    ///
+    /// Cada resolución lee la sesión en el Llavero (`CloudAuthService.currentUserID`), y el detalle lo pregunta en más de
+    /// veinte sitios de su `body`: ~33 ms al abrir un grupo en un iPhone 14 (YAL-913). La clave se rehace en cada lectura
+    /// con lo que NO cuesta —las filas, el grupo, los avisos de sesión, la identidad de iCloud—, así que un cambio de rol
+    /// o de sesión se ve en el acto y la vista sigue observando a los miembros. Lo único que la clave no ve es la sesión
+    /// que el SDK borra por su cuenta, que no avisa: esa la recoge la siguiente carga, que olvida lo guardado.
+    private struct Identidad {
+        struct Fila: Equatable {
+            let id: PersistentIdentifier
+            let userID: String?
+            let memberKey: String?
+            let cloudKitUserRecordID: String?
+            let isCurrentUser: Bool
+            let estado: String
+            let role: String
+            let esDueño: Bool
+            let joinedAt: Date
+        }
+
+        struct Clave: Equatable {
+            let filas: [Fila]
+            let grupoEsMio: Bool
+            let grupoDelBackend: Bool
+            let sesion: Int
+            let backend: Bool
+            let iCloud: String?
+        }
+
+        let clave: Clave
+        let miembro: SplitMember?
+        let esAdmin: Bool
+        let gestionaSaldosIniciales: Bool
+    }
+
+    @ObservationIgnored private var identidadGuardada: Identidad?
+
+    /// Solo con el grupo legible, o ya soltado (sin miembros): lee `group` y `members`.
+    private var identidad: Identidad {
+        let legible = !isGroupGone
+        let clave = Identidad.Clave(
+            filas: members.map {
+                Identidad.Fila(
+                    id: $0.persistentModelID, userID: $0.userID, memberKey: $0.memberKey,
+                    cloudKitUserRecordID: $0.cloudKitUserRecordID, isCurrentUser: $0.isCurrentUser,
+                    estado: $0.status, role: $0.role, esDueño: $0.isGroupOwner, joinedAt: $0.joinedAt)
+            },
+            grupoEsMio: legible && group.isOwner,
+            grupoDelBackend: legible && group.isBackendGroup,
+            // No `sessionEpoch`: el cierre lo sube antes de soltar la sesión, y esto avisa también al terminar.
+            sesion: CloudSessionRevision.shared.value,
+            backend: CloudSyncFlags.groupsBackendEnabled,
+            iCloud: GroupUserIdentityService.shared.cachedRecordName
+        )
+        if let identidadGuardada, identidadGuardada.clave == clave { return identidadGuardada }
+        let nueva = CloudAuthService.shared.leyendoLaSesionUnaVez {
+            Identidad(
+                clave: clave,
+                miembro: GroupExpenseService.resolveCurrentUserMember(from: members),
+                esAdmin: legible && GroupAdminPermissionLogic.isAdmin(group: group, members: members),
+                gestionaSaldosIniciales: legible
+                    && OpeningBalancePermissionLogic.canManage(group: group, members: members)
+            )
+        }
+        identidadGuardada = nueva
+        return nueva
     }
 
     var activeMembers: [SplitMember] {
@@ -147,7 +218,7 @@ final class GroupDetailViewModel {
     /// La misma decisión que `GroupService.requireCurrentUserAdmin` aplica al guardar.
     var isCurrentUserAdmin: Bool {
         guard !isGroupGone else { return false }
-        return GroupAdminPermissionLogic.isAdmin(group: group, members: members)
+        return identidad.esAdmin
     }
 
     /// Card yd2w: gestiona los saldos iniciales el dueño o cualquier admin activo. La misma decisión que
@@ -155,7 +226,7 @@ final class GroupDetailViewModel {
     var isOpeningBalanceManager: Bool {
         guard !isGroupGone else { return false }
         // Card hfhs: en un grupo del backend, como `is_group_admin` (cualquier fila mía admin), no la fila canónica.
-        return OpeningBalancePermissionLogic.canManage(group: group, members: members)
+        return identidad.gestionaSaldosIniciales
     }
 
     /// Card jqgy: cómo se pinta la sección «Saldos iniciales» de Miembros. En un grupo congelado se ve sin dejar cambiar.
@@ -203,6 +274,7 @@ final class GroupDetailViewModel {
     func setContext(_ context: ModelContext) {
         self.modelContext = context
         loadData()
+        entradaIntentada = true
     }
 
     /// Suelta el grupo borrado (salir de él, «Transferir y salir», o un borrado que llega por sync): cancela la recarga
@@ -332,6 +404,8 @@ final class GroupDetailViewModel {
         guard let context = modelContext else { return }
         // Una recarga que llega con el grupo ya borrado (la del freno, la de cerrar una hoja) lo leería.
         guard !isGroupGone else { return }
+        // Una carga vuelve a preguntar quién soy: la sesión pudo caducar sin avisar (`identidad`).
+        identidadGuardada = nil
         // Con contexto presente, tras el INTENTO marcamos listo (mostrar contenido/estado, no un
         // skeleton eterno si un fetch falla) — espeja el diseño temprano de `hasLoadedOnce` en
         // GroupsViewModel. Sin contexto (carrera de bootstrap) NO se marca → sigue el skeleton.

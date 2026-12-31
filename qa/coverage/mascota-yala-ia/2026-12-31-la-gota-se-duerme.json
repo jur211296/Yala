@@ -1,0 +1,12 @@
+{
+  "scenarioIDs": [
+    "YAL-913-LA-GOTA-SE-DUERME"
+  ],
+  "coverage": "2026-12-31 (card YAL-913): a los 10 s sin toques la Gota del «+» termina su respiración, cierra los ojos y deja de dibujarse; el primer toque la despierta, y con Reducir movimiento no cambia nada. unit:YalaTests/RendimientoArreglosResto/GotaDormidaTests. Falta medir los tiempos en el iPhone 14.",
+  "lastVerified": "2026-12-31",
+  "codeGlobs": [
+    "Yala/App/DesignSystem/Mascota/MascotaGota.swift",
+    "Yala/App/DesignSystem/Mascota/MascotaReglas.swift",
+    "Yala/App/Views/Shared/GotaVivaSobreElMas.swift"
+  ]
+}

@@ -36,6 +36,8 @@ struct MascotaGota: View {
     var creceConTexto: Bool = true
     /// Cómo se mueve cuando anima.
     var ritmo: MascotaRitmo = .delEstado
+    /// Cuándo se duerme y cuándo despertó la Gota viva del «+». Sin ella no se duerme nunca.
+    var vigilia: VigiliaDeLaGota = .init()
 
     @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
     @Environment(\.dynamicTypeSize) private var tipoDeLetra
@@ -47,8 +49,8 @@ struct MascotaGota: View {
             Group {
                 if MascotaGota.anima(pedida: animada, permitida: animacionPermitida, reducirMovimiento: reducirMovimiento) {
                     if ritmo == .vivaDelMas {
-                        TimelineView(CompasDeLaGotaViva()) { linea in
-                            lienzo(lado: visible, pose: ritmo.pose(estado, en: linea.date))
+                        TimelineView(CompasDeLaGotaViva(vigilia: vigilia)) { linea in
+                            lienzo(lado: visible, pose: vigilia.pose(en: linea.date))
                         }
                     } else {
                         TimelineView(.animation(minimumInterval: MascotaGota.intervalo)) { linea in
@@ -90,7 +92,12 @@ struct MascotaGota: View {
 /// iPhone 14 ocupado con el Panel quieto: 8,4 % de CPU de Yala y ~20 % del sistema recomponiendo la pantalla (29-dic-2026).
 /// Respirando se mueve menos de medio píxel cada octavo de segundo, así que ahí va a 8 por segundo; el parpadeo y el
 /// saltito siguen a 30. El movimiento es el mismo (`MascotaPose.vivaDelMas`).
+///
+/// Con la hora de dormirse puesta, las entradas se acaban al cerrar los ojos: sin entradas no hay dibujos, y la pantalla
+/// deja de recomponerse.
 nonisolated struct CompasDeLaGotaViva: TimelineSchedule {
+    var vigilia = VigiliaDeLaGota()
+
     static let respirando: TimeInterval = 1.0 / 8.0
     static let enUnGesto: TimeInterval = 1.0 / 30.0
 
@@ -109,11 +116,64 @@ nonisolated struct CompasDeLaGotaViva: TimelineSchedule {
     }
 
     func entries(from inicio: Date, mode: TimelineScheduleMode) -> AnyIterator<Date> {
-        var siguiente = inicio
+        var siguiente: Date? = inicio
         return AnyIterator {
-            defer { siguiente += Self.espera(segundo: siguiente.timeIntervalSinceReferenceDate) }
-            return siguiente
+            guard let actual = siguiente else { return nil }
+            siguiente = vigilia.siguiente(a: actual)
+            return actual
         }
+    }
+}
+
+/// Cuándo se duerme la Gota viva del «+» y cuándo despertó. Pura: la hora la pone `VigiaDeLaGota`, que oye los toques.
+nonisolated struct VigiliaDeLaGota: Equatable, Sendable {
+    /// Cuándo empieza a dormirse. `nil`: despierta.
+    var duerme: Date?
+    /// Cuándo la despertó un toque. Solo dura lo que tarda en abrir los ojos.
+    var desperto: Date?
+
+    /// Lo que tarda en cerrar los ojos al dormirse y en abrirlos al despertar.
+    static let transicion: TimeInterval = 0.4
+
+    /// Cuándo se duerme si a las `ahora` ya toca: al acabar la respiración en curso y sin cortar un saltito.
+    static func horaDeDormir(desde ahora: Date) -> Date {
+        let t = ahora.timeIntervalSinceReferenceDate
+        let fin = (t / MascotaPose.respiracionViva).rounded(.up) * MascotaPose.respiracionViva
+        let salto = fin - (fin / MascotaPose.saltoViva).rounded(.down) * MascotaPose.saltoViva
+        let trasElSalto = salto < MascotaPose.duracionSaltoViva ? fin + MascotaPose.duracionSaltoViva - salto : fin
+        return Date(timeIntervalSinceReferenceDate: trasElSalto)
+    }
+
+    /// Cuánto lleva cerrando los ojos, de 0 (despierta) a 1 (dormida).
+    func sueno(en fecha: Date) -> Double {
+        if let duerme, fecha >= duerme { return min(1, fecha.timeIntervalSince(duerme) / Self.transicion) }
+        if let desperto, fecha >= desperto { return max(0, 1 - fecha.timeIntervalSince(desperto) / Self.transicion) }
+        return 0
+    }
+
+    /// El dibujo que sigue al de `fecha`, o `nil` si ya duerme y no hay más que dibujar.
+    func siguiente(a fecha: Date) -> Date? {
+        if let duerme, fecha >= duerme {
+            let fin = duerme.addingTimeInterval(Self.transicion)
+            return fecha >= fin ? nil : min(fecha.addingTimeInterval(CompasDeLaGotaViva.enUnGesto), fin)
+        }
+        let espera = sueno(en: fecha) > 0
+            ? CompasDeLaGotaViva.enUnGesto
+            : CompasDeLaGotaViva.espera(segundo: fecha.timeIntervalSinceReferenceDate)
+        let siguiente = fecha.addingTimeInterval(espera)
+        return duerme.map { min($0, siguiente) } ?? siguiente
+    }
+}
+
+extension VigiliaDeLaGota {
+    /// La pose de la Gota viva a esa hora: su movimiento de siempre, quieta con los ojos cerrados si duerme, y de una a
+    /// otra sin saltos. Al dormirse parte de la pose en que paró: un saltito que tocara justo entonces no empieza.
+    @MainActor
+    func pose(en fecha: Date) -> MascotaPose {
+        let sueno = sueno(en: fecha)
+        let viva = duerme.map { min($0, fecha) } ?? fecha
+        let despierta = MascotaPose.vivaDelMas(segundo: viva.timeIntervalSinceReferenceDate)
+        return sueno == 0 ? despierta : despierta.durmiendose(CGFloat(sueno))
     }
 }
 
@@ -142,6 +202,8 @@ extension MascotaPose {
     static let duracionSaludo: Double = 1.4
     /// La Gota viva del «+»: parpadea cada 4 s y da un saltito de 1,4 s cada 12 s (opción 6C).
     nonisolated static let parpadeoViva: Double = 4
+    /// Lo que dura una respiración.
+    nonisolated static let respiracionViva: Double = 3.6
     nonisolated static let saltoViva: Double = 12
     /// En qué punto de su ciclo de 4 s empieza a cerrar los ojos.
     nonisolated static let inicioParpadeoViva: Double = 0.93
@@ -159,14 +221,30 @@ extension MascotaPose {
     /// 12 s. Cara de reposo. El saltito sube 16 de 200 (≈4 pt a 48 pt): se nota sin distraer y no sale del cuadro.
     static func vivaDelMas(segundo t: Double) -> MascotaPose {
         var p = MascotaPose()
-        let r = suave(fraccion(t, 3.6))
+        let r = suave(fraccion(t, respiracionViva))
         p.cuerpoEscalaX = 1 + 0.025 * r
         p.cuerpoEscalaY = 1 - 0.035 * r
-        p.ojosEscalaY = interpola(fraccion(t, parpadeoViva), [(0, 1), (inicioParpadeoViva, 1), (0.96, 0.1), (1, 1)])
+        p.ojosEscalaY = interpola(fraccion(t, parpadeoViva), [(0, 1), (inicioParpadeoViva, 1), (0.96, ojosCerrados), (1, 1)])
         let enElSalto = fraccion(t, saltoViva) * saltoViva
         if enElSalto < duracionSaltoViva {
             saltito(&p, enElSalto / duracionSaltoViva, altura: 16)
         }
+        return p
+    }
+
+    /// Los ojos cerrados de la Gota viva: los del parpadeo.
+    static let ojosCerrados: CGFloat = 0.1
+
+    /// Esta pose de la Gota viva camino de dormirse: con `sueno` 1, quieta, asentada y con los ojos cerrados.
+    func durmiendose(_ sueno: CGFloat) -> MascotaPose {
+        func hacia(_ desde: CGFloat, _ hasta: CGFloat) -> CGFloat { desde + (hasta - desde) * sueno }
+        var p = self
+        p.desplazamientoY = hacia(desplazamientoY, 0)
+        p.escalaX = hacia(escalaX, 1)
+        p.escalaY = hacia(escalaY, 1)
+        p.cuerpoEscalaX = hacia(cuerpoEscalaX, 1)
+        p.cuerpoEscalaY = hacia(cuerpoEscalaY, 1)
+        p.ojosEscalaY = hacia(ojosEscalaY, min(ojosEscalaY, Self.ojosCerrados))
         return p
     }
 
