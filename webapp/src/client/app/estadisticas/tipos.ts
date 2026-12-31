@@ -59,6 +59,8 @@ export interface Reparto {
   cuentas: Trozo[];
   /** Un movimiento con dos etiquetas cuenta entero en las dos. */
   etiquetas: Trozo[];
+  /** Lo que suman las etiquetas y cuánto cambió. Un servidor anterior no lo manda. */
+  total_etiquetas?: { importe: number; variacion: number | null };
   necesidades: Trozo[];
 }
 

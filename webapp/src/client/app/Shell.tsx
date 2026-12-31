@@ -43,10 +43,13 @@ import { contenidoAvatar, estiloDePreferencias, fijarPreferencias, periodoInicia
 import { colorSeguro, COLOR_POR_DEFECTO, iconoLucide } from "./simbolos";
 import { Panel } from "./Panel";
 import { calendarioDelPanel, consultaDelGasto, leerEstadoPanel } from "./panel/Tarjetas";
+import { aspectoDe } from "../../worker/lecturas/disenoTarjeta";
+import { fondoDe } from "./tarjeta/Cara";
+import { ConMenuDeCuenta } from "./MenuDeCuenta";
 import { cifraDeCuenta } from "./panel/cuentas";
 import { nombrePeriodo } from "./RegistrosFiltros";
 import { tPanel } from "../i18n/areas/panel";
-import { escribirPeriodo, leerPeriodo } from "../../worker/lecturas/periodos";
+import { escribirPeriodo, leerPeriodo, type Periodo } from "../../worker/lecturas/periodos";
 import { Registros } from "./Registros";
 import { Bandeja, type BandejaConTope } from "./Bandeja";
 import { leerBandeja } from "./bandejaDeGrupos";
@@ -271,7 +274,7 @@ export function rotuloDeLoGastado(data: CuentasData | null): string | null {
 }
 
 /** Las cuentas de la barra lateral, con la cifra que lleva su tarjeta en el Panel: el saldo o, en «Solo gastos», lo gastado. Las archivadas se ven en Cuentas. */
-function CuentasDeLaBarra({ data, abierta, reemplazar, periodo }: { data: CuentasData | null; abierta: string | null; reemplazar: boolean; /** Desde el Panel, el suyo: la cuenta abre en él, como en la app (CTA-39). */ periodo?: string }) {
+function CuentasDeLaBarra({ data, abierta, reemplazar, periodo, delPanel, alCambiar }: { /** Con el que se abre el Panel al filtrar por una cuenta. */ delPanel: Periodo; /** Se editó o se eliminó una: todo se vuelve a pedir. */ alCambiar: () => void; data: CuentasData | null; abierta: string | null; reemplazar: boolean; /** Desde el Panel, el suyo: la cuenta abre en él, como en la app (CTA-39). */ periodo?: string }) {
   const lista = data?.cuentas.filter((c) => !c.archivada) ?? [];
   if (!data || lista.length === 0) return null;
   const { soloGastos } = prefs();
@@ -291,9 +294,12 @@ function CuentasDeLaBarra({ data, abierta, reemplazar, periodo }: { data: Cuenta
           nav().ir(url, { reemplazar });
           window.scrollTo(0, 0);
         };
+        // El color de su diseño si eligió uno, como su tarjeta (PANEL-26).
+        const a = c.diseno && !c.sistema ? aspectoDe({ ...c, sistema: false }) : null;
         return (
-          <a key={c.id} className="lcta" href={url} aria-current={[c, ...c.lineas].some((l) => l.id === abierta) ? "page" : undefined} onClick={alNavegar(url, ir)}>
-            <span className="lcta-p" style={{ background: colorSeguro(c.color, COLOR_POR_DEFECTO) }} aria-hidden="true" />
+          <ConMenuDeCuenta key={c.id} c={c} periodo={delPanel} alCambiar={alCambiar}>
+          <a className="lcta" href={url} aria-current={[c, ...c.lineas].some((l) => l.id === abierta) ? "page" : undefined} onClick={alNavegar(url, ir)}>
+            <span className="lcta-p" style={a ? fondoDe(a) : { background: colorSeguro(c.color, COLOR_POR_DEFECTO) }} aria-hidden="true" />
             <span className="lcta-n" title={named(c.nombre)}>{named(c.nombre)}</span>
             {/* Con líneas en varias divisas, el total en la principal, como en el Panel. */}
             {!cifra ? null : cifra.total ? (
@@ -304,6 +310,7 @@ function CuentasDeLaBarra({ data, abierta, reemplazar, periodo }: { data: Cuenta
               <Monto importe={cifra.importe} divisa={c.divisa} className="amt" />
             )}
           </a>
+          </ConMenuDeCuenta>
         );
       })}
     </section>
@@ -819,7 +826,7 @@ export function Shell({ me }: { me: Me }) {
         </button>
         <div className="side-m">
           <nav aria-label="Yala">{SIDE.map((s) => sideItem(s as Nav))}</nav>
-          {full ? <CuentasDeLaBarra data={cuentas} abierta={cuentaAbierta} reemplazar={cuentaAbierta !== null} periodo={vista === "panel" ? escribirPeriodo(estadoPanel.periodo) : undefined} /> : null}
+          {full ? <CuentasDeLaBarra data={cuentas} abierta={cuentaAbierta} reemplazar={cuentaAbierta !== null} periodo={vista === "panel" ? escribirPeriodo(estadoPanel.periodo) : undefined} delPanel={estadoPanel.periodo} alCambiar={trasEscribir} /> : null}
         </div>
         <div className="side-p">
           {link(
@@ -901,7 +908,7 @@ export function Shell({ me }: { me: Me }) {
           {full && vista === "panel" ? (
             <>
               {panel && panelError ? <Desactualizado onRetry={loadPanel} /> : null}
-              <Panel key={refresco} data={panel} cuentas={cuentas} cuentasFallo={cuentasError} saldo={saldoDelPanel} error={panelError && !panel} retry={loadPanel} onGo={go} bandeja={bandeja} bandejaFallo={bandejaError} onBandeja={loadBandeja} />
+              <Panel key={refresco} data={panel} cuentas={cuentas} cuentasFallo={cuentasError} saldo={saldoDelPanel} error={panelError && !panel} retry={loadPanel} onGo={go} bandeja={bandeja} bandejaFallo={bandejaError} onBandeja={loadBandeja} alCambiar={trasEscribir} />
               {panel ? <AlPie lineas={avisosDelPanel(panel)} /> : null}
             </>
           ) : null}

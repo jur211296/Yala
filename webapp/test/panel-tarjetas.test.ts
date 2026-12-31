@@ -18,11 +18,13 @@ import type { AccountRow, CategoryRow, TxRow } from "../../shared-core/src/logic
 import type { Filtros, Presupuesto } from "../src/client/app/api";
 import type { MesDePagos } from "../src/worker/lecturas/pagos";
 import type { Periodo } from "../src/worker/lecturas/periodos";
-import type { Estadisticas } from "../src/client/app/estadisticas/tipos";
+import { cuantosFiltros, type Estadisticas } from "../src/client/app/estadisticas/tipos";
 import { columnasDelPanel, ORDEN_DE_LA_WEB } from "../src/client/app/panel/columnas";
 import { acumulado, anteriorEntero, contraElAnterior, escala, esUnMes } from "../src/client/app/panel/gasto";
 import type { Tendencias } from "../src/worker/lecturas/tendencias";
 import { arribaYOtros, calcularGasto, COMERCIOS_VISIBLES, comercioDe, CUENTAS_VISIBLES, filtroDeCuentas, gastosDelMes, type GastoDelMes } from "../src/worker/lecturas/panel";
+import { tarjetasDeDistribucion } from "../src/client/app/preferencias";
+import { leerPreferencias } from "../src/worker/lecturas/preferencias";
 import { world, type World } from "./fakes";
 
 // Las funciones del cliente viven junto a sus tarjetas (`Tarjetas.tsx`). La suite del Worker no compila JSX (ni `tsc`, que
@@ -32,17 +34,14 @@ type ConFavorito = Presupuesto & { favorito?: boolean; orden_favorito?: number }
 interface ClienteDelPanel {
   consultaDe(p: Periodo, f: Filtros): string;
   consultaDelGasto(f: Filtros): string;
-  cuantosFiltrosPanel(f: Filtros): number;
-  filtrosParaEstadisticas(f: Filtros, cuentas: readonly { id: string; divisa: string | null }[] | null): Filtros | null;
   guardarEstadoPanel(e: { periodo: Periodo; filtros: Filtros }): string;
   leerEstadoPanel(g: string, inicial: Periodo): { periodo: Periodo; filtros: Filtros };
   presupuestosDelPanel(l: readonly ConFavorito[]): ConFavorito[];
   proximosPagos(p: Pick<MesDePagos, "fechas" | "siguientes">, f: string): MesDePagos["fechas"];
-  tarjetasDeDistribucion(l: { orden: string[]; ocultos: string[] } | null): string[];
 }
 const RUTA = "../src/client/app/panel/Tarjetas";
 (globalThis as { React?: unknown }).React = (await import("react")).default;
-const { consultaDe, consultaDelGasto, cuantosFiltrosPanel, filtrosParaEstadisticas, guardarEstadoPanel, leerEstadoPanel, presupuestosDelPanel, proximosPagos, tarjetasDeDistribucion } = (await import(
+const { consultaDe, consultaDelGasto, guardarEstadoPanel, leerEstadoPanel, presupuestosDelPanel, proximosPagos } = (await import(
   /* @vite-ignore */ RUTA
 )) as ClienteDelPanel;
 
@@ -233,16 +232,16 @@ describe("la lectura /api/panel/gasto-del-mes", () => {
 // ─── 3 · Lo que decide el cliente ──────────────────────────────────────────────────────────────────────────────
 
 describe("el estado del Panel en el historial", () => {
-  it("se guarda y se lee: período y los cuatro filtros", () => {
+  it("se guarda y se lee: período y los filtros de la hoja", () => {
     const e = { periodo: { tipo: "30dias" as const }, filtros: { cuenta: "a,b", no_necesidad: "esencial", etiqueta: "t1", divisa: "USD" } };
     expect(leerEstadoPanel(guardarEstadoPanel(e), { tipo: "mes" })).toEqual(e);
-    expect(cuantosFiltrosPanel(e.filtros)).toBe(5);
+    expect(cuantosFiltros(e.filtros)).toBe(5);
   });
 
-  it("lo que no es suyo (nada, el texto de otra sección, la categoría) abre con el período de la app", () => {
+  it("lo que no es suyo (nada, el texto de otra sección, las transferencias) abre con el período de la app", () => {
     expect(leerEstadoPanel("", { tipo: "mes" })).toEqual({ periodo: { tipo: "mes" }, filtros: {} });
     expect(leerEstadoPanel('{"periodo":"anio"}', { tipo: "semana" })).toEqual({ periodo: { tipo: "semana" }, filtros: {} });
-    expect(leerEstadoPanel('{"panel":1,"periodo":"anio","filtros":{"categoria":"x","cuenta":"c"}}', { tipo: "mes" })).toEqual({ periodo: { tipo: "anio" }, filtros: { cuenta: "c" } });
+    expect(leerEstadoPanel('{"panel":1,"periodo":"anio","filtros":{"categoria":"x","cuenta":"c","tipo":"transferencia"}}', { tipo: "mes" })).toEqual({ periodo: { tipo: "anio" }, filtros: { categoria: "x", cuenta: "c" } });
   });
 
   it("un rango a mano también", () => {
@@ -251,30 +250,7 @@ describe("el estado del Panel en el historial", () => {
   });
 });
 
-describe("la moneda, traducida a cuentas para Estadísticas", () => {
-  const cs = [
-    { id: "pen1", divisa: "PEN" },
-    { id: "pen2", divisa: "PEN" },
-    { id: "usd1", divisa: "USD" },
-  ];
-  it("sin moneda, los filtros pasan igual", () => {
-    expect(filtrosParaEstadisticas({ cuenta: "pen1", necesidad: "esencial" }, null)).toEqual({ cuenta: "pen1", necesidad: "esencial" });
-  });
-  it("con moneda, espera a saber la de cada cuenta", () => {
-    expect(filtrosParaEstadisticas({ divisa: "USD" }, null)).toBeNull();
-  });
-  it("«Solo USD»: las cuentas en dólares", () => {
-    expect(filtrosParaEstadisticas({ divisa: "USD", etiqueta: "t" }, cs)).toEqual({ cuenta: "usd1", etiqueta: "t" });
-  });
-  it("«Solo PEN» con una cuenta elegida: las que estén en las dos", () => {
-    expect(filtrosParaEstadisticas({ divisa: "PEN", cuenta: "pen2,usd1" }, cs)).toEqual({ cuenta: "pen2" });
-  });
-  it("si no queda ninguna, no pasa nada (y no «todas»)", () => {
-    expect(filtrosParaEstadisticas({ divisa: "EUR" }, cs)).toEqual({ cuenta: "00000000-0000-0000-0000-000000000000" });
-  });
-  it("«Sin PEN»: sin las cuentas en soles, junto a las que ya se ocultaban", () => {
-    expect(filtrosParaEstadisticas({ no_divisa: "PEN", no_cuenta: "usd1" }, cs)).toEqual({ no_cuenta: "usd1,pen1,pen2" });
-  });
+describe("la consulta del Panel", () => {
   it("la consulta es la de Estadísticas; la del gasto del mes solo lleva las cuentas", () => {
     expect(consultaDe({ tipo: "mes" }, { cuenta: "a", necesidad: "esencial" })).toBe("periodo=mes&cuenta=a&necesidad=esencial");
     expect(consultaDelGasto({ cuenta: "a", no_cuenta: "b", necesidad: "esencial" })).toBe("cuenta=a&no_cuenta=b");
@@ -285,14 +261,15 @@ describe("qué tarjetas salen, como en la app", () => {
   it("sin preferencias, todas las de Distribución", () => {
     expect(tarjetasDeDistribucion(null)).toEqual(["categorias", "subcategorias", "necesidades", "gasto", "etiquetas"]);
   });
-  it("con preferencias: el orden y las ocultas de la app (valor guardado o nombre), torta y lista son una", () => {
+  it("con preferencias: el orden y las ocultas de la app, torta y lista son una", () => {
     expect(tarjetasDeDistribucion({ orden: ["gasto_del_mes", "distribucion_por_etiquetas"], ocultos: ["categorias_torta", "subcategorias_principales", "gastos_por_naturaleza"] })).toEqual([
       "gasto",
       "etiquetas",
       "subcategorias",
       "categorias",
     ]);
-    expect(tarjetasDeDistribucion({ orden: [], ocultos: ["gastoDelMes", "tagsPie"] })).toEqual(["categorias", "subcategorias", "necesidades"]);
+    // Una lista guardada por el nombre de Swift llega ya traducida.
+    expect(tarjetasDeDistribucion(leerPreferencias([{ key: "panelDistribucionHidden", value: "gastoDelMes,tagsPie" }]).panel!.distribucion)).toEqual(["categorias", "subcategorias", "necesidades"]);
   });
 
   const pres = (id: string, porcentaje: number | null, o: object = {}) => ({ id, nombre: id, porcentaje, activo: true, ...o }) as ConFavorito;

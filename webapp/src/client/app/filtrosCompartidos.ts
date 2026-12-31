@@ -7,7 +7,7 @@
  *   búsqueda, no: ir a ver los gastos de un día no deja el Panel en ese día.
  * - Se aplica al ENTRAR en una pantalla por el menú (`destinoCompartido`). Dentro manda su dirección y su paso del historial, así
  *   que Atrás devuelve lo que había y un enlace abre lo que dice.
- * - Un filtro que una pantalla no tiene (la categoría, en el Panel) no se aplica en ella y se guarda para las demás. Quitar todos
+ * - Un filtro que una pantalla no tiene (las transferencias, en el Panel) no se aplica en ella y se guarda para las demás. Quitar todos
  *   los que sí se ven los quita todos: nadie espera uno puesto que no vio.
  */
 import { escribirPeriodo, leerPeriodo, type Periodo } from "../../worker/lecturas/periodos";
@@ -18,14 +18,12 @@ import { periodoInicial } from "./preferencias";
 
 const CLAVE = "yala.filtros.compartidos";
 
-/** Los filtros del Panel, como la barra de la app: cuenta, necesidad, etiqueta y moneda («Solo …» y «Sin …»). */
-export const FILTROS_PANEL = ["cuenta", "necesidad", "etiqueta", "divisa"] as const;
-
 const conSuSin = (claves: readonly string[]) => claves.flatMap((c) => [c, `no_${c}`]) as ClaveFiltro[];
 const DE_EST = [...conSuSin(FILTROS_EST), ...FILTROS_EST_SUELTOS];
 /** Qué filtros tiene cada pantalla. «Hormiga» no está: son las compras de una tarjeta, no algo que se elija. */
 const SUYOS = {
-  panel: conSuSin(FILTROS_PANEL),
+  // El Panel filtra con la hoja de Estadísticas (PANEL-21), y sus tarjetas salen de las mismas lecturas.
+  panel: DE_EST,
   estadisticas: DE_EST,
   registros: [...conSuSin(["cuenta", "categoria", "etiqueta", "necesidad", "divisa"]), "tipo", "monto", "nota"],
   // La Comparativa filtra con la hoja de Estadísticas (EST-49).
@@ -46,10 +44,12 @@ export function combinar(antes: Compartido | null, pantalla: PantallaConFiltros,
   if (!filtros) return { periodo, filtros: previos };
   const claves: readonly ClaveFiltro[] = SUYOS[pantalla];
   const suyos = solo(filtros, claves);
-  const losQuito = Object.keys(suyos).length === 0 && Object.keys(solo(previos, claves)).length > 0;
-  // «Transferencia» no se ve en Estadísticas ni en la Comparativa: si allí no se tocó el tipo, se guarda para las demás como cualquier otro que no tiene.
-  const sinTocar = (pantalla === "estadisticas" || pantalla === "reportes") && previos.tipo && poner({}, "tipo", valores(previos, "tipo").filter((x) => x !== "transferencia")).tipo === filtros.tipo;
+  // «Transferencia» no se ve en el Panel, en Estadísticas ni en la Comparativa: si allí no se tocó el tipo, se guarda para las demás como cualquier otro que no tiene.
+  const sinTocar = pantalla !== "registros" && previos.tipo && poner({}, "tipo", valores(previos, "tipo").filter((x) => x !== "transferencia")).tipo === filtros.tipo;
   const tipo = sinTocar ? { tipo: previos.tipo } : {};
+  // De lo que sí se veía ahí: una transferencia suelta, no.
+  const seVeian = Object.keys(solo(previos, claves)).filter((k) => k !== "tipo" || pantalla === "registros" || valores(previos, "tipo").some((x) => x !== "transferencia"));
+  const losQuito = Object.keys(suyos).length === 0 && seVeian.length > 0;
   return { periodo, filtros: losQuito ? {} : { ...solo(previos, (Object.keys(previos) as ClaveFiltro[]).filter((k) => !claves.includes(k))), ...suyos, ...tipo } };
 }
 
@@ -115,7 +115,7 @@ export function destinoCompartido(sec: Sec, home: Sec, de: Compartido | null = m
   if (deSiempre && Object.keys(filtros).length === 0) return plana;
   switch (pantalla) {
     case "panel":
-      return { ...plana, texto: guardarEstadoPanel({ periodo: de.periodo, filtros }) };
+      return { ...plana, texto: guardarEstadoPanel({ periodo: de.periodo, filtros: filtrosDeEst(filtros) }) };
     case "estadisticas":
       return haciaEstadisticas({ tab: "resumen", lado: "gasto", dim: "categorias", periodo: de.periodo, filtros: filtrosDeEst(filtros) });
     case "registros":

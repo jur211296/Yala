@@ -109,16 +109,6 @@
   align-items: center;
   gap: 20px;
 }
-.gest-dona {
-  flex: 0 0 auto;
-}
-.gest-dona circle {
-  fill: none;
-  stroke-width: 18;
-}
-.gest-dona .gest-dona-fondo {
-  stroke: color-mix(in srgb, var(--ink2) 14%, transparent);
-}
 .gest-cat-t {
   flex: 1 1 auto;
   min-width: 0;

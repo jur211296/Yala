@@ -32,17 +32,18 @@ describe("REG-23 · el filtro te sigue", () => {
     expect(desempaquetar(texto, {}).filtros).toEqual({ cuenta: "bcp", no_etiqueta: "viaje" });
   });
   it("un filtro que la pantalla no tiene no se aplica en ella y se guarda para las demás", () => {
-    const c = combinar(null, "registros", MES, { categoria: "comida", cuenta: "bcp", tipo: "gasto" });
-    expect(leerEstadoPanel(destinoCompartido("panel", "panel", c).texto, MES).filtros).toEqual({ cuenta: "bcp" });
-    const trasElPanel = combinar(c, "panel", MES, { cuenta: "wise" });
-    expect(trasElPanel.filtros).toEqual({ categoria: "comida", tipo: "gasto", cuenta: "wise" });
+    const c = combinar(null, "registros", MES, { categoria: "comida", cuenta: "bcp", tipo: "gasto,transferencia" });
+    // El Panel filtra como Estadísticas (PANEL-21): solo le falta la transferencia, que en él no cuenta.
+    expect(leerEstadoPanel(destinoCompartido("panel", "panel", c).texto, MES).filtros).toEqual({ categoria: "comida", cuenta: "bcp", tipo: "gasto" });
+    const trasElPanel = combinar(c, "panel", MES, { categoria: "comida", cuenta: "wise", tipo: "gasto" });
+    expect(trasElPanel.filtros).toEqual({ categoria: "comida", tipo: "gasto,transferencia", cuenta: "wise" });
   });
   it("cambiar solo el período no quita filtros; quitar todos los que se ven los quita todos", () => {
     const c = combinar(null, "registros", MES, { categoria: "comida", cuenta: "bcp" });
     expect(combinar(c, "reportes", PASADO)).toEqual({ periodo: PASADO, filtros: c.filtros });
     expect(combinar(c, "panel", MES, {}).filtros).toEqual({});
     // En el Panel no se veía ninguno: lo de Registros sigue.
-    expect(combinar({ periodo: MES, filtros: { categoria: "comida" } }, "panel", MES, {}).filtros).toEqual({ categoria: "comida" });
+    expect(combinar({ periodo: MES, filtros: { tipo: "transferencia" } }, "panel", MES, {}).filtros).toEqual({ tipo: "transferencia" });
   });
   it("Reportes recibe el período y los filtros (EST-49); sin nada elegido, y en las demás secciones, la dirección de siempre", () => {
     const c = combinar(null, "registros", PASADO, { cuenta: "bcp" });

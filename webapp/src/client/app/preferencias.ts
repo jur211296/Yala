@@ -15,8 +15,11 @@ import {
   SECCIONES_ORDENABLES,
   TARJETAS_PLANIFICACION,
   TARJETAS_TENDENCIAS,
+  CIFRAS,
+  WIDGETS_DISTRIBUCION,
   type Perfil,
   type Preferencias,
+  type WidgetDistribucion,
   type WidgetPlanificacion,
   type WidgetTendencias,
 } from "../../worker/lecturas/preferencias";
@@ -45,6 +48,7 @@ export function fijarPreferencias(p: Partial<Preferencias> | null | undefined): 
     ...p,
     decimales: p.decimales === 0 || p.decimales === 1 || p.decimales === 2 ? p.decimales : 2,
     formato: p.formato === "codigo" ? "codigo" : "simbolo",
+    cifra: p.cifra && CIFRAS.includes(p.cifra) ? p.cifra : "saldo",
     perfil: { ...PERFIL_DE_FABRICA, ...(p.perfil ?? {}) },
     resumen: { ...PREFERENCIAS_DE_FABRICA.resumen, ...(p.resumen ?? {}) },
     divisasSecundarias: Array.isArray(p.divisasSecundarias) ? p.divisasSecundarias : [],
@@ -112,6 +116,60 @@ export function seccionesDelPanel(p: Preferencias = actuales): SeccionesDelPanel
     (s) => !ocultas.has(s) && (s !== "planificacion" || planificacion.length > 0) && (s !== "tendencias" || tendencias.length > 0),
   );
   return { cuentas: !ocultas.has("accounts"), orden, tendencias, planificacion, ordenada: true };
+}
+
+// ─── Las tarjetas de Distribución ──────────────────────────────────────────────────────────────────────────────────
+
+export type TarjetaDistribucion = "categorias" | "subcategorias" | "necesidades" | "gasto" | "etiquetas";
+
+/** Los widgets de la app que enseña cada tarjeta de la web: la torta y la lista de una misma cosa son aquí una sola. */
+export const WIDGETS_DE_TARJETA: Readonly<Record<TarjetaDistribucion, readonly WidgetDistribucion[]>> = {
+  categorias: ["categorias_torta", "categorias_principales"],
+  subcategorias: ["subcategorias_torta", "subcategorias_principales"],
+  necesidades: ["gastos_por_naturaleza"],
+  gasto: ["gasto_del_mes"],
+  etiquetas: ["distribucion_por_etiquetas"],
+};
+const TARJETAS_DISTRIBUCION = Object.keys(WIDGETS_DE_TARJETA) as TarjetaDistribucion[];
+const tarjetaDe = (w: string) => TARJETAS_DISTRIBUCION.find((x) => (WIDGETS_DE_TARJETA[x] as readonly string[]).includes(w));
+
+type ListaGuardada = { orden: readonly string[]; ocultos: readonly string[] };
+
+/**
+ * Las cinco y si se ven: con la torta o con la lista basta. Van en el orden de la app, cada una donde está lo suyo que se ve. Sin
+ * preferencias guardadas, todas.
+ */
+export function distribucionDe(lista: ListaGuardada | null): Visible<TarjetaDistribucion>[] {
+  if (!lista) return TARJETAS_DISTRIBUCION.map((id) => ({ id, visible: true }));
+  const orden = completar([...lista.orden], WIDGETS_DISTRIBUCION);
+  const cuales = TARJETAS_DISTRIBUCION.map((id) => {
+    const suyos = orden.filter((w) => tarjetaDe(w) === id);
+    const visto = suyos.find((w) => !lista.ocultos.includes(w));
+    return { id, visible: visto !== undefined, lugar: orden.indexOf(visto ?? suyos[0]!) };
+  });
+  return cuales.sort((a, b) => a.lugar - b.lugar).map(({ id, visible }) => ({ id, visible }));
+}
+
+/** Las visibles, en su orden. */
+export const tarjetasDeDistribucion = (lista: ListaGuardada | null): TarjetaDistribucion[] => distribucionDe(lista).flatMap((x) => (x.visible ? [x.id] : []));
+
+/**
+ * Lo mismo con los nombres del iPhone. Una tarjeta que se deja como estaba conserva lo suyo (la torta puesta y la lista quitada); una que
+ * se apaga quita las dos, y una que se enciende las pone. Si no se movió ninguna, el orden del iPhone no cambia.
+ */
+export function distribucionDelIPhone(e: readonly Visible<TarjetaDistribucion>[], antes: ListaGuardada | null): { orden: string[]; ocultos: string[] } {
+  const partida = distribucionDe(antes);
+  const orden = completar([...(antes?.orden ?? [])], WIDGETS_DISTRIBUCION);
+  const seMovio = e.some((x, i) => partida[i]?.id !== x.id);
+  const ocultos = new Set(
+    e.flatMap((x) => {
+      const suyos = WIDGETS_DE_TARJETA[x.id];
+      if (!x.visible) return suyos;
+      return partida.find((y) => y.id === x.id)!.visible ? suyos.filter((w) => antes?.ocultos.includes(w)) : [];
+    }),
+  );
+  const nuevo = seMovio ? e.flatMap((x) => orden.filter((w) => tarjetaDe(w) === x.id)) : orden;
+  return { orden: nuevo, ocultos: nuevo.filter((w) => ocultos.has(w)) };
 }
 
 /** El período con que abren Registros y Estadísticas cuando la dirección no trae otro. */
@@ -274,8 +332,12 @@ export interface EdicionPanel {
   secciones: Visible<SeccionMovible>[];
   /** Las tarjetas de Tendencias, en su orden. */
   tendencias: Visible<WidgetTendencias>[];
+  /** Las tarjetas de Distribución, en su orden. */
+  distribucion: Visible<TarjetaDistribucion>[];
   /** Las tarjetas de Planificación, en su orden. */
   planificacion: Visible<WidgetPlanificacion>[];
+  /** Qué se ve en grande. No es del Panel: vale también en Estadísticas y Registros. */
+  cifra: Preferencias["cifra"];
 }
 
 /**
@@ -291,7 +353,9 @@ export function edicionDelPanel(p: Preferencias = actuales): EdicionPanel {
     salud: !ocultas.has("health"),
     secciones: completar(p.panel?.orden ?? [], SECCIONES_ORDENABLES).map((id) => ({ id, visible: !ocultas.has(id) })),
     tendencias: tarjetas(p.panel?.tendencias ?? PANEL_DE_FABRICA.tendencias, TARJETAS_TENDENCIAS),
+    distribucion: distribucionDe(p.panel?.distribucion ?? null),
     planificacion: tarjetas(p.panel?.planificacion ?? PANEL_DE_FABRICA.planificacion, TARJETAS_PLANIFICACION),
+    cifra: p.cifra,
   };
 }
 
@@ -299,7 +363,7 @@ export function edicionDelPanel(p: Preferencias = actuales): EdicionPanel {
 export function restablecerOrden(e: EdicionPanel): EdicionPanel {
   const fabrica = edicionDelPanel({ ...PREFERENCIAS_DE_FABRICA, panel: null });
   const como = <T extends string>(orden: Visible<T>[], antes: Visible<T>[]) => orden.map((x) => ({ ...x, visible: antes.find((y) => y.id === x.id)?.visible ?? x.visible }));
-  return { ...e, secciones: como(fabrica.secciones, e.secciones), tendencias: como(fabrica.tendencias, e.tendencias), planificacion: como(fabrica.planificacion, e.planificacion) };
+  return { ...e, secciones: como(fabrica.secciones, e.secciones), tendencias: como(fabrica.tendencias, e.tendencias), distribucion: como(fabrica.distribucion, e.distribucion), planificacion: como(fabrica.planificacion, e.planificacion) };
 }
 
 /** Mueve el elemento `i` un puesto arriba (-1) o abajo (+1). Fuera de la lista, la misma lista. */
@@ -331,6 +395,27 @@ export function textosDelPanel(e: EdicionPanel): Record<string, string> {
  * apagadas), y Planificación con los nombres viejos se corrige.
  */
 export function cambiosDelPanel(e: EdicionPanel, p: Preferencias = actuales): Record<string, string> {
+  const [secciones, distribucion] = [cambiosDeSecciones(e, p), cambiosDeDistribucion(e, p)];
+  // Sin nada guardado del Panel, con las tarjetas de Distribución van también las secciones: a medias, el iPhone las enseñaría todas.
+  const deTodo = !p.panel && Object.keys(distribucion).length > 0 ? textosDelPanel(e) : secciones;
+  return { ...deTodo, ...distribucion, ...(e.cifra === p.cifra ? {} : { "cifraGrande.elegida": e.cifra }) };
+}
+
+/** Solo lo que cambió en Distribución. Sin nada guardado de ella, las dos listas: con una a medias el iPhone enseñaría otra cosa. */
+function cambiosDeDistribucion(e: EdicionPanel, p: Preferencias): Record<string, string> {
+  const guardada = p.panel && (p.panel.distribucion.orden.length > 0 || p.panel.distribucion.ocultos.length > 0) ? p.panel.distribucion : null;
+  const partida = distribucionDe(p.panel?.distribucion ?? null);
+  const igual = e.distribucion.every((x, i) => partida[i]?.id === x.id && partida[i]?.visible === x.visible);
+  if (igual) return {};
+  const ahora = distribucionDelIPhone(e.distribucion, guardada);
+  const antes = guardada && distribucionDelIPhone(partida, guardada);
+  return {
+    ...(antes && antes.orden.join() === ahora.orden.join() ? {} : { panelDistribucionOrder: ahora.orden.join(",") }),
+    ...(antes && antes.ocultos.join() === ahora.ocultos.join() ? {} : { panelDistribucionHidden: ahora.ocultos.join(",") }),
+  };
+}
+
+function cambiosDeSecciones(e: EdicionPanel, p: Preferencias): Record<string, string> {
   const [antes, ahora] = [textosDelPanel(edicionDelPanel(p)), textosDelPanel(e)];
   const cambiadas = Object.keys(ahora).filter((k) => ahora[k] !== antes[k]);
   if (!p.panel) return cambiadas.length > 0 ? ahora : {};

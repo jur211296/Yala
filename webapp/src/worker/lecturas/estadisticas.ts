@@ -285,8 +285,12 @@ export function repartir(filas: readonly Fila[], antes: readonly Fila[] | null, 
 
   const total = ahora.reduce((s, f) => s + f.valor, 0);
   const cabeza = cabezas(lookup);
+  // Lo que suman las etiquetas, con lo de las que ya no salen este período. No es el total: lo que no lleva etiqueta no entra.
+  const conEtiqueta = (f: readonly Fila[]) => f.reduce((s, x) => s + Math.abs(x.valor) * new Set((x.tx.tag_refs ?? []).filter((id) => lookup.tags.has(id))).size, 0);
+  const etiquetado = conEtiqueta(ahora);
   return {
     total: round2(total),
+    total_etiquetas: { importe: round2(etiquetado), variacion: previas && variationPct(etiquetado, conEtiqueta(previas)) },
     variacion: previas && variationPct(total, previas.reduce((s, f) => s + f.valor, 0)),
     aproximado: marksApproximate(ahora.reduce((s, f) => s + f.aprox, 0), total),
     categorias: por((f) => [f.cat?.sync_id ?? null], caraCategoria)

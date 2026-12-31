@@ -176,9 +176,9 @@
 .pt-pendiente > :last-child:nth-child(even) {
   grid-column: 1 / -1;
 }
-/* El selector de la tarjeta principal (Gastos | Saldo): del tamaño de sus dos palabras, no de toda la fila. */
+/* El selector de la tarjeta principal (Gastos | Ingresos | Saldo): del tamaño de sus tres palabras, no de toda la fila. */
 .pt-card.ancha > .pt-seg {
-  width: min(100%, 260px);
+  width: min(100%, 360px);
 }
 /* Debajo de las dos columnas, tres por fila si caben; las que sobran se reparten la última. */
 @media (min-width: 1280px) {
@@ -236,6 +236,27 @@
   font-weight: 600;
   line-height: 1.3;
   overflow-wrap: anywhere;
+}
+/* El título con su «?», que no se separa de él. */
+.pt-tit {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+.pt-tit > .pt-t {
+  flex: 0 1 auto;
+}
+.pt-tit > .ayuda {
+  flex: none;
+  margin: -3px 0;
+  border-color: transparent;
+  background: transparent;
+}
+.panel .pt-card > .ayuda-t,
+.dv-tarjeta > .ayuda-t {
+  margin: 0;
 }
 .pt-ir {
   display: inline-flex;
@@ -402,7 +423,51 @@
   font-size: 15px;
 }
 
+/* «Ver detalle», junto al nombre de la cifra. */
+.saldo-ir {
+  margin-left: 6px;
+}
+.saldo .cap.cifra-r,
+.saldo-l .cifra-r {
+  font-size: 15px;
+}
+/* «Cifra principal», en «Configurar Panel». */
+.pt-cifra-f {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+.pt-cifra-f .aj-t {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.pt-cifra-f small {
+  flex-basis: 100%;
+  color: var(--ink2);
+  font-size: 13px;
+  text-align: right;
+}
+
 /* ─── Distribución y Planificación ─── */
+/* La torta con su total y lo que cambió. */
+.pt-torta {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.pt-torta p {
+  min-width: 0;
+  margin: 0;
+}
+.pt-torta small {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  margin-top: 4px;
+  color: var(--ink2);
+  font-size: 13px;
+}
 .pt-nom {
   display: flex;
   align-items: center;
