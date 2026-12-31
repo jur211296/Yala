@@ -1133,6 +1133,7 @@
 "settings.currencyDescription" = "Choose your main currency and check updated exchange rates.";
 "settings.preferredCurrency" = "Preferred Currency";
 "settings.exchangeRate" = "Exchange Rate";
+"settings.exchangeRate.yours" = "Your currencies";
 "settings.secondaryCurrencies" = "Secondary Currencies";
 "settings.secondaryCurrenciesHint" = "Select up to 2 currencies to compare with your preferred currency in the exchange rate widget.";
 "settings.showMoreCurrencies" = "Show more currencies";

@@ -2726,6 +2726,7 @@
 "settings.deleteDataUnknownError" = "Something went wrong while deleting data. Try again.";
 "settings.deletingData" = "Deleting data...";
 "settings.exchangeRate" = "Exchange Rate";
+"settings.exchangeRate.yours" = "Your currencies";
 "settings.expensesOnlyActivateConfirm" = "Enable";
 "settings.expensesOnlyActivateMessage" = "Income, transfers and balances will be hidden throughout the app. You can revert this at any time.";
 "settings.expensesOnlyActivateTitle" = "Enable expenses only mode?";

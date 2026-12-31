@@ -1133,6 +1133,7 @@
 "settings.currencyDescription" = "Wybierz główną walutę i sprawdź aktualne kursy wymiany.";
 "settings.preferredCurrency" = "Preferowana waluta";
 "settings.exchangeRate" = "Kurs wymiany";
+"settings.exchangeRate.yours" = "Twoje waluty";
 "settings.secondaryCurrencies" = "Waluty dodatkowe";
 "settings.secondaryCurrenciesHint" = "Wybierz do 2 walut do porównania z preferowaną w widżecie kursu wymiany.";
 "settings.showMoreCurrencies" = "Pokaż więcej walut";

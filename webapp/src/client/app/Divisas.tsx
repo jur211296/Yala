@@ -384,6 +384,8 @@ function useAncho(): [(el: HTMLDivElement | null) => void, number] {
 }
 
 const ALTO = 150;
+/** Lo que ocupa el globo con la tasa de un día: en una tarjeta estrecha no se sale de ella. */
+const ANCHO_DE_LA_TASA = 172;
 const M = { arriba: 10, abajo: 22, izq: 4, der: 4 };
 
 /** Las líneas de las tasas, con el eje ajustado a lo que hay (15 % de margen) y su tabla para lectores. */
@@ -436,7 +438,7 @@ function GraficaTasas({ d }: { d: SerieDivisas }) {
           </svg>
         ) : null}
         {activo !== null && delDia.length > 0 && ancho > 0 ? (
-          <div className="tg-cifra" style={x(activo) > ancho / 2 ? { right: ancho - x(activo) + 8 } : { left: x(activo) + 8 }}>
+          <div className="tg-cifra" style={x(activo) > ancho / 2 ? { right: Math.min(ancho - x(activo) + 8, Math.max(0, ancho - ANCHO_DE_LA_TASA)) } : { left: Math.min(x(activo) + 8, Math.max(0, ancho - ANCHO_DE_LA_TASA)) }}>
             <b>{etiquetaDe(d.puntos[activo]!.dia)}</b>
             {delDia.map((z) => (
               <span key={z.c}>

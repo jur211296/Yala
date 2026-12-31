@@ -123,6 +123,7 @@ enum GroupsOnlySignUpPreferenceReset {
         AppBootstrapper.shared.appPreferences.resetSyncedMirrorToFactoryDefaults()
         session.formattingVersion += 1
         CicloDeCobroStore.shared.reloadFromDisk()
+        CifraGrandeStore.shared.reloadFromDisk()
         if removed.contains(.appLanguageOverride) {
             NotificationCenter.default.post(name: .languageDidChange, object: nil)
         }

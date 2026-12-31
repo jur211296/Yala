@@ -64,6 +64,8 @@ nonisolated enum PrefSideSignal {
     /// Cambió el día en que te pagan, o si Presupuestos va por «Mi mes» → `CicloDeCobroStore` vuelve a leer y, con «Mi mes»
     /// puesto, las pantallas recalculan.
     case payCycle
+    /// Cambió la cifra que se ve en grande → `CifraGrandeStore` vuelve a leer.
+    case mainFigure
 }
 
 // MARK: - PrefSyncKey (SSOT de la taxonomía)
@@ -71,19 +73,19 @@ nonisolated enum PrefSideSignal {
 /// Las keys sincronizadas cross-device (SSOT único: el service itera `allCases`). `rawValue` = la key
 /// EXACTA de UserDefaults / iKV / backend (no renombrar: rompería la persistencia y el matching).
 ///
-/// El orden de los cases NO importa para el merge (cada key es independiente). El conteo actual es **53**
+/// El orden de los cases NO importa para el merge (cada key es independiente). El conteo actual es **54**
 /// (+1 el 2026-11-05: `timeZoneIdentifier`, la zona del teléfono para el conector de Claude; +1 el 2026-11-16:
 /// `panelMoneyAccountOverrides`, qué cuentas suman en «Tu dinero hoy»; +1 el 2026-11-16: `accountCardDesigns`, el diseño
 /// de la tarjeta de cada cuenta; +1 el 2026-11-18: `userProfileStyle`, la personalización del perfil; +1 el 2026-11-19:
 /// `cashFlowFutureExcludedFixed`, lo apagado en «Considerar a futuro» del flujo de caja; +3 el 2026-12-30: las de «Mi mes»,
 /// que también se cambian en la web; +1 el 2026-12-30: `tagsSortOrderNames`, el orden de las etiquetas;
 /// +1 el 2026-12-30: `bandejaSugeridosIA`, la marca «Sugerido por Yala IA» de la Bandeja; +7 el 2026-12-30:
-/// los `insightsShow…`, qué enseña el Resumen de Estadísticas)
+/// los `insightsShow…`, qué enseña el Resumen de Estadísticas; +1 el 2026-12-30: `mainFigure`, la cifra que se ve en grande)
 /// (34 hasta I13; I14 P5 añadió `cloudConsentAcceptedAt` + `cloudConsentTextVersion`; C1 SACÓ las dos del
 /// consent de Grupos — ver el bloque de abajo; y el barrido del 2026-09-13 se llevó las dos del modelo
 /// viejo de sesiones, que describían el dispositivo y no a la persona).
 nonisolated enum PrefSyncKey: String, CaseIterable {
-    // Strings guard no-vacío (14)
+    // Strings guard no-vacío (15)
     case defaultCurrencyCode
     case userName
     case defaultPeriod
@@ -95,6 +97,9 @@ nonisolated enum PrefSyncKey: String, CaseIterable {
     case accountsSortOrderNames
     // El orden de las etiquetas (YAL-871): los nombres separados por «|», como el de las cuentas. También se cambia en la web.
     case tagsSortOrderNames
+    // Qué cifra se ve en grande en el Panel, Estadísticas y Registros (YAL-881): «saldo», «dinero» o «queda»
+    // (`CifraGrandeStore`). También se cambia en la web.
+    case mainFigure = "cifraGrande.elegida"
     case insightsTone
     case insightsFocus
     case financialMindset
@@ -179,7 +184,7 @@ nonisolated enum PrefSyncKey: String, CaseIterable {
         switch self {
         case .defaultCurrencyCode, .userName, .defaultPeriod, .secondaryCurrencies,
              .userProfileIcon, .currencyDisplayFormat, .voiceLanguage, .autoFocusField,
-             .accountsSortOrderNames, .tagsSortOrderNames, .insightsTone, .insightsFocus, .financialMindset, .timeZoneIdentifier:
+             .accountsSortOrderNames, .tagsSortOrderNames, .mainFigure, .insightsTone, .insightsFocus, .financialMindset, .timeZoneIdentifier:
             return .stringGuardNonEmpty
         case .appLanguageOverride:
             return .appLanguageOverride
@@ -223,6 +228,7 @@ nonisolated enum PrefSyncKey: String, CaseIterable {
         case .appLanguageOverride: return .language
         case .cashFlowFutureExcludedFixed: return .cashFlowPlan
         case .payCycleDay, .payCycleBudgets: return .payCycle
+        case .mainFigure: return .mainFigure
         default: return nil
         }
     }
