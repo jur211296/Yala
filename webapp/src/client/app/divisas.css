@@ -191,6 +191,18 @@ button.aj-fila.dv-abrir:focus-visible {
   text-align: left;
   cursor: pointer;
 }
+/* La «X», en la esquina: la fila entera abre el detalle. */
+section.dv-cambio {
+  position: relative;
+}
+section.dv-cambio .dv-cambio-t {
+  padding-inline-end: 28px;
+}
+.dv-cerrar {
+  position: absolute;
+  top: 8px;
+  inset-inline-end: 8px;
+}
 .dv-cambio-b:focus-visible {
   outline: 2px solid var(--acc);
   outline-offset: -2px;

@@ -1,5 +1,6 @@
 /* La nota de salud financiera: la tarjeta del Panel y de Estadísticas › Resumen y su hoja. Los colores, los de `styles.css`:
-   índigo lo que va bien, ámbar lo que conviene mirar. */
+   ámbar lo que conviene mirar. El anillo y las barras de cada parte van de índigo a rosa según baja la nota (`tinteDe`), con
+   `--nota-alta` y `--nota-baja`. */
 .sf-oculto {
   position: absolute;
   width: 1px;
@@ -256,9 +257,6 @@
   font-size: 15px;
   line-height: 1.4;
 }
-.sf-vencido {
-  color: var(--ambt);
-}
 .sf-presupuestos {
   display: flex;
   flex-direction: column;
@@ -312,5 +310,225 @@
 }
 .sf-pro .btn-s {
   flex: none;
+  text-decoration: none;
+}
+
+/* ── Tocar y mejorar (YAL-893) ── */
+
+/* Las partes, como índice: tocar una baja a la suya. */
+.sf-capsulas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sf-capsula {
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 1px solid var(--card-borde);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--ink2);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.sf-capsula b {
+  margin-inline-start: 4px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.sf-capsula:hover {
+  background: var(--suave);
+}
+.sf-sec {
+  scroll-margin-top: 12px;
+}
+.sf-sec-cab h3:focus {
+  outline: none;
+}
+
+/* Todo lo que se toca dentro de una parte. */
+.sf-sec a:not(.btn-p),
+.sf-consejo-f {
+  color: inherit;
+  text-decoration: none;
+}
+.sf-hoja :is(.sf-capsula, .sf-presupuesto, .sf-enlace, .sf-consejo-f, .sf-pagos a):focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+.sf-hoja .sf-capsula:focus-visible {
+  border-radius: 999px;
+}
+.sf-presupuesto {
+  display: block;
+  padding: 4px 0;
+}
+.sf-presupuesto .sf-barra-t {
+  align-items: center;
+}
+.sf-presupuesto .sf-barra-t > span:first-child {
+  flex: 1;
+  min-width: 0;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+:is(.sf-presupuesto, .sf-pagos a):hover b {
+  text-decoration: underline;
+}
+
+/* Una fila de acción: «Ver tus pagos planificados». */
+.sf-enlace {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.sf-enlace > span {
+  flex: 1;
+  min-width: 0;
+}
+.sf-enlace > svg:first-child {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+.sf-sec .sf-enlace:not(.sf-vencido, .sf-suelta) {
+  color: var(--acc);
+  font-weight: 500;
+}
+.sf-enlace:hover > span {
+  text-decoration: underline;
+}
+.sf-suelta {
+  min-height: 0;
+  font-size: 13px;
+  color: var(--ink2);
+}
+.sf-sec .sf-vencido,
+.sf-falta {
+  color: var(--ambt);
+}
+.sf-falta {
+  font-weight: 600;
+}
+
+/* «Para mejorar esta parte»: cada consejo, con lo que se puede hacer. */
+.sf-mejorar {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.sf-mejorar h4 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.sf-consejo-f,
+.sf-idea {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  margin: 0;
+  padding: 10px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: start;
+}
+.sf-consejo-f {
+  cursor: pointer;
+}
+.sf-consejo-f + .sf-consejo-f {
+  border-top: 1px solid var(--line);
+}
+.sf-consejo-f > .sf-chev {
+  align-self: center;
+}
+.sf-ic {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 10px;
+  background: var(--tinte);
+  color: var(--acc);
+}
+.sf-ic svg {
+  width: 18px;
+  height: 18px;
+}
+.sf-consejo-t {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.sf-consejo-t small {
+  font-size: 13px;
+  color: var(--ink2);
+}
+.sf-consejo-t b {
+  margin-top: 2px;
+  font-weight: 500;
+  color: var(--acc);
+}
+.sf-consejo-f:hover b {
+  text-decoration: underline;
+}
+
+/* Lo que falta pagar este mes. */
+.sf-rotulo {
+  margin: 4px 0 0;
+}
+.sf-pagos {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sf-pagos a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  font-size: 15px;
+}
+.sf-pagos li + li {
+  border-top: 1px solid var(--line);
+}
+.sf-dia {
+  flex: none;
+  min-width: 48px;
+  font-size: 13px;
+  color: var(--ink2);
+  font-variant-numeric: tabular-nums;
+}
+.sf-pago-n {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.sf-pago-n b {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.sf-pago-n small {
+  font-size: 13px;
+  color: var(--ink2);
+}
+.sf-hoja .sf-accion {
+  align-self: flex-start;
   text-decoration: none;
 }

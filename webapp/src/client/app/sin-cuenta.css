@@ -1,0 +1,87 @@
+/* Los registros sin cuenta: el aviso del Panel y la lista de su hoja. */
+.sc-aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  width: 100%;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.sc-aviso:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}
+.sc-aviso > svg {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  color: var(--acc);
+}
+.sc-aviso > .sc-chev {
+  width: 16px;
+  height: 16px;
+  align-self: center;
+  color: var(--ink2);
+}
+.sc-t {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ink2);
+}
+.sc-t b {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.sc-ir {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--acc);
+}
+.sc-lista {
+  max-height: 260px;
+  margin: 0;
+  padding: 0 14px;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--card-borde);
+  border-radius: var(--radio-fila);
+  background: var(--card);
+}
+.sc-lista li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  font-size: 15px;
+}
+.sc-lista li + li {
+  border-top: 1px solid var(--line);
+}
+.sc-lista li > span:first-child {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.sc-lista b {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.sc-lista small {
+  font-size: 13px;
+  color: var(--ink2);
+}
+.sc-lista .amt {
+  flex: none;
+}

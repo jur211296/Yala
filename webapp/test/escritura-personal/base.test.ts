@@ -422,6 +422,8 @@ describe("app.ts · las rutas de escritura directa", () => {
       "/api/movimientos/varios/editar",
       "/api/movimientos/varios/deshacer",
       "/api/movimientos/varios/borrar",
+      "/api/movimientos/sin-cuenta/ver",
+      "/api/movimientos/sin-cuenta/mover",
       "/api/movimientos/partir/ver",
       "/api/movimientos/partir",
       "/api/movimientos/recurrente/ver",

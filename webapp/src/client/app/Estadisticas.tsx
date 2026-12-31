@@ -419,7 +419,7 @@ function Resumen({ d, periodo, cal, filtros, refresco, enCurso, contra, tipo, on
           <LoQuePesa d={d} onDistribucion={onDistribucion} />
         </div>
         <div className="est-col">
-          <SaludResumen l={salud} />
+          <SaludResumen l={salud} periodo={periodo} />
           {ve.cifras && r.hormiga ? (
             <>
               <GastosHormiga h={r.hormiga} d={d} onCompras={(nombre) => onCompras(r.hormiga!.tope, nombre)} onTope={onTope} />

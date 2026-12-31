@@ -72,6 +72,9 @@
   --owed: #0f7748;
   --amb: #f59e0b;
   --ambt: #92510a;
+  /* Los extremos de la nota de salud: `Color.indigo` y `Color.pink` del iPhone (`YalaTests/Paridad3SaludFinanciera/`). */
+  --nota-alta: #6155f5;
+  --nota-baja: #ff2d55;
   --risk: #92510a;
   --risk-fill: #f59e0b;
   --ant: #b4b4be;
@@ -115,6 +118,8 @@
     --owed: #4fd393;
     --amb: #f59e0b;
     --ambt: #fbbf24;
+    --nota-alta: #6d7cff;
+    --nota-baja: #ff375f;
     --risk: #fbbf24;
     --risk-fill: #f59e0b;
     --ant: #5f5f70;
@@ -158,6 +163,8 @@
   --owed: #4ade80;
   --amb: #f59e0b;
   --ambt: #fbbf24;
+  --nota-alta: #6d7cff;
+  --nota-baja: #ff375f;
   --risk: #fbbf24;
   --risk-fill: #ff9f0a;
   --ant: #5f5f70;
@@ -200,6 +207,8 @@
   --owed: #4fd393;
   --amb: #f59e0b;
   --ambt: #fbbf24;
+  --nota-alta: #6d7cff;
+  --nota-baja: #ff375f;
   --risk: #fbbf24;
   --risk-fill: #f59e0b;
   --ant: #5f5f70;

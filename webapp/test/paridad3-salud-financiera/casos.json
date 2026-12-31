@@ -1,0 +1,21 @@
+{
+  "_": "Los mismos casos en la web (reglas.test.ts) y en el iPhone (YalaTests/Paridad3SaludFinanciera): si uno cambia de regla, cae el otro.",
+  "limite": [
+    { "que": "Comida se pasó en 3 de los últimos 4", "historial": [640, 520, 310, 610], "limite": 500, "propuesta": { "veces": 3, "periodos": 4, "promedio": 520, "limite": 550 } },
+    { "que": "en los 4", "historial": [120, 130, 125, 118], "limite": 100, "propuesta": { "veces": 4, "periodos": 4, "promedio": 123.25, "limite": 130 } },
+    { "que": "solo en 2", "historial": [640, 520, 310, 410], "limite": 500, "propuesta": null },
+    { "que": "con 3 períodos no hay base", "historial": [640, 520, 610], "limite": 500, "propuesta": null },
+    { "que": "el promedio redondeado no pasa del límite", "historial": [101, 101, 101, 40], "limite": 100, "propuesta": null },
+    { "que": "pasarse por menos de medio céntimo no es pasarse", "historial": [500.004, 500.004, 500.004, 900], "limite": 500, "propuesta": null },
+    { "que": "sin límite", "historial": [10, 10, 10, 10], "limite": 0, "propuesta": null }
+  ],
+  "redondeo": [[0, 0], [3, 10], [460, 460], [461, 470], [500, 500], [501, 550], [4990, 5000], [5000, 5000], [5001, 5100]],
+  "cambio": [
+    { "que": "la tasa no se movió", "cerrada": 3.5, "ahora": 3.5, "oculta": true },
+    { "que": "un 1.9 % arriba", "cerrada": 3.5, "ahora": 3.5665, "oculta": true },
+    { "que": "un 2 % arriba", "cerrada": 3.5, "ahora": 3.57, "oculta": false },
+    { "que": "un 2 % abajo", "cerrada": 3.5, "ahora": 3.43, "oculta": false },
+    { "que": "un 1.9 % abajo", "cerrada": 3.5, "ahora": 3.4335, "oculta": true }
+  ],
+  "anillo": [[100, 0], [75, 50], [70, 60], [50, 100], [20, 100]]
+}
