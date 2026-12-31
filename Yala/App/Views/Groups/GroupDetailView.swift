@@ -771,7 +771,7 @@ struct GroupDetailView: View {
                 } : nil,
                 onEditExpense: viewModel.canCurrentUserParticipate ? { viewModel.activeSheet = .editExpense($0) } : nil,
                 onDeleteExpense: viewModel.canCurrentUserParticipate ? { viewModel.deleteExpense($0) } : nil,
-                onInvite: group.isOwner && viewModel.isCurrentUserAdmin ? {
+                onInvite: viewModel.isCurrentUserAdmin ? {
                     guard !viewModel.isCreatingShare else { return }
                     Task {
                         await viewModel.createShareLink()
