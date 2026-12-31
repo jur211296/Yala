@@ -5,7 +5,7 @@
  *   GET    /connections        → `{ conexiones: [{ id, ia, vuelta, local, conectadaEl }] }`
  *   DELETE /connections/<id>   → 204; 404 si esa conexión no es tuya o ya no existe
  *
- * Quién puede llamar. Solo la APP, con su sesión normal de la nube (el mismo token con el que sincroniza). Nunca una
+ * Quién puede llamar aquí. Solo la APP, con su sesión normal de la nube (el mismo token con el que sincroniza). Nunca una
  * IA: el token que el Worker le da a Claude es opaco y no es un JWT de Supabase, y el de Supabase que guarda el Worker
  * lleva `client_id` y `role = yala_mcp_reader` (lo pone el hook). Aquí se exige lo contrario: `role = authenticated`,
  * audiencia `authenticated` y SIN `client_id`. Así una IA conectada no puede ver qué otras hay ni desconectarlas.
@@ -56,14 +56,14 @@ export function checkAppClaims(payload: JWTPayload): AppCheck {
 
 let cachedJwks: { url: string; set: JWTVerifyGetKey } | null = null;
 
-function remoteJwks(env: Env): JWTVerifyGetKey {
+export function remoteJwks(env: Env): JWTVerifyGetKey {
   const url = `${authIssuer(env)}/.well-known/jwks.json`;
   if (!cachedJwks || cachedJwks.url !== url) cachedJwks = { url, set: createRemoteJWKSet(new URL(url)) };
   return cachedJwks.set;
 }
 
 /** El mismo criterio que `auth.ts`: no poder bajar las claves no es un token malo. */
-function isJwksUnavailable(err: unknown): boolean {
+export function isJwksUnavailable(err: unknown): boolean {
   const code = (err as { code?: unknown })?.code;
   if (code === "ERR_JWKS_TIMEOUT" || code === "ERR_JWKS_NO_MATCHING_KEY" || code === "ERR_JWKS_MULTIPLE_MATCHING_KEYS") return true;
   if (err instanceof TypeError) return true;
@@ -168,6 +168,33 @@ export interface ConnectionsDeps {
   nowSec: () => number;
 }
 
+/** Las IA conectadas de una persona, de la más reciente a la más vieja. Lo usan `/connections` y la web (`webConnections.ts`). */
+export async function listConnections(deps: Omit<ConnectionsDeps, "verifyApp">, sub: string): Promise<PublicConnection[]> {
+  const grants = await listGrants(deps.helpers, sub, deps.nowSec());
+  const conexiones = await Promise.all(grants.map((g) => describeGrant(deps.helpers, g)));
+  return conexiones.sort((a, b) => b.conectadaEl - a.conectadaEl);
+}
+
+/**
+ * Quita una IA. `false` si no existe o no es suya. Solo se borra un grant que existe con SU usuario en la clave: `revokeGrant` borra por
+ * prefijo, y el id pasa por `GRANT_ID` (sin `:`), así que no puede alcanzar las claves de otro usuario ni de otro grant.
+ */
+export async function removeConnection(deps: Omit<ConnectionsDeps, "verifyApp">, sub: string, id: string, motivo: string): Promise<boolean> {
+  if (!GRANT_ID.test(id)) return false;
+  const stored = await deps.kv.get(grantKey(sub, id));
+  if (stored === null) return false;
+  let clientId: string | undefined;
+  try {
+    const parsed = JSON.parse(stored) as { clientId?: unknown };
+    if (typeof parsed.clientId === "string") clientId = parsed.clientId;
+  } catch {
+    // Solo es para la auditoría.
+  }
+  await deps.helpers.revokeGrant(id, sub);
+  auditEvent("mcp_revocacion", { motivo, ...(clientId ? { cliente: clientId } : {}), sub });
+  return true;
+}
+
 /** ¿Es una ruta de este servicio? (`/connections` o `/connections/<algo>`.) */
 export function isConnectionsPath(pathname: string): boolean {
   return pathname === CONNECTIONS_PATH || pathname.startsWith(`${CONNECTIONS_PATH}/`);
@@ -192,28 +219,9 @@ export async function handleConnectionsRoute(request: Request, deps: Connections
     return fail(401, "invalid_token", "La sesión de la app no es válida.", { "WWW-Authenticate": 'Bearer realm="Yala", error="invalid_token"' });
   }
 
+  if (isList) return Response.json({ conexiones: await listConnections(deps, check.sub) }, { headers: noStore() });
+
   // El id se valida DESPUÉS de autenticar: sin sesión, todo es 401, exista o no.
-  if (!isList && !GRANT_ID.test(id)) return fail(404, "not_found", "Esa conexión no existe.");
-
-  if (isList) {
-    const grants = await listGrants(deps.helpers, check.sub, deps.nowSec());
-    const conexiones = await Promise.all(grants.map((g) => describeGrant(deps.helpers, g)));
-    conexiones.sort((a, b) => b.conectadaEl - a.conectadaEl);
-    return Response.json({ conexiones }, { headers: noStore() });
-  }
-
-  // Solo se borra un grant que existe con SU usuario en la clave: `revokeGrant` borra por prefijo, y el id ya pasó por
-  // `GRANT_ID` (sin `:`), así que no puede alcanzar las claves de otro usuario ni de otro grant.
-  const stored = await deps.kv.get(grantKey(check.sub, id));
-  if (stored === null) return fail(404, "not_found", "Esa conexión no existe.");
-  let clientId: string | undefined;
-  try {
-    const parsed = JSON.parse(stored) as { clientId?: unknown };
-    if (typeof parsed.clientId === "string") clientId = parsed.clientId;
-  } catch {
-    // Solo es para la auditoría.
-  }
-  await deps.helpers.revokeGrant(id, check.sub);
-  auditEvent("mcp_revocacion", { motivo: "app_desconecto", ...(clientId ? { cliente: clientId } : {}), sub: check.sub });
+  if (!(await removeConnection(deps, check.sub, id, "app_desconecto"))) return fail(404, "not_found", "Esa conexión no existe.");
   return new Response(null, { status: 204, headers: noStore() });
 }

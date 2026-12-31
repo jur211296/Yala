@@ -29,6 +29,7 @@ fases: `docs/exploracion/plugin-claude-mcp.md` (§7 y §8). Cómo conectar cada 
 | `src/authorize.ts` | El permiso por cliente (`/authorize`), el login (`/oauth/consent`) y la vuelta de Supabase |
 | `src/pages.ts` | Las páginas HTML con la marca de la web (logo y botones de Apple y Google en SVG), en servidor y sin JavaScript |
 | `src/connections.ts` | «Conecta tu IA»: `GET /connections` y `DELETE /connections/<id>`, solo con la sesión de la app |
+| `src/webConnections.ts` | Lo mismo para Yala web (YAL-884): la entrada interna `WebConnections`, solo con el token `yala_web` y sin ruta pública |
 | `src/upstream.ts` | El Worker como cliente OAuth de Supabase: canje, refresh, sesión viva, login de staging |
 | `src/tokens.ts` | Qué se guarda en cada conexión, cómo se renueva y cuándo caduca |
 | `src/mcp.ts` | `/mcp`: comprueba la sesión de Supabase y la retira si ya no existe |
