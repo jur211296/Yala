@@ -6,7 +6,7 @@
 //  o siguiente del mismo tipo (como Planificación), y debajo los días que cubre en una línea («1–18 oct»). Antes
 //  solo había un menú de nueve períodos fijos sin fechas, y ver agosto exigía «Personalizado» y dos ruedas.
 //
-//  Va en las cuatro pestañas; el Panel y los Informes siguen con la píldora sola.
+//  Va en las cuatro pestañas y, sin la línea de días, en el Panel (YAL-891). Los Informes siguen con la píldora sola.
 //
 
 import SwiftUI
@@ -15,6 +15,10 @@ struct StatisticsPeriodControl: View {
     let onCustomTapped: () -> Void
     /// Tras cada elección (menú o flechas), para quien lleve una copia propia del período (Registros).
     var onChosen: () -> Void = {}
+    /// El principio de los identificadores de las flechas: con las páginas montadas a la vez, los del Panel van aparte.
+    var idPrefix = "stats_period"
+    /// Los días que cubre, en su línea. Sin ella, «Mi mes» lleva sus fechas dentro de la píldora.
+    var showsRange = true
 
     @Environment(SessionState.self) private var sessionState
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -59,6 +63,7 @@ struct StatisticsPeriodControl: View {
     }
 
     private var rangeText: String? {
+        guard showsRange else { return nil }
         // Leer el día engancha la línea a su cambio: con «Mi mes» puesto, cambiarlo no cambia la selección.
         _ = CicloDeCobroStore.shared.day
         return PeriodStepLogic.rangeText(period: selection.period, customRange: selection.customRange)
@@ -79,6 +84,7 @@ struct StatisticsPeriodControl: View {
                     },
                     onCustomTapped: onCustomTapped,
                     offersPayCycle: true,
+                    showsPayCycleDates: !showsRange,
                     titleMotion: titleMotion
                 )
                 .equatable()
@@ -101,7 +107,7 @@ struct StatisticsPeriodControl: View {
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(L10n.UXL11.periodRangeAccessibility(rangeText))
-                .accessibilityIdentifier("stats_period_range")
+                .accessibilityIdentifier("\(idPrefix)_range")
             }
         }
         // La animación la pone este control para sí mismo, y de forma implícita: `ContentView` anula la animación de toda
@@ -181,6 +187,6 @@ struct StatisticsPeriodControl: View {
         .buttonStyle(.plain)
         .disabled(target == nil)
         .accessibilityLabel(direction == .previous ? L10n.UXL11.previousPeriod : L10n.UXL11.nextPeriod)
-        .accessibilityIdentifier(direction == .previous ? "stats_period_previous" : "stats_period_next")
+        .accessibilityIdentifier("\(idPrefix)_\(direction == .previous ? "previous" : "next")")
     }
 }

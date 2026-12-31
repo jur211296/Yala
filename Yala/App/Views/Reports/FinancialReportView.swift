@@ -19,6 +19,8 @@ struct FinancialReportView: View {
     @State private var isPresentingSettings = false
     @State private var showResetConfirmation = false
     @State private var showHorizonConfig = false
+    /// El CSV de la Comparativa, para la hoja de compartir.
+    @State private var exportedFile: ExportedFile?
     @State private var recalculateTask: Task<Void, Never>?
     /// Whether the app is in background — suppresses recalculation to prevent 0x8BADF00D watchdog kill.
     @State private var isInBackground = false
@@ -117,6 +119,7 @@ struct FinancialReportView: View {
         .sheet(isPresented: $isPresentingSettings) {
             ProfileView()
         }
+        .sheet(item: $exportedFile) { ShareSheet(activityItems: $0.urls) }
         .sheet(isPresented: $cashFlowViewModel.showChartsSheet) {
             if cashFlowViewModel.projection != nil {
                 CashFlowChartsSheet(
@@ -453,6 +456,18 @@ struct FinancialReportView: View {
                 .accessibilityIdentifier("cashflow_more_menu")
             }
         } else if effectiveReportTab == .comparativa {
+            // Con título y no solo el icono: si no cabe en la barra vertical del Duo, pasa al menú «···».
+            ToolbarItem(placement: .topBarTrailing) {
+                Button(action: shareComparison) {
+                    Label(L10n.Export.exportToCSV, systemImage: "square.and.arrow.up")
+                        .font(DS.Typography.bodyBold)
+                        .foregroundStyle(.thToolbarIcon)
+                }
+                .disabled(!viewModel.hasData)
+                .accessibilityIdentifier("report_share_csv")
+            }
+            .overflowsFirst()
+            ToolbarSpacer(.fixed, placement: .topBarTrailing)
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
                     viewModel.showFiltersSheet = true
@@ -470,6 +485,26 @@ struct FinancialReportView: View {
 
         ProfileToolbarItem {
             isPresentingSettings = true
+        }
+    }
+
+    /// La tabla tal como se ve, en un archivo que se abre en Excel o Numbers (EST-58, YAL-891).
+    private func shareComparison() {
+        let neto = sessionState.isExpensesOnlyMode ? nil : ComparativaCSV.Neto(
+            actual: viewModel.netFlowCurrent, anterior: viewModel.netFlowPrevious,
+            variacion: viewModel.netFlowVariation, divisa: preferredCurrencyCode)
+        let texto = ComparativaCSV.texto(
+            filas: viewModel.flattenedRows.map { ComparativaCSV.Fila($0, divisaPrincipal: preferredCurrencyCode) },
+            neto: neto,
+            periodo: currentPeriodName.column,
+            periodoAnterior: comparedPeriodName?.column,
+            textos: .deLaApp)
+        do {
+            exportedFile = ExportedFile(urls: [try ComparativaCSV.escribir(texto, nombre: ReportTab.comparativa.title)])
+        } catch {
+            #if DEBUG
+            print("FinancialReportView: Error al exportar la Comparativa: \(error)")
+            #endif
         }
     }
 

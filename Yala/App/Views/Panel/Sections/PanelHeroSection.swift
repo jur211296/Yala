@@ -42,6 +42,10 @@ struct PanelHeroSection: View {
                 moneyBalance: money?.value,
                 moneyBalanceIsApproximate: money?.isApproximate ?? false,
                 accounts: viewModel.accounts,
+                loadBalanceBreakdown: {
+                    await viewModel.desgloseDelSaldo(filtro: EntityFilter(
+                        included: sessionState.selectedAccountIDs, excluded: sessionState.excludedAccountIDs))
+                },
                 onSeeDetail: { navigation.navigateToDetail(.insights) }
             )
             .contentShape(Rectangle())

@@ -1,0 +1,15 @@
+{
+  "scenarioIDs": [
+    "YAL-891-PANEL-33",
+    "YAL-891-PANEL-45"
+  ],
+  "coverage": "xcuitest:YalaUITests/Paridad4EstadisticasReportes/PanelYReportesParidad4UITests.swift#test_panel_flechasDelPeriodo_yCuentasQueSuman + unit:YalaTests/Paridad4EstadisticasReportes/DesgloseDelSaldoTests.swift — dos toques en la flecha del Panel llevan dos meses atrás y la flecha apagada no abre Estadísticas; en la hoja del «?», las filas de las cuentas suman el saldo grande y las que quedan fuera dicen por qué.",
+  "lastVerified": "2026-12-31",
+  "codeGlobs": [
+    "Yala/App/Logic/Paridad4EstadisticasReportes/DesgloseDelSaldo.swift",
+    "Yala/App/Views/Panel/InfoSheets/PanelSaldoDesgloseSection.swift",
+    "Yala/App/Views/Panel/InfoSheets/PanelSaldoInfoSheet.swift",
+    "Yala/App/Views/Panel/HeroMonthView.swift",
+    "Yala/App/Views/Statistics/Components/StatisticsPeriodControl.swift"
+  ]
+}

@@ -10084,6 +10084,11 @@
 "panel.saldo.countsToggle" = "In „Dein Geld heute“ zählen";
 /* Help line under the per-account switch */
 "panel.saldo.countsHint" = "Schalte es aus, wenn es kein Geld zum Nutzen ist, wie bei einer Kreditkarte.";
+"panel.saldo.breakdown.notCounted" = "Zählen nicht mit";
+"panel.saldo.breakdown.notMoney" = "Nicht in „Dein Geld heute“";
+"panel.saldo.breakdown.archived" = "Archiviert";
+"panel.saldo.breakdown.excluded" = "Aus Statistiken ausgeschlossen";
+"panel.saldo.breakdown.groupsOff" = "Du zählst deine Gruppen nicht mit";
 
 /* Grupos: voz, foto y Yala IA como en personal (2026-11-16) */
 /* Group photo sheet title, like 'Add with a photo or file' in personal */

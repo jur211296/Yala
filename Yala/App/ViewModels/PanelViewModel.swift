@@ -261,6 +261,8 @@ final class PanelViewModel {
     /// nube, el `onDismiss` de Ajustes del Panel viejo recargaba con el almacén soltado y cerraba Yala.
     private var boundStore = BoundStoreContext()
     private var modelContext: ModelContext? { boundStore.liveContext }
+    /// `true` si el almacén montado ya no es el de estos movimientos.
+    var isDetachedFromMountedStore: Bool { boundStore.isDetached }
 
     /// Exchange rate service - injected or falls back to shared singleton
     private var exchangeRateService: ExchangeRateService = .shared

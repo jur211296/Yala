@@ -10096,6 +10096,11 @@
 "panel.saldo.countsToggle" = "计入“今日可用的钱”";
 /* Help line under the per-account switch */
 "panel.saldo.countsHint" = "如果不是能用的钱（比如信用卡），就关掉它。";
+"panel.saldo.breakdown.notCounted" = "不计入的账户";
+"panel.saldo.breakdown.notMoney" = "不计入“今日可用的钱”";
+"panel.saldo.breakdown.archived" = "已归档";
+"panel.saldo.breakdown.excluded" = "已从统计中排除";
+"panel.saldo.breakdown.groupsOff" = "你选择不计入群组";
 
 /* Grupos: voz, foto y Yala IA como en personal (2026-11-16) */
 /* Group photo sheet title, like 'Add with a photo or file' in personal */

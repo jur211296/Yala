@@ -75,6 +75,8 @@ struct TrendsPeriodMenu: View, Equatable {
                     .foregroundStyle(.thSecondaryText)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
+                    // Su ancho, no el que sobra en la fila: con las flechas del Panel, en un iPhone SE salían «25 dic – 24 e…».
+                    .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: true)
                     // La píldora ya las dice (`spokenTitle`).
                     .accessibilityHidden(true)
             }
