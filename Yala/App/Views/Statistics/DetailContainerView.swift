@@ -964,7 +964,7 @@ private struct DetailContainerSheets: ViewModifier {
     func body(content: Content) -> some View {
         content
             .sheet(isPresented: $recordsViewModel.showFiltersSheet) {
-                RecordsFiltersView(recordsViewModel: recordsViewModel)
+                RecordsFiltersView(recordsViewModel: recordsViewModel, offersTransfers: true)
                     .onDisappear { recalculateData() }
             }
             // La hoja de «Nuevo registro» NO cuelga de aquí: esta vista es el contenido raíz de la pila, y SwiftUI la

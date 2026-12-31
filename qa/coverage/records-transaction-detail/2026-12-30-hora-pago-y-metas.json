@@ -1,0 +1,11 @@
+{
+  "scenarioIDs": [
+    "2026-12-30-hora-pago-y-metas"
+  ],
+  "coverage": "unit:YalaTests/Paridad4Registros/Paridad4RegistrosTests + xcuitest:YalaUITests/Paridad4Registros/Paridad4RegistrosUITests#test_detail_showsTimePaymentGoalAndMissingCategory — 2026-12-30 (YAL-887, REG-46): el detalle de un registro dice la hora (si no es de solo fecha), el nombre del pago planificado, sus metas y «Sin categoría».",
+  "lastVerified": "2026-12-30",
+  "codeGlobs": [
+    "Yala/App/Views/Records/TransactionDetailSheet.swift",
+    "Yala/App/Logic/TransactionDetailSheetLogic.swift"
+  ]
+}

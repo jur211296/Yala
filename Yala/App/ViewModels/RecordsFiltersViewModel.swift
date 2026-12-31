@@ -34,7 +34,24 @@ final class RecordsFiltersViewModel {
     /// Las cuentas que ofrece el filtro (tarjeta con varias divisas, entrega 3): cada tarjeta una vez, sin sus líneas, que
     /// entran solas al elegirla (`SessionState.selectedAccountIDs`). Una línea elegida SOLA —un presupuesto anterior al
     /// enlace— se sigue enseñando, detrás de su tarjeta, para que se pueda quitar.
+    ///
+    /// Las archivadas van al final: conservan su historial, así que también se puede filtrar por ellas, como en Yala web
+    /// (REG-26, 30-dic-2026).
     func filterAccounts(selected: Set<PersistentIdentifier>) -> [Account] {
+        activeFilterAccounts(selected: selected) + Self.archivedFilterAccounts(allAccounts, selected: selected)
+    }
+
+    /// Las archivadas que ofrecen los filtros, cada tarjeta una vez. Una línea archivada solo sale si ya está elegida.
+    static func archivedFilterAccounts(_ accounts: [Account], selected: Set<PersistentIdentifier>) -> [Account] {
+        let archived = accounts.filter(\.isArchived)
+        guard !archived.isEmpty else { return [] }
+        let roles = AccountLineLogic.resolve(accounts.map { AccountLineNode($0) })
+        return archived.filter {
+            !(roles[$0.shortcutID]?.isLine ?? false) || selected.contains($0.persistentModelID)
+        }
+    }
+
+    private func activeFilterAccounts(selected: Set<PersistentIdentifier>) -> [Account] {
         let roles = AccountLineLogic.resolve(allAccounts.map { AccountLineNode($0) })
         let active = activeAccounts
         let heads = active.filter { !(roles[$0.shortcutID]?.isLine ?? false) }
@@ -45,8 +62,14 @@ final class RecordsFiltersViewModel {
         ).flatMap(\.members)
     }
 
-    var activeTags: [Tag] {
-        allTags.filter { $0.isActive }
+    /// Las etiquetas que ofrece el filtro: las activas y, al final, las inactivas, que siguen en sus registros (REG-26).
+    var filterTags: [Tag] {
+        allTags.filter(\.isActive) + allTags.filter { !$0.isActive }
+    }
+
+    /// Las categorías que ofrece el filtro: las visibles y, al final, las ocultas (REG-26).
+    var filterCategories: [Category] {
+        allCategories.filter(\.isVisible) + allCategories.filter { !$0.isVisible }
     }
 
     // MARK: - Context Injection
@@ -165,9 +188,9 @@ final class RecordsFiltersViewModel {
         return CategoryFilterSummaryLogic.text(names: named) ?? empty
     }
 
-    /// Las categorías con sus subcategorías visibles, en el orden en que se pintan: lo que lee el resumen.
+    /// Las categorías con sus subcategorías, en el orden en que se pintan: lo que lee el resumen.
     var categorySummaryEntries: [CategoryFilterSummaryLogic.CategoryEntry<PersistentIdentifier>] {
-        allCategories.map { category in
+        filterCategories.map { category in
             CategoryFilterSummaryLogic.CategoryEntry(
                 name: category.name,
                 subcategories: subcategories(for: category).map { (id: $0.persistentModelID, name: $0.name) }
@@ -175,14 +198,13 @@ final class RecordsFiltersViewModel {
         }
     }
 
-    /// Las categorías que se pueden elegir, con sus subcategorías visibles y las ocultas: lo que decide si al aplicar se guarda
-    /// la categoría entera (`RecordsQuickCategorySelectionLogic`).
+    /// Las categorías que se pueden elegir, con sus subcategorías: lo que decide si al aplicar se guarda la categoría entera
+    /// (`RecordsQuickCategorySelectionLogic`). Las ocultas van con las demás, y no en `hidden`, porque esta hoja las enseña:
+    /// quitar una la deja fuera (REG-26). En los chips rápidos no se ven y siguen entrando solas.
     var categoryEntries: [RecordsQuickCategorySelectionLogic.Entry<PersistentIdentifier, PersistentIdentifier>] {
         allCategories.compactMap { category in
-            let own = allSubcategories.filter { $0.category == category }
-            let visible = own.filter(\.isVisible).map(\.persistentModelID)
-            let hidden = own.filter { !$0.isVisible }.map(\.persistentModelID)
-            return visible.isEmpty ? nil : .init(id: category.persistentModelID, subcategories: visible, hidden: hidden)
+            let own = subcategories(for: category).map(\.persistentModelID)
+            return own.isEmpty ? nil : .init(id: category.persistentModelID, subcategories: own)
         }
     }
 
@@ -191,16 +213,16 @@ final class RecordsFiltersViewModel {
         if selectedTags.isEmpty {
             return empty
         }
-        if !isExcludeMode && selectedTags.count == activeTags.count {
+        if !isExcludeMode && selectedTags.count == filterTags.count {
             return empty
         }
-        return "\(selectedTags.count)/\(activeTags.count)"
+        return "\(selectedTags.count)/\(filterTags.count)"
     }
 
+    /// Las visibles y, al final, las ocultas.
     func subcategories(for category: Category) -> [Subcategory] {
-        allSubcategories.filter { sub in
-            sub.category == category && sub.isVisible
-        }
+        let own = allSubcategories.filter { $0.category == category }
+        return own.filter(\.isVisible) + own.filter { !$0.isVisible }
     }
 
     func subcategorySelectionSummary(for category: Category, selectedSubcategories: Set<PersistentIdentifier>) -> String {

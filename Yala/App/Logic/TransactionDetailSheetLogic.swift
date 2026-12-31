@@ -65,6 +65,24 @@ enum TransactionDetailSheetLogic {
         amount < 0
     }
 
+    // MARK: - Hora, metas (REG-46, 30-dic-2026)
+
+    /// Un registro de solo fecha se guarda a medianoche exacta: ahí no hay hora que enseñar. La misma regla que Yala web.
+    static func showsTime(of date: Date, calendar: Calendar = .current) -> Bool {
+        let time = calendar.dateComponents([.hour, .minute, .second], from: date)
+        return time.hour != 0 || time.minute != 0 || time.second != 0
+    }
+
+    /// Las metas de un registro, como en Yala web: la meta de la que salió, si salió de una; si no, las que se llenan con su
+    /// cuenta. Las archivadas solo cuentan en lo primero.
+    static func goalNames(metaRef: String?, accountID: UUID?, goals: [SavingsGoal]) -> [String] {
+        let used = MetaRef.metaDeUso(metaRef).map { id in goals.filter { $0.id == id } } ?? []
+        let shown = used.isEmpty
+            ? goals.filter { goal in !goal.isArchived && accountID.map(goal.accountIDs.contains) == true }
+            : used
+        return shown.map { $0.name.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+    }
+
     // MARK: - Fila «Tipo de cambio»
 
     /// Qué pinta la fila «Tipo de cambio» del detalle.

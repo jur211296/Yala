@@ -12,7 +12,7 @@ import SwiftData
 import SwiftUI
 
 struct RecordsQuickAccountSheet: View {
-    /// Las cuentas que se ofrecen: sin archivadas y cada tarjeta una vez, sin sus líneas.
+    /// Las cuentas que se ofrecen: cada tarjeta una vez, sin sus líneas, y las archivadas al final.
     let accounts: [Account]
     /// Lo marcado: una tarjeta, sin sus líneas (la sesión las vuelve a meter al aplicarlo).
     @Binding var selection: Set<PersistentIdentifier>
@@ -35,7 +35,8 @@ struct RecordsQuickAccountSheet: View {
                             }
                             AccountSelectorRow(
                                 account: account,
-                                isSelected: selection.contains(account.persistentModelID)
+                                isSelected: selection.contains(account.persistentModelID),
+                                caption: account.isArchived ? "\(account.currencyCode) · \(L10n.Account.archived)" : nil
                             ) {
                                 toggle(account.persistentModelID)
                             }

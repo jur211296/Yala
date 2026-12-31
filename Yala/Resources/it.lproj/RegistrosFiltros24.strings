@@ -1,0 +1,7 @@
+/* Filtros de Registros (YAL-887): la marca de lo que ya no está a la vista en Yala, en singular. */
+
+/* Junto a una categoría o subcategoría que la persona ocultó en Ajustes. */
+"registrosFiltros24.hidden" = "Nascosta";
+
+/* Junto a una etiqueta que la persona desactivó. */
+"registrosFiltros24.inactive" = "Inattiva";
