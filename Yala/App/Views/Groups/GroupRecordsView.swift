@@ -583,7 +583,7 @@ struct GroupRecordsView: View {
         return BuscarEnGrupoLogic.filtrar(feedItems, texto: searchText) { searchFields(for: $0) }
     }
 
-    /// Los textos de una fila que entran en la búsqueda, los mismos que la fila enseña.
+    /// Los textos de una fila que entran en la búsqueda: los que enseña, su nota y su categoría.
     private func searchFields(for item: GroupFeedItem) -> BuscarEnGrupoLogic.Campos {
         switch item {
         case .expense(let expense):
@@ -598,13 +598,15 @@ struct GroupRecordsView: View {
             return BuscarEnGrupoLogic.Campos(
                 descripcion: expense.expenseDescription,
                 nombres: [memberNameLookup[expense.paidByMemberID]].compactMap { $0 },
-                importe: expense.amount)
+                importe: expense.amount,
+                otros: [expense.note, expense.subcategoryName].compactMap { $0 })
         case .settlement(let settlement):
             return BuscarEnGrupoLogic.Campos(
                 descripcion: settlement.isLoan ? PrestamosTexto.chip : L10n.Groups.Settlement.entryDescription,
                 nombres: [memberNameLookup[settlement.fromMemberID], memberNameLookup[settlement.toMemberID]]
                     .compactMap { $0 },
-                importe: settlement.amount)
+                importe: settlement.amount,
+                otros: [settlement.note].compactMap { $0 })
         }
     }
 

@@ -213,6 +213,208 @@
 .preg-b > * {
   flex: 1 1 150px;
 }
+/* La cabecera de cada día. */
+.band-lista li.band-dia {
+  padding: 14px 14px 4px;
+}
+.band-lista li.band-dia:first-child {
+  padding-top: 8px;
+}
+.band-lista li.band-dia::before,
+.band-lista li.band-dia + li::before {
+  opacity: 0;
+}
+.band-dia h2 {
+  margin: 0;
+  color: var(--ink2);
+  font-size: 13px;
+  font-weight: 600;
+}
+.band-b .fila-t > .band-etq {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+  white-space: normal;
+}
+.band-etq > span {
+  max-width: 100%;
+  padding: 1px 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--suave);
+  color: var(--ink2);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.band-etq > small {
+  color: var(--ink2);
+  font-size: 12px;
+}
+.band-suger {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.band-suger svg {
+  width: 13px;
+  height: 13px;
+  flex: none;
+}
+.band-conf {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  color: var(--ambt);
+  font-size: 13px;
+}
+.band-conf svg {
+  width: 14px;
+  height: 14px;
+}
+.band-b:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.band-mas {
+  display: grid;
+  justify-items: center;
+  grid-column: 1;
+}
+.band-mas .skel {
+  width: 60%;
+}
+
+/* Elegir varios: la barra lleva cinco acciones. */
+.band-barra .eleg-acc {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.band-cuenta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.band-cuenta:hover {
+  background: var(--suave);
+}
+.band-cuenta:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: -2px;
+}
+.band-cuenta small {
+  flex: none;
+  color: var(--ink2);
+}
+.band-aviso {
+  max-width: min(560px, calc(100% - 32px));
+}
+
+/* «Por vencer»: los pagos planificados que tocan, encima de la lista. */
+.band-vence {
+  padding: 14px 6px 6px;
+}
+.band-vence header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 14px 4px;
+}
+.band-vence h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.band-vence ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.band-vence .band-b > svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  color: var(--ink2);
+}
+.band-vence .band-b .band-falta {
+  max-width: none;
+  text-align: left;
+}
+
+/* «Apunta desde tu IA», con la Bandeja vacía. */
+.band-ia {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+}
+.band-ia > svg {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  color: var(--acc);
+}
+.band-ia > div {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.band-ia h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.band-ia p {
+  margin: 2px 0 0;
+  color: var(--ink2);
+}
+.band-ia-pasos {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding-left: 22px;
+}
+.band-ia-dir {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.band-ia-dir code {
+  flex: 1 1 200px;
+  min-width: 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--suave);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.band-ia-dir .btn-s {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.band-ia-dir svg {
+  width: 16px;
+  height: 16px;
+}
 .band-marca {
   width: 22px;
   height: 22px;
@@ -323,6 +525,82 @@
   height: 20px;
   flex: none;
   color: var(--ink2);
+}
+/* El origen abre lo que llegó tal cual. */
+.bd-origen-b {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.bd-origen-b svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--ink2);
+}
+.bd-origen-b[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.bd-origen-b:focus-visible,
+.bd-cuotas:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.bd-cuotas {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+.bd-cuotas svg {
+  width: 16px;
+  height: 16px;
+  color: var(--ink2);
+}
+.bd-digitos {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--acc) 30%, transparent);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--acc) 5%, transparent);
+}
+.bd-digitos p {
+  margin: 0;
+  color: var(--ink2);
+  font-size: 13px;
+}
+.bd-digitos p b {
+  display: block;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+.btn-s.bd-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.bd-cta svg {
+  width: 16px;
+  height: 16px;
 }
 .bd-estado {
   color: var(--ink2);

@@ -1402,7 +1402,7 @@
 "iconPicker.education" = "Istruzione";
 "iconPicker.work" = "Lavoro";
 "iconPicker.pets" = "Animali";
-"iconPicker.need" = "Necessità";
+"iconPicker.need" = "Natura";
 "iconPicker.tech" = "Tecnologia";
 "iconPicker.travel" = "Viaggi";
 "iconPicker.communication" = "Comunicazione";
@@ -1987,7 +1987,7 @@
 "inbox.approve" = "Salva";
 "inbox.delete" = "Elimina";
 "inbox.noPending" = "Nessuna bozza in sospeso";
-"inbox.noPendingDescription" = "Qui arriva quello che Yala registra per te: voce, foto, Apple Pay, Siri e pagamenti pianificati.";
+"inbox.noPendingDescription" = "Qui arriva quello che Yala registra per te: voce, foto, email, Apple Pay, Siri e pagamenti pianificati.";
 "inbox.bankSearch.title" = "Cerco il movimento della banca…";
 "inbox.bankSearch.message" = "Apparirà qui appena arriva.";
 "inbox.bulkHint" = "Tocca ✓ per sceglierne più di uno";
@@ -7193,6 +7193,7 @@
 "currencyPicker.secondaryFull" = "Puoi sceglierne 2. Togline una per sceglierne un'altra.";
 "category.useWhenRecording" = "Usa quando registri";
 "category.useWhenRecording.footer" = "Se la disattivi, non compare più quando registri. Le tue registrazioni non cambiano.";
+"category.nameTaken" = "Ce n’è già una con questo nome.";
 "category.hideAction" = "Nascondila";
 "category.moveRecordsAction" = "Sposta le registrazioni…";
 "category.cannotDelete.choiceMessage" = "%@ Puoi nasconderla: non compare più quando registri e lo storico resta. Oppure spostare le registrazioni in un'altra categoria ed eliminarla.";

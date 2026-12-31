@@ -38,6 +38,7 @@
 "cuotas.editor.withInterest" = "Com juros";
 "cuotas.editor.rate" = "Taxa anual (%)";
 "cuotas.editor.rateFooter" = "A taxa efetiva anual que o banco te dá. Sem juros, as prestações são partes iguais.";
+"cuotas.editor.rateTooHigh" = "Escreve uma taxa anual entre 0 e 1000%.";
 "cuotas.editor.firstPayment" = "Primeira prestação";
 "cuotas.editor.summary" = "Fica assim";
 "cuotas.editor.summaryInstallment" = "Prestação";

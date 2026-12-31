@@ -195,6 +195,34 @@
   font-size: 13px;
   font-weight: 500;
 }
+/* Los íconos de una categoría o etiqueta, por grupos: la caja se desplaza y el título del grupo se queda arriba. */
+.fm-iconos-caja.con-grupos {
+  position: relative;
+  max-height: 264px;
+  margin: 0 -14px -10px;
+  padding: 0 14px 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 var(--radio-tarjeta) var(--radio-tarjeta);
+}
+.fm-iconos-caja.con-grupos > div:not([role]) {
+  padding-top: 10px;
+}
+.fm-iconos-h {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0 -14px;
+  padding: 12px 14px 6px;
+  background: var(--card);
+  color: var(--ink2);
+  font-size: 13px;
+  font-weight: 600;
+}
+.fm-iconos .relleno svg {
+  fill: color-mix(in srgb, currentColor 35%, transparent);
+}
 .fm-iconos {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(38px, 1fr));

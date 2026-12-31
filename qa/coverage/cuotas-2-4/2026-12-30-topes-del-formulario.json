@@ -1,0 +1,11 @@
+{
+  "scenarioIDs": [
+    "CUOTAS-TOPES-COMO-LA-WEB"
+  ],
+  "coverage": "YAL-873: el formulario de cuotas tiene los topes de la web: fecha de hasta 3650 días atrás (una guardada más antigua no se mueve), TEA de 1000 % y descripción de 500 letras. unit:YalaTests/Paridad3PagosCalendario; con 1500 % lo dice y no guarda: uitest:YalaUITests/CuotasTopesUITests.",
+  "lastVerified": "2026-12-30",
+  "codeGlobs": [
+    "Yala/App/Logic/Cuotas24/CompraEnCuotasLogic.swift",
+    "Yala/App/Views/Planning/Cuotas24/CompraEnCuotasEditorView.swift"
+  ]
+}

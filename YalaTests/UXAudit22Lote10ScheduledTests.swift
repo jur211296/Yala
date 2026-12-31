@@ -84,14 +84,14 @@ struct ScheduledPaymentListLogicTests {
             Row(name: "iCloud", date: date(2026, 10, 22), state: .skipped),
             Row(name: "Gimnasio", date: date(2026, 10, 3), state: .paid),
         ]
-        let sections = ScheduledPaymentListLogic.sections(rows, date: \.date, state: \.state)
+        let sections = ScheduledPaymentListLogic.sections(rows, date: \.date, name: \.name, state: \.state)
         #expect(sections.map(\.section) == [.toPay, .paid, .skipped, .paused])
         #expect(sections[0].items.map(\.name) == ["Teléfono", "Netflix"], "por fecha dentro de la sección")
         #expect(sections[1].items.map(\.name) == ["Gimnasio", "Alquiler"])
     }
 
     @Test func sections_dropEmptySections() {
-        let sections = ScheduledPaymentListLogic.sections([date(2026, 10, 1)], date: { $0 }, state: { _ in .paid })
+        let sections = ScheduledPaymentListLogic.sections([date(2026, 10, 1)], date: { $0 }, name: { _ in "" }, state: { _ in .paid })
         #expect(sections.map(\.section) == [.paid])
     }
 

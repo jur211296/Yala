@@ -272,6 +272,12 @@ function EstadoDeCuenta({ t: tarjeta, hoy, onReintentar, onFechas }: { t: Tarjet
       {cuotas.length > 0 ? (
         <section className="cta-sec">
           <h3>{tCuotas.cuantas(cuotas.length)}</h3>
+          {tarjeta.cuotas_corte.some((x) => x.importe > 0) ? (
+            <p className="cta-corte">
+              <span>{tCuotas.esteCorteBajan}</span>
+              <b className="amt-s">{tarjeta.cuotas_corte.filter((x) => x.importe > 0).map((x) => moneyCompleto(x.importe, x.divisa)).join(" + ")}</b>
+            </p>
+          ) : null}
           <div className="filas">
             {cuotas.map((c) => {
               const url = escribirDireccion({ sec: "cuotas", id: c.id }, "panel");

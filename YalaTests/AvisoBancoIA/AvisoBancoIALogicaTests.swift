@@ -146,6 +146,36 @@ struct AvisoBancoSugeridosTests {
         #expect(AvisoBancoSugeridos.marca(createdAt: Date(timeIntervalSince1970: 0), defaults: defaults) == nil)
         #expect(AvisoBancoSugeridos.marca(createdAt: Date(timeIntervalSince1970: Double(AvisoBancoSugeridos.limite)), defaults: defaults) != nil)
     }
+
+    // La que viaja a la web y a los otros teléfonos (YAL-877). El formato lo lee `webapp/src/worker/lecturas/bandeja.ts`.
+
+    @Test func laQueViaja_llevaInstanteCuentaYCategoria() {
+        let defaults = makeIsolatedDefaults(prefix: "sugeridosViaja")
+        AvisoBancoSugeridos.apuntar(.init(cuenta: "A", categoria: "B"), createdAt: Date(timeIntervalSince1970: 1), defaults: defaults)
+        AvisoBancoSugeridos.apuntar(.init(cuenta: nil, categoria: "C"), createdAt: Date(timeIntervalSince1970: 2), defaults: defaults)
+        // Otra vez el mismo borrador: gana la última y no se repite.
+        AvisoBancoSugeridos.apuntar(.init(cuenta: "D", categoria: nil), createdAt: Date(timeIntervalSince1970: 1), defaults: defaults)
+        #expect(defaults.string(forKey: AvisoBancoSugeridos.claveSincronizada) == "2000::C,1000:D:")
+        #expect(PrefSyncKey.bandejaSugeridosIA.family == .panelPresenceEmptyValid)
+    }
+
+    @Test func otroTelefono_enseniaLaMarcaQueLlego() {
+        let defaults = makeIsolatedDefaults(prefix: "sugeridosOtro")
+        defaults.set("1000:A:,2001::C", forKey: AvisoBancoSugeridos.claveSincronizada)
+        #expect(AvisoBancoSugeridos.marca(createdAt: Date(timeIntervalSince1970: 1), defaults: defaults) == .init(cuenta: "A", categoria: nil))
+        // Un milisegundo de baile vale; dos segundos, no.
+        #expect(AvisoBancoSugeridos.marca(createdAt: Date(timeIntervalSince1970: 2), defaults: defaults) == .init(cuenta: nil, categoria: "C"))
+        #expect(AvisoBancoSugeridos.marca(createdAt: Date(timeIntervalSince1970: 4), defaults: defaults) == nil)
+    }
+
+    @Test func viajanSoloLasUltimas() {
+        var texto = ""
+        for i in 0...AvisoBancoSugeridos.limiteSincronizado {
+            texto = AvisoBancoSugeridos.agregar(.init(cuenta: "A"), clave: "\(i)", a: texto)
+        }
+        #expect(texto.split(separator: ",").count == AvisoBancoSugeridos.limiteSincronizado)
+        #expect(texto.hasPrefix("1:A:,"))
+    }
 }
 
 @Suite("Aviso del banco · la lista para la IA")

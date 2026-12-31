@@ -12,8 +12,10 @@
  *   o descartados con nombre de cuenta, más las liquidaciones de grupo, `InboxDraft.isShownInArchive`).
  * - Secciones: `InboxViewModel.groupedDrafts`, por el día de `date ?? created_at` (`effectiveDate`) en la zona de la
  *   persona, el más nuevo arriba y, dentro del día, por fecha y luego por llegada.
- * - Qué falta: `needs_user_input` (`DraftInputRequirement`: account, subcategory, amount) más «Monto» si no hay importe
- *   y «Fecha» si no hay fecha.
+ * - Qué falta: `needs_user_input` (`DraftInputRequirement`: account, subcategory, amount) más «Monto» si no hay importe. La
+ *   fecha nunca falta: sin ella vale la de llegada (`effectiveDate`).
+ * - Cuántos: el número de cada filtro es el total, aunque la lista se lea por tandas (`TOPE`). Los archivados, hasta 500
+ *   (`InboxViewModel.resolvedDraftsLimit`).
  * - Moneda, cuenta, categoría e ícono: los `display…` de `InboxDraft.swift`. Un pendiente, los de su cuenta y su
  *   subcategoría (`account_ref`, `subcategory_ref`); un archivado, los que guardó al aprobarse. Lo que falte, del otro sitio.
  *   Sin ninguna moneda, la principal (`InboxDraftDisplayCurrencyLogic`), salvo en uno de grupo: la app lee la del gasto y la
@@ -36,13 +38,26 @@ import { hexColor, loadLookup, loadPrefs, resolvePreferredCurrency, sfSymbol, zo
 import type { Lookup } from "../../../../shared-core/src/logic/lookup";
 import { deLaMismaFuente, leerLazos, leerPagos, preguntasDe, SIN_PREGUNTAS, type Lazo, type Lazos, type Preguntas } from "./bandejaLazos";
 import { gastosDeBorradores, type GastoDeBorrador } from "./bandejaRepetidos";
+import { ultimos4De, ultimos4DeCuenta } from "./cuentaSola";
 import type { PagoDeBandeja } from "../bandejaPagos";
 
 /** El tipo de una tarjeta de crédito, como lo guarda la app (`AccountType.creditCard`). */
 const TARJETA_DE_CREDITO = "Tarjeta de crédito";
 
-/** Cuántos pendientes y cuántos archivados se leen, como mucho (los más recientes). */
+/** Cuántos se leen de una vez, los más recientes. La página pide más al llegar al final (`limite`). */
 export const TOPE = 200;
+/** Los archivados que enseña la app (`InboxViewModel.resolvedDraftsLimit`). */
+export const TOPE_ARCHIVADOS = 500;
+/** PostgREST corta cada página en 1.000 filas. */
+const PAGINA = 1000;
+/** Un freno, no un límite de producto: nadie revisa 5.000 pendientes en una lista. */
+const TOPE_PENDIENTES = 5000;
+
+/** `?limite=`: de `TOPE` en `TOPE`, hasta `maximo`. */
+export function limiteDe(q: URLSearchParams | undefined, maximo: number = TOPE_PENDIENTES): number {
+  const n = Number(q?.get("limite"));
+  return Number.isInteger(n) && n > TOPE ? Math.min(n, maximo) : TOPE;
+}
 
 /** Las columnas que la web lee desde `web1_01`. */
 export const COLUMNAS_BASE =
@@ -97,7 +112,7 @@ export type Origen =
   | { tipo: "aviso"; banco: string | null; entendido: boolean }
   | { tipo: "desconocido" };
 
-export type Falta = "cuenta" | "categoria" | "monto" | "fecha";
+export type Falta = "cuenta" | "categoria" | "monto";
 
 export interface FilaBorrador {
   sync_id: string;
@@ -177,6 +192,10 @@ export interface Borrador extends FilaBorrador {
   pago: PagoDelBorrador | null;
   /** Qué pide un pendiente de grupo que la web sabe completar (`web9_11`); `null`: no es uno, o se completa en el iPhone. */
   completar: ClaseDeGrupo | null;
+  /** Los 4 últimos dígitos que trae un aviso del banco por correo; `null`: no los trae. */
+  digitos: string | null;
+  /** La cuenta y la categoría que propuso Yala IA en el iPhone; `null`: ninguna. La marca se enseña mientras una siga puesta. */
+  sugerido: Sugerido | null;
   /** Solo en Archivados: qué se puede hacer con él. */
   archivo: { registro: string | null; devolver: boolean; eliminar: boolean } | null;
 }
@@ -226,11 +245,17 @@ export interface Bandeja {
   preguntas: Preguntas;
   /** `true` si la nube aún no deja leer lo de `web5_01`: la Bandeja sale con lo de antes. */
   parcial: boolean;
+  /** La nube ya deja devolver uno descartado (`web9_01`): descartar no pregunta y ofrece «Deshacer». */
+  sePuedeDevolver: boolean;
+  /** Las cuentas que ya tienen su número con 4 cifras o más: a esas no se les ofrece guardarlo. `null`: no se sabe. */
+  conNumero: string[] | null;
 }
 
 export interface Archivados {
   archivados: Borrador[];
   hayMas: boolean;
+  /** Cuántos hay, hasta `TOPE_ARCHIVADOS`. */
+  total: number;
   parcial: boolean;
 }
 
@@ -302,8 +327,8 @@ export function origenDe(sourceRaw: string | null | undefined, evidence: string 
   return { tipo: "desconocido" };
 }
 
-/** Qué le falta, sin repetir y en el orden de `needs_user_input`; luego monto y fecha si no los tiene. */
-export function faltaDe(needs: readonly string[] | null | undefined, hayImporte: boolean, hayFecha: boolean): Falta[] {
+/** Qué le falta, sin repetir y en el orden de `needs_user_input`; luego el monto si no lo tiene. */
+export function faltaDe(needs: readonly string[] | null | undefined, hayImporte: boolean): Falta[] {
   const out: Falta[] = [];
   const add = (f: Falta) => {
     if (!out.includes(f)) out.push(f);
@@ -314,7 +339,6 @@ export function faltaDe(needs: readonly string[] | null | undefined, hayImporte:
     else if (n === "amount") add("monto");
   }
   if (!hayImporte) add("monto");
-  if (!hayFecha) add("fecha");
   return out;
 }
 
@@ -462,8 +486,10 @@ const ARCHIVADOS: [string, string][] = [
 
 /** Lee con las columnas de `web5_01`; sin permiso, con las de siempre. */
 async function leerBorradores(ctx: ToolContext, filtros: [string, string][], extra: string[], limite: number) {
-  const leer = (cols: string[]) =>
-    ctx.reader.one<FilaBorrador>("inbox_drafts", [["select", [COLUMNAS_BASE, ...cols].join(",")], NOT_DELETED, ...filtros, POR_LLEGADA], limite);
+  const leer = (cols: string[]): Promise<FilaBorrador[]> => {
+    const consulta: [string, string][] = [["select", [COLUMNAS_BASE, ...cols].join(",")], NOT_DELETED, ...filtros, POR_LLEGADA];
+    return limite <= PAGINA ? ctx.reader.one<FilaBorrador>("inbox_drafts", consulta, limite) : ctx.reader.all<FilaBorrador>("inbox_drafts", consulta, limite).then((r) => r.rows);
+  };
   try {
     return { filas: await leer([...extra, COLUMNAS_WEB5]), parcial: false };
   } catch (e) {
@@ -512,7 +538,7 @@ function soloPedidas(f: FilaBorrador): FilaBorrador {
 type Apariencia = { icon_name?: string | null; color_hex?: string | null };
 
 /** `principal`: tu divisa, para un pendiente que no tiene ninguna. `null` si no se pudo leer. */
-function enriquecer(fila: FilaBorrador, lookup: Lookup | null, tz: string, principal: string | null): Omit<Borrador, "gasto" | "unidoCon" | "yaRegistrado" | "enlazado" | "sePuede" | "pago" | "completar" | "archivo"> {
+function enriquecer(fila: FilaBorrador, lookup: Lookup | null, tz: string, principal: string | null, sugeridos?: string): Omit<Borrador, "gasto" | "unidoCon" | "yaRegistrado" | "enlazado" | "sePuede" | "pago" | "completar" | "archivo"> {
   const f = soloPedidas(fila);
   const importe = numero(f.amount);
   const ef = efectiva(f);
@@ -529,10 +555,12 @@ function enriquecer(fila: FilaBorrador, lookup: Lookup | null, tz: string, princ
   return {
     ...f,
     evidence: loQueLlego(f.evidence),
+    digitos: pendiente ? digitosDe(f) : null,
+    sugerido: pendiente ? sugeridoDe(sugeridos, f.created_at) : null,
     cuotas: pendiente ? (cuotasAlGuardar(f, (importe ?? 0) < 0, cuenta?.type)?.cuotas ?? null) : null,
     origen: origenDe(f.source_type_raw, f.evidence, importe != null),
     dia: Number.isFinite(ef) ? dayInZone(new Date(ef), tz) : null,
-    falta: pendiente ? faltaDe(f.needs_user_input, importe != null, !!f.date) : [],
+    falta: pendiente ? faltaDe(f.needs_user_input, importe != null) : [],
     esDeGrupo,
     cuenta: elegir(cuenta?.name, f.cached_account_name),
     categoria: elegir(sub?.name, f.cached_subcategory_name),
@@ -551,9 +579,62 @@ function enriquecer(fila: FilaBorrador, lookup: Lookup | null, tz: string, princ
   };
 }
 
+/** Lo que propuso Yala IA en un pendiente. */
+export interface Sugerido {
+  cuenta: string | null;
+  categoria: string | null;
+}
+/** La preferencia que sube el iPhone: los últimos 50, «instante:cuenta:subcategoría» separados por coma (`AvisoBancoSugeridos.swift`). */
+export const SUGERIDOS_IA = "bandejaSugeridosIA";
+
+/** Lo que propuso la IA en el pendiente que nació en `creado`. El instante puede bailar un milisegundo al pasar por la nube. */
+export function sugeridoDe(texto: string | undefined, creado: string | null | undefined): Sugerido | null {
+  const ms = Date.parse(creado ?? "");
+  if (!texto || !Number.isFinite(ms)) return null;
+  for (const entrada of texto.split(",").reverse()) {
+    const [cuando, cuenta, categoria, ...resto] = entrada.split(":");
+    if (resto.length || categoria === undefined || !cuando || Math.abs(Number(cuando) - ms) > 1) continue;
+    return cuenta || categoria ? { cuenta: cuenta?.toLowerCase() || null, categoria: categoria.toLowerCase() || null } : null;
+  }
+  return null;
+}
+
+/** Los 4 últimos dígitos que ofrece guardar un aviso del banco por correo (`AvisoBancoIALogica.digitosParaGuardar`). */
+export function digitosDe(f: Pick<FilaBorrador, "source_type_raw" | "evidence">): string | null {
+  return f.source_type_raw === "emailAlert" ? ultimos4De(f.evidence ?? "") : null;
+}
+
+/** Las cuentas que ya tienen su número. Es para no ofrecerlo otra vez: si no se puede leer, no se ofrece a ninguna. */
+async function cuentasConNumero(ctx: ToolContext): Promise<string[] | null> {
+  try {
+    const { rows } = await ctx.reader.all<{ sync_id: string; account_number: string | null }>("accounts", [["select", "sync_id,account_number"], NOT_DELETED, ["order", "sync_id.asc"]]);
+    return rows.filter((c) => ultimos4DeCuenta(c.account_number)).map((c) => c.sync_id.toLowerCase());
+  } catch {
+    return null;
+  }
+}
+
+/** Cuántos pendientes hay de verdad, o `null` si no se pudo contar. */
+export function contarPendientes(ctx: ToolContext): Promise<number | null> {
+  return ctx.reader.all<{ sync_id: string }>("inbox_drafts", [["select", "sync_id"], NOT_DELETED, ["status_raw", "eq.pending"], ["order", "sync_id.asc"]]).then(
+    (r) => r.rows.length,
+    () => null,
+  );
+}
+
+/** Lee `ids` de cien en cien: más no caben en la dirección. */
+async function porTandas<T>(ids: readonly string[], leer: (filtro: [string, string], cuantos: number) => Promise<T[]>): Promise<T[]> {
+  const tandas: Promise<T[]>[] = [];
+  for (let i = 0; i < ids.length; i += 100) {
+    const t = ids.slice(i, i + 100);
+    tandas.push(leer(["sync_id", `in.(${t.join(",")})`], t.length));
+  }
+  return (await Promise.all(tandas)).flat();
+}
+
 /** La zona de la persona y sus preferencias (`null`: no llegaron). */
 async function zona(ctx: ToolContext): Promise<{ tz: string; prefs: Map<string, string> | null }> {
-  const prefsP = loadPrefs(ctx);
+  const prefsP = loadPrefs(ctx, [SUGERIDOS_IA]);
   const prefs = prefsP.catch(() => null);
   try {
     return { tz: (await zoneOf(ctx, {}, prefsP)).tz, prefs: await prefs };
@@ -568,11 +649,11 @@ function divisaPrincipal(lookup: Lookup | null, prefs: Map<string, string> | nul
 }
 
 /** Los pendientes de la Bandeja del iPhone, como los enseña el iPhone. */
-export async function pendientes(ctx: ToolContext): Promise<Bandeja> {
-  const [{ filas, parcial }, { tz, prefs }] = await Promise.all([leerBorradores(ctx, [["status_raw", "eq.pending"]], [], TOPE), zona(ctx)]);
+export async function pendientes(ctx: ToolContext, limite: number = TOPE): Promise<Bandeja> {
+  const [{ filas, parcial }, { tz, prefs }] = await Promise.all([leerBorradores(ctx, [["status_raw", "eq.pending"]], [], limite), zona(ctx)]);
   const lookup = parcial || filas.length === 0 ? null : await opcional(loadLookup(ctx), null as Lookup | null);
   const principal = divisaPrincipal(lookup, prefs);
-  const base = ordenar(filas).map((f) => enriquecer(f, lookup, tz, principal));
+  const base = ordenar(filas).map((f) => enriquecer(f, lookup, tz, principal, prefs?.get(SUGERIDOS_IA)));
 
   // Unidos: la vista de `web5_01`. Sin ella, ninguno.
   const ids = base.map((b) => b.sync_id);
@@ -580,13 +661,13 @@ export async function pendientes(ctx: ToolContext): Promise<Bandeja> {
     parcial || ids.length === 0
       ? []
       : await opcional(
-          ctx.reader.one<FilaUnido>(VISTA_UNIDOS, [["select", "sync_id,fuentes"], ["sync_id", `in.(${ids.join(",")})`]], TOPE),
+          porTandas(ids, (filtro, cuantos) => ctx.reader.one<FilaUnido>(VISTA_UNIDOS, [["select", "sync_id,fuentes"], filtro], cuantos)),
           [] as FilaUnido[],
         );
   const unidoPorId = new Map(unidos.map((u) => [u.sync_id.toLowerCase(), u]));
 
   // De qué gasto de grupo sale cada uno (`web9_06`), para «Quitar de aquí». Sin la columna, ninguno.
-  const gastos = base.some((b) => b.source_type_raw === "groupExpense") ? await opcional(gastosDeBorradores(ctx, TOPE), [] as GastoDeBorrador[]) : [];
+  const gastos = base.some((b) => b.source_type_raw === "groupExpense") ? await opcional(gastosDeBorradores(ctx, limite), [] as GastoDeBorrador[]) : [];
   const gastoPorId = new Map(gastos.map((g) => [g.sync_id.toLowerCase(), g.split_expense_id?.toLowerCase() ?? null]));
 
   // Qué pide cada uno de grupo (`web9_11`). `null`: la nube aún no lo tiene.
@@ -594,7 +675,7 @@ export async function pendientes(ctx: ToolContext): Promise<Bandeja> {
     ? null
     : await opcional(
         ctx.reader
-          .one<{ sync_id: string; kind: ClaseDeGrupo | null }>(VISTA_DE_GRUPO, [["select", "sync_id,kind"]], TOPE)
+          .one<{ sync_id: string; kind: ClaseDeGrupo | null }>(VISTA_DE_GRUPO, [["select", "sync_id,kind"]], limite)
           .then((f) => new Map(f.map((x) => [x.sync_id.toLowerCase(), x.kind]))),
         null as Map<string, ClaseDeGrupo | null> | null,
       );
@@ -640,6 +721,8 @@ export async function pendientes(ctx: ToolContext): Promise<Bandeja> {
     parcial,
     conGrupos: clases !== null,
     preguntas,
+    sePuedeDevolver: lazos !== null,
+    conNumero: base.some((b) => b.digitos) ? await cuentasConNumero(ctx) : null,
     pendientes: base.map((b) => {
       const gemelo = b.esDeGrupo ? null : gemeloDe(paraComparar(b), registros, diaDe, inicioDe, misma.get(b.source_type_raw ?? "") ?? null);
       const lazo = lazoDe(b.sync_id);
@@ -688,10 +771,16 @@ async function registrosVivos(ctx: ToolContext, ids: string[]): Promise<Set<stri
 }
 
 /** Archivados: lo guardado o descartado, los más recientes (`isShownInArchive`). */
-export async function archivados(ctx: ToolContext): Promise<Archivados> {
-  const [{ filas, parcial }, { tz, prefs }] = await Promise.all([leerBorradores(ctx, ARCHIVADOS, ["status_raw"], TOPE + 1), zona(ctx)]);
-  const hayMas = filas.length > TOPE;
-  const lista = filas.slice(0, TOPE);
+export async function archivados(ctx: ToolContext, limite: number = TOPE): Promise<Archivados> {
+  const [{ filas, parcial }, { tz, prefs }, contados] = await Promise.all([
+    leerBorradores(ctx, ARCHIVADOS, ["status_raw"], limite + 1),
+    zona(ctx),
+    contarArchivados(ctx),
+  ]);
+  const lista = filas.slice(0, limite);
+  // Al llegar a los 500 de la app no se ofrecen más.
+  const hayMas = filas.length > limite && limite < TOPE_ARCHIVADOS;
+  const total = Math.max(contados ?? 0, lista.length);
   const lookup = parcial || lista.length === 0 ? null : await opcional(loadLookup(ctx), null as Lookup | null);
   const principal = divisaPrincipal(lookup, prefs);
   // «Ver registro», «Volver a pendientes» y «Eliminar para siempre» (`web9_01`). Sin ella, nada.
@@ -711,12 +800,21 @@ export async function archivados(ctx: ToolContext): Promise<Archivados> {
   return {
     parcial,
     hayMas,
+    total,
     archivados: ordenar(lista).map((f) => {
       const b = enriquecer(f, lookup, tz, principal);
       const lazo = lazos?.get(f.sync_id.toLowerCase());
       return { ...b, gasto: null, unidoCon: null, yaRegistrado: null, enlazado: false, sePuede: true, pago: null, completar: null, archivo: lazo && vivos ? archivoDe(f, lazo, vivos) : null };
     }),
   };
+}
+
+/** Cuántos archivados enseña la app: como mucho, `TOPE_ARCHIVADOS`. `null`: no se pudo contar. */
+export function contarArchivados(ctx: ToolContext): Promise<number | null> {
+  return ctx.reader.one<{ sync_id: string }>("inbox_drafts", [["select", "sync_id"], NOT_DELETED, ...ARCHIVADOS, POR_LLEGADA], TOPE_ARCHIVADOS).then(
+    (r) => r.length,
+    () => null,
+  );
 }
 
 /** Lo que el iPhone deja hacer con cada uno en Archivados. */

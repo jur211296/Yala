@@ -111,6 +111,8 @@ export interface Metas {
   /** Hay cuentas de metas sin ninguna cuenta para leer, o las metas pidieron más de lo que la nube da de una vez. */
   incompleto: boolean;
   avisos: string[];
+  /** Sin metas y sin ninguna cuenta que pueda llenar una: lo primero es crearla (`MetasListView.emptyState`). */
+  sin_cuentas?: true;
 }
 
 // ─── Leer ──────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -296,11 +298,21 @@ export async function metas(ctx: ToolContext, meses: readonly Mes[] = []): Promi
   return calcular(ctx, leidas.rows, leidas.truncated, zona.tz, vacia, meses);
 }
 
+/** ¿No hay ninguna cuenta propia sin archivar? Si no se puede leer, se supone que sí la hay. */
+async function sinCuentas(ctx: ToolContext): Promise<boolean> {
+  try {
+    const { rows } = await ctx.reader.all<Pick<AccountRow, "is_archived" | "is_system_account">>("accounts", [["select", "sync_id,is_archived,is_system_account"], NOT_DELETED, POR_ID]);
+    return !rows.some((a) => a.is_archived !== true && a.is_system_account !== true);
+  } catch {
+    return false;
+  }
+}
+
 async function calcular(ctx: ToolContext, filas: MetaRow[], cortadas: boolean, tz: string, vacia: Metas, meses: readonly Mes[]): Promise<Metas> {
   const goals = filas
     .filter((r) => r.is_archived !== true)
     .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0) || (ms(a.created_at) || 0) - (ms(b.created_at) || 0));
-  if (!goals.length) return { ...vacia, incompleto: cortadas };
+  if (!goals.length) return { ...vacia, incompleto: cortadas, ...((await sinCuentas(ctx)) ? { sin_cuentas: true as const } : {}) };
 
   const lookup = await loadLookup(ctx);
   // Las cuentas que la app lee: sin archivar y sin las de sistema (`MetasServicio.tablasDelAlmacen`).
@@ -467,7 +479,7 @@ async function calcular(ctx: ToolContext, filas: MetaRow[], cortadas: boolean, t
  * `GET /api/metas/disponible`: cuánto se puede apartar de cada cuenta al crear una meta, en la divisa de la cuenta
  * (`MetaEditorView.libre`): lo que tiene sin asignar o, si ninguna meta la usa, su saldo de hoy.
  */
-export async function disponibleParaMetas(ctx: ToolContext): Promise<{ cuentas: { id: string; divisa: string; disponible: number }[] }> {
+export async function disponibleParaMetas(ctx: ToolContext): Promise<{ cuentas: { id: string; divisa: string; disponible: number; en_usd: number | null }[] }> {
   const [foto, lookup] = await Promise.all([metas(ctx), loadLookup(ctx)]);
   const conMeta = new Map(foto.cuentas.map((c) => [c.id, c.sin_asignar]));
   const cuentas = [...lookup.accounts.values()].filter((a) => a.is_archived !== true && a.is_system_account !== true).map((a) => ({ ...a, sync_id: a.sync_id.toLowerCase() }));
@@ -479,13 +491,15 @@ export async function disponibleParaMetas(ctx: ToolContext): Promise<{ cuentas: 
     return k && k < min ? k : min;
   }, hoyUtc);
   const { tz } = await zoneOf(ctx, {}, loadPrefs(ctx));
+  const tasas = await loadRates(ctx, desde, hoyUtc);
   const saldos = computeBalances(
     sinMeta,
     rows.map((r) => ({ account_ref: r.account_ref?.toLowerCase() ?? null, amount: r.amount, currency_code: r.currency_code, date: r.date, local_day: r.local_day })),
     "PEN",
-    await loadRates(ctx, desde, hoyUtc),
+    tasas,
     { incluirArchivadas: true, todayUtc: hoyUtc, today: foto.hoy, tz },
   );
   for (const c of saldos.cuentas) conMeta.set(c.id.toLowerCase(), importe(cents(c.saldo)));
-  return { cuentas: cuentas.map((a) => ({ id: a.sync_id, divisa: (a.currency_code ?? "").toUpperCase(), disponible: Math.max(0, conMeta.get(a.sync_id) ?? 0) })) };
+  const enUsd = (divisa: string | null) => convertOn(1, divisa, "USD", hoyUtc, tasas)?.value ?? null;
+  return { cuentas: cuentas.map((a) => ({ id: a.sync_id, divisa: (a.currency_code ?? "").toUpperCase(), disponible: Math.max(0, conMeta.get(a.sync_id) ?? 0), en_usd: enUsd(a.currency_code) })) };
 }

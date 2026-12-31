@@ -90,7 +90,8 @@ struct CategoryDetailView: View {
             ToolbarItem(placement: .topBarTrailing) {
                 YalaSaveButton(
                     action: { saveCategory() },
-                    isDisabled: !viewModel.canSave
+                    isDisabled: !viewModel.canSave,
+                    disabledHint: viewModel.isNameTaken ? L10n.UXL7.Categories.nameTaken : nil
                 )
             }
         }
@@ -248,6 +249,10 @@ struct CategoryDetailView: View {
                             .accessibilityIdentifier("category_name_field")
                     }
                     .padding()
+
+                    if viewModel.isNameTaken {
+                        CategoryNameTakenNote()
+                    }
 
                     SubsectionDivider()
 

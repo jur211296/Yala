@@ -30,4 +30,4 @@
 "mascotaBandeja.pestanas.bandeja.explicacion" = "私が代わりに記録したもの（音声・写真・Apple Pay・期日の支払い）が届きます。確認して保存しましょう。";
 
 /* Bandeja vacía: Yala IA explica, en primera persona, qué llegará. */
-"mascotaBandeja.pestanas.bandeja.vacio" = "私が代わりに記録したもの（音声・写真・Apple Pay・Siri・予定支払い）がここに届きます。";
+"mascotaBandeja.pestanas.bandeja.vacio" = "私が代わりに記録したもの（音声・写真・メール・Apple Pay・Siri・予定支払い）がここに届きます。";

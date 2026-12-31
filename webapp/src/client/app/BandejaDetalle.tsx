@@ -1,12 +1,14 @@
 /**
- * Un pendiente (o un archivado) de la Bandeja: de dónde llegó (y, si se unió, por dónde más), lo que llegó tal cual (la
- * evidencia), la confianza de lo que se leyó, sus etiquetas y, si es de un grupo, el grupo y quién lo registró. Por encima
- * de 1.120 px va al costado de la lista; hasta ahí, en una hoja.
+ * Un pendiente (o un archivado) de la Bandeja: de dónde llegó (y, si se unió, por dónde más), sus etiquetas y, si es de un
+ * grupo, el grupo y quién lo registró. Lo que llegó tal cual (la evidencia) sale al tocar el origen, y la confianza, solo la que
+ * baja del 70 %, como en la app. Por encima de 1.120 px va al costado de la lista; hasta ahí, en una hoja.
  *
  * Un pendiente se completa aquí mismo (`EditorBorrador`): Gasto o Ingreso, monto, fecha, cuenta, categoría y descripción.
  * «Guardar» lo pasa a tus registros al momento, «Dejar para después» lo deja corregido en la Bandeja de todos tus aparatos
- * y «Descartar» (con un segundo toque, sin diálogos del navegador) lo manda a Archivados. Al que llegó sin categoría, la
- * Gota le propone las que ya usaste con ese nombre. También se guarda como transferencia entre dos cuentas y se lleva a un
+ * y «Descartar» guarda lo corregido y lo manda a Archivados; la Bandeja ofrece «Deshacer». Mientras la nube no sepa devolverlo
+ * (`web9_01`), pide un segundo toque. Al que llegó sin categoría o sin cuenta, la Gota le propone las que ya usaste con ese nombre.
+ * Un gasto con tarjeta de crédito se puede pasar a cuotas (`BandejaCuotas.tsx`), y «Guardar y hacer recurrente» abre después el
+ * pago planificado relleno. También se guarda como transferencia entre dos cuentas y se lleva a un
  * grupo con «Compartido» (`BandejaCompartir.tsx`). Los de un grupo se completan con su hoja (`BandejaGrupo.tsx`).
  *
  * Si ya hay un registro parecido a lo que se va a guardar, el Worker no lo guarda y aquí se pregunta. Un pendiente unido se
@@ -21,6 +23,7 @@ import {
   CalendarClock,
   Camera,
   Check,
+  ChevronDown,
   CreditCard,
   FileText,
   EyeOff,
@@ -31,6 +34,7 @@ import {
   Mail,
   Mic,
   PencilLine,
+  Repeat,
   Sparkles,
   Users,
   Split,
@@ -52,9 +56,11 @@ import { usePreferencias } from "./preferencias";
 import { importeALaVista } from "./soloGastos";
 import { MontoCompleto } from "./Monto";
 import { simboloPorNombre, type Simbolo } from "./categorias";
-import { aprobarBorrador, otraParteDe, transferirBorrador, type OpcionesRegistros, type OtraParte, descartarBorrador, devolverBorrador, editarBorrador, eliminarBorrador, getJson, motivoDeEscritura, parecidoDe, separarBorrador, type CambiosBorrador, type Categoria, type Cuenta, type Movimiento } from "./api";
+import { aprobarBorrador, otraParteDe, transferirBorrador, type OpcionesRegistros, type OtraParte, descartarBorrador, devolverBorrador, editarBorrador, eliminarBorrador, getJson, guardarDigitos, motivoDeEscritura, parecidoDe, separarBorrador, type Categoria, type Cuenta, type Movimiento } from "./api";
 import type { FilaParaSugerir } from "./apuntar/sugerencias";
-import { aprobacionDe, busquedasPara, editableEnLaWeb, etiquetasCambiadas, gruposDe, importeDe, proponer, saleDeSuCuenta, sePuedeCompartir, subValida, transferenciaDe, valoresDe, type Edicion, type Valores } from "./bandejaMotor";
+import { aprobacionDe, busquedasPara, cambiosDe, confianzaBaja, cuentaHabitual, editableEnLaWeb, gruposDe, hayCambios, importeDe, proponer, saleDeSuCuenta, sePuedeCompartir, sigueSugerido, subValida, transferenciaDe, valoresDe, type Edicion, type Valores } from "./bandejaMotor";
+import { HojaCuotas, textoCuotas } from "./BandejaCuotas";
+import { tituloDe } from "./BandejaPiezas";
 import { CompletarDeGrupo } from "./BandejaGrupo";
 import { BotonCompartido, CompartirPendiente } from "./BandejaCompartir";
 import { esNecesidad, SelectorNecesidad } from "./apuntar/edicion";
@@ -94,7 +100,7 @@ export function nombreDeOrigen(o: Origen, textos: TextosBandeja = tb): string {
 /** «Falta: Cuenta, Categoría», o `null` si no falta nada. */
 export function textoFalta(falta: readonly Falta[], textos: TextosBandeja = tb): string | null {
   if (!falta.length) return null;
-  const nombre: Record<Falta, string> = { cuenta: textos.cuenta, categoria: textos.categoria, monto: textos.monto, fecha: textos.fecha };
+  const nombre: Record<Falta, string> = { cuenta: textos.cuenta, categoria: textos.categoria, monto: textos.monto };
   return `${textos.faltaLabel} ${falta.map((f) => nombre[f]).join(", ")}`;
 }
 
@@ -146,7 +152,7 @@ export function textoAntes(b: Borrador): string | null {
   return b.pago?.antes == null ? null : tb.antesEstimado(moneyCompleto(Math.abs(b.pago.antes), b.divisa));
 }
 
-function porcentaje(v: number | null): string | null {
+export function porcentaje(v: number | null): string | null {
   if (v == null) return null;
   // La app guarda la confianza de 0 a 1 (`confidenceAmount`); se enseña como en su fila, en entero.
   const p = v <= 1 ? Math.round(v * 100) : Math.round(v);
@@ -203,11 +209,23 @@ export const ICONO_DE_ORIGEN: Record<Origen["tipo"], LucideIcon> = {
   desconocido: Inbox,
 };
 
+/** Lo que la Bandeja necesita saber de lo que se acaba de hacer. */
+export interface Hecho {
+  /** Guardado: su registro, para «Ver registro». */
+  registro?: string;
+  /** Se pidió «Guardar y hacer recurrente». */
+  recurrente?: boolean;
+  /** Se descartó: se ofrece «Deshacer». */
+  descartado?: boolean;
+}
+
 export function BandejaDetalle({
   b,
   cats,
   cuentas = null,
   conGrupos = false,
+  sePuedeDevolver = false,
+  sinNumero,
   edicion,
   onEdicion,
   onHecho,
@@ -223,11 +241,15 @@ export function BandejaDetalle({
   cuentas?: readonly Cuenta[] | null;
   /** La nube ya sabe guardar transferencias y llevar un pendiente a un grupo (`web9_11`). */
   conGrupos?: boolean;
+  /** La nube ya sabe devolver uno descartado: descartar no pregunta. */
+  sePuedeDevolver?: boolean;
+  /** ¿Esa cuenta no tiene número? Sin saberlo no se ofrece guardar los dígitos del aviso. */
+  sinNumero?: (cuenta: string) => boolean;
   /** Lo corregido y sin guardar. Lo guarda la Bandeja: pasar a otro borrador no lo pierde. */
   edicion?: Edicion;
   onEdicion?: (cambio: Edicion) => void;
   /** Tras escribir: el aviso y si ya no está pendiente. Sin él, el detalle es solo de lectura. */
-  onHecho?: (mensaje: string, resuelto: boolean) => void;
+  onHecho?: (mensaje: string, resuelto: boolean, hecho?: Hecho) => void;
   /** Tras separar uno unido: los que quedan. Sin él, no se ofrece. */
   onSeparado?: (separados: readonly { id: string; importe: number | null }[]) => void;
   /** Tras devolver o eliminar uno de Archivados. Sin él, no se ofrecen. */
@@ -258,13 +280,19 @@ export function BandejaDetalle({
       [tb.categoria, b.confianza.categoria],
     ] as const
   )
+    // Como la app: solo se avisa de lo poco seguro, y mientras se pueda corregir.
+    .filter(([, x]) => !b.estado && confianzaBaja(x))
     .map(([k, x]) => [k, porcentaje(x)] as const)
     .filter(([, x]) => x != null);
   const grupo = b.grupo;
   // «Lo registró Lucía en Viaje a Cusco» si llegó de otro miembro (`InboxDraft.originReason`); si no, el nombre del grupo.
   const lineaGrupo =
     grupo?.quien && grupo.nombre && grupo.motivo === "groups.bridge.draftReasonRemoteCreate" ? tb.registroDe(grupo.quien, grupo.nombre) : (grupo?.nombre ?? null);
-  const titulo = v.nota.trim() || b.categoria || tb.sinDescripcion;
+  const titulo = tituloDe(b, v.nota.trim());
+  // La evidencia de la web, de tu IA y de un aviso es solo el nombre del origen, que ya está arriba.
+  const evidencia = b.origen.tipo !== "web" && b.origen.tipo !== "ia" && b.origen.tipo !== "aviso" ? b.evidence : null;
+  const [verEvidencia, setVerEvidencia] = useState<string | null>(null);
+  const abierta = verEvidencia === b.sync_id;
   const IconoOrigen = ICONO_DE_ORIGEN[b.origen.tipo];
   const datos = [
     !editable && b.cuenta ? <Dato key="cuenta" etiqueta={tb.cuenta}>{b.cuenta}</Dato> : null,
@@ -278,15 +306,36 @@ export function BandejaDetalle({
   return (
     <section className="bd" aria-labelledby="bd-titulo">
       <header className="bd-h">
-        <h2>{nombreDeOrigen(b.origen)}</h2>
+        {evidencia ? (
+          <h2>
+            <button className="bd-origen-b" type="button" aria-expanded={abierta} aria-controls={`bd-llego-${b.sync_id}`} title={tb.loQueLlego} onClick={() => setVerEvidencia(abierta ? null : b.sync_id)}>
+              {nombreDeOrigen(b.origen)}
+              <ChevronDown aria-hidden={true} focusable={false} />
+            </button>
+          </h2>
+        ) : (
+          <h2>{nombreDeOrigen(b.origen)}</h2>
+        )}
         {b.estado ? <span className="bd-estado">{b.estado === "guardado" ? tb.guardado : tb.descartado}</span> : null}
         {cerrar ?? <IconoOrigen className="bd-origen" aria-hidden={true} focusable={false} />}
       </header>
+      {evidencia && abierta ? (
+        <div className="bd-bloque" id={`bd-llego-${b.sync_id}`}>
+          <h4>{tb.loQueLlego}</h4>
+          <p className="bd-evidencia">{evidencia}</p>
+        </div>
+      ) : null}
       <div className="bd-cab">
         <Circulo sim={simboloDe(b, cats, editable ? edicion : undefined)} />
         <h3 id="bd-titulo">{titulo}</h3>
         {n == null ? <span className="bd-sinmonto">{tb.sinMonto}</span> : <MontoCompleto {...importeALaVista(n, soloGastos)} divisa={b.divisa} className={`amt monto grande${n > 0 ? " in" : ""}`} />}
-        {b.cuotas ? <p className="bd-linea">{tb.enCuotas(b.cuotas)}</p> : null}
+        {sigueSugerido(b, edicion, hoy) ? (
+          <p className="bd-linea band-suger">
+            <Sparkles aria-hidden={true} focusable={false} />
+            {tb.sugeridoIA}
+          </p>
+        ) : null}
+        {b.cuotas && !editable ? <p className="bd-linea">{tb.enCuotas(b.cuotas)}</p> : null}
         {antes ? <p className="bd-linea">{antes}</p> : null}
         {unido ? <p className="bd-linea">{unido}</p> : null}
         {ya ? (
@@ -297,19 +346,11 @@ export function BandejaDetalle({
       </div>
 
       {editable ? (
-        <EditorBorrador key={b.sync_id} b={b} v={v} edicion={edicion} cats={cats} cuentas={cuentas} catalogo={catalogo} conGrupos={conGrupos} onEdicion={onEdicion} onHecho={onHecho} />
+        <EditorBorrador key={b.sync_id} b={b} v={v} edicion={edicion} cats={cats} cuentas={cuentas} catalogo={catalogo} conGrupos={conGrupos} sePuedeDevolver={sePuedeDevolver} sinNumero={sinNumero} onEdicion={onEdicion} onHecho={onHecho} />
       ) : null}
       {completar ? <CompletarDeGrupo key={b.sync_id} b={b} cats={cats} cuentas={cuentas} textoDeFallo={textoDeFallo} onHecho={onHecho} /> : null}
 
       {datos.length ? <dl className="bd-datos">{datos}</dl> : null}
-
-      {/* La evidencia de la web, de tu IA y de un aviso es solo el nombre del origen, que ya está arriba. */}
-      {b.evidence && b.origen.tipo !== "web" && b.origen.tipo !== "ia" && b.origen.tipo !== "aviso" ? (
-        <div className="bd-bloque">
-          <h4>{tb.loQueLlego}</h4>
-          <p className="bd-evidencia">{b.evidence}</p>
-        </div>
-      ) : null}
 
       {confianzas.length ? (
         <div className="bd-bloque">
@@ -449,8 +490,14 @@ function Archivado({
 /** Lo ya propuesto, por nombre y lado: volver a un borrador no lo pide otra vez. */
 const propuestas = new Map<string, FilaParaSugerir[][]>();
 
-/** Las categorías que esta persona ya usó con ese nombre. Son una ayuda: si no llegan, se elige a mano. */
-function usePropuestas(b: Borrador, v: Valores, cats: readonly Categoria[] | null, pedir: boolean): { id: string; nombre: string }[] {
+interface Propuesta {
+  categorias: { id: string; nombre: string }[];
+  cuenta: { id: string; nombre: string } | null;
+}
+const NADA: Propuesta = { categorias: [], cuenta: null };
+
+/** Las categorías y la cuenta que esta persona ya usó con ese nombre. Son una ayuda: si no llegan, se elige a mano. */
+function usePropuestas(b: Borrador, v: Valores, cats: readonly Categoria[] | null, cuentas: readonly Cuenta[] | null, pedir: boolean): Propuesta {
   const textos = busquedasPara(b.note);
   const clave = textos.join("\n");
   const [, repintar] = useState(0);
@@ -475,12 +522,15 @@ function usePropuestas(b: Borrador, v: Valores, cats: readonly Categoria[] | nul
       vivo = false;
     };
   }, [clave, pedir]);
-  if (!pedir) return [];
-  for (const [i, filas] of (propuestas.get(clave) ?? []).entries()) {
-    const p = proponer(filas, textos[i]!, v.tipo, cats);
-    if (p.length) return p;
+  if (!pedir) return NADA;
+  const halladas = propuestas.get(clave) ?? [];
+  // La cuenta, solo con el nombre entero: la primera búsqueda.
+  const cuenta = halladas[0] ? cuentaHabitual(halladas[0], b.note, cuentas) : null;
+  for (const [i, filas] of halladas.entries()) {
+    const categorias = proponer(filas, textos[i]!, v.tipo, cats);
+    if (categorias.length) return { categorias, cuenta };
   }
-  return [];
+  return { categorias: [], cuenta };
 }
 
 /** Lo guardado cambió: lo propuesto se vuelve a leer. */
@@ -500,6 +550,8 @@ function EditorBorrador({
   cuentas,
   catalogo,
   conGrupos,
+  sePuedeDevolver,
+  sinNumero,
   onEdicion,
   onHecho,
 }: {
@@ -511,8 +563,10 @@ function EditorBorrador({
   /** Tus etiquetas; `null`: aún no llegaron. */
   catalogo: OpcionesRegistros["etiquetas"] | null;
   conGrupos: boolean;
+  sePuedeDevolver: boolean;
+  sinNumero?: (cuenta: string) => boolean;
   onEdicion: (cambio: Edicion) => void;
-  onHecho: (mensaje: string, resuelto: boolean) => void;
+  onHecho: (mensaje: string, resuelto: boolean, hecho?: Hecho) => void;
 }) {
   const hoy = todayKey();
   const ini = valoresDe(b, hoy);
@@ -526,6 +580,9 @@ function EditorBorrador({
   /** Lo contestado a esa pregunta: el id de la otra parte o «distinta». */
   const [pareja, setPareja] = useState<string | undefined>(undefined);
   const [compartiendo, setCompartiendo] = useState(false);
+  /** Se pidió «Guardar y hacer recurrente»: sigue valiendo si antes hay que contestar por un parecido. */
+  const [yRecurrente, setYRecurrente] = useState(false);
+  const [enCuotas, setEnCuotas] = useState(false);
   const { soloGastos } = usePreferencias();
 
   const pasa = v.tipo === "transferencia";
@@ -534,30 +591,28 @@ function EditorBorrador({
   const conCategoria = subValida(v, cats);
   // Las visibles, más la del borrador si se archivó después (se conserva y se enseña como archivada).
   const opcionesCuenta = (cuentas ?? []).filter((c) => !c.archivada || c.id.toLowerCase() === ini.cuenta);
-  const sugeridas = usePropuestas(b, v, cats, cats !== null && !conCategoria && !pasa);
+  const sinCuenta = cuentas !== null && !v.cuenta;
+  const propuesta = usePropuestas(b, v, cats, cuentas, cats !== null && (!conCategoria || sinCuenta) && !pasa);
+  const sugeridas = conCategoria ? [] : propuesta.categorias;
+  const cuentaSugerida = sinCuenta ? propuesta.cuenta : null;
+  const cuentaElegida = cuentas?.find((c) => c.id.toLowerCase() === v.cuenta);
+  const archivada = cuentaElegida?.archivada === true;
+  const conCuotas = v.tipo === "gasto" && !archivada && cuentaElegida?.tipo === TARJETA_DE_CREDITO;
   const deCategoria = grupos.flatMap((c) => c.subcategorias).find((s) => s.id.toLowerCase() === v.sub)?.naturaleza;
 
-  const cambios: CambiosBorrador = {};
-  // «Transferencia» no se deja a medias, como en la app: solo se corrige lo demás.
-  if (v.tipo !== ini.tipo && v.tipo !== "transferencia") cambios.tipo = v.tipo;
-  if (valor != null && v.importe !== ini.importe) cambios.importe = valor;
-  if (v.cuenta !== ini.cuenta) cambios.cuenta = v.cuenta || null;
-  if (v.sub !== ini.sub && !pasa) cambios.subcategoria = v.sub || null;
-  if (v.fecha !== ini.fecha) cambios.fecha = v.fecha;
-  if (v.nota.trim() !== ini.nota) cambios.nota = v.nota.trim();
-  if (etiquetasCambiadas(v, ini)) cambios.etiquetas = [...v.etiquetas];
-  const sucio = Object.keys(cambios).length > 0;
+  const cambios = cambiosDe(b, edicion, hoy);
+  const sucio = hayCambios(cambios);
   // El día lo valida el Worker con la zona de la persona: el «hoy» del navegador puede ser otro.
   const datos = aprobacionDe(b, edicion, cats, hoy);
   const transferencia = transferenciaDe(b, edicion, hoy);
-  const listo = pasa ? transferencia : datos;
+  const listo = archivada ? null : pasa ? transferencia : datos;
 
-  const correr = async (que: "aprobar" | "guardar" | "descartar", fn: () => Promise<unknown>, mensaje: string, resuelto = true) => {
+  const correr = async <R,>(que: "aprobar" | "guardar" | "descartar", fn: () => Promise<R>, mensaje: string, resuelto = true, hecho?: (r: R) => Hecho) => {
     setOcupado(que);
     setError(null);
     try {
-      await fn();
-      onHecho(mensaje, resuelto);
+      const r = await fn();
+      onHecho(mensaje, resuelto, hecho?.(r));
     } catch (err) {
       const gemelo = parecidoDe(err);
       const otra = otraParteDe(err);
@@ -582,8 +637,9 @@ function EditorBorrador({
     onEdicion(cambio);
   };
   const nombre = (c: string) => cuentas?.find((x) => x.id.toLowerCase() === c)?.nombre ?? "";
-  const aprobar = (aunqueSeParezca: boolean, contestada = pareja) => {
+  const aprobar = (aunqueSeParezca: boolean, contestada = pareja, recurrente = yRecurrente) => {
     if (!listo || ocupado) return;
+    setYRecurrente(recurrente);
     setParecido(null);
     setOtraParte(null);
     if (transferencia) {
@@ -593,16 +649,33 @@ function EditorBorrador({
       return;
     }
     if (!datos) return;
-    void correr("aprobar", () => aprobarBorrador(b.sync_id, datos, aunqueSeParezca), tb.aprobado);
+    void correr("aprobar", () => aprobarBorrador(b.sync_id, datos, aunqueSeParezca), tb.aprobado, true, (r) => ({ registro: r.registro, recurrente }));
   };
   const guardar = () => correr("guardar", () => editarBorrador(b.sync_id, cambios), tb.cambiosGuardados, false);
-  const descartar = () => correr("descartar", () => descartarBorrador(b.sync_id), t.app.descartadoToast);
+  const descartar = () =>
+    correr(
+      "descartar",
+      async () => {
+        // Lo corregido se guarda antes: al devolverlo, sigue ahí. Si no se puede guardar, tampoco se descarta.
+        if (sucio) await editarBorrador(b.sync_id, cambios);
+        await descartarBorrador(b.sync_id);
+      },
+      sePuedeDevolver ? tb.movido : t.app.descartadoToast,
+      true,
+      () => ({ descartado: true }),
+    );
 
   const id = `bd-${b.sync_id}`;
   const campoCuenta = (clave: "cuenta" | "enfrente", rotulo: string) => (
     <label className="bd-campo" htmlFor={`${id}-${clave}`} key={clave}>
       <span>{rotulo}</span>
-      <select id={`${id}-${clave}`} value={v[clave]} onChange={(e) => corregir({ [clave]: e.target.value })} disabled={cuentas === null}>
+      <select
+        id={`${id}-${clave}`}
+        value={v[clave]}
+        // Con otra cuenta, las cuotas elegidas para la de antes se sueltan.
+        onChange={(e) => corregir({ [clave]: e.target.value, ...(clave === "cuenta" ? { cuotas: undefined } : {}) })}
+        disabled={cuentas === null}
+      >
         <option value="">{cuentas === null ? "…" : "—"}</option>
         {opcionesCuenta
           .filter((c) => !pasa || (c.id.toLowerCase() !== (clave === "cuenta" ? v.enfrente : v.cuenta) && (clave === "cuenta" || !c.archivada)))
@@ -625,19 +698,29 @@ function EditorBorrador({
       aria-labelledby="bd-titulo"
       onSubmit={(e) => {
         e.preventDefault();
-        aprobar(false);
+        aprobar(false, pareja, false);
       }}
     >
-      {sugeridas.length ? (
+      {sugeridas.length || cuentaSugerida ? (
         <GotaDice
           estado="propone"
-          acciones={sugeridas.map((s) => (
-            <button key={s.id} className="btn-s" type="button" onClick={() => corregir({ sub: s.id })}>
-              {s.nombre}
-            </button>
-          ))}
+          acciones={
+            <>
+              {sugeridas.map((s) => (
+                <button key={s.id} className="btn-s" type="button" onClick={() => corregir({ sub: s.id })}>
+                  {s.nombre}
+                </button>
+              ))}
+              {cuentaSugerida ? (
+                <button className="btn-s bd-cta" type="button" aria-label={`${tb.cuenta}: ${cuentaSugerida.nombre}`} onClick={() => corregir({ cuenta: cuentaSugerida.id })}>
+                  <CreditCard aria-hidden={true} focusable={false} />
+                  {cuentaSugerida.nombre}
+                </button>
+              ) : null}
+            </>
+          }
         >
-          <b>{v.tipo === "ingreso" ? tb.dondeIngreso : tb.dondeGasto}</b> {tb.propongo}
+          {sugeridas.length ? <b>{v.tipo === "ingreso" ? tb.dondeIngreso : tb.dondeGasto}</b> : null} {tb.propongo}
         </GotaDice>
       ) : null}
       <div className="bd-campos">
@@ -672,6 +755,15 @@ function EditorBorrador({
           <input id={`${id}-fecha`} type="date" value={v.fecha} max={hoy} onChange={(e) => corregir({ fecha: e.target.value })} />
         </label>
         {pasa ? [campoCuenta(sale ? "cuenta" : "enfrente", tApuntar.desde), campoCuenta(sale ? "enfrente" : "cuenta", tApuntar.hacia)] : campoCuenta("cuenta", tb.cuenta)}
+        {conCuotas ? (
+          <div className="bd-campo">
+            <span>{tb.cuotas}</span>
+            <button className="bd-cuotas" type="button" aria-haspopup="dialog" title={tb.cuotasPista} onClick={() => setEnCuotas(true)}>
+              {textoCuotas(v.cuotas === undefined ? b.cuotas : (v.cuotas?.cuotas ?? null))}
+              <ChevronDown aria-hidden={true} focusable={false} />
+            </button>
+          </div>
+        ) : null}
         {pasa ? null : (
           <div className="bd-campo bd-campo-cat">
             <span>{tb.categoria}</span>
@@ -693,6 +785,7 @@ function EditorBorrador({
           <SelectorEtiquetas catalogo={catalogo} elegidas={v.etiquetas} onCambio={(etiquetas) => corregir({ etiquetas })} />
         </div>
       </div>
+      {b.digitos && cuentaElegida && !archivada && !pasa && sinNumero?.(v.cuenta) ? <Digitos key={v.cuenta} id={b.sync_id} digitos={b.digitos} cuenta={cuentaElegida} /> : null}
       {conGrupos && sePuedeCompartir(b, v.tipo) ? <BotonCompartido onAbrir={() => setCompartiendo(true)} /> : null}
 
       {error ? (
@@ -700,7 +793,7 @@ function EditorBorrador({
           {error}
         </p>
       ) : !listo ? (
-        <p className="bd-pista">{pasa && valor != null ? tg.faltaLaOtra : tb.faltaAprobar}</p>
+        <p className="bd-pista">{archivada ? tb.cuentaArchivada : pasa && valor != null ? tg.faltaLaOtra : tb.faltaAprobar}</p>
       ) : null}
 
       {otraParte ? (
@@ -739,7 +832,7 @@ function EditorBorrador({
         </div>
       ) : (
         <div className="bd-acciones">
-          <button className="btn-s" type="button" disabled={!!ocupado} onClick={() => setConfirmando(true)}>
+          <button className="btn-s" type="button" disabled={!!ocupado} onClick={() => (sePuedeDevolver ? void descartar() : setConfirmando(true))}>
             {t.app.descartar}
           </button>
           <button className="btn-p" type="submit" disabled={!listo || !!ocupado} aria-busy={ocupado === "aprobar"}>
@@ -751,9 +844,30 @@ function EditorBorrador({
               {tb.guardarCambios}
             </button>
           ) : null}
+          {datos && !archivada && !b.pago && !DE_UN_PAGO.has(b.source_type_raw ?? "") ? (
+            <button className="btn-s bd-luego" type="button" disabled={!!ocupado} onClick={() => aprobar(false, pareja, true)}>
+              <Repeat aria-hidden={true} focusable={false} />
+              {tb.guardarYRecurrente}
+            </button>
+          ) : null}
         </div>
       )}
     </form>
+    {enCuotas ? (
+      <HojaCuotas
+        elegidas={v.cuotas ?? null}
+        traidas={v.cuotas === undefined ? b.cuotas : null}
+        tarjeta={v.cuenta}
+        fecha={v.fecha || ini.fecha}
+        monto={valor ?? 0}
+        divisa={cuentaElegida?.divisa ?? b.divisa ?? ""}
+        onElegir={(cuotas) => {
+          setEnCuotas(false);
+          corregir({ cuotas });
+        }}
+        onCerrar={() => setEnCuotas(false)}
+      />
+    ) : null}
     {compartiendo ? (
       <CompartirPendiente
         id={b.sync_id}
@@ -768,6 +882,49 @@ function EditorBorrador({
       />
     ) : null}
     </>
+  );
+}
+
+/** El tipo de cuenta con el que se puede pagar en cuotas (`CuotasChipLogic.muestraChip`). */
+const TARJETA_DE_CREDITO = "Tarjeta de crédito";
+/** Los que ya salen de un pago planificado: no se hacen recurrentes otra vez (`offersApproveAndMakeRecurring`). */
+const DE_UN_PAGO = new Set(["scheduledPayment", "subscription"]);
+
+/** «¿Guardar la terminación ••4821 en Interbank?»: la próxima vez, el aviso de esa tarjeta elige la cuenta solo. */
+function Digitos({ id, digitos, cuenta }: { id: string; digitos: string; cuenta: Cuenta }) {
+  const [estado, setEstado] = useState<"ofrece" | "guardando" | "hecho" | "ya">("ofrece");
+  const [error, setError] = useState<string | null>(null);
+  const guardar = async () => {
+    setEstado("guardando");
+    setError(null);
+    try {
+      await guardarDigitos(id, cuenta.id.toLowerCase());
+      setEstado("hecho");
+    } catch (err) {
+      // Mientras tanto otro aparato le puso su número: ya no hay nada que ofrecer.
+      if (motivoDeEscritura(err) === "no_permitido") return setEstado("ya");
+      setError(textoDeFallo(err));
+      setEstado("ofrece");
+    }
+  };
+  if (estado === "ya") return null;
+  if (estado === "hecho") {
+    return (
+      <p className="bd-pista" role="status">
+        {tb.digitosGuardado}
+      </p>
+    );
+  }
+  return (
+    <div className="bd-digitos">
+      <p>
+        <b>{tb.digitosTitulo(digitos, cuenta.nombre)}</b> {tb.digitosDetalle}
+      </p>
+      <Fallo texto={error} />
+      <button className="btn-s" type="button" disabled={estado === "guardando"} aria-busy={estado === "guardando"} onClick={() => void guardar()}>
+        {tb.aprobar}
+      </button>
+    </div>
   );
 }
 

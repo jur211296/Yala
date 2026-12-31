@@ -425,6 +425,10 @@ final class AppBootstrapper {
                 case .int(let int): preferenceSync.set(int: int, forKey: key.rawValue)
                 }
             }
+            // El orden de las etiquetas, igual (YAL-871).
+            TagOrderUpload.uploadOnce(order: appPreferences.tagsSortOrderNames, canPublish: preferenceSync.canPublish) {
+                preferenceSync.set(string: $0, forKey: PrefSyncKey.tagsSortOrderNames.rawValue)
+            }
         }
 
         // 9. Update widget cache

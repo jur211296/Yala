@@ -199,7 +199,7 @@
 // MARK: - A0-Bridge Bridge messages
 "groups.bridge.deleteExpenseBlocked" = "Este gasto tiene pagos posteriores asociados. Primero eliminá o ajustá esos pagos para poder borrar el gasto.";
 "groups.bridge.editFromGroup" = "Este registro se sincroniza con un grupo. Editalo desde el gasto compartido.";
-"groups.bridge.assignFromInbox" = "Asigná una categoría desde la Bandeja de Entrada para finalizarla.";
+"groups.bridge.assignFromInbox" = "Asigná una categoría desde la Bandeja para finalizarla.";
 "groups.bridge.editSettlementInGroup" = "Este registro viene de un pago de grupo. Editalo en el grupo.";
 "groups.bridge.editPartialBanner" = "Este gasto viene del grupo. Podés editar la cuenta, la categoría y las etiquetas. El monto y la fecha se sincronizan con el grupo.";
 "groups.bridge.draftReasonRemoteCreate" = "%1$@ registró este gasto en %2$@. Elegí cuenta para llevarlo a tus registros.";
@@ -1723,7 +1723,7 @@
 "iconPicker.food" = "Alimentación";
 "iconPicker.health" = "Salud";
 "iconPicker.home" = "Hogar";
-"iconPicker.need" = "Necesidad";
+"iconPicker.need" = "Naturaleza";
 "iconPicker.other" = "Otros";
 "iconPicker.personalCare" = "Cuidado Personal";
 "iconPicker.pets" = "Mascotas";
@@ -1836,7 +1836,7 @@
 "inbox.noArchivedDescription" = "Aquí aparece lo que guardaste o descartaste.";
 "inbox.noDescription" = "Sin descripción";
 "inbox.noPending" = "Sin borradores pendientes";
-"inbox.noPendingDescription" = "Acá llega lo que Yala anote por vos: voz, fotos, Apple Pay, Siri y pagos planificados.";
+"inbox.noPendingDescription" = "Acá llega lo que Yala anote por vos: voz, fotos, correo, Apple Pay, Siri y pagos planificados.";
 "inbox.bankSearch.title" = "Buscando el movimiento del banco…";
 "inbox.bankSearch.message" = "Va a aparecer acá en cuanto llegue.";
 "inbox.pending" = "Pendientes";
@@ -1859,7 +1859,7 @@
 "inbox.subtitleAllDone" = "Bandeja en cero, gran trabajo.";
 "inbox.subtitleMultiplePending" = "%d registros esperando, paso a paso.";
 "inbox.subtitleOnePending" = "Un registro esperando, revisalo cuando puedas.";
-"inbox.title" = "Bandeja de Entrada";
+"inbox.title" = "Bandeja";
 "inbox.transactionCreated" = "registro guardado";
 "inbox.transactionsCreated" = "registros guardados";
 "inbox.viewInRecords" = "Ver en registros";
@@ -2894,7 +2894,7 @@
 "siriShortcuts.desc.voice" = "Dictá el monto y la descripción.";
 "siriShortcuts.faq.activateA" = "Es automático. Solo di la frase a Siri y Yala procesará tu solicitud.";
 "siriShortcuts.faq.activateQ" = "¿Cómo activo Siri?";
-"siriShortcuts.faq.inboxA" = "Los registros creados por Siri llegan a tu bandeja de entrada como borradores para que los revises.";
+"siriShortcuts.faq.inboxA" = "Los registros creados por Siri llegan a tu Bandeja como borradores para que los revises.";
 "siriShortcuts.faq.inboxQ" = "¿Dónde van mis registros de Siri?";
 "siriShortcuts.faq.offlineA" = "Sí, los atajos funcionan en modo básico sin conexión a internet.";
 "siriShortcuts.faq.offlineQ" = "¿Funciona sin internet?";
@@ -2910,7 +2910,7 @@
 "siriShortcuts.phrase.quick" = "Registra en Yala";
 "siriShortcuts.phrase.voice" = "Registra con voz en Yala";
 "siriShortcuts.siri.alt2" = "Registra con Siri en Yala";
-"siriShortcuts.siri.description" = "Dictá tu gasto y se creará un borrador en tu bandeja de entrada.";
+"siriShortcuts.siri.description" = "Dictá tu gasto y se creará un borrador en tu Bandeja.";
 "siriShortcuts.siri.phrase" = "Anota un gasto en Yala";
 "siriShortcuts.siri.proNote" = "Requiere Yala Pro";
 "siriShortcuts.subtitle" = "Usá tu voz o atajos rápidos para registrar gastos al instante.";
@@ -3340,7 +3340,7 @@
 "trendType.balance" = "Saldo";
 "trendType.expense" = "Gastos";
 "trendType.income" = "Ingresos";
-"tutorials.applePay.completion.desc" = "Con esto ya tendrás registros automáticos cada vez que uses Apple Pay con las tarjetas seleccionadas. Cada pago creará un borrador en tu bandeja de entrada.";
+"tutorials.applePay.completion.desc" = "Con esto ya tendrás registros automáticos cada vez que uses Apple Pay con las tarjetas seleccionadas. Cada pago creará un borrador en tu Bandeja.";
 "tutorials.applePay.completion.title" = "¡Apple Pay conectado!";
 "tutorials.applePay.intro.desc" = "Configurá el registro automático de gastos cada vez que pagues con Apple Pay.";
 "tutorials.applePay.intro.title" = "Apple Pay + Yala";
@@ -5718,7 +5718,7 @@
 "voice.review.saveMany" = "Guardar %d";
 
 /* Voice entry: closing without saving leaves the drafts in the Inbox */
-"voice.review.inboxNote" = "Si cerrás sin guardar, lo vas a encontrar en tu Bandeja de Entrada.";
+"voice.review.inboxNote" = "Si cerrás sin guardar, lo vas a encontrar en tu Bandeja.";
 
 /* Hoja de varios registros (foto y voz): selección, resumen y guardado de los marcados. */
 "voice.review.selectAll" = "Marcar todos";
@@ -5726,7 +5726,7 @@
 "voice.review.selectedOf" = "%1$d de %2$d";
 "voice.review.saveSelected" = "Guardar %1$d · %2$@";
 "voice.review.missingHint" = "Completá los marcados en ámbar o desmarcalos para guardar el resto.";
-"voice.review.leftInInbox" = "Lo que no marcaste sigue en tu Bandeja de Entrada.";
+"voice.review.leftInInbox" = "Lo que no marcaste sigue en tu Bandeja.";
 "voice.review.includeA11y" = "Incluir %@";
 
 /* Voice entry failure title: no internet */
@@ -5886,7 +5886,7 @@
 "account.currencyChange.confirmTitleNoHistory" = "¿Cambiar la moneda a %@?";
 
 /* Account currency change confirmation: pending inbox drafts converted with their own date's rate. %1$d = count, %2$@ = new currency code */
-"account.currencyChange.draftsLine" = "Borradores pendientes en la Bandeja de Entrada: %1$d. Pasan a %2$@ con el tipo de cambio de su fecha.";
+"account.currencyChange.draftsLine" = "Borradores pendientes en la Bandeja: %1$d. Pasan a %2$@ con el tipo de cambio de su fecha.";
 
 /* Account currency change confirmation: header before the list of scheduled payments and favorites converted at today's rate. %@ = new currency code */
 "account.currencyChange.plansHeader" = "Pagos programados y favoritos que pasan a %@ con el tipo de cambio de hoy:";
@@ -6436,6 +6436,7 @@
 "currencyPicker.secondaryFull" = "Podés elegir 2. Sacá una para elegir otra.";
 "category.useWhenRecording" = "Usar al registrar";
 "category.useWhenRecording.footer" = "Si la apagás, deja de aparecer al registrar. Tus registros no cambian.";
+"category.nameTaken" = "Ya hay una con ese nombre.";
 "category.hideAction" = "Ocultarla";
 "category.moveRecordsAction" = "Mover sus registros…";
 "category.cannotDelete.choiceMessage" = "%@ Podés ocultarla: deja de aparecer al registrar y el historial se queda. O mover sus registros a otra categoría y eliminarla.";
@@ -8743,7 +8744,7 @@
 "pasos23.record.state.skipped" = "omitido";
 "pasos23.record.state.next" = "la que sigue";
 "pasos23.record.state.pending" = "pendiente";
-"pasos23.record.inInbox" = "en tu Bandeja de entrada";
+"pasos23.record.inInbox" = "en tu Bandeja";
 "pasos23.record.trial.voice" = "Prueba de cortesía: la voz, una vez gratis";
 "pasos23.record.trial.photo" = "Prueba de cortesía: la foto, una vez gratis";
 "pasos23.record.trial.ai" = "Prueba de cortesía: Yala IA, una vez gratis";

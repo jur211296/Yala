@@ -6,19 +6,28 @@
  *
  * Los íconos son SF Symbols (lo que guarda la app) que `simbolos.ts` sabe pintar; los colores, los de la paleta de la app.
  */
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Check, Pipette, Trash2 } from "lucide-react";
 import { tApuntar } from "../i18n/areas/apuntar";
 import { tTarjetas } from "../i18n/areas/tarjetas";
 import { getJson, motivoDeEscritura, type OpcionesRegistros } from "./api";
 import { limiteAlGuardar, textoDeLimite } from "./PlanGratis/LimiteDelPlan";
-import { colorSeguro, COLOR_POR_DEFECTO, iconoLucide } from "./simbolos";
+import { colorSeguro, COLOR_POR_DEFECTO, iconoLucide, vaRelleno } from "./simbolos";
 import "./formulario.css";
 
 const I = { "aria-hidden": true, focusable: false } as const;
 
-/** Los de categorías, etiquetas, metas y alertas (`IconColorPickerSheet.presetColors` de la app). */
+/** Los de categorías, metas y alertas (`IconColorPickerSheet.presetColors` de la app). */
 export const COLORES = ["#22C55E", "#16A34A", "#F59E0B", "#EAB308", "#0EA5E9", "#3B82F6", "#6366F1", "#8B5CF6", "#A855F7", "#D946EF", "#FF0080", "#EC4899", "#EF4444", "#F97316", "#475569"] as const;
+
+/** Los de una etiqueta (`Tag.defaultColors`): propios, para que no se confunda con una categoría. */
+export const COLORES_ETIQUETA = ["#FF9F0A", "#30D158", "#0A84FF", "#FF375F", "#5E5CE6", "#FFD60A", "#64D2FF", "#BF5AF2", "#32ADE6", "#FF6482", "#AC8E68", "#FF453A", "#66D4CF", "#DA8FFF", "#7EC8E3"] as const;
+
+/** El color que se propone a una etiqueta nueva: el primero que ninguna usa; con todos en uso, el primero (`Tag.nextAvailableColor`). */
+export function siguienteColorDeEtiqueta(enUso: readonly (string | null)[]): string {
+  const usados = new Set(enUso.map((c) => c?.toUpperCase()));
+  return COLORES_ETIQUETA.find((c) => !usados.has(c)) ?? COLORES_ETIQUETA[0];
+}
 
 /** Los de una cuenta (`AccountFormViewModel.colorOptions`). */
 export const COLORES_CUENTA = ["#FF0080", "#D62246", "#FF7F11", "#4CB963", "#6366F1", "#1B065E", "#0F172A"] as const;
@@ -26,13 +35,6 @@ export const COLORES_CUENTA = ["#FF0080", "#D62246", "#FF7F11", "#4CB963", "#636
 export const ICONOS_CUENTA = [
   "building.columns.fill", "creditcard.fill", "banknote.fill", "wallet.bifold.fill", "dollarsign.circle.fill", "chart.line.uptrend.xyaxis",
   "briefcase.fill", "house.fill", "giftcard.fill", "iphone", "globe.americas.fill", "star.fill",
-] as const;
-
-export const ICONOS_CATEGORIA = [
-  "tag.fill", "cart.fill", "fork.knife", "cup.and.saucer.fill", "car.fill", "bus.fill", "fuelpump.fill", "airplane", "house.fill", "bolt.fill",
-  "drop.fill", "wifi", "phone.fill", "tv.fill", "film.fill", "gamecontroller.fill", "music.note", "heart.fill", "cross.case.fill", "pill.fill",
-  "dumbbell.fill", "tshirt.fill", "scissors", "book.fill", "graduationcap.fill", "pawprint.fill", "gift.fill", "party.popper.fill", "suitcase.fill",
-  "wrench.fill", "briefcase.fill", "banknote.fill", "chart.line.uptrend.xyaxis", "person.2.fill", "sparkles", "bookmark.fill",
 ] as const;
 
 /**
@@ -114,23 +116,57 @@ export function SelectorColor({ etiqueta, valor, onChange, colores = COLORES, de
   );
 }
 
-/** La rejilla de íconos sobre el color elegido. Un ícono que ya tenía y no está en la lista sale primero. */
-export function SelectorIcono({ etiqueta, valor, opciones, color, onChange }: { etiqueta: string; valor: string; opciones: readonly string[]; color: string; onChange: (i: string) => void }) {
-  const lista = opciones.includes(valor) || !valor ? opciones : [valor, ...opciones];
+/**
+ * La rejilla de íconos sobre el color elegido; con `grupos`, cada uno con su título, en una caja que se desplaza. Un ícono que ya tenía y
+ * no está en la lista sale primero. Con el teclado es un solo alto: se llega al elegido y las flechas cambian de ícono.
+ */
+export function SelectorIcono({ etiqueta, valor, opciones, grupos, color, onChange }: { etiqueta: string; valor: string; color: string; onChange: (i: string) => void } & ({ opciones: readonly string[]; grupos?: undefined } | { opciones?: undefined; grupos: readonly { titulo: string; iconos: readonly string[] }[] })) {
+  const bloques = grupos ?? [{ titulo: null, iconos: opciones }];
+  const todos = bloques.flatMap((b) => b.iconos);
+  const lista = todos.includes(valor) || !valor ? bloques : [{ titulo: null, iconos: [valor] }, ...bloques];
+  const alcanzable = valor || todos[0];
   const fondo = colorSeguro(color, COLOR_POR_DEFECTO);
+  const uid = useId();
+  const caja = useRef<HTMLDivElement | null>(null);
+  // Al abrir, el elegido a la vista: puede estar varios grupos más abajo.
+  useEffect(() => {
+    const c = caja.current;
+    const b = c?.querySelector<HTMLElement>('[aria-checked="true"]');
+    if (c && b && c.scrollHeight > c.clientHeight) c.scrollTop = b.offsetTop - c.clientHeight / 2;
+  }, []);
+  const flechas = (e: KeyboardEvent<HTMLDivElement>) => {
+    const paso = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+    if (!paso) return;
+    e.preventDefault();
+    const botones = [...e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]')];
+    const otro = botones[(botones.indexOf(document.activeElement as HTMLButtonElement) + paso + botones.length) % botones.length];
+    otro?.focus();
+    otro?.click();
+  };
   return (
     <div className="fm-campo fm-col">
       <span>{etiqueta}</span>
-      <div className="fm-iconos" role="radiogroup" aria-label={etiqueta}>
-        {lista.map((s) => {
-          const Icono = iconoLucide(s);
-          const elegido = s === valor;
-          return (
-            <button key={s} type="button" role="radio" aria-checked={elegido} aria-label={s} style={elegido ? { background: fondo, color: "#fff" } : undefined} onClick={() => onChange(s)}>
-              <Icono {...I} />
-            </button>
-          );
-        })}
+      <div className={`fm-iconos-caja${grupos ? " con-grupos" : ""}`} role="radiogroup" aria-label={etiqueta} ref={caja} onKeyDown={flechas}>
+        {lista.map((b, i) => (
+          <div key={b.titulo ?? `sin-${i}`} role={b.titulo ? "group" : undefined} aria-labelledby={b.titulo ? `${uid}-${i}` : undefined}>
+            {b.titulo ? (
+              <h4 className="fm-iconos-h" id={`${uid}-${i}`}>
+                {b.titulo}
+              </h4>
+            ) : null}
+            <div className="fm-iconos">
+              {b.iconos.map((s) => {
+                const Icono = iconoLucide(s);
+                const elegido = s === valor;
+                return (
+                  <button key={s} type="button" role="radio" aria-checked={elegido} aria-label={s} tabIndex={s === alcanzable ? 0 : -1} className={vaRelleno(s) ? "relleno" : undefined} style={elegido ? { background: fondo, color: "#fff" } : undefined} onClick={() => onChange(s)}>
+                    <Icono {...I} />
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
       </div>
     </div>
   );

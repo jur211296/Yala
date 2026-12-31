@@ -211,6 +211,19 @@ a.cuenta:focus-visible,
   font-size: 15px;
   font-weight: 600;
 }
+/* «Este corte bajan», sobre las compras en cuotas de la tarjeta (PAGO-67). */
+.cta-corte {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin: 0 0 8px;
+  color: var(--ink2);
+}
+.cta-corte b {
+  color: var(--ink);
+  font-weight: 600;
+}
 .cta-h {
   display: flex;
   flex-wrap: wrap;

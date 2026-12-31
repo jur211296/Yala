@@ -1656,7 +1656,7 @@
 "iconPicker.food" = "Food";
 "iconPicker.health" = "Health";
 "iconPicker.home" = "Home";
-"iconPicker.need" = "Need";
+"iconPicker.need" = "Nature";
 "iconPicker.other" = "Other";
 "iconPicker.personalCare" = "Personal Care";
 "iconPicker.pets" = "Pets";
@@ -1774,7 +1774,7 @@
 "inbox.noArchivedDescription" = "What you saved or discarded shows up here.";
 "inbox.noDescription" = "No description";
 "inbox.noPending" = "No pending drafts";
-"inbox.noPendingDescription" = "This is where what Yala records for you lands: voice, photos, Apple Pay, Siri and planned payments.";
+"inbox.noPendingDescription" = "This is where what Yala records for you lands: voice, photos, email, Apple Pay, Siri and planned payments.";
 "inbox.bankSearch.title" = "Looking for the bank transaction…";
 "inbox.bankSearch.message" = "It will show up here as soon as it arrives.";
 "inbox.pending" = "Pending";
@@ -6427,6 +6427,7 @@
 "currencyPicker.secondaryFull" = "You can choose 2. Remove one to pick another.";
 "category.useWhenRecording" = "Use when recording";
 "category.useWhenRecording.footer" = "If you turn it off, it stops showing up when you record. Your records don't change.";
+"category.nameTaken" = "There's already one with that name.";
 "category.hideAction" = "Hide it";
 "category.moveRecordsAction" = "Move its records…";
 "category.cannotDelete.choiceMessage" = "%@ You can hide it: it stops showing up when you record and its history stays. Or move its records to another category and delete it.";

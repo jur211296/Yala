@@ -130,6 +130,11 @@ struct ScheduledPaymentSummary: Identifiable {
     var id: String {
         "\(payment.persistentModelID)-\(dueDate.timeIntervalSince1970)"
     }
+
+    /// Por día y, en el mismo día, por nombre (PAGO-51).
+    static func isOrderedBefore(_ a: ScheduledPaymentSummary, _ b: ScheduledPaymentSummary) -> Bool {
+        ScheduledPaymentListLogic.isOrderedBefore((a.dueDate, a.payment.name), (b.dueDate, b.payment.name))
+    }
 }
 
 // MARK: - Scheduled Payments Tab

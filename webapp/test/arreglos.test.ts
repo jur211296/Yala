@@ -16,7 +16,8 @@ import { world } from "./fakes";
 import { importeValido, parseAmount } from "../src/client/app/importe";
 import { avisosAlPie, TEXTOS } from "../src/client/i18n/areas/comun";
 import { ES } from "../src/client/i18n/es";
-import { BANDEJA_TOPE, rutaDeLectura } from "../src/worker/rutas";
+import { TOPE as BANDEJA_TOPE } from "../src/worker/lecturas/bandeja";
+import { rutaDeLectura } from "../src/worker/rutas";
 import { zoneNotice } from "../../shared-core/src/toolCore";
 
 describe("importes", () => {

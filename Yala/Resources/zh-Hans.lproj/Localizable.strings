@@ -1400,7 +1400,7 @@
 "iconPicker.education" = "教育";
 "iconPicker.work" = "工作";
 "iconPicker.pets" = "宠物";
-"iconPicker.need" = "需求";
+"iconPicker.need" = "自然";
 "iconPicker.tech" = "科技";
 "iconPicker.travel" = "旅行";
 "iconPicker.communication" = "通讯";
@@ -1989,7 +1989,7 @@
 "inbox.approve" = "保存";
 "inbox.delete" = "删除";
 "inbox.noPending" = "没有待处理草稿";
-"inbox.noPendingDescription" = "Yala 替你记下的内容会出现在这里：语音、照片、Apple Pay、Siri 和计划付款。";
+"inbox.noPendingDescription" = "Yala 替你记下的内容会出现在这里：语音、照片、邮件、Apple Pay、Siri 和计划付款。";
 "inbox.bankSearch.title" = "正在查找银行交易…";
 "inbox.bankSearch.message" = "到达后会立即显示在这里。";
 "inbox.bulkHint" = "点击 ✓ 可一次选择多个";
@@ -7195,6 +7195,7 @@
 "currencyPicker.secondaryFull" = "最多选 2 种。去掉一种才能选别的。";
 "category.useWhenRecording" = "记录时使用";
 "category.useWhenRecording.footer" = "关闭后，记录时不再显示。你的记录不会改变。";
+"category.nameTaken" = "已有同名项目。";
 "category.hideAction" = "隐藏";
 "category.moveRecordsAction" = "移动其记录…";
 "category.cannotDelete.choiceMessage" = "%@ 你可以隐藏它：记录时不再显示，历史记录保留。也可以把它的记录移到其他类别，然后删除它。";

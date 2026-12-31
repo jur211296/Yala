@@ -887,6 +887,12 @@ escrito (`{ $0.y }`) compila.
 hallar la línea, en el log de `xcodebuild` busca «expanded code originates here» antes del error. Y una comparación larga de dos
 `map(…).sorted()` dentro de `#expect` agota al compilador: dos constantes con tipo.
 
+### Vitest: importar algo llamado `meta` rompe `import.meta` en el mismo archivo (2026-12-30)
+
+Una prueba de `webapp/` con `import { meta } from "./nube"` e `import.meta.url` no llega a correr: «Cannot split a chunk that has already been
+edited (… – "import.meta")». Vite 7 reescribe el import y toma también el `meta` de `import.meta`. Se arregla importándolo con otro nombre
+(`meta as filaDeMeta`). El error no nombra la causa y parece un fallo de Vite.
+
 ## Telemetría · Analytics Engine
 
 ### El índice de Analytics Engine es la clave de MUESTREO: con la instalación como índice, una ráfaga pierde eventos (2026-11-28)

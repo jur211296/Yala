@@ -1,0 +1,15 @@
+{
+  "scenarioIDs": [
+    "PLAN-PARIDAD-ORDEN-POR-NOMBRE",
+    "PLAN-PARIDAD-PAGADO-CON-REGISTRO"
+  ],
+  "coverage": "YAL-873: el mismo día, los pagos salen por nombre en la app y en Yala web; y una fecha está pagada solo si tiene un registro enlazado: borrado el registro de un borrador aprobado, vuelve a deberse. unit:YalaTests/Paridad3PagosCalendario. En la web: pagos que se repiten, cambios de precio, selector de mes, total del día y pausados en su mes (vitest, webapp/test/paridad3-pagos-calendario).",
+  "lastVerified": "2026-12-30",
+  "codeGlobs": [
+    "Yala/App/Logic/ScheduledPaymentListLogic.swift",
+    "Yala/App/Models/ScheduledPaymentModels.swift",
+    "Yala/App/Services/ScheduledPaymentPaidStatusHelper.swift",
+    "Yala/App/ViewModels/ScheduledPaymentsViewModel.swift",
+    "Yala/App/Views/Planning/ScheduledPaymentsListView.swift"
+  ]
+}

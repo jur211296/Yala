@@ -189,7 +189,7 @@ const ES = {
     pasaran: (de: string, a: string) => `Están registrados en ${de} y pasarán a ${a} con el tipo de cambio de la fecha de cada uno. Esta acción no se puede deshacer.`,
     saldo: (de: string, a: string) => `Tu saldo pasará de ${de} a ${a}.`,
     conPartida: "Incluye tu saldo inicial.",
-    pendientes: (n: number, divisa: string) => `Borradores pendientes en la Bandeja de Entrada: ${n}. Pasan a ${divisa} con el tipo de cambio de su fecha.`,
+    pendientes: (n: number, divisa: string) => `Borradores pendientes en la Bandeja: ${n}. Pasan a ${divisa} con el tipo de cambio de su fecha.`,
     planes: (divisa: string) => `Pagos programados y favoritos que pasan a ${divisa} con el tipo de cambio de hoy:`,
     mas: (n: number) => `y ${n} más`,
     sinVuelta: "Esta acción no se puede deshacer.",

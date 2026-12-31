@@ -1,0 +1,12 @@
+{
+  "scenarioIDs": [
+    "YAL-879-LISTA-Y-BUSCAR"
+  ],
+  "coverage": "2026-12-30 (card YAL-879): buscar dentro de un grupo encuentra también por la nota y la categoría, igual que Yala web, y la lista de grupos va por nombre sin mirar mayúsculas ni tildes, como en la web. unit:YalaTests/Paridad3GruposLista/Paridad3GruposListaTests (importe, nota, categoría, cableado de la pantalla y orden con saldos distintos). Los mismos casos en webapp/test/paridad3-grupos-lista/lista.test.ts. ui: BuscarEnGrupoUITests recorre el buscador.",
+  "lastVerified": "2026-12-30",
+  "codeGlobs": [
+    "Yala/App/Logic/BuscarEnGrupo/*.swift",
+    "Yala/Services/Groups/GroupService.swift",
+    "Yala/App/Views/Groups/GroupRecordsView.swift"
+  ]
+}

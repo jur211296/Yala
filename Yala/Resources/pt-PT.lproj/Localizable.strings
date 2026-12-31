@@ -1624,7 +1624,7 @@
 "iconPicker.food" = "Alimentação";
 "iconPicker.health" = "Saúde";
 "iconPicker.home" = "Casa";
-"iconPicker.need" = "Necessidade";
+"iconPicker.need" = "Natureza";
 "iconPicker.other" = "Outros";
 "iconPicker.personalCare" = "Cuidado Pessoal";
 "iconPicker.pets" = "Animais";
@@ -1742,7 +1742,7 @@
 "inbox.noArchivedDescription" = "Aqui aparece o que guardaste ou descartaste.";
 "inbox.noDescription" = "Sem descrição";
 "inbox.noPending" = "Sem rascunhos pendentes";
-"inbox.noPendingDescription" = "Aqui chega o que o Yala regista por ti: voz, fotos, Apple Pay, Siri e pagamentos planeados.";
+"inbox.noPendingDescription" = "Aqui chega o que o Yala regista por ti: voz, fotos, e-mail, Apple Pay, Siri e pagamentos planeados.";
 "inbox.bankSearch.title" = "A procurar o movimento do banco…";
 "inbox.bankSearch.message" = "Vai aparecer aqui assim que chegar.";
 "inbox.pending" = "Pendentes";
@@ -6432,6 +6432,7 @@
 "currencyPicker.secondaryFull" = "Podes escolher 2. Retira uma para escolher outra.";
 "category.useWhenRecording" = "Usar ao registar";
 "category.useWhenRecording.footer" = "Se a desligares, deixa de aparecer ao registar. Os teus registos não mudam.";
+"category.nameTaken" = "Já existe uma com esse nome.";
 "category.hideAction" = "Ocultar";
 "category.moveRecordsAction" = "Mover os registos…";
 "category.cannotDelete.choiceMessage" = "%@ Podes ocultá-la: deixa de aparecer ao registar e o histórico mantém-se. Ou mover os registos para outra categoria e eliminá-la.";

@@ -7,7 +7,10 @@
 //  Se apunta en ESTE teléfono, por el instante de creación del borrador, y la fila la enseña mientras la cuenta o la
 //  categoría sigan siendo las propuestas: si la persona las cambia, la marca se va sola.
 //
-//  Residual aceptado: el borrador que llega a otro aparato por la sincronización no trae la marca.
+//  Desde la 2.4 (YAL-877) las últimas 50 viajan también en una preferencia sincronizada, `PrefSyncKey.bandejaSugeridosIA`, por
+//  el canal del diseño de las tarjetas: sin campo nuevo en CloudKit ni en Supabase. Así la enseñan la web
+//  (`webapp/src/worker/lecturas/bandeja.ts`, que lee el mismo formato) y los otros teléfonos. Con dos teléfonos que apuntan
+//  a la vez gana el último: a lo sumo se pierde una marca, nunca un dato.
 //
 
 import Foundation
@@ -37,11 +40,50 @@ nonisolated enum AvisoBancoSugeridos {
         todas.append(Entrada(clave: clave(createdAt: createdAt), marca: marca))
         if todas.count > limite { todas.removeFirst(todas.count - limite) }
         guardar(todas, defaults: defaults)
+
+        let texto = agregar(marca, clave: clave(createdAt: createdAt), a: defaults.string(forKey: claveSincronizada) ?? "")
+        // Con un almacén de test, solo ese almacén: un test no encola preferencias.
+        guard defaults === UserDefaults.standard else {
+            defaults.set(texto, forKey: claveSincronizada)
+            return
+        }
+        Task { @MainActor in
+            // Se vuelve a leer: puede haber llegado otra marca entre medias.
+            let actual = UserDefaults.standard.string(forKey: claveSincronizada) ?? ""
+            PreferenceSyncService.shared.set(
+                string: agregar(marca, clave: clave(createdAt: createdAt), a: actual), forKey: claveSincronizada)
+        }
     }
 
     static func marca(createdAt: Date, defaults: UserDefaults = .standard) -> Marca? {
         let buscada = clave(createdAt: createdAt)
         return leer(defaults: defaults).last { $0.clave == buscada }?.marca
+            ?? sincronizada(clave: buscada, en: defaults.string(forKey: claveSincronizada) ?? "")
+    }
+
+    // MARK: - La que viaja
+
+    static let claveSincronizada = PrefSyncKey.bandejaSugeridosIA.rawValue
+    /// Las que viajan: un borrador sin revisar rara vez espera más que esto, y el texto se queda en unos 5 KB.
+    static let limiteSincronizado = 50
+
+    /// «instante:cuenta:subcategoría», separadas por coma; un hueco vacío es «no la propuso».
+    static func agregar(_ marca: Marca, clave: String, a texto: String) -> String {
+        var entradas = texto.split(separator: ",").map(String.init)
+        entradas.removeAll { $0.hasPrefix("\(clave):") }
+        entradas.append("\(clave):\(marca.cuenta ?? ""):\(marca.categoria ?? "")")
+        return entradas.suffix(limiteSincronizado).joined(separator: ",")
+    }
+
+    /// El instante puede bailar un milisegundo al pasar por la nube.
+    static func sincronizada(clave: String, en texto: String) -> Marca? {
+        guard let buscado = Int64(clave) else { return nil }
+        for entrada in texto.split(separator: ",").reversed() {
+            let partes = entrada.split(separator: ":", omittingEmptySubsequences: false).map(String.init)
+            guard partes.count == 3, let instante = Int64(partes[0]), abs(instante - buscado) <= 1 else { continue }
+            return Marca(cuenta: partes[1].isEmpty ? nil : partes[1], categoria: partes[2].isEmpty ? nil : partes[2])
+        }
+        return nil
     }
 
     /// ¿Se enseña la marca? Solo si lo que propuso la IA sigue puesto.

@@ -55,6 +55,7 @@ import {
   type VentaALaPersona,
 } from "./lecturas/personas";
 import { presupuestoDeGrupo, resumenDeGrupo } from "./lecturas/grupoEstadisticas";
+import { esDueno, herederos, salidaDe } from "./groupsAdmin";
 
 type Row = Record<string, unknown>;
 
@@ -77,6 +78,29 @@ export type WebGroupsResult =
 /** El service binding al gateway (entrada `WebGroupsReader`). */
 export interface GroupsReaderBinding {
   snapshot(token: string, only?: string): Promise<WebGroupsResult>;
+  /** YAL-878: los grupos a los que pediste entrar y aún no eres miembro. Un gateway anterior no lo tiene. */
+  requests?(token: string): Promise<{ ok: true; requests: SolicitudMia[] } | { ok: false; error: string }>;
+}
+
+/** Un grupo en el que esperas aprobación, o que rechazó tu solicitud. */
+export interface SolicitudMia {
+  groupId: string;
+  name: string;
+  icon: string | null;
+  color: string | null;
+  status: "pendingApproval" | "rejected";
+}
+
+/** Tus solicitudes sin resolver. Es un extra de la lista: si no se pueden leer, la lista sale sin ellas. */
+async function solicitudesDe(binding: GroupsReaderBinding | undefined, token: string) {
+  if (typeof binding?.requests !== "function") return [];
+  try {
+    const r = await binding.requests(token);
+    if (!r.ok) return [];
+    return r.requests.map((x) => ({ id: x.groupId, nombre: x.name.trim(), icono: x.icon, color: x.color, estado: x.status === "rejected" ? ("rechazada" as const) : ("espera" as const) }));
+  } catch {
+    return [];
+  }
 }
 
 export class GroupsUnavailableError extends Error {
@@ -130,6 +154,46 @@ export function toSource(g: WebGroupRows): GroupSource {
 
 export function converterFor(book: RateBook, todayKey: string): LatestConverter {
   return (value, from, to) => convertOn(value, from, to, todayKey, book)?.value ?? value;
+}
+
+const ordenDeNombres = new Intl.Collator("es", { sensitivity: "base", numeric: true });
+const porNombre = (a: string, b: string) => ordenDeNombres.compare(a, b);
+
+/** Tu moneda principal y las tasas con las que se pasa todo a ella. */
+export interface EnTuMoneda {
+  divisa: string;
+  libro: RateBook;
+  hoy: string;
+}
+
+export interface NetoDeGrupos {
+  sentido: "teDeben" | "debes" | "aMano";
+  /** Siempre ≥ 0: el signo va en `sentido`. */
+  importe: number;
+  divisa: string;
+  /** Alguna moneda se pasó con una tasa que no es la del día. */
+  estimado: boolean;
+}
+
+/**
+ * El neto de la cabecera, como `GroupsListBalanceLogic.net`: lo que te deben menos lo que debes, en tu moneda. Con un solo lado que
+ * al convertirse baja del céntimo no hay neto; con los dos, estás a mano.
+ */
+export function netoDe(teDeben: readonly { divisa: string; importe: number }[], debes: readonly { divisa: string; importe: number }[], { divisa, libro, hoy }: EnTuMoneda): NetoDeGrupos | null {
+  if (teDeben.length + debes.length === 0) return null;
+  let total = 0;
+  let estimado = false;
+  for (const [lista, signo] of [[teDeben, 1], [debes, -1]] as const) {
+    for (const d of lista) {
+      const c = convertOn(d.importe, d.divisa, divisa, hoy, libro);
+      if (!c) return null;
+      total += signo * c.value;
+      if (c.quality !== "exact") estimado = true;
+    }
+  }
+  const importe = Math.round(Math.abs(total) * 100) / 100;
+  if (importe < 0.01) return teDeben.length > 0 && debes.length > 0 ? { sentido: "aMano", importe: 0, divisa, estimado } : null;
+  return { sentido: total > 0 ? "teDeben" : "debes", importe, divisa, estimado };
 }
 
 function visible(g: WebGroupRows): boolean {
@@ -388,12 +452,15 @@ export type PersonaDetalle = NonNullable<Awaited<ReturnType<typeof detalleDePers
 // ─── Los grupos ────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** La lista: el resumen de arriba (lo que te deben y lo que debes, por divisa), una tarjeta por grupo y las personas. */
-export async function groupsList(binding: GroupsReaderBinding | undefined, token: string, convert: LatestConverter) {
-  const { groups, truncated } = await snapshot(binding, token);
+export async function groupsList(binding: GroupsReaderBinding | undefined, token: string, convert: LatestConverter, enTuMoneda?: EnTuMoneda | null) {
+  const [{ groups, truncated }, enEspera] = await Promise.all([snapshot(binding, token), solicitudesDe(binding, token)]);
   const all = groups.map((g) => ({ ...contar(g, convert), source: toSource(g) }));
   const { activas, liquidadas } = repartir(all);
   const active = all.filter(({ g }) => !bool(g.group?.is_archived));
-  const summary = globalSummary(active.map(({ g, source }) => ({ source, me: new Set([g.me]) })), convert);
+  const resumir = (lista: typeof all) => globalSummary(lista.map(({ g, source }) => ({ source, me: new Set([g.me]) })), convert);
+  const summary = resumir(active);
+  // La deuda de los archivados no entra en el neto: va en su línea (`ArchivedDebtLine` de la app).
+  const deArchivados = resumir(all.filter(({ g }) => bool(g.group?.is_archived)));
   const grupos = all
     .filter(({ g }) => !bool(g.group?.is_person))
     .map(({ g, debts }) => {
@@ -407,6 +474,9 @@ export async function groupsList(binding: GroupsReaderBinding | undefined, token
           divisa: d.currency,
         }))
         .sort((a, b) => (a.sentido === b.sentido ? b.importe - a.importe : a.sentido === "debes" ? -1 : 1));
+      const banda = band(headerBalance(debts, g.me));
+      const quienes = herederos(g.members, g.me);
+      const otros = g.members.filter((m) => str(m.status) === "active" && str(m.member_key) !== g.me).length;
       return {
         id: g.group_id,
         nombre: str(meta.name).trim(),
@@ -415,17 +485,29 @@ export async function groupsList(binding: GroupsReaderBinding | undefined, token
         divisa: code(meta.currency_code) || null,
         archivado: bool(meta.is_archived),
         miembros: g.members.filter((m) => str(m.status) === "active").length,
+        /** Quienes pidieron entrar y esperan aprobación. Con el grupo archivado, ninguno (`pendingMemberCount` de la app). */
+        pendientes: bool(meta.is_archived) ? 0 : g.members.filter((m) => str(m.status) === "pendingApproval").length,
         gastos: g.expenses.length,
-        banda: band(headerBalance(debts, g.me)),
+        banda,
         personas,
+        /** «Salir de todos mis grupos» (GRU-63): qué pasa con este, y a quién se le pasa si lo creaste tú. */
+        salida: salidaDe({ conDeuda: banda.estado !== "settled", dueno: esDueno(meta, g.members, g.me), otros, herederos: quienes.length }),
+        heredero: quienes[0] ?? null,
       };
     })
-    // Primero lo que tiene algo pendiente contigo; después, en el orden del gateway (te uniste más reciente primero). Los
-    // archivados, al final. `sort` es estable: dentro de cada bloque se conserva ese orden.
-    .sort((a, b) => Number(a.archivado) - Number(b.archivado) || Number(a.banda.estado === "settled") - Number(b.banda.estado === "settled"));
+    // Por nombre, como la app (`fetchActiveGroups`): sin mirar mayúsculas ni tildes. Los archivados, al final.
+    .sort((a, b) => Number(a.archivado) - Number(b.archivado) || porNombre(a.nombre, b.nombre) || a.id.localeCompare(b.id));
   return {
-    resumen: { teDeben: moneyList(summary.owedToMe), debes: moneyList(summary.iOwe), pagosPorConfirmar: summary.pendingSettlements },
+    resumen: {
+      teDeben: moneyList(summary.owedToMe),
+      debes: moneyList(summary.iOwe),
+      pagosPorConfirmar: summary.pendingSettlements,
+      /** GRU-36: todo junto en tu moneda principal. `null` sin moneda (cuenta solo Grupos), sin deudas o si falta una tasa. */
+      neto: enTuMoneda ? netoDe(moneyList(summary.owedToMe), moneyList(summary.iOwe), enTuMoneda) : null,
+      archivados: { teDeben: moneyList(deArchivados.owedToMe), debes: moneyList(deArchivados.iOwe) },
+    },
     grupos,
+    enEspera,
     /** Paridad 5/9: el nombre con que te ven en tus grupos, para proponerlo al crear uno (el del grupo más reciente). */
     miNombre: groups.map((g) => str(g.members.find((m) => str(m.member_key) === g.me)?.display_name).trim()).find((n) => n) ?? null,
     personas: {
@@ -457,6 +539,8 @@ function writeFlags(g: WebGroupRows, canWrite: boolean) {
     /** Paridad 5/9: ajustes del grupo, miembros y enlaces. Con el grupo archivado solo queda desarchivar y salir. */
     puedeGestionar: canWrite,
     soyAdmin: str(me?.role) === "admin",
+    /** Lo creaste tú (o te lo pasaron): la moneda, «una sola moneda», eliminarlo y elegir quién se queda son tuyos. */
+    soyDueno: esDueno(meta, g.members, g.me),
   };
 }
 
@@ -526,6 +610,8 @@ function gastoDe(g: WebGroupRows, e: Row, partes: Map<string, Row[]>) {
   const mine = mias[0];
   return {
     ...repartoDe(g, e, partes.get(str(e.sync_id)) ?? []),
+    /** El tipo guardado, sin interpretar: decide el ícono de un gasto sin categoría (`GroupRecordsView.splitTypeBadge`). */
+    tipoGuardado: str(e.split_type) || null,
     id: str(e.sync_id),
     descripcion: str(e.expense_description).trim(),
     nota: str(e.note).trim() || null,
@@ -565,7 +651,7 @@ function pagoDe(g: WebGroupRows, s: Row) {
  * El detalle de un grupo: banda, quién le debe a quién, saldos por persona, gastos y pagos. `null` si no es suyo. Con el id
  * de una persona (los de `/api/grupos`), el suyo.
  */
-export async function groupDetail(binding: GroupsReaderBinding | undefined, token: string, id: string, convert: LatestConverter, canWrite = false) {
+export async function groupDetail(binding: GroupsReaderBinding | undefined, token: string, id: string, convert: LatestConverter, canWrite = false, preferida: string | null = null) {
   if (PERSONA_RE.test(id)) {
     const { groups, truncated } = await snapshot(binding, token);
     return detalleDePersona(groups, truncated, id, convert, canWrite);
@@ -577,6 +663,16 @@ export async function groupDetail(binding: GroupsReaderBinding | undefined, toke
   const source = toSource(g);
   const debts = sortDebts(shownDebts(source, convert));
   const name = (k: string) => memberName(g, k);
+  const deudaDe = (d: Debt) => ({
+    de: name(d.from),
+    a: name(d.to),
+    deClave: d.from,
+    aClave: d.to,
+    deTi: d.from === g.me,
+    aTi: d.to === g.me,
+    importe: d.amount,
+    divisa: d.currency,
+  });
   const partes = partesPorGasto(g);
   const gastos = g.expenses.map((e) => gastoDe(g, e, partes)).sort(recientes);
   const pagos = g.settlements.map((s) => pagoDe(g, s)).sort(recientes);
@@ -601,7 +697,14 @@ export async function groupDetail(binding: GroupsReaderBinding | undefined, toke
     unaSolaMoneda: source.singleCurrency,
     miembros: g.members
       .filter((m) => str(m.status) === "active")
-      .map((m) => ({ clave: str(m.member_key), nombre: str(m.display_name).trim(), rol: str(m.role) || "member", esTu: str(m.member_key) === g.me }))
+      .map((m) => ({
+        clave: str(m.member_key),
+        nombre: str(m.display_name).trim(),
+        rol: str(m.role) || "member",
+        esTu: str(m.member_key) === g.me,
+        /** Quien creó el grupo: siempre es administrador. */
+        dueno: esDueno(meta, g.members, str(m.member_key)),
+      }))
       .sort((a, b) => Number(b.esTu) - Number(a.esTu) || a.nombre.localeCompare(b.nombre, "es")),
     /** Las claves de todos los miembros en el orden en que la app reparte: a los primeros les toca el céntimo que sobra. */
     ordenReparto: ordenDeReparto(g.members.map((m) => ({ clave: str(m.member_key), nombre: str(m.display_name), estado: str(m.status) }))),
@@ -616,20 +719,18 @@ export async function groupDetail(binding: GroupsReaderBinding | undefined, toke
       .sort((a, b) => a.nombre.localeCompare(b.nombre, "es")),
     banda: band(headerBalance(debts, g.me)),
     ...writeFlags(g, canWrite),
-    deudas: debts.map((d) => ({
-      de: name(d.from),
-      a: name(d.to),
-      deClave: d.from,
-      aClave: d.to,
-      deTi: d.from === g.me,
-      aTi: d.to === g.me,
-      importe: d.amount,
-      divisa: d.currency,
-    })),
+    deudas: debts.map(deudaDe),
+    /** Las de cada par, sin juntar (GRU-34). Con «Menos pagos» apagado son las mismas y no van. */
+    deudasPares: source.simplifyDebts ? sortDebts(shownDebts({ ...source, simplifyDebts: false }, convert)).map(deudaDe) : null,
+    /** Alguien le debe algo a alguien, en cualquier moneda: con esto no se puede eliminar. */
+    hayDeudas: shownDebts({ ...source, simplifyDebts: true, singleCurrency: null }, convert).some((d) => !(d.amount <= 0.01)),
+    herederos: herederos(g.members, g.me),
+    repartoPorDefecto: str(meta.default_split_type) || "equal",
+    divisaPrincipal: preferida,
     saldos,
     gastos,
     pagos,
-    ...estadisticasDe(g, source, divisa, convert),
+    ...estadisticasDe(g, source, divisa, convert, preferida),
   };
 }
 
@@ -645,11 +746,11 @@ function limiteDe(v: unknown): number | null {
  * compartir (`lecturas/grupoEstadisticas.ts`). Las estadísticas se calculan en la página, porque el período depende de su
  * «hoy»; para ellas van `yo` y las `tasas` a la divisa del grupo (las de hoy, las mismas de «una sola moneda»).
  */
-function estadisticasDe(g: WebGroupRows, source: GroupSource, divisa: string, convert: LatestConverter) {
+function estadisticasDe(g: WebGroupRows, source: GroupSource, divisa: string, convert: LatestConverter, preferida: string | null) {
   const meta = g.group ?? {};
   const tasas: Record<string, number> = {};
   if (divisa) {
-    for (const d of new Set([...source.expenses.map((e) => e.currency), ...source.settlements.map((s) => s.currency)])) {
+    for (const d of new Set([...source.expenses.map((e) => e.currency), ...source.settlements.map((s) => s.currency), preferida])) {
       if (d && d !== divisa) tasas[d] = convert(1, d, divisa);
     }
   }

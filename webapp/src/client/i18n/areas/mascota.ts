@@ -17,7 +17,7 @@ const ES = {
   vacios: {
     registros: { titulo: "Aquí se guardan tus registros", texto: "Anota el primero y te muestro en qué se va tu dinero." },
     presupuestos: { titulo: "Ponle un tope a lo que quieras cuidar", texto: "Con un presupuesto te aviso antes de que te pases." },
-    pagos: { titulo: "Anota una vez lo que pagas cada mes", texto: "Con tus pagos fijos te recuerdo antes de cada vencimiento." },
+    pagos: { titulo: "Aún no tienes pagos planificados", texto: "Crea recordatorios para tus pagos recurrentes y suscripciones." },
     cuotas: { titulo: "Sin compras en cuotas", texto: "Cuando compres algo en cuotas, aquí verás cuánto suma cada mes." },
     metas: { titulo: "¿Para qué quieres ahorrar?", texto: "Crea una meta y te digo cuánto guardar cada mes." },
     grupos: { titulo: "Divide gastos con quien quieras", texto: "Yo llevo la cuenta de quién puso qué." },
@@ -36,7 +36,7 @@ const ES_AR: Mascota = {
     ...ES.vacios,
     registros: { titulo: "Acá se guardan tus registros", texto: "Anotá el primero y te muestro en qué se va tu plata." },
     presupuestos: { titulo: "Ponele un tope a lo que quieras cuidar", texto: "Con un presupuesto te aviso antes de que te pases." },
-    pagos: { titulo: "Anotá una vez lo que pagás cada mes", texto: "Con tus pagos fijos te recuerdo antes de cada vencimiento." },
+    pagos: { titulo: "Aún no tenés pagos planificados", texto: "Creá recordatorios para tus pagos recurrentes y suscripciones." },
     cuotas: { titulo: "Sin compras en cuotas", texto: "Cuando compres algo en cuotas, acá vas a ver cuánto suma cada mes." },
     metas: { titulo: "¿Para qué querés ahorrar?", texto: "Creá una meta y te digo cuánto guardar cada mes." },
     grupos: { titulo: "Dividí gastos con quien quieras", texto: "Yo llevo la cuenta de quién puso qué." },
@@ -52,7 +52,7 @@ const EN: Mascota = {
   vacios: {
     registros: { titulo: "Your records live here", texto: "Log the first one and I'll show you where your money goes." },
     presupuestos: { titulo: "Set a limit on what you want to watch", texto: "With a budget, I'll let you know before you go over." },
-    pagos: { titulo: "Log what you pay every month just once", texto: "With your scheduled payments, I'll remind you before each due date." },
+    pagos: { titulo: "You don't have any scheduled payments yet", texto: "Create reminders for your recurring payments and subscriptions." },
     cuotas: { titulo: "No installment purchases", texto: "When you buy something in installments, you'll see here how much it adds each month." },
     metas: { titulo: "What do you want to save for?", texto: "Create a goal and I'll tell you how much to set aside each month." },
     grupos: { titulo: "Split expenses with anyone you like", texto: "I'll keep track of who paid for what." },
@@ -74,7 +74,7 @@ const PT_BR: Mascota = {
   vacios: {
     registros: { titulo: "Seus registros ficam aqui", texto: "Anote o primeiro e eu mostro para onde vai seu dinheiro." },
     presupuestos: { titulo: "Defina um limite para o que você quer cuidar", texto: "Com um orçamento, eu aviso antes de você passar do limite." },
-    pagos: { titulo: "Anote uma vez o que você paga todo mês", texto: "Com seus pagamentos agendados, eu lembro você antes de cada vencimento." },
+    pagos: { titulo: "Sem pagamentos agendados", texto: "Crie lembretes para seus pagamentos recorrentes e assinaturas." },
     cuotas: { titulo: "Sem compras parceladas", texto: "Quando você parcelar uma compra, aqui verá quanto ela soma a cada mês." },
     metas: { titulo: "Para que você quer economizar?", texto: "Crie uma meta e eu digo quanto guardar por mês." },
     grupos: { titulo: "Divida gastos com quem quiser", texto: "Eu cuido da conta de quem pagou o quê." },
@@ -98,7 +98,7 @@ export const TEXTOS: PorIdioma<Mascota> = {
     vacios: {
       registros: { titulo: "Hier landen deine Einträge", texto: "Erfasse den ersten und ich zeige dir, wohin dein Geld geht." },
       presupuestos: { titulo: "Setz ein Limit für das, worauf du achten willst", texto: "Mit einem Budget sage ich dir Bescheid, bevor du es überschreitest." },
-      pagos: { titulo: "Erfasse einmal, was du jeden Monat zahlst", texto: "Mit deinen geplanten Zahlungen erinnere ich dich vor jeder Fälligkeit." },
+      pagos: { titulo: "Keine geplanten Zahlungen", texto: "Erstelle Erinnerungen für deine wiederkehrenden Zahlungen und Abonnements." },
       cuotas: { titulo: "Keine Ratenkäufe", texto: "Wenn du etwas in Raten kaufst, siehst du hier, wie viel jeden Monat dazukommt." },
       metas: { titulo: "Wofür möchtest du sparen?", texto: "Leg ein Ziel an und ich sage dir, wie viel du jeden Monat zurücklegen solltest." },
       grupos: { titulo: "Teile Ausgaben, mit wem du willst", texto: "Ich behalte den Überblick, wer was bezahlt hat." },
@@ -114,7 +114,7 @@ export const TEXTOS: PorIdioma<Mascota> = {
     vacios: {
       registros: { titulo: "Tes enregistrements sont gardés ici", texto: "Note le premier et je te montre où va ton argent." },
       presupuestos: { titulo: "Fixe une limite à ce que tu veux surveiller", texto: "Avec un budget, je te préviens avant que tu le dépasses." },
-      pagos: { titulo: "Note une seule fois ce que tu paies chaque mois", texto: "Avec tes paiements planifiés, je te fais un rappel avant chaque échéance." },
+      pagos: { titulo: "Aucun paiement planifié", texto: "Crée des rappels pour tes paiements récurrents et abonnements." },
       cuotas: { titulo: "Aucun achat en plusieurs fois", texto: "Quand tu paieras un achat en plusieurs fois, tu verras ici combien il ajoute chaque mois." },
       metas: { titulo: "Pour quoi veux-tu épargner ?", texto: "Crée un objectif et je te dis combien mettre de côté chaque mois." },
       grupos: { titulo: "Partage tes dépenses avec qui tu veux", texto: "Je note qui a payé quoi." },
@@ -130,7 +130,7 @@ export const TEXTOS: PorIdioma<Mascota> = {
     vacios: {
       registros: { titulo: "Qui trovi le tue registrazioni", texto: "Annota la prima e ti mostro dove vanno i tuoi soldi." },
       presupuestos: { titulo: "Metti un tetto a ciò che vuoi tenere d'occhio", texto: "Con un budget ti avviso prima che lo superi." },
-      pagos: { titulo: "Annota una volta sola ciò che paghi ogni mese", texto: "Con i tuoi pagamenti programmati ti avviso prima di ogni scadenza." },
+      pagos: { titulo: "Nessun pagamento programmato", texto: "Crea promemoria per i tuoi pagamenti ricorrenti e abbonamenti." },
       cuotas: { titulo: "Nessun acquisto a rate", texto: "Quando comprerai qualcosa a rate, qui vedrai quanto aggiunge ogni mese." },
       metas: { titulo: "Per cosa vuoi risparmiare?", texto: "Crea un obiettivo e ti dico quanto mettere da parte ogni mese." },
       grupos: { titulo: "Dividi le spese con chi vuoi", texto: "Io tengo il conto di chi ha pagato cosa." },
@@ -146,7 +146,7 @@ export const TEXTOS: PorIdioma<Mascota> = {
     vacios: {
       registros: { titulo: "記録はここに保存されます", texto: "最初の記録をつけると、お金の使い道をお見せします。" },
       presupuestos: { titulo: "気になる支出に上限を決めましょう", texto: "予算を作ると、超える前にお知らせします。" },
-      pagos: { titulo: "毎月の支払いは一度記録するだけ", texto: "予定支払いを登録すると、期日の前にお知らせします。" },
+      pagos: { titulo: "予定支払いはまだありません", texto: "定期支払いやサブスクリプションのリマインダーを作成しましょう。" },
       cuotas: { titulo: "分割払いの買い物はありません", texto: "分割払いで買い物をすると、毎月いくら加わるかがここに表示されます。" },
       metas: { titulo: "何のために貯めますか？", texto: "目標を作ると、毎月いくら貯めればよいかお伝えします。" },
       grupos: { titulo: "誰とでも費用を割り勘に", texto: "誰が何を払ったかは私が覚えておきます。" },
@@ -162,7 +162,7 @@ export const TEXTOS: PorIdioma<Mascota> = {
     vacios: {
       registros: { titulo: "Hier staan je boekingen", texto: "Noteer de eerste en ik laat je zien waar je geld naartoe gaat." },
       presupuestos: { titulo: "Stel een limiet in voor wat je in de gaten wilt houden", texto: "Met een budget waarschuw ik je voordat je eroverheen gaat." },
-      pagos: { titulo: "Noteer één keer wat je elke maand betaalt", texto: "Met je geplande betalingen herinner ik je voor elke vervaldatum." },
+      pagos: { titulo: "Je hebt nog geen geplande betalingen", texto: "Maak herinneringen voor je terugkerende betalingen en abonnementen." },
       cuotas: { titulo: "Geen aankopen in termijnen", texto: "Koop je iets in termijnen, dan zie je hier hoeveel er elke maand bij komt." },
       metas: { titulo: "Waar wil je voor sparen?", texto: "Maak een doel en ik vertel je hoeveel je elke maand opzij moet zetten." },
       grupos: { titulo: "Verdeel uitgaven met wie je wilt", texto: "Ik houd bij wie wat heeft betaald." },
@@ -178,7 +178,7 @@ export const TEXTOS: PorIdioma<Mascota> = {
     vacios: {
       registros: { titulo: "Tu znajdziesz swoje wpisy", texto: "Zapisz pierwszy, a pokażę Ci, na co idą Twoje pieniądze." },
       presupuestos: { titulo: "Ustal limit na to, czego chcesz pilnować", texto: "Z budżetem dam Ci znać, zanim go przekroczysz." },
-      pagos: { titulo: "Zapisz raz to, co płacisz co miesiąc", texto: "Dzięki zaplanowanym płatnościom przypomnę Ci przed każdym terminem." },
+      pagos: { titulo: "Nie masz jeszcze zaplanowanych płatności", texto: "Twórz przypomnienia o cyklicznych płatnościach i subskrypcjach." },
       cuotas: { titulo: "Brak zakupów na raty", texto: "Gdy kupisz coś na raty, zobaczysz tu, ile dochodzi co miesiąc." },
       metas: { titulo: "Na co chcesz oszczędzać?", texto: "Utwórz cel, a powiem Ci, ile odkładać co miesiąc." },
       grupos: { titulo: "Dziel wydatki, z kim chcesz", texto: "Ja pilnuję, kto za co zapłacił." },
@@ -196,7 +196,7 @@ export const TEXTOS: PorIdioma<Mascota> = {
     vacios: {
       registros: { titulo: "Os teus registos ficam aqui", texto: "Anota o primeiro e mostro-te para onde vai o teu dinheiro." },
       presupuestos: { titulo: "Define um limite para o que queres controlar", texto: "Com um orçamento, aviso-te antes de o ultrapassares." },
-      pagos: { titulo: "Anota uma vez o que pagas todos os meses", texto: "Com os teus pagamentos agendados, lembro-te antes de cada vencimento." },
+      pagos: { titulo: "Sem pagamentos agendados", texto: "Cria lembretes para os teus pagamentos recorrentes e subscrições." },
       cuotas: { titulo: "Sem compras a prestações", texto: "Quando comprares algo a prestações, aqui vês quanto soma em cada mês." },
       metas: { titulo: "Para que queres poupar?", texto: "Cria uma meta e digo-te quanto guardar por mês." },
       grupos: { titulo: "Divide despesas com quem quiseres", texto: "Eu tomo nota de quem pagou o quê." },
@@ -212,7 +212,7 @@ export const TEXTOS: PorIdioma<Mascota> = {
     vacios: {
       registros: { titulo: "你的记录都在这里", texto: "记下第一笔，我来告诉你钱都花在哪里。" },
       presupuestos: { titulo: "给想控制的支出设个上限", texto: "有了预算，我会在你超支之前提醒你。" },
-      pagos: { titulo: "每月要付的钱，记一次就好", texto: "添加计划付款后，我会在每次到期前提醒你。" },
+      pagos: { titulo: "你还没有任何计划付款", texto: "为你的周期付款和订阅创建提醒。" },
       cuotas: { titulo: "没有分期购物", texto: "分期购物后，你会在这里看到每个月增加多少。" },
       metas: { titulo: "你想为什么存钱？", texto: "创建一个目标，我来告诉你每个月该存多少。" },
       grupos: { titulo: "和任何人分摊费用", texto: "谁付了什么，由我来记。" },

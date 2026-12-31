@@ -38,6 +38,7 @@
 "cuotas.editor.withInterest" = "有利息";
 "cuotas.editor.rate" = "年利率（%）";
 "cuotas.editor.rateFooter" = "银行告诉你的实际年利率。没有利息时，每期金额相同。";
+"cuotas.editor.rateTooHigh" = "请输入 0 到 1000% 之间的年利率。";
 "cuotas.editor.firstPayment" = "首期";
 "cuotas.editor.summary" = "结果如下";
 "cuotas.editor.summaryInstallment" = "每期";

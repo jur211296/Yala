@@ -5,7 +5,7 @@
  *   Pagos y Estadísticas solo manda el nombre.
  * - La cabecera de Grupos con una sola divisa enseña el neto, como `groups.hero.net*` de la app; con varias, no convierte.
  * - La barra de un presupuesto: el color de la categoría, ámbar en riesgo y rosa al pasarse (`BudgetProgressBar`).
- * - Los rótulos nuevos («Ajustes», «Bandeja de Entrada», «Te quedan», «Te deben en total · en S/»…) son los de la app en
+ * - Los rótulos nuevos («Ajustes», «Bandeja», «Te quedan», «Te deben en total · en S/»…) son los de la app en
  *   sus 16 idiomas: se leen de `Localizable.strings`.
  */
 import { readFileSync } from "node:fs";

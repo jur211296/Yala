@@ -112,6 +112,8 @@ import {
   PawPrint,
   Pencil,
   Percent,
+  CircleEqual,
+  Hash,
   PersonStanding,
   Phone,
   PhoneCall,
@@ -228,6 +230,9 @@ export const SIMBOLOS: Readonly<Record<string, LucideIcon>> = {
   "chart.bar.fill": ChartColumn,
   "chart.pie.fill": ChartPie,
   percent: Percent,
+  // Los del tipo de reparto de un gasto de grupo sin categoría (`GroupRecordsView.splitTypeBadge`).
+  "equal.circle.fill": CircleEqual,
+  number: Hash,
   "arrow.up.right": ArrowUpRight,
   "arrow.down.left": ArrowDownLeft,
   "arrow.left.arrow.right": ArrowLeftRight,
@@ -403,6 +408,44 @@ export const SIMBOLOS: Readonly<Record<string, LucideIcon>> = {
   questionmark: CircleQuestionMark,
   "person.2.circle.fill": Users,
 };
+
+/**
+ * Los íconos que ofrece la app al elegir uno, con sus grupos y en su orden (`IconColorPickerSheet.iconCategories`): 187 en 22 grupos. Los
+ * títulos, en `ajustes.ts` (`gruposDeIconos`). `test/paridad3-metas-categorias/` los compara con el archivo de Swift.
+ */
+export const GRUPOS_DE_ICONOS = [
+  { grupo: "shopping", iconos: ["cart.fill", "cart", "bag.fill", "bag", "basket.fill", "creditcard.fill", "creditcard", "dollarsign.circle.fill", "dollarsign.circle", "giftcard.fill", "gift.fill", "gift", "tag.fill", "tag", "barcode", "qrcode"] },
+  { grupo: "food", iconos: ["fork.knife", "cup.and.saucer.fill", "takeoutbag.and.cup.and.straw.fill", "wineglass.fill", "wineglass", "mug.fill", "birthday.cake.fill"] },
+  { grupo: "transport", iconos: ["car.fill", "car", "car.side.fill", "bus.fill", "bus", "tram.fill", "airplane", "bicycle", "scooter", "fuelpump.fill", "parkingsign.circle.fill"] },
+  { grupo: "finance", iconos: ["banknote.fill", "banknote", "building.columns.fill", "building.2.fill", "briefcase.fill", "case.fill", "chart.line.uptrend.xyaxis", "chart.bar.fill", "chart.pie.fill", "percent", "arrow.up.right", "arrow.down.left"] },
+  { grupo: "home", iconos: ["house.fill", "house", "key.fill", "key", "lock.fill", "bed.double.fill", "sofa.fill", "lamp.desk.fill", "lightbulb.fill", "fan.fill", "washer.fill", "refrigerator.fill", "tv.fill", "wifi"] },
+  { grupo: "services", iconos: ["bolt.fill", "bolt", "drop.fill", "flame.fill", "thermometer.medium", "antenna.radiowaves.left.and.right", "phone.fill", "envelope.fill"] },
+  { grupo: "entertainment", iconos: ["sparkles", "star.fill", "star", "heart.fill", "heart", "gamecontroller.fill", "gamecontroller", "play.tv.fill", "film.fill", "music.note", "headphones", "ticket.fill", "party.popper.fill"] },
+  { grupo: "sports", iconos: ["figure.run", "figure.walk", "figure.hiking", "sportscourt.fill", "tennisball.fill", "basketball.fill", "football.fill", "dumbbell.fill"] },
+  { grupo: "health", iconos: ["heart.text.square.fill", "stethoscope", "pill.fill", "cross.case.fill", "cross.vial.fill", "bandage.fill", "medical.thermometer.fill"] },
+  { grupo: "personalCare", iconos: ["comb.fill", "scissors", "sparkle", "wand.and.stars"] },
+  { grupo: "education", iconos: ["book.fill", "book", "books.vertical.fill", "graduationcap.fill", "pencil", "highlighter", "ruler.fill", "backpack.fill"] },
+  { grupo: "work", iconos: ["doc.text.fill", "doc.on.clipboard.fill", "folder.fill", "archivebox.fill", "tray.fill", "paperclip", "calendar", "clock.fill"] },
+  { grupo: "pets", iconos: ["pawprint.fill", "pawprint", "hare.fill", "tortoise.fill", "bird.fill", "fish.fill", "ant.fill", "ladybug.fill"] },
+  { grupo: "nature", iconos: ["leaf.fill", "leaf", "tree.fill", "globe.americas.fill", "sun.max.fill", "moon.fill", "cloud.fill", "snowflake"] },
+  { grupo: "tech", iconos: ["laptopcomputer", "desktopcomputer", "iphone", "ipad", "applewatch", "airpodspro", "headphones.circle.fill", "printer.fill"] },
+  { grupo: "travel", iconos: ["suitcase.fill", "suitcase.cart.fill", "map.fill", "mappin.circle.fill", "building.fill", "tent.fill", "beach.umbrella.fill"] },
+  { grupo: "communication", iconos: ["message.fill", "bubble.left.fill", "video.fill", "phone.bubble.fill"] },
+  { grupo: "tools", iconos: ["wrench.fill", "wrench.and.screwdriver.fill", "hammer.fill", "screwdriver.fill", "paintbrush.fill", "paintpalette.fill"] },
+  { grupo: "security", iconos: ["shield.fill", "shield.checkered", "hand.raised.fill", "exclamationmark.triangle.fill", "checkmark.seal.fill"] },
+  { grupo: "symbols", iconos: ["flag.fill", "bell.fill", "megaphone.fill", "pin.fill", "bookmark.fill", "rosette", "crown.fill", "trophy.fill", "app.badge.fill", "ellipsis.circle.fill", "questionmark.circle.fill", "info.circle.fill", "plus.circle.fill", "minus.circle.fill"] },
+  { grupo: "direction", iconos: ["arrow.down.circle.fill", "arrow.up.circle.fill", "arrow.uturn.backward.circle.fill", "arrow.2.circlepath.circle.fill"] },
+  { grupo: "other", iconos: ["hand.thumbsup.fill", "hand.thumbsdown.fill", "hands.clap.fill", "figure.2.arms.open", "person.fill", "person.2.fill", "person.3.fill"] },
+] as const;
+
+/** Un ícono con su versión sin rellenar en el mismo grupo («cart.fill» y «cart»): Lucide los dibuja igual, y el relleno los distingue. */
+const CON_GEMELO: ReadonlySet<string> = new Set(
+  GRUPOS_DE_ICONOS.flatMap(({ iconos }) => {
+    const del: ReadonlySet<string> = new Set(iconos);
+    return iconos.filter((s) => s.endsWith(".fill") && del.has(s.slice(0, -5)));
+  }),
+);
+export const vaRelleno = (sf: string): boolean => CON_GEMELO.has(sf);
 
 /**
  * El ícono Lucide de un SF Symbol. Sin símbolo, o con uno que no está en la tabla ni sin «.fill» ni sin «.circle», el de

@@ -430,6 +430,7 @@ describe("app.ts · las rutas de escritura directa", () => {
       "/api/bandeja/aprobar",
       "/api/bandeja/editar",
       "/api/bandeja/descartar",
+      "/api/bandeja/digitos",
       "/api/bandeja/devolver",
       "/api/bandeja/eliminar",
       "/api/bandeja/unir",

@@ -20,11 +20,11 @@
  * `/api/grupos`, que guarda `Shell.tsx` con `useListaGrupos`, y reusa de aquí la lista con su detalle, las filas y la hoja de
  * pago. Una persona no es un grupo: no sale en esta lista.
  */
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { ArrowLeftRight, Check, ChevronDown, ChevronLeft, CircleAlert, Plus, ReceiptText, Search, UserPlus, X } from "lucide-react";
 import type { PersonaTarjeta } from "../../worker/groups";
 import { texts } from "../i18n";
-import { ApiError, buscarGastos, getJson, porDia, postJson, tuParteDe, type Dinero, type GrupoDetalle, type GrupoTarjeta, type GruposLista } from "./api";
+import { ApiError, buscarGastos, buscarPagos, getJson, movimientosDe, porDia, postJson, tuParteDe, type Dinero, type GrupoDetalle, type GrupoTarjeta, type GruposLista } from "./api";
 import { dayLabel, instantFor, moneyCompleto, shortDate, todayKey } from "./format";
 import { cerrarAvisoDeEnvio, enviarDesdeHoja, envioFallidoActual, seguirEnvio, useHojaViva } from "./envioDesdeHoja";
 import { Hoja } from "./Hoja";
@@ -44,6 +44,7 @@ import { EstadisticasDelGrupo, PresupuestoDelGrupo } from "./GrupoEstadisticas";
 import { ResumenHoja } from "./GrupoResumen";
 import { tCuentaYala } from "../i18n/areas/cuenta-yala";
 import { tGrupoEst } from "../i18n/areas/grupo-estadisticas";
+import { tLista as tl } from "../i18n/areas/grupos-lista";
 import { tSaldos as ts } from "../i18n/areas/grupos-saldos";
 import { Avatar } from "./Avatar";
 import { GotaDice } from "./mascota/GotaDice";
@@ -146,37 +147,67 @@ export function SaldoDeFila({ teDeben, debes, dice }: { teDeben: Dinero[]; debes
   );
 }
 
+/** Con quién tienes algo pendiente en un grupo: hasta tres personas y «y N más», como la tarjeta de la app (`personRows`). */
+const PERSONAS_EN_LA_FILA = 3;
+
 function FilaGrupo({ g, onOpen, abierto }: { g: GrupoTarjeta; onOpen: () => void; abierto: boolean }) {
+  const mas = g.personas.length - PERSONAS_EN_LA_FILA;
+  const pendientes = g.pendientes ?? 0;
   return (
     <button className="gru-fila" type="button" data-grupo={g.id} onClick={onOpen} aria-current={abierto ? "true" : undefined}>
       <GrupoIcono icono={g.icono} color={g.color} />
       <span className="fila-t">
         <b>{g.nombre || t.grp.sinNombre}</b>
-        <span>{t.grp.personas(g.miembros)}</span>
+        <span>{tl.miembros(g.miembros)}</span>
+        {pendientes > 0 ? <span className="gru-pend">{tl.solicitudes(pendientes)}</span> : null}
+        {g.personas.slice(0, PERSONAS_EN_LA_FILA).map((p, i) => (
+          <span key={i} className="gru-con">
+            <span>{p.sentido === "debes" ? t.grp.leDebes(who(p.nombre)) : t.grp.teDebe(who(p.nombre))}</span>
+            <MontoCompleto importe={p.importe} divisa={p.divisa} className={p.sentido === "debes" ? "amt" : "amt in"} />
+          </span>
+        ))}
+        {mas > 0 ? <span>{tl.yMas(mas)}</span> : null}
       </span>
-      <SaldoDeFila teDeben={g.banda.teDeben} debes={g.banda.debes} dice={{ teDeben: t.grp.rotTeDeben, debes: t.grp.rotDebes }} />
+      {g.personas.length === 0 ? <SaldoDeFila teDeben={g.banda.teDeben} debes={g.banda.debes} dice={{ teDeben: t.grp.rotTeDeben, debes: t.grp.rotDebes }} /> : null}
     </button>
   );
 }
 
-/** «Te deben» y «Debes» de todos los grupos, con una cifra por divisa, y a la derecha la acción de la pantalla. */
+/**
+ * Lo de todos los grupos: el neto en tu moneda principal en grande y, debajo, «Te deben» y «Debes» con una cifra por divisa y lo
+ * pendiente en los archivados. A la derecha, la acción de la pantalla. Sin neto (cuenta solo Grupos o sin tasa), los dos lados.
+ */
 export function Cabecera({ resumen, accion }: { resumen: GruposLista["resumen"]; accion?: ReactNode }) {
-  const { teDeben, debes, pagosPorConfirmar } = resumen;
+  const { teDeben, debes, pagosPorConfirmar, neto, archivados } = resumen;
   const lado = (rotulo: string, lista: Dinero[], clase: string) => (
     <div>
       <span>{rotulo}</span>
       {lista.map((d) => (
-        <MontoCompleto key={d.divisa} importe={d.importe} divisa={d.divisa} tam="media" className={clase} />
+        <MontoCompleto key={d.divisa} importe={d.importe} divisa={d.divisa} tam={neto ? undefined : "media"} className={clase} />
       ))}
     </div>
   );
+  const rotuloNeto = neto ? { teDeben: t.grp.netoTeDeben, debes: t.grp.netoDebes, aMano: t.grp.netoAMano }[neto.sentido](neto.divisa) : null;
   return (
     <div className="gru-cab">
-      <div className="gru-res">
-        {teDeben.length > 0 ? lado(t.grp.rotTeDeben, teDeben, "amt in") : null}
-        {debes.length > 0 ? lado(t.grp.rotDebes, debes, "amt") : null}
-        {teDeben.length + debes.length === 0 ? <b>{t.grp.todoSaldado}</b> : null}
-        {pagosPorConfirmar > 0 ? <small>{t.grp.pagosPorConfirmar(pagosPorConfirmar)}</small> : null}
+      <div className="gru-cab-t">
+        {neto ? (
+          <div className="gru-neto" title={t.grp.totalExplica}>
+            <span>{rotuloNeto}</span>
+            <span>
+              {neto.estimado ? <span aria-hidden="true">≈ </span> : null}
+              <MontoCompleto importe={neto.importe} divisa={neto.divisa} tam="grande" className={neto.sentido === "teDeben" ? "amt in" : "amt"} />
+            </span>
+          </div>
+        ) : null}
+        <div className={`gru-res${neto ? " chica" : ""}`}>
+          {teDeben.length > 0 ? lado(t.grp.rotTeDeben, teDeben, "amt in") : null}
+          {debes.length > 0 ? lado(t.grp.rotDebes, debes, "amt") : null}
+          {teDeben.length + debes.length === 0 ? <b>{t.grp.todoSaldado}</b> : null}
+          {pagosPorConfirmar > 0 ? <small>{t.grp.pagosPorConfirmar(pagosPorConfirmar)}</small> : null}
+        </div>
+        {archivados && archivados.teDeben.length > 0 ? <small className="gru-arch">{tl.archivadosTeDeben(joinMoney(archivados.teDeben))}</small> : null}
+        {archivados && archivados.debes.length > 0 ? <small className="gru-arch">{tl.archivadosDebes(joinMoney(archivados.debes))}</small> : null}
       </div>
       {accion}
     </div>
@@ -630,10 +661,12 @@ function InviteSheet({ data, onClose }: { data: GrupoDetalle; onClose: () => voi
 
 export const TABS = ["saldos", "gastos", "pagos"] as const;
 export type Tab = (typeof TABS)[number];
-/** Las de un grupo: las de una persona más «Estadísticas» (lote 20), que solo tiene sentido dentro de un grupo. */
-export const TABS_GRUPO = [...TABS, "estadisticas"] as const;
+/** Las de un grupo, en el orden de la app: los pagos confirmados van entre los gastos de su día, sin pestaña propia. */
+export const TABS_GRUPO = ["gastos", "saldos", "estadisticas"] as const;
 export type TabGrupo = (typeof TABS_GRUPO)[number];
-const NOMBRE_TAB: Record<TabGrupo, string> = { saldos: t.grp.saldos, gastos: t.grp.gastos, pagos: t.grp.pagos, estadisticas: tGrupoEst.pestana };
+/** Donde se abre un grupo, como en la app. */
+export const TAB_DE_ENTRADA: TabGrupo = "gastos";
+const NOMBRE_TAB: Record<Tab | TabGrupo, string> = { saldos: t.grp.saldos, gastos: t.grp.gastos, pagos: t.grp.pagos, estadisticas: tGrupoEst.pestana };
 
 type Fallo = "no_existe" | "otro" | null;
 
@@ -699,7 +732,7 @@ export function Abierto({ titulo, volver, noExiste, error, load, onBack, hojas, 
 }
 
 /** Las pestañas de lo abierto. */
-export function Pestanas<T extends TabGrupo = Tab>({ tab, url, etiqueta, tabs = TABS as readonly TabGrupo[] as readonly T[] }: {
+export function Pestanas<T extends Tab | TabGrupo = Tab>({ tab, url, etiqueta, tabs = TABS as readonly (Tab | TabGrupo)[] as readonly T[] }: {
   tab: T;
   url: (tab: T) => string;
   etiqueta: string;
@@ -732,10 +765,17 @@ function ladoDelGasto(g: GrupoDetalle["gastos"][number]): ReactNode {
   );
 }
 
+/** El ícono de un gasto sin categoría, según cómo se reparte (`GroupRecordsView.splitTypeBadge`). */
+const ICONO_DE_REPARTO: Record<string, string> = { percentage: "percent", exact: "number", shares: "chart.pie.fill" };
+export const iconoDeReparto = (tipo: string | null | undefined): string => ICONO_DE_REPARTO[tipo ?? ""] ?? "equal.circle.fill";
+
 /** `donde`: el grupo, cuando la lista junta varios. */
 /** `onOpen` (lote 10): la fila abre el gasto, y va bajo la cabecera de su día, así que no repite la fecha. */
 export function FilaGasto({ g, donde, onOpen }: { g: GrupoDetalle["gastos"][number]; donde?: string; onOpen?: () => void }) {
-  const sim = simboloPorNombre(useCategorias(), g.categoria, { primero: "subcategoria" });
+  const categorias = useCategorias();
+  // Sin categoría, o con una que no es de las tuyas, el ícono dice cómo se reparte, como en la app.
+  const suyo = simboloPorNombre(categorias, g.categoria, { primero: "subcategoria", color: "" });
+  const sim = g.categoria && suyo.color ? suyo : { color: "var(--acc)", Icono: iconoLucide(iconoDeReparto(g.tipoGuardado)) };
   const quien = g.pagasteTu ? t.grp.pagasteTu : t.grp.pagadoPor(who(g.pagadoPor));
   const contenido = (
     <>
@@ -765,14 +805,20 @@ export function FilaGasto({ g, donde, onOpen }: { g: GrupoDetalle["gastos"][numb
   );
 }
 
-export function FilaPago({ p, donde, marca }: { p: GrupoDetalle["pagos"][number]; donde?: string; marca?: string }) {
+/** `entreGastos`: en la pestaña Gastos de un grupo, con su ícono y, si ya se confirmó, bajo la cabecera de su día. */
+export function FilaPago({ p, donde, marca, entreGastos }: { p: GrupoDetalle["pagos"][number]; donde?: string; marca?: string; entreGastos?: boolean }) {
   return (
     <div className="row">
+      {entreGastos ? (
+        <span className="circ chico" style={{ background: "var(--ink2)" }} aria-hidden="true">
+          {p.prestamo ? <ArrowLeftRight size={16} strokeWidth={2.4} aria-hidden={true} focusable={false} /> : <Check size={16} strokeWidth={2.4} aria-hidden={true} focusable={false} />}
+        </span>
+      ) : null}
       <span className="t">
         <b>
           {tuO(p.de, p.deTi)} → {tuO(p.a, p.aTi)}
         </b>
-        <span>{[marca, shortDate(p.fecha), p.nota, p.confirmado ? null : t.grp.porConfirmar].filter(Boolean).join(" · ")}</span>
+        <span>{[marca, entreGastos && p.confirmado ? null : shortDate(p.fecha), p.nota, p.confirmado ? null : t.grp.porConfirmar].filter(Boolean).join(" · ")}</span>
         {donde ? <span>{donde}</span> : null}
       </span>
       <MontoCompleto importe={p.importe} divisa={p.divisa} className={p.aTi ? "amt in" : "amt"} />
@@ -905,7 +951,7 @@ function Detail({ id, tab, url, tarjeta, refresco, onSaved, onBack, onLeft }: {
   const paso = usePaso();
   const [hecho, setHecho] = useState<string | null>(null);
   const [fallo, setFallo] = useState<string | null>(null);
-  const marco = { titulo: data?.nombre || tarjeta?.nombre || t.app.grupos, volver: t.grp.volver, noExiste: t.grp.noExiste, error, load, onBack };
+  const marco = { titulo: data?.nombre || tarjeta?.nombre || tl.compartido, volver: tl.compartido, noExiste: t.grp.noExiste, error, load, onBack };
   if (!data) return <Abierto {...marco} />;
   const name = tuO;
   const cerrar = () => nav().cerrar();
@@ -1091,6 +1137,7 @@ function Detail({ id, tab, url, tarjeta, refresco, onSaved, onBack, onLeft }: {
         <>
           <section aria-label={t.grp.quienDebe}>
             <GotaDeSaldos deudas={data.deudas} />
+            {data.deudas.length > 0 ? <h2 className="gru-quedar">{t.grp.quienDebe}</h2> : null}
             {data.deudas.length > 0 ? (
               <div className="gru-deudas">
                 {[...debo, ...meDeben, ...otros].map((d) => (
@@ -1161,26 +1208,25 @@ function Detail({ id, tab, url, tarjeta, refresco, onSaved, onBack, onLeft }: {
         <>
           {/* El presupuesto va arriba de los gastos, como en la app (`GroupRecordsView.budgetCard`). */}
           {data.presupuesto ? <PresupuestoDelGrupo p={data.presupuesto} /> : null}
-          <GastosDelGrupo gastos={data.gastos} onOpen={abrirGasto} />
+          <GastosDelGrupo
+            gastos={data.gastos}
+            pagos={data.pagos}
+            onOpen={abrirGasto}
+            pago={(p) => {
+              const fila = <FilaPago p={p} marca={p.prestamo ? tg.prestamo : tg.pagoDeDeuda} entreGastos />;
+              return data.puedeEscribir ? (
+                <BorrarPago key={p.id} grupo={data.id} id={p.id} onEliminado={cambio}>
+                  {fila}
+                </BorrarPago>
+              ) : (
+                <Fragment key={p.id}>{fila}</Fragment>
+              );
+            }}
+          />
         </>
       ) : null}
 
       {tab === "estadisticas" ? <EstadisticasDelGrupo data={data} onResumen={() => abrir({ tipo: "resumenGrupo" })} /> : null}
-
-      {tab === "pagos" ? (
-        <section className="cd">
-          {data.pagos.length === 0 ? <p className="empty">{t.grp.sinPagos}</p> : null}
-          {data.pagos.map((p) =>
-            data.puedeEscribir ? (
-              <BorrarPago key={p.id} grupo={data.id} id={p.id} onEliminado={cambio}>
-                <FilaPago p={p} marca={p.prestamo ? tg.prestamo : tg.pagoDeDeuda} />
-              </BorrarPago>
-            ) : (
-              <FilaPago key={p.id} p={p} marca={p.prestamo ? tg.prestamo : tg.pagoDeDeuda} />
-            ),
-          )}
-        </section>
-      ) : null}
 
       {data.incompleto ? <p className="note-y">{t.grp.grupoIncompleto}</p> : null}
       {/* Con escritura, la nota va una vez, en la lista. */}
@@ -1189,11 +1235,17 @@ function Detail({ id, tab, url, tarjeta, refresco, onSaved, onBack, onLeft }: {
   );
 }
 
-/** La pestaña Gastos: buscar dentro del grupo y los gastos por día (lote 10). Lo buscado no va en la dirección. */
-function GastosDelGrupo({ gastos, onOpen }: { gastos: GrupoDetalle["gastos"]; onOpen: (id: string) => void }) {
+/**
+ * La pestaña Gastos: buscar dentro del grupo, los pagos por confirmar y, por día, los gastos con los pagos confirmados de ese día, como
+ * la app (`GroupFeedItem`). Lo buscado no va en la dirección.
+ */
+function GastosDelGrupo({ gastos, pagos, onOpen, pago }: { gastos: GrupoDetalle["gastos"]; pagos: GrupoDetalle["pagos"]; onOpen: (id: string) => void; /** La fila de un pago, con su forma de borrarlo. */ pago: (p: GrupoDetalle["pagos"][number]) => ReactNode }) {
   const [q, setQ] = useState("");
-  const vistos = useMemo(() => buscarGastos(gastos, q), [gastos, q]);
-  if (gastos.length === 0) {
+  const [vistos, porConfirmar] = useMemo(() => {
+    const casan = buscarPagos(pagos, q, (p) => (p.prestamo ? tg.prestamo : tg.pagoDeDeuda));
+    return [movimientosDe(buscarGastos(gastos, q), casan), casan.filter((p) => !p.confirmado)] as const;
+  }, [gastos, pagos, q]);
+  if (gastos.length + pagos.length === 0) {
     return (
       <section className="cd">
         <p className="empty">{t.grp.sinGastos}</p>
@@ -1206,17 +1258,18 @@ function GastosDelGrupo({ gastos, onOpen }: { gastos: GrupoDetalle["gastos"]; on
         <Search aria-hidden={true} focusable={false} />
         <input type="search" aria-label={tg.buscar} placeholder={tg.buscar} value={q} onChange={(e) => setQ(e.target.value)} maxLength={60} />
       </label>
-      <section className="cd gg-lista" aria-live="polite">
-        {vistos.length === 0 ? <p className="empty">{tg.sinResultados}</p> : null}
-        {porDia(vistos).map((d) => (
-          <div className="gg-dia" key={d.dia ?? "sin-dia"}>
-            {d.dia ? <h3 className="day">{dayLabel(d.dia)}</h3> : null}
-            {d.gastos.map((g) => (
-              <FilaGasto key={g.id} g={g} onOpen={() => onOpen(g.id)} />
-            ))}
-          </div>
-        ))}
-      </section>
+      {porConfirmar.length > 0 ? <section className="cd">{porConfirmar.map(pago)}</section> : null}
+      {vistos.length > 0 || porConfirmar.length === 0 ? (
+        <section className="cd gg-lista" aria-live="polite">
+          {vistos.length === 0 ? <p className="empty">{tg.sinResultados}</p> : null}
+          {porDia(vistos).map((d) => (
+            <div className="gg-dia" key={d.dia ?? "sin-dia"}>
+              {d.dia ? <h3 className="day">{dayLabel(d.dia)}</h3> : null}
+              {d.gastos.map((m) => (m.tipo === "gasto" ? <FilaGasto key={m.gasto.id} g={m.gasto} onOpen={() => onOpen(m.gasto.id)} /> : pago(m.pago)))}
+            </div>
+          ))}
+        </section>
+      ) : null}
     </>
   );
 }
@@ -1295,8 +1348,9 @@ export function Grupos({ dir, home, refresco, lista }: { dir: Direccion; home: S
   const { data, error, load } = lista;
   const paso = usePaso();
   const nuevo = capaDe(paso, "nuevoGrupo");
-  const url = (id?: string, pestana?: TabGrupo) => escribirDireccion({ sec: "grupos", id, q: { pestana: pestana === "saldos" ? undefined : pestana } }, home);
-  const tab = TABS_GRUPO.find((x) => x === dir.q.pestana) ?? "saldos";
+  const url = (id?: string, pestana?: TabGrupo) => escribirDireccion({ sec: "grupos", id, q: { pestana: pestana === TAB_DE_ENTRADA ? undefined : pestana } }, home);
+  // Un enlace viejo a «Pagos» abre Gastos, que es donde están ahora.
+  const tab = TABS_GRUPO.find((x) => x === dir.q.pestana) ?? TAB_DE_ENTRADA;
   if (error && !data) return <Failed message={t.grp.noDisponible} retry={load} />;
   if (!data) return <Skeleton />;
   const abrirNuevo = () => nav().abrir({ tipo: "nuevoGrupo" });
@@ -1343,6 +1397,7 @@ export function Grupos({ dir, home, refresco, lista }: { dir: Direccion; home: S
       {data.puedeEscribir && nuevo ? (
         <NuevoGrupoHoja
           miNombre={data.miNombre ?? null}
+          divisaPrincipal={data.divisaPrincipal}
           onClose={() => nav().cerrar()}
           onDone={(id) => {
             load();

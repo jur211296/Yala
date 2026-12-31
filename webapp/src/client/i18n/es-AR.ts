@@ -77,7 +77,7 @@ export const ES_AR: TextsPatch = {
     nota: "Los mismos saldos que Grupos en tu iPhone. Por ahora, para agregar un gasto, saldar o invitar, usá tu iPhone.",
     tu: "Vos",
     pagasteTu: "Pagaste vos",
-    noParticipas: "No participás",
+    noParticipas: "No participaste",
     grupoIncompleto: "Este grupo tiene más movimientos de los que la web lee de una vez: alguna cifra puede no cuadrar. Miralo en tu iPhone.",
     noDisponible: "Grupos no responde ahora mismo. Volvé a intentarlo en un momento.",
     notaEscribe: "Los mismos saldos que Grupos en tu iPhone. Lo que agregás acá les llega al momento a los demás.",

@@ -58,7 +58,7 @@ describe("empezar con lo que ya tienes (PRE-40)", () => {
     const n = await abrir({ sembrarMas: (sb, ana) => sb.seed("tx_items", ana, [registro(TX.nov, "2027-02-01", -999, "Aún no llega")]) });
     const { cuentas } = await n.leer("/api/metas/disponible");
     // BCP: 4,000 − 44.90 − 118.50 − 120 − 500.
-    expect(cuentas).toEqual(expect.arrayContaining([{ id: AHORROS, divisa: "PEN", disponible: 1000 }, { id: BCP, divisa: "PEN", disponible: 3216.6 }, { id: WISE, divisa: "USD", disponible: 0 }]));
+    expect(cuentas).toEqual(expect.arrayContaining([{ id: AHORROS, divisa: "PEN", disponible: 1000, en_usd: 0.25 }, { id: BCP, divisa: "PEN", disponible: 3216.6, en_usd: 0.25 }, { id: WISE, divisa: "USD", disponible: 0, en_usd: 1 }]));
   });
 
   it("arranca en S/ 3,000 y el ritmo sigue en S/ 300, también al mes siguiente", async () => {

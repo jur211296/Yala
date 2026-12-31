@@ -1402,7 +1402,7 @@
 "iconPicker.education" = "Bildung";
 "iconPicker.work" = "Arbeit";
 "iconPicker.pets" = "Haustiere";
-"iconPicker.need" = "Bedarf";
+"iconPicker.need" = "Natur";
 "iconPicker.tech" = "Technologie";
 "iconPicker.travel" = "Reisen";
 "iconPicker.communication" = "Kommunikation";
@@ -1985,7 +1985,7 @@
 "inbox.approve" = "Speichern";
 "inbox.delete" = "Löschen";
 "inbox.noPending" = "Keine ausstehenden Entwürfe";
-"inbox.noPendingDescription" = "Hier landet, was Yala für dich erfasst: Sprache, Fotos, Apple Pay, Siri und geplante Zahlungen.";
+"inbox.noPendingDescription" = "Hier landet, was Yala für dich erfasst: Sprache, Fotos, E-Mail, Apple Pay, Siri und geplante Zahlungen.";
 "inbox.bankSearch.title" = "Bankbuchung wird gesucht…";
 "inbox.bankSearch.message" = "Sie erscheint hier, sobald sie eintrifft.";
 "inbox.bulkHint" = "Tippe auf ✓, um mehrere auszuwählen";
@@ -7183,6 +7183,7 @@
 "currencyPicker.secondaryFull" = "Du kannst 2 auswählen. Entferne eine, um eine andere zu wählen.";
 "category.useWhenRecording" = "Beim Erfassen verwenden";
 "category.useWhenRecording.footer" = "Wenn du das ausschaltest, erscheint sie beim Erfassen nicht mehr. Deine Einträge bleiben, wie sie sind.";
+"category.nameTaken" = "Es gibt schon eine mit diesem Namen.";
 "category.hideAction" = "Ausblenden";
 "category.moveRecordsAction" = "Einträge verschieben…";
 "category.cannotDelete.choiceMessage" = "%@ Du kannst sie ausblenden: Sie erscheint beim Erfassen nicht mehr und der Verlauf bleibt. Oder du verschiebst ihre Einträge in eine andere Kategorie und löschst sie.";

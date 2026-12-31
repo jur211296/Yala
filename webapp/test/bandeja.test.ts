@@ -6,7 +6,7 @@
  * registrado» con los casos de `YalaTests/InboxDuplicateCheckTests.swift` (−42,50 a tres horas sí; −42,52, otra cuenta
  * o dos días antes, no); Archivados con `InboxDraft.isShownInArchive`.
  *
- * Y la pantalla propia (rediseño del 28-dic-2026): qué guarda «Guardar los completos» y qué categorías se proponen
+ * Y la pantalla propia (rediseño del 28-dic-2026): qué guarda «Guardar los listos» y qué categorías se proponen
  * (`bandejaMotor.ts`). Guardar y descartar en el Worker: `escritura-personal/bandeja-escritura.test.ts`.
  *
  * Sin pasar, porque la web no lo hace: unir, separar y «¿Es el mismo gasto?» entre dos pendientes
@@ -92,13 +92,13 @@ describe("el origen de cada pendiente (`InboxDraftSourceName`)", () => {
 });
 
 describe("qué le falta", () => {
-  it("cuenta, categoría y monto de `needs_user_input`, sin repetir; monto y fecha si no los tiene", () => {
-    expect(faltaDe(["account", "subcategory"], true, true)).toEqual(["cuenta", "categoria"]);
-    expect(faltaDe(["subcategory", "account", "subcategory"], true, true)).toEqual(["categoria", "cuenta"]);
-    expect(faltaDe(["amount"], false, true)).toEqual(["monto"]);
-    expect(faltaDe([], false, false)).toEqual(["monto", "fecha"]);
-    expect(faltaDe(null, true, true)).toEqual([]);
-    expect(faltaDe(["algoQueLaWebNoConoce"], true, true)).toEqual([]);
+  it("cuenta, categoría y monto de `needs_user_input`, sin repetir; el monto si no lo tiene. Sin fecha no falta nada: vale la de llegada", () => {
+    expect(faltaDe(["account", "subcategory"], true)).toEqual(["cuenta", "categoria"]);
+    expect(faltaDe(["subcategory", "account", "subcategory"], true)).toEqual(["categoria", "cuenta"]);
+    expect(faltaDe(["amount"], false)).toEqual(["monto"]);
+    expect(faltaDe(["date"], false)).toEqual(["monto"]);
+    expect(faltaDe(null, true)).toEqual([]);
+    expect(faltaDe(["algoQueLaWebNoConoce"], true)).toEqual([]);
   });
 });
 
@@ -254,7 +254,7 @@ describe("/api/bandeja", () => {
 
     const grupo = porId.get("grupo")!;
     expect(grupo.esDeGrupo).toBe(true);
-    expect(grupo.falta).toEqual(["cuenta", "monto", "fecha"]);
+    expect(grupo.falta).toEqual(["cuenta", "monto"]);
     expect(grupo.grupo).toEqual({ nombre: "Viaje a Cusco", quien: "Lucía", motivo: "groups.bridge.draftReasonRemoteCreate" });
     expect(grupo.dia).toBe("2026-12-10"); // por la llegada, sin fecha
   });
@@ -279,9 +279,9 @@ describe("/api/bandeja", () => {
     expect(ia.origen).toEqual({ tipo: "ia", nombre: "Claude" });
     expect(ia.cuenta).toBe("Vieja"); // el nombre que guardó el iPhone
     expect(b.pendientes.every((p) => p.unidoCon === null && p.yaRegistrado === null && p.etiquetas.length === 0)).toBe(true);
-    // Solo tres lecturas de borradores: la que no dejó, la de siempre y la del gasto de cada pendiente de grupo (`web9_06`). Nada de la vista de unidos.
+    // Solo cuatro lecturas de borradores: la que no dejó, la de siempre, la que cuenta los archivados y la del gasto de cada pendiente de grupo (`web9_06`). Nada de la vista de unidos.
     const lecturas = w.supabase.calls.filter((c) => c.path === "/rest/v1/inbox_drafts").length;
-    expect(lecturas).toBe(3);
+    expect(lecturas).toBe(4);
     expect(w.supabase.calls.some((c) => c.path === "/rest/v1/inbox_draft_joins")).toBe(false);
   });
 
@@ -467,7 +467,7 @@ describe("la pantalla de la Bandeja (`bandejaMotor.ts`)", () => {
     ({ sync_id: "x", note: "Uber", amount: "-18.5", date: "2027-01-14T17:00:00Z", dia: "2027-01-14", account_ref: "BCP", subcategory_ref: "TAXI", falta: [], esDeGrupo: false, estado: null, yaRegistrado: null, ...o }) as unknown as Borrador;
   const ids = (lista: Borrador[], ed = {}) => completos(lista, ed, cats, cuentas, HOY).map((x) => x.b.sync_id);
 
-  it("«Guardar los completos» toma el que tiene todo, con el signo en el tipo", () => {
+  it("«Guardar los listos» toma el que tiene todo, con el signo en el tipo", () => {
     expect(completos([b()], {}, cats, cuentas, HOY)[0]!.datos).toEqual({ tipo: "gasto", importe: 18.5, cuenta: "bcp", subcategoria: "taxi", fecha: "2027-01-14" });
     expect(completos([b({ amount: 5200, subcategory_ref: "sueldo" })], {}, cats, cuentas, HOY)[0]!.datos).toMatchObject({ tipo: "ingreso", importe: 5200 });
   });
@@ -476,7 +476,6 @@ describe("la pantalla de la Bandeja (`bandejaMotor.ts`)", () => {
     const fuera: Partial<Borrador>[] = [
       { falta: ["categoria"], subcategory_ref: null },
       { amount: null, falta: ["monto"] },
-      { date: null, falta: ["fecha"] },
       { esDeGrupo: true },
       { yaRegistrado: { dia: "2027-01-14", nota: "Uber", importe: -18.5, divisa: "PEN" } as unknown as Borrador["yaRegistrado"] },
       { estado: "guardado" },

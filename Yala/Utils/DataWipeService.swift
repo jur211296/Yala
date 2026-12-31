@@ -1617,6 +1617,7 @@ final class DataWipeService {
         // --- Orden de listas ---
         defaults.removeObject(forKey: "accountsSortOrderNames") // Default: ""
         defaults.removeObject(forKey: "tagsSortOrderNames")     // Default: ""
+        defaults.removeObject(forKey: TagOrderUpload.doneKey)   // El orden de este teléfono ya subió. Default: false
 
         // --- Configuración de widgets ---
         defaults.removeObject(forKey: "panel_widget_configs_v1") // Key real usada por WidgetConfigManager
@@ -1633,6 +1634,8 @@ final class DataWipeService {
         defaults.removeObject(forKey: AppPreferences.Keys.panelSectionsOrder)
         defaults.removeObject(forKey: AppPreferences.Keys.panelMoneyAccountOverrides)  // Qué cuentas suman en «Tu dinero hoy»
         defaults.removeObject(forKey: AppPreferences.Keys.accountCardDesigns)  // El diseño de la tarjeta de cada cuenta
+        defaults.removeObject(forKey: AvisoBancoSugeridos.key)  // «Sugerido por Yala IA» en la Bandeja
+        defaults.removeObject(forKey: AvisoBancoSugeridos.claveSincronizada)
         defaults.removeObject(forKey: AppPreferences.Keys.moreSectionOrder)
         defaults.removeObject(forKey: AppPreferences.Keys.moreTopAccesses)  // «Arriba, en grande» de la vista Más
         defaults.removeObject(forKey: AppPreferences.Keys.panelAccountsCollapsed)

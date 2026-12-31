@@ -42,6 +42,8 @@ struct SubcategoryDetailView: View {
     @State private var showDeleteConfirmation: Bool = false
     @State private var showTransferSheet: Bool = false
     @State private var transactionCount: Int = 0
+    /// Cómo se llaman sus hermanas, para no repetir nombre.
+    @State private var siblingNames: [String] = []
 
     // Focus state
     @FocusState private var isNameFieldFocused: Bool
@@ -112,7 +114,12 @@ struct SubcategoryDetailView: View {
     }
 
     private var canSave: Bool {
-        !trimmedName.isEmpty
+        !trimmedName.isEmpty && !isNameTaken
+    }
+
+    /// Ya hay otra con ese nombre en la categoría: no se guarda, como en Yala web (CTA-58).
+    private var isNameTaken: Bool {
+        CategoryNameLogic.isTaken(name, initial: initialName, others: siblingNames)
     }
 
     var body: some View {
@@ -139,7 +146,8 @@ struct SubcategoryDetailView: View {
             ToolbarItem(placement: .topBarTrailing) {
                 YalaSaveButton(
                     action: { saveSubcategory() },
-                    isDisabled: !canSave
+                    isDisabled: !canSave,
+                    disabledHint: isNameTaken ? L10n.UXL7.Categories.nameTaken : nil
                 )
             }
         }
@@ -187,6 +195,9 @@ struct SubcategoryDetailView: View {
             if isPresenting { dismissKeyboard() }
         }
         .onAppear {
+            if !parentCategory.isDeleted, parentCategory.modelContext != nil {
+                siblingNames = CategoryNameLogic.names(besides: subcategoryToEdit, of: parentCategory, in: modelContext)
+            }
             // Auto-focus name field for new subcategories
             if !isEditing {
                 Task {
@@ -265,6 +276,10 @@ struct SubcategoryDetailView: View {
                             .accessibilityIdentifier("subcategory_name_field")
                     }
                     .padding()
+
+                    if isNameTaken {
+                        CategoryNameTakenNote()
+                    }
 
                     // Nature selector only for expense categories (not income)
                     if !parentCategory.isIncome {
@@ -359,7 +374,7 @@ struct SubcategoryDetailView: View {
 
     private func saveSubcategory() {
         let finalName = trimmedName
-        guard !finalName.isEmpty else { return }
+        guard canSave else { return }
 
         // Income subcategories always use unclassified nature
         let finalNeed: SubcategoryNeed = parentCategory.isIncome ? .unclassified : selectedNeed
@@ -409,5 +424,18 @@ struct SubcategoryDetailView: View {
             #endif
             return CategoryOrderLogic.next(after: (parentCategory.subcategories ?? []).map(\.sortOrder))
         }
+    }
+}
+
+/// «Ya hay una con ese nombre.», bajo el campo del nombre de una categoría o subcategoría.
+struct CategoryNameTakenNote: View {
+    var body: some View {
+        Text(L10n.UXL7.Categories.nameTaken)
+            .font(DS.Typography.caption)
+            .foregroundStyle(DS.Semantic.errorForeground)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding([.horizontal, .bottom])
+            .accessibilityIdentifier("category_name_taken")
     }
 }

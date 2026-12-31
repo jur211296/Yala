@@ -635,6 +635,7 @@ export async function detalleDeCuenta(original: ToolContext, q: URLSearchParams)
           : [];
       }),
     );
-    return { tipo: "estado", ciclo, pago: estadoDelPago(lineas.map((l) => l.facturado), ciclo, hoy), lineas, uso, cuotas: resumenDeCompras(compras, hoy).grupos.flatMap((g) => g.compras) };
+    const enCuotas = resumenDeCompras(compras, hoy);
+    return { tipo: "estado", ciclo, pago: estadoDelPago(lineas.map((l) => l.facturado), ciclo, hoy), lineas, uso, cuotas: enCuotas.grupos.flatMap((g) => g.compras), cuotas_corte: enCuotas.este_mes };
   }
 }

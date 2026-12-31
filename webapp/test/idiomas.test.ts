@@ -88,6 +88,9 @@ const SAME_AS_SPANISH = new Set([
   "diseno.ultimos4",
   // «Oro rosa» es igual en italiano (`cardDesign.template.roseGold`; YAL-869).
   "diseno.plantilla.roseGold",
+  // Iguales en portugués de Portugal: `metas.detail.delete` («Eliminar meta») y su aviso (YAL-871).
+  "form.borrar",
+  "form.borrada",
   "inteligentes.titulo",
   "favoritos.orden",
   "paraTi.ajustar",
@@ -126,6 +129,12 @@ const SAME_AS_SPANISH = new Set([
   "regaloTag",
   // «Saldo inicial» es igual en portugués (YAL-596).
   "form.saldoInicial",
+  "saldoInicial",
+  // Iguales en portugués de Portugal en la app (`group.delete` y el saldo inicial de un grupo; YAL-878).
+  "eliminarGrupo",
+  "grupoEliminado",
+  "saldoGuardado",
+  "saldoEliminado",
   // «Editar perfil» es igual en portugués (`profile.edit` de la app en pt-BR y pt-PT).
   "editarPerfil",
   // En portugués, iguales en la app: `bandejaUnir.planned.*.estimate` y `scheduled.view.record` (YAL-821).

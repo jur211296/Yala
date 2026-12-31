@@ -1400,7 +1400,7 @@
 "iconPicker.education" = "Onderwijs";
 "iconPicker.work" = "Werk";
 "iconPicker.pets" = "Huisdieren";
-"iconPicker.need" = "Behoefte";
+"iconPicker.need" = "Natuur";
 "iconPicker.tech" = "Technologie";
 "iconPicker.travel" = "Reizen";
 "iconPicker.communication" = "Communicatie";
@@ -1989,7 +1989,7 @@
 "inbox.approve" = "Opslaan";
 "inbox.delete" = "Verwijderen";
 "inbox.noPending" = "Geen openstaande concepten";
-"inbox.noPendingDescription" = "Hier komt binnen wat Yala voor je vastlegt: spraak, foto’s, Apple Pay, Siri en geplande betalingen.";
+"inbox.noPendingDescription" = "Hier komt binnen wat Yala voor je vastlegt: spraak, foto’s, e-mail, Apple Pay, Siri en geplande betalingen.";
 "inbox.bankSearch.title" = "Banktransactie zoeken…";
 "inbox.bankSearch.message" = "Ze verschijnt hier zodra ze binnenkomt.";
 "inbox.bulkHint" = "Tik op ✓ om er meerdere te kiezen";
@@ -7195,6 +7195,7 @@
 "currencyPicker.secondaryFull" = "Je kunt er 2 kiezen. Haal er een weg om een andere te kiezen.";
 "category.useWhenRecording" = "Gebruiken bij boeken";
 "category.useWhenRecording.footer" = "Zet je dit uit, dan verschijnt ze niet meer bij het boeken. Je boekingen blijven hetzelfde.";
+"category.nameTaken" = "Er is er al een met die naam.";
 "category.hideAction" = "Verbergen";
 "category.moveRecordsAction" = "Boekingen verplaatsen…";
 "category.cannotDelete.choiceMessage" = "%@ Je kunt haar verbergen: ze verschijnt niet meer bij het boeken en de geschiedenis blijft. Of verplaats de boekingen naar een andere categorie en verwijder haar.";

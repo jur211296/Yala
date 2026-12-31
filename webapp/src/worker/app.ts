@@ -80,6 +80,7 @@ import {
   qrVerifier,
   type PairingRecord,
 } from "./pairing";
+import { NOT_DELETED } from "../../../shared-core/src/data";
 import { InvalidInputError, toolContext } from "./data";
 import { subirFotoA, verFoto } from "./logoDePago";
 import { rutaDeLectura } from "./rutas";
@@ -92,6 +93,7 @@ import { permisosDeIA, SIN_PERMISOS } from "./lecturas/permisosIA";
 import { clienteIA, leerCuerpoDeIA, respuestaDeErrorIA, rutaDeIA, RUTAS_DE_IA, type MapaDeIA, type RutaDeIA } from "./ia";
 import { diaDelCupo, discardWebDraft, editWebDraft, insertWebDraft, parseWebDraft, WEB_DRAFTS_PER_DAY } from "./drafts";
 import { converterFor, groupDetail, groupsList, GroupsUnavailableError, unGrupo, type CorteDePersona } from "./groups";
+import { parseJoin, parseOpeningBalance, parseRole } from "./groupsAdmin";
 import { soloVentas } from "./lecturas/cuotas";
 import type { VentaALaPersona } from "./lecturas/personas";
 import {
@@ -110,13 +112,14 @@ import {
   writeErrorResponse,
   type GroupsWriterBinding,
   type WebCreateGroupResult,
+  type WebJoinResult,
   type WebInviteResult,
   type WebInvitesResult,
   type WebWriteResult,
   type WebExactExpenseInput,
 } from "./groupsWrite";
 import { equalSplit } from "../../../shared-core/src/logic/groupSplit";
-import { loadPrefs, loadRates, zoneOf } from "../../../shared-core/src/toolCore";
+import { loadPrefs, loadRates, resolvePreferredCurrency, zoneOf } from "../../../shared-core/src/toolCore";
 import { isPid, sessionIndex, toPublic, type SessionEntry } from "./sessions";
 import {
   LOGIN_COOKIE,
@@ -621,10 +624,14 @@ async function withFull(request: Request, ctx: Ctx, handler: (live: Live) => Pro
 // ─── Grupos (lote 3, lectura) ──────────────────────────────────────────────────────────────────────────────────
 
 /** «Una sola moneda» convierte con la tasa de hoy de las filas de la persona; sin filas, con la tabla estática. */
+async function groupsRates(ctx: Ctx, live: Live) {
+  const hoy = new Date(ctx.now * 1000).toISOString().slice(0, 10);
+  return { libro: await loadRates(readCtx(ctx, live), hoy), hoy };
+}
+
 async function groupsConverter(ctx: Ctx, live: Live) {
-  const today = new Date(ctx.now * 1000).toISOString().slice(0, 10);
-  const book = await loadRates(readCtx(ctx, live), today);
-  return converterFor(book, today);
+  const { libro, hoy } = await groupsRates(ctx, live);
+  return converterFor(libro, hoy);
 }
 
 const GROUP_ID_RE = /^[A-Za-z0-9._:-]{1,120}$/;
@@ -648,9 +655,28 @@ async function groupsGuard(run: () => Promise<Response>): Promise<Response> {
 
 async function listGroups(ctx: Ctx, live: Live): Promise<Response> {
   // `puedeEscribir`: si esta web puede añadir gastos, para que la nota de la lista no mande al iPhone.
-  return groupsGuard(async () =>
-    json({ ...(await groupsList(ctx.env.GATEWAY_GROUPS, live.session.access, await groupsConverter(ctx, live))), puedeEscribir: !!ctx.env.GATEWAY_GROUPS_WRITER }),
-  );
+  return groupsGuard(async () => {
+    const [tasas, preferida] = await Promise.all([groupsRates(ctx, live), divisaPrincipal(ctx, live)]);
+    const lista = await groupsList(ctx.env.GATEWAY_GROUPS, live.session.access, converterFor(tasas.libro, tasas.hoy), preferida ? { divisa: preferida, ...tasas } : null);
+    return json({ ...lista, puedeEscribir: !!ctx.env.GATEWAY_GROUPS_WRITER, divisaPrincipal: preferida });
+  });
+}
+
+/**
+ * La moneda principal de la persona: la que propone un grupo nuevo (GRU-40) y a la que van las estadísticas con todas las monedas
+ * (GRU-11). Una cuenta «solo Grupos» o con el alta a medias no tiene, y si no se puede leer se sigue sin ella.
+ */
+async function divisaPrincipal(ctx: Ctx, live: Live): Promise<string | null> {
+  if (live.session.soloGrupos || live.session.alta) return null;
+  try {
+    const lector = readCtx(ctx, live);
+    const guardada = resolvePreferredCurrency(await loadPrefs(lector), []);
+    if (!guardada.inferred) return guardada.code;
+    const cuentas = await lector.reader.all<{ currency_code: string | null }>("accounts", [["select", "currency_code"], NOT_DELETED]);
+    return resolvePreferredCurrency(new Map(), cuentas.rows.map((c) => c.currency_code)).code;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -667,7 +693,8 @@ async function ventasALaPersona(ctx: Ctx, live: Live, cortes: readonly CorteDePe
 async function oneGroup(ctx: Ctx, live: Live, id: string | null): Promise<Response> {
   if (!id || !GROUP_ID_RE.test(id)) return json({ error: "entrada" }, 400);
   return groupsGuard(async () => {
-    const detail = await groupDetail(ctx.env.GATEWAY_GROUPS, live.session.access, id, await groupsConverter(ctx, live), !!ctx.env.GATEWAY_GROUPS_WRITER);
+    const [convert, preferida] = await Promise.all([groupsConverter(ctx, live), divisaPrincipal(ctx, live)]);
+    const detail = await groupDetail(ctx.env.GATEWAY_GROUPS, live.session.access, id, convert, !!ctx.env.GATEWAY_GROUPS_WRITER, preferida);
     if (!detail) return json({ error: "no_existe" }, 404);
     return json("cortes" in detail ? { ...detail, ventas: await ventasALaPersona(ctx, live, detail.cortes) } : detail);
   });
@@ -728,7 +755,7 @@ async function moveRecord(request: Request, ctx: Ctx, live: Live): Promise<Respo
   return runGroupWrite(ctx, live, "registro", (token) => writer.moveRecord!(token, parsed.value));
 }
 
-type AnyWriteResult = WebWriteResult | WebInviteResult | WebCreateGroupResult | WebInvitesResult;
+type AnyWriteResult = WebWriteResult | WebInviteResult | WebCreateGroupResult | WebInvitesResult | WebJoinResult;
 
 /**
  * Llama al gateway con el token de la sesión y traduce la respuesta. Un token sin el rol de escritura (emitido antes de
@@ -758,6 +785,8 @@ async function runGroupWrite(ctx: Ctx, live: Live, op: string, call: (token: str
   if ("url" in r) return json({ enlace: r.url, caduca: r.expiresAt }, 201);
   if ("invites" in r)
     return json({ enlaces: r.invites.map((i) => ({ enlace: i.token, url: i.url, creado: i.createdAt, caduca: i.expiresAt, usos: i.uses, maxUsos: i.maxUses })) });
+  // Entrar a un grupo (YAL-878): dentro, o a la espera de que un administrador apruebe.
+  if ("already" in r) return json({ estado: r.status === "active" ? "dentro" : "espera", grupo: r.groupId });
   const estado = r.status === "already" ? "ya_estaba" : "hecho";
   if ("groupId" in r) return json({ estado, grupo: r.groupId }, r.status === "already" ? 200 : 201);
   return json({ estado }, r.status === "already" ? 200 : 201);
@@ -791,6 +820,13 @@ const GESTION_DE_GRUPOS: Record<string, Gestion> = {
   "/api/grupos/salir": { op: "salir", metodo: "leaveGroup", parse: grupoDe, call: (w, t, v) => w.leaveGroup!(t, v) },
   "/api/grupos/mi-nombre": { op: "mi_nombre", metodo: "renameMember", parse: parseMyName, call: (w, t, v) => w.renameMember!(t, v) },
   "/api/grupos/enlace-revocar": { op: "enlace_revocar", metodo: "revokeInvite", parse: parseInviteRef, call: (w, t, v) => w.revokeInvite!(t, v) },
+  // YAL-878: administrar, saldos iniciales y entrar con una invitación.
+  "/api/grupos/eliminar": { op: "eliminar", metodo: "deleteGroup", parse: grupoDe, call: (w, t, v) => w.deleteGroup!(t, v) },
+  "/api/grupos/ceder": { op: "ceder", metodo: "transferGroup", parse: parseMember, call: (w, t, v) => w.transferGroup!(t, v) },
+  "/api/grupos/miembro-rol": { op: "miembro_rol", metodo: "setMemberRole", parse: parseRole, call: (w, t, v) => w.setMemberRole!(t, v) },
+  "/api/grupos/saldo-inicial": { op: "saldo_inicial", metodo: "saveOpeningBalance", parse: parseOpeningBalance, call: (w, t, v) => w.saveOpeningBalance!(t, v) },
+  "/api/grupos/saldo-inicial-borrar": { op: "saldo_inicial_borrar", metodo: "deleteOpeningBalance", parse: parseRowRef, call: (w, t, v) => w.deleteOpeningBalance!(t, v) },
+  "/api/grupos/unirse": { op: "unirse", metodo: "joinGroup", parse: parseJoin, call: (w, t, v) => w.joinGroup!(t, v) },
 };
 
 async function groupManage(request: Request, ctx: Ctx, live: Live, g: Gestion): Promise<Response> {

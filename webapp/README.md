@@ -172,6 +172,10 @@ un permiso propio de la web, por el gateway, solo en staging hasta una revisión
   pago (confirmado si lo apunta quien paga o quien recibe; si no, pendiente, como `SettlementSaldar23Logic`) y crear un
   enlace con el formato de la app (7 días, 20 usos). Valida miembros activos, divisas que el grupo ya usa, céntimos y
   fechas. Los demás miembros reciben el aviso push de siempre.
+- **Administrar un grupo (YAL-878, `web9_27`):** eliminarlo, dejárselo a otra persona, administradores, saldos iniciales, entrar con
+  una invitación y los ajustes de deudas, reparto y presupuesto. Quién puede cada cosa lo decide la base; `groupsAdmin.ts` copia
+  la regla para no ofrecer lo que se negaría. Sin ese SQL, lo nuevo responde `escritura_apagada`. «Invitar» devuelve el enlace
+  vigente (al menos un día y un uso por delante) antes de crear otro. **Las pantallas van aparte**: hoy solo las rutas.
 - **Quién es quién (15-nov, barrido final de 2.3):** en gastos, cuotas y pagos la app no escribe la `member_key` del
   miembro sino el id local de su iPhone (SHA-256 de `SplitMemberBackend:<grupo>:<clave>`, o `SplitMember:` para claves de
   la era iCloud, en mayúsculas). La web traduce al leer y escribe esa forma (`shared-core/src/logic/groupMemberRef.ts`),
@@ -458,3 +462,13 @@ una app con el correo del banco preparado.
   propio pide un caso nuevo en `DraftSourceType`.
 - **Cerrar sesión en el iPhone** no cierra las sesiones web (borrar la cuenta sí).
 - **Producción**: ver la sección de arriba.
+
+## Metas y categorías como en la app (YAL-871)
+
+- **Metas.** La fecha va de hoy en adelante; lo exige el Worker (`escrituraPlanificacion.ts`), salvo la que la meta ya tenía. «Te faltan S/ X al
+  mes» sale de `faltaAlMes` (`Metas.tsx`), con el mismo cálculo que el detalle; lo apartado en otra moneda se convierte con `en_usd` de
+  `/api/metas/disponible`. Sin cuentas propias, `/api/metas` trae `sin_cuentas` y el vacío pide crear una.
+- **Íconos.** `GRUPOS_DE_ICONOS` (`simbolos.ts`) es la lista de `IconColorPickerSheet.swift`; si la app suma uno, la prueba lo dice. «cart.fill» y
+  «cart» son el mismo dibujo en Lucide: en el selector, el primero va relleno.
+- **El orden de las etiquetas** (`tagsSortOrderNames`, nombres separados por «|»): lo sincroniza la app desde esta versión y la web lo cambia por
+  `web9_25`. **Sin ella aplicada** se lee igual y al cambiarlo contesta `escritura_apagada`.

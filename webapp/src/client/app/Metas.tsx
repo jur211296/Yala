@@ -17,19 +17,22 @@
  *
  * Desde YAL-851 (`MetasDinero.tsx`): «Usar» el dinero, «Repartir» lo sin asignar, decir de qué meta salió lo que bajó una cuenta,
  * empezar una meta con lo que ya hay y la hoja de cada cuenta con su TREA y sus intereses.
+ *
+ * Desde YAL-871, con las palabras y las reglas de la app: la fecha va de hoy en adelante, el formulario dice si lo mensual alcanza,
+ * a una meta cumplida no se le agrega y, sin cuentas, lo primero es crear una.
  */
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Check, ChevronRight, Minus, Pencil, Plus, ShoppingBag, X } from "lucide-react";
 import { tCuentas } from "../i18n/areas/cuentas";
-import { tPresupuestos } from "../i18n/areas/presupuestos";
 import { locale, localeNumeros, texts } from "../i18n";
 import { avisosAlPie } from "../i18n/areas/comun";
 import { tMetas as tm, tMetasRitmo as tr } from "../i18n/areas/metas";
 import { tDinero as td } from "../i18n/areas/metas-dinero";
 import { tNavegacion } from "../i18n/areas/navegacion";
+import { cents, importe, necesitasAlMes } from "../../worker/lecturas/metasCalculo";
 import type { MetaLeida, Metas as Data, MovimientoDeMeta } from "../../worker/lecturas/metas";
 import { borrarPlanificacion, getJson, guardarMeta, leerEditable, moverEnMeta, type DatosMeta, type DisponibleEnCuenta, type MetaEditable } from "./api";
-import { BotonBorrar, Campo, Campos, numeroDe, Segmentos, SelectorColor, SelectorMultiple, textoDeFallo, useOpciones } from "./formulario";
+import { BotonBorrar, Campo, Campos, Interruptor, numeroDe, Segmentos, SelectorColor, SelectorMultiple, textoDeFallo, useOpciones } from "./formulario";
 import "./formulario.css";
 import { money, moneyCompleto, named } from "./format";
 import { Hoja } from "./Hoja";
@@ -152,7 +155,7 @@ function TarjetaMeta({ m, abierta, onOpen, onAgregar }: { m: MetaLeida; abierta:
   );
 }
 
-/** «En tus metas S/ 1,000 de S/ 6,000», una cifra por divisa, con cuántas son y la tasa de ahorro del mes. */
+/** «En tus metas S/ 1,000 de S/ 6,000», una cifra por divisa con su barra, con cuántas son y la tasa de ahorro del mes. */
 function Cabecera({ d }: { d: Data }) {
   const porDivisa = new Map<string, { actual: number; objetivo: number }>();
   for (const m of d.metas) {
@@ -166,6 +169,9 @@ function Cabecera({ d }: { d: Data }) {
       {[...porDivisa].sort(([a], [b]) => a.localeCompare(b)).map(([divisa, s]) => (
         <span className="met-cifra" key={divisa}>
           <Monto importe={s.actual} divisa={divisa} tam="media" className="amt" /> <span className="amt-s">{tm.heroOf(money(s.objetivo, divisa))}</span>
+          <span className="bar met-bar" aria-hidden="true">
+            <i style={{ width: `${Math.round(Math.min(1, Math.max(0, avance(s))) * 1000) / 10}%` }} />
+          </span>
         </span>
       ))}
       <small>{pie}</small>
@@ -334,6 +340,7 @@ function Detalle({ m }: { m: MetaLeida }) {
       ) : null}
       <h3 className="met-h3">{tm.detailMonthly}</h3>
       <p className="det-list met-mensual amt-s">{m.mensual > 0 ? tm.perMonth(moneyCompleto(m.mensual, m.divisa)) : moneyCompleto(0, m.divisa)}</p>
+      <p className="fm-nota">{tm.detailExplain}</p>
       {m.movimientos.length > 0 ? (
         <>
           <h3 className="met-h3">{tm.movimientos}</h3>
@@ -467,6 +474,8 @@ export function Metas({ dir, refresco, onCambio }: { dir: Direccion; refresco: n
       {formulario ? (
         <HojaFormMeta
           id={formulario.id}
+          hoy={data.hoy}
+          lleva={data.metas.find((m) => m.id === formulario.id)?.actual ?? 0}
           onCerrar={() => setFormulario(null)}
           onGuardado={(nueva, msg) => {
             setFormulario(null);
@@ -549,7 +558,21 @@ export function Metas({ dir, refresco, onCambio }: { dir: Direccion; refresco: n
       ) : null}
       {vacia ? (
         <section className="cd">
-          <Vacio de="metas" accion={nueva} />
+          {data.sin_cuentas ? (
+            // Con botón, a diferencia de la app: en la web, sin cuentas no hay otra entrada a Cuentas a la vista.
+            <Vacio
+              estado="ayuda"
+              titulo={tm.noAccountsTitle}
+              texto={tm.noAccountsMessage}
+              accion={
+                <button className="btn-p" type="button" onClick={() => nav().ir(escribirDireccion({ sec: "cuentas" }, "panel"))}>
+                  {tCuentas.cuentas}
+                </button>
+              }
+            />
+          ) : (
+            <Vacio de="metas" accion={nueva} />
+          )}
         </section>
       ) : (
         <Lista d={data} abierta={pedida?.id ?? null} abrir={abrir} agregar={(m) => setMoviendo({ m, tipo: "agregar" })} repartir={(cuenta) => setMoviendo({ m: paraRepartir(data, cuenta)[0]!, tipo: "agregar", cuenta })} salio={() => setSaliendo(true)} verCuenta={setCuentaVista} />
@@ -596,9 +619,8 @@ export function Metas({ dir, refresco, onCambio }: { dir: Direccion; refresco: n
 
 const tf = tm.form;
 const tcf = tCuentas.form;
-const tpf = tPresupuestos.form;
 
-/** «Agregar», «Retirar», «Usar», «Editar» y «Borrar» del detalle. Retirar y usar, solo si la meta tiene algo apartado. */
+/** «Agregar», «Retirar», «Usar», «Editar» y «Eliminar meta» del detalle. Agregar, mientras no se cumple; retirar y usar, si tiene algo apartado. */
 function AccionesDeMeta({ m, onMover, onUsar, onEditar, onBorrada }: { m: MetaLeida; onMover: (tipo: "agregar" | "retirar") => void; onUsar: () => void; onEditar: () => void; onBorrada: (mensaje: string) => void }) {
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -617,7 +639,7 @@ function AccionesDeMeta({ m, onMover, onUsar, onEditar, onBorrada }: { m: MetaLe
   return (
     <>
       <div className="pl-acciones">
-        <button className="btn-s" type="button" onClick={() => onMover("agregar")}>
+        <button className="btn-s" type="button" onClick={() => onMover("agregar")} disabled={m.cumplida}>
           <Plus aria-hidden={true} focusable={false} />
           {tm.actionAdd}
         </button>
@@ -633,7 +655,7 @@ function AccionesDeMeta({ m, onMover, onUsar, onEditar, onBorrada }: { m: MetaLe
           <Pencil aria-hidden={true} focusable={false} />
           {tcf.editar}
         </button>
-        <BotonBorrar texto={tpf.borrar} seguro={tpf.borrarSeguro} ocupado={ocupado} onBorrar={() => void borrar()} />
+        <BotonBorrar texto={tf.borrar} seguro={tf.borrarSeguro} ocupado={ocupado} onBorrar={() => void borrar()} />
       </div>
       <p className="fm-nota">{tf.borrarNota}</p>
       {error ? (
@@ -678,11 +700,35 @@ export function datosDeMeta(b: BorradorM, antes: BorradorM | null): DatosMeta | 
   return out;
 }
 
+/** Un año después; del 29 de febrero, el 28 (`Calendar.date(byAdding: .month, value: 12)`). */
+export const enUnAno = (d: string) => `${Number(d.slice(0, 4)) + 1}${d.slice(4) === "-02-29" ? "-02-28" : d.slice(4)}`;
+
+/** Con lo que arranca, en la moneda de la meta: lo de una cuenta en otra moneda, con la última tasa. */
+export function arranque(inicial: Readonly<Record<string, number>>, disponible: readonly DisponibleEnCuenta[], divisa: string | null): number {
+  const tasa = disponible.find((c) => c.divisa === divisa)?.en_usd;
+  return Object.entries(inicial).reduce((suma, [id, monto]) => {
+    const c = disponible.find((x) => x.id === id);
+    return suma + (c && c.divisa !== divisa && c.en_usd && tasa ? (monto * c.en_usd) / tasa : monto);
+  }, 0);
+}
+
+/** «Te faltan S/ 450 al mes para septiembre de 2027»: cuánto, solo con fecha y si lo del mes no alcanza (`MetaEditorView.necesitaAlMes`). */
+export function faltaAlMes(o: { objetivo: number; mensual: number; fecha: string; lleva: number; hoy: string }): number | null {
+  if (!o.fecha || !(o.objetivo > 0)) return null;
+  const ms = (d: string) => Date.parse(`${d}T12:00:00Z`);
+  const necesita = necesitasAlMes(cents(o.lleva), cents(o.objetivo), ms(o.fecha), ms(o.hoy), "UTC");
+  return necesita > cents(o.mensual) ? importe(necesita) : null;
+}
+
+/** ¿Vale la fecha? De hoy en adelante, o la que la meta ya tenía. */
+export const fechaVale = (fecha: string, hoy: string, antes: string | undefined) => fecha !== "" && (fecha >= hoy || fecha === antes);
+
 /** La hoja para crear (`id` null) o editar una meta. Referencia de Mobbin: el formulario corto de Bonsai, con el monto arriba. */
-function HojaFormMeta({ id, onCerrar, onGuardado }: { id: string | null; onCerrar: () => void; onGuardado: (id: string, mensaje: string) => void }) {
+function HojaFormMeta({ id, hoy, lleva, onCerrar, onGuardado }: { id: string | null; hoy: string; /** Lo que la meta ya tiene. */ lleva: number; onCerrar: () => void; onGuardado: (id: string, mensaje: string) => void }) {
   const [estado, setEstado] = useState<"cargando" | "error" | "listo">(id ? "cargando" : "listo");
   const [b, setB] = useState<BorradorM>(() => borradorDeM(null));
   const [antes, setAntes] = useState<BorradorM | null>(null);
+  const [conFecha, setConFecha] = useState(false);
   const [divisa, setDivisa] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
@@ -712,6 +758,7 @@ function HojaFormMeta({ id, onCerrar, onGuardado }: { id: string | null; onCerra
         const x = borradorDeM(r.meta);
         setB(x);
         setAntes(x);
+        setConFecha(x.fecha !== "");
         setDivisa(r.meta.divisa);
         setEstado("listo");
       },
@@ -726,6 +773,14 @@ function HojaFormMeta({ id, onCerrar, onGuardado }: { id: string | null; onCerra
   const cuentas = (opciones && opciones !== "error" ? opciones.cuentas : []).filter((c) => !c.archivada || b.cuentas.includes(c.id));
   const primera = cuentas.find((c) => c.id === b.cuentas[0]);
   const moneda = divisa ?? primera?.divisa ?? null;
+  const empieza = inicialDe(apartado, b.cuentas, disponible);
+  const falta = faltaAlMes({
+    objetivo: numeroDe(b.objetivo) ?? 0,
+    mensual: numeroDe(b.mensual) ?? 0,
+    fecha: conFecha ? b.fecha : "",
+    lleva: id ? lleva : typeof empieza === "string" ? 0 : arranque(empieza, disponible, moneda),
+    hoy,
+  });
 
   const enviar = async () => {
     if (ocupado || estado !== "listo") return;
@@ -734,9 +789,10 @@ function HojaFormMeta({ id, onCerrar, onGuardado }: { id: string | null; onCerra
       nombreRef.current?.focus();
       return;
     }
-    const datos = datosDeMeta(b, antes);
+    if (conFecha && !fechaVale(b.fecha, hoy, antes?.fecha)) return setError(tf.errores.fecha);
+    const datos = datosDeMeta(conFecha ? b : { ...b, fecha: "" }, antes);
     if (typeof datos === "string") return setError(tf.errores[datos]);
-    const inicial = id ? {} : inicialDe(apartado, b.cuentas, disponible);
+    const inicial = id ? {} : empieza;
     if (typeof inicial === "string") return setError(inicial === "tope" ? td.esMas : tf.errores.monto);
     setOcupado(true);
     setError(null);
@@ -744,7 +800,7 @@ function HojaFormMeta({ id, onCerrar, onGuardado }: { id: string | null; onCerra
       const r = await guardarMeta(id, Object.keys(inicial).length > 0 ? { ...datos, inicial } : datos);
       onGuardado(r.id, r.creada ? tf.creada : tcf.guardada);
     } catch (err) {
-      setError(textoDeFallo(err, { nombre: tcf.errores.nombre, objetivo: tf.errores.objetivo, mensual: tf.errores.mensual, cuentas: tf.errores.cuentas, inicial_tope: td.esMas, inicial: td.esMas }));
+      setError(textoDeFallo(err, { nombre: tcf.errores.nombre, objetivo: tf.errores.objetivo, mensual: tf.errores.mensual, fecha: tf.errores.fecha, cuentas: tf.errores.cuentas, inicial_tope: td.esMas, inicial: td.esMas }));
     } finally {
       setOcupado(false);
     }
@@ -776,16 +832,24 @@ function HojaFormMeta({ id, onCerrar, onGuardado }: { id: string | null; onCerra
             <Campo etiqueta={moneda ? `${tf.objetivo} (${moneda})` : tf.objetivo} htmlFor={`${uid}-o`}>
               <input id={`${uid}-o`} inputMode="decimal" value={b.objetivo} placeholder="0.00" autoComplete="off" onChange={(e) => poner("objetivo", e.target.value)} />
             </Campo>
-            <Campo etiqueta={tf.fecha} htmlFor={`${uid}-f`}>
-              <input id={`${uid}-f`} type="date" value={b.fecha} aria-label={tf.fecha} onChange={(e) => poner("fecha", e.target.value)} />
-            </Campo>
-            <Campo etiqueta={tf.mensual} htmlFor={`${uid}-me`}>
-              <input id={`${uid}-me`} inputMode="decimal" value={b.mensual} placeholder="0.00" autoComplete="off" onChange={(e) => poner("mensual", e.target.value)} />
-            </Campo>
+            <Interruptor
+              etiqueta={tf.conFecha}
+              valor={conFecha}
+              onChange={(v) => {
+                setConFecha(v);
+                // Como la app: propone dentro de un año.
+                if (v && !b.fecha) poner("fecha", enUnAno(hoy));
+              }}
+            />
+            {/* `min`: con una fecha ya pasada guardada, el navegador no dejaría cambiar nada más; lo decide `fechaVale`. */}
+            {conFecha ? (
+              <Campo etiqueta={tf.fecha} htmlFor={`${uid}-f`}>
+                <input id={`${uid}-f`} type="date" value={b.fecha} min={antes?.fecha && antes.fecha < hoy ? antes.fecha : hoy} onChange={(e) => poner("fecha", e.target.value)} />
+              </Campo>
+            ) : null}
           </Campos>
-          <p className="fm-nota">{b.fecha ? tf.mensualNota : `${tf.sinFecha} · ${tf.mensualNota}`}</p>
           <Campos>
-            <SelectorMultiple etiqueta={tCuentas.cuentas} opciones={cuentas.map((c) => ({ id: c.id, nombre: `${named(c.nombre)}${c.divisa ? ` · ${c.divisa}` : ""}` }))} valor={b.cuentas} onChange={(v) => poner("cuentas", v)} />
+            <SelectorMultiple etiqueta={tf.cuentas} opciones={cuentas.map((c) => ({ id: c.id, nombre: `${named(c.nombre)}${c.divisa ? ` · ${c.divisa}` : ""}` }))} valor={b.cuentas} onChange={(v) => poner("cuentas", v)} />
           </Campos>
           <p className="fm-nota">{opciones === "error" ? t.app.noCargo : tf.cuentasNota}</p>
           {id ? null : (
@@ -799,6 +863,17 @@ function HojaFormMeta({ id, onCerrar, onGuardado }: { id: string | null; onCerra
               onChange={(c, texto) => setApartado((x) => ({ ...x, [c]: texto }))}
             />
           )}
+          <Campos>
+            <Campo etiqueta={tf.mensual} htmlFor={`${uid}-me`}>
+              <input id={`${uid}-me`} inputMode="decimal" value={b.mensual} placeholder="0.00" autoComplete="off" aria-describedby={`${uid}-mn`} onChange={(e) => poner("mensual", e.target.value)} />
+            </Campo>
+          </Campos>
+          <div className="met-mes" id={`${uid}-mn`}>
+            <p className="fm-nota amt-s met-falta" aria-live="polite">
+              {falta !== null && moneda ? tf.necesitas(moneyCompleto(falta, moneda), mesLargo(b.fecha)) : null}
+            </p>
+            <p className="fm-nota">{tf.mensualNota}</p>
+          </div>
           <Campos>
             <SelectorColor etiqueta={tcf.color} valor={b.color} onChange={(c) => poner("color", c)} />
           </Campos>
@@ -883,7 +958,7 @@ function HojaMover({ m: primera, tipo: inicial, cuenta: dada, d, onCerrar, onMov
                 ))}
               </select>
             </Campo>
-          ) : (
+          ) : m.cumplida ? null : (
             <Segmentos
               etiqueta={tm.moveAmount}
               valor={tipo}
@@ -907,7 +982,7 @@ function HojaMover({ m: primera, tipo: inicial, cuenta: dada, d, onCerrar, onMov
             <input id={`${uid}-m`} ref={montoRef} inputMode="decimal" value={monto} placeholder="0.00" autoComplete="off" onChange={(e) => setMonto(e.target.value)} />
           </Campo>
         </Campos>
-        <p className="fm-nota">{tf.disponible(moneyCompleto(tope, divisaCuenta))}</p>
+        <p className="fm-nota amt-s">{td.hasta(moneyCompleto(tope, divisaCuenta))}</p>
         <p className="fm-nota">{tipo === "agregar" ? td.agregarNota : td.retirarNota}</p>
         {error ? (
           <p className="fm-error" role="alert">

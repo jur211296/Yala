@@ -98,7 +98,7 @@ function ConQuien({ espera = false, onClose, onGrupo }: { espera?: boolean; onCl
     }
   };
 
-  if (creando) return <NuevoGrupoHoja miNombre={lista?.miNombre ?? null} onClose={() => setCreando(false)} onDone={(g) => void elegir(g)} />;
+  if (creando) return <NuevoGrupoHoja miNombre={lista?.miNombre ?? null} divisaPrincipal={lista?.divisaPrincipal} onClose={() => setCreando(false)} onDone={(g) => void elegir(g)} />;
 
   const grupos = (lista?.grupos ?? []).filter((g) => !g.archivado);
   const personas = lista ? [...lista.personas.activas, ...lista.personas.liquidadas].filter((p) => p.propio) : [];

@@ -1,0 +1,12 @@
+{
+  "scenarioIDs": [
+    "SUGERIDO-IA-VIAJA-A-LA-WEB"
+  ],
+  "coverage": "unit:YalaTests/AvisoBancoSugeridosTests — la marca «Sugerido por Yala IA» viaja en una preferencia sincronizada con los últimos 50 pendientes, y otro teléfono la enseña. La lectura en la web: webapp/test/paridad3-bandeja/worker.test.ts.",
+  "lastVerified": "2026-12-30",
+  "codeGlobs": [
+    "Yala/App/Logic/AvisoBancoIA/AvisoBancoSugeridos.swift",
+    "Yala/Services/CloudSync/PreferenceMergeLogic.swift",
+    "Yala/Utils/DataWipeService.swift"
+  ]
+}

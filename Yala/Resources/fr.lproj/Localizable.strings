@@ -1402,7 +1402,7 @@
 "iconPicker.education" = "Éducation";
 "iconPicker.work" = "Travail";
 "iconPicker.pets" = "Animaux";
-"iconPicker.need" = "Besoin";
+"iconPicker.need" = "Nature";
 "iconPicker.tech" = "Technologie";
 "iconPicker.travel" = "Voyages";
 "iconPicker.communication" = "Communication";
@@ -1987,7 +1987,7 @@
 "inbox.approve" = "Enregistrer";
 "inbox.delete" = "Supprimer";
 "inbox.noPending" = "Aucun brouillon en attente";
-"inbox.noPendingDescription" = "C’est ici qu’arrive ce que Yala enregistre pour toi : voix, photos, Apple Pay, Siri et paiements planifiés.";
+"inbox.noPendingDescription" = "C’est ici qu’arrive ce que Yala enregistre pour toi : voix, photos, e-mail, Apple Pay, Siri et paiements planifiés.";
 "inbox.bankSearch.title" = "Recherche de l’opération bancaire…";
 "inbox.bankSearch.message" = "Elle apparaîtra ici dès son arrivée.";
 "inbox.bulkHint" = "Touche ✓ pour en choisir plusieurs";
@@ -7184,6 +7184,7 @@
 "currencyPicker.secondaryFull" = "Tu peux en choisir 2. Retires-en une pour en choisir une autre.";
 "category.useWhenRecording" = "Utiliser à la saisie";
 "category.useWhenRecording.footer" = "Si tu la désactives, elle n'apparaît plus à la saisie. Tes enregistrements ne changent pas.";
+"category.nameTaken" = "Il en existe déjà une avec ce nom.";
 "category.hideAction" = "La masquer";
 "category.moveRecordsAction" = "Déplacer ses enregistrements…";
 "category.cannotDelete.choiceMessage" = "%@ Tu peux la masquer : elle n'apparaît plus à la saisie et l'historique reste. Ou déplacer ses enregistrements vers une autre catégorie et la supprimer.";

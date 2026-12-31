@@ -52,3 +52,8 @@ no estuviera aplicada. Las direcciones de la web son `/pagos`, `/cuotas`…, sin
 **Con teclas y hojas (30-dic-2026, YAL-864, Max):** `~/Claude/entregas/Yala--paridad3-registros-filtros/arnes/`. `plan.mjs` pulsa atajos,
 escribe en campos de React y busca los botones dentro de la hoja de arriba (`enHoja`). El `clic` por texto de los planes anteriores coge
 el primer botón de la página: con una hoja abierta pulsó una fila de la lista de detrás y pareció que la hoja se cerraba sola.
+
+**Con metas, etiquetas y categorías que se guardan (30-dic-2026, YAL-871, Max):** `~/Claude/entregas/Yala--paridad3-metas-categorias/arnes/`.
+`ir.sh <antes|despues> <dist> [puerto] [VAR=1…]` enciende el Worker, captura y lo apaga; `PLAN='[…]'` cambia el guion; `SIN_METAS=1 SIN_CUENTAS=1`
+deja la cuenta vacía. Ajustes es `/configurar`. Si el paso anterior dejó una hoja abierta en la misma dirección, vuelve a salir: limpia
+`sessionStorage` y pasa por otra dirección.

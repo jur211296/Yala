@@ -16,6 +16,33 @@
   gap: 10px 44px;
   min-width: 0;
 }
+.gru-cab-t {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.gru-neto {
+  display: grid;
+  gap: 2px;
+}
+.gru-neto > span:first-child,
+.gru-arch {
+  color: var(--ink2);
+  font-size: 15px;
+}
+.gru-arch {
+  font-size: 13px;
+}
+/* Con el neto encima, los dos lados pasan a segundo plano: rótulo y cifra en una línea. */
+.gru-res.chica {
+  gap: 4px 20px;
+}
+.gru-res.chica > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
 .gru-res > div {
   display: grid;
   gap: 2px;
@@ -75,6 +102,10 @@
 .gru-fila[aria-current="true"] {
   background: var(--tinte);
 }
+/* Sobre la fila elegida el turquesa del texto baja de 4,5:1 (4,44): ahí va mezclado con la tinta, que en oscuro lo aclara. */
+.gru-fila[aria-current="true"] .in {
+  color: color-mix(in srgb, var(--in) 85%, var(--ink));
+}
 .gru-fila:focus-visible {
   outline: 2px solid var(--acc);
   outline-offset: -2px;
@@ -87,6 +118,32 @@
   line-clamp: 2;
   white-space: normal;
   overflow-wrap: anywhere;
+}
+/* Con quién hay algo pendiente: la frase a la izquierda y el importe a la derecha, bajo el nombre del grupo. */
+.gru-con {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.gru-con > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.gru-con > .monto {
+  flex: none;
+  font-size: 15px;
+}
+.gru-con > .monto:not(.in) {
+  color: var(--ink);
+}
+.gru-fila .gru-pend {
+  color: var(--ink);
+  font-weight: 600;
+}
+.gru-det .gru-quedar {
+  margin: 20px 0 4px;
+  font-size: 17px;
 }
 /* La raya empieza donde el nombre, y se quita junto a la fila elegida. */
 .gru-fila + .gru-fila::before,
@@ -507,69 +564,14 @@
    Las piezas de `GrupoGestion.tsx`. Formularios con `.fld` y botones `.btn-p` / `.btn-s` / `.danger` de `app.css`; aquí
    solo lo nuevo: el selector de icono y color, la pregunta antes de borrar y los pies de las hojas. */
 
-/* Icono y color: la vista previa arriba, como la hoja de la app, y dos rejillas de opciones redondas. */
+/* Icono y color: la vista previa arriba, como la hoja de la app, y los dos selectores de siempre. */
 .gm-ic {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  display: grid;
   gap: 12px;
   padding: 4px 0 8px;
 }
-.gm-ic-vista {
-  box-shadow: var(--sombra);
-}
-.gm-rejilla {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  min-width: 0;
-}
-.gm-rejilla legend {
-  width: 100%;
-  text-align: center;
-  color: var(--ink2);
-  font-size: 13px;
-  margin-bottom: 6px;
-}
-.gm-op {
-  position: relative;
-  display: inline-grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--ink2) 12%, transparent);
-  color: var(--ink);
-  cursor: pointer;
-}
-.gm-op input {
-  position: absolute;
-  inset: 0;
-  margin: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-.gm-op:has(input:checked) {
-  background: var(--tinte);
-  box-shadow: 0 0 0 2px var(--acc);
-  color: var(--acc);
-}
-.gm-op:has(input:focus-visible) {
-  outline: 2px solid var(--acc);
-  outline-offset: 2px;
-}
-.gm-color {
-  width: 28px;
-  height: 28px;
-  color: #fff;
-}
-.gm-color:has(input:checked) {
-  background: inherit;
-  box-shadow: 0 0 0 2px var(--sheet), 0 0 0 4px var(--ink);
+.gm-ic > .fm-vista {
+  justify-self: center;
 }
 
 /* La pregunta antes de algo que no se deshace: el texto y, debajo, «Cancelar» y la acción en rojo. */

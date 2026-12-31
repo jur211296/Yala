@@ -272,10 +272,10 @@ export function EstadisticasDelGrupo({ data, onResumen }: { data: GrupoDetalle; 
   const est: EstadisticasDeGrupo = useMemo(
     () =>
       estadisticasDeGrupo(
-        { gastos, divisaGrupo, yo: data.yo || null },
+        { gastos, divisaGrupo, yo: data.yo || null, destino: data.divisaPrincipal ?? undefined },
         { periodo, seleccion: pedida, hoy: todayKey(), convertir: conversorDeTasas(data.tasas ?? {}, divisaGrupo) },
       ),
-    [gastos, divisaGrupo, data.yo, data.tasas, periodo, pedida],
+    [gastos, divisaGrupo, data.yo, data.divisaPrincipal, data.tasas, periodo, pedida],
   );
   // «Tú» para ti, como el resto de Grupos (`GroupStatsViewModel.memberDisplayName`); el nombre para los demás.
   const nombres = useMemo(() => {
