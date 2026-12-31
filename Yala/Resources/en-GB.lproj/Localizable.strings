@@ -6632,6 +6632,7 @@
 "scheduled.l10.hero.toPay" = "Left to pay";
 "scheduled.l10.hero.paidOf" = "You’ve paid %1$@ of %2$@";
 "scheduled.l10.hero.scope" = "Excludes income and paused payments";
+"scheduled.l10.hero.monthlyEquivalent" = "Your subscriptions come to %@ a month";
 "scheduled.l10.detail.monthPaid" = "%@ is already paid";
 "scheduled.l10.detail.monthSkipped" = "You skipped %@";
 "scheduled.l10.detail.monthSettled" = "%@ is all caught up";

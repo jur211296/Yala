@@ -7400,6 +7400,7 @@
 "scheduled.l10.hero.toPay" = "残りの支払い";
 "scheduled.l10.hero.paidOf" = "%2$@のうち%1$@を支払い済み";
 "scheduled.l10.hero.scope" = "収入と一時停止中の支払いは含みません";
+"scheduled.l10.hero.monthlyEquivalent" = "サブスクリプションは月あたり%@に相当します";
 "scheduled.l10.detail.monthPaid" = "%@は支払済みです";
 "scheduled.l10.detail.monthSkipped" = "%@はスキップしました";
 "scheduled.l10.detail.monthSettled" = "%@は対応済みです";

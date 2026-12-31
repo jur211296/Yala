@@ -84,6 +84,8 @@
 "cuotas.detail.remove" = "Remover as prestações";
 "cuotas.detail.removeTitle" = "Remover as prestações?";
 "cuotas.detail.removeMessage" = "A compra fica como uma despesa normal do cartão e é faturada inteira no seu fecho.";
+"cuotas.detail.removeImpact.one %@" = "Falta 1 prestação de %@: deixa de ser repartida.";
+"cuotas.detail.removeImpact.many %1$d %2$@" = "Faltam %1$d prestações por %2$@: deixam de ser repartidas.";
 "cuotas.detail.removeConfirm" = "Remover";
 "cuotas.detail.prepay" = "Antecipar prestações";
 "cuotas.prepay.intro" = "Pagas agora o capital das últimas prestações. A tua compra termina mais cedo e não pagas os juros delas.";

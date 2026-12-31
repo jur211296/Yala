@@ -30,6 +30,13 @@ final class ScheduledPaymentsViewModel {
         let preferredCurrency: String
         let ratedPaid: ScheduledPaymentCalendarLogic.RatedSum
         let ratedPending: ScheduledPaymentCalendarLogic.RatedSum
+        let subscriptionsPerMonth: SubscriptionsPerMonth?
+    }
+    /// Lo que cuestan al mes las suscripciones activas, con lo anual y lo semanal repartido (PAGO-42).
+    struct SubscriptionsPerMonth: Equatable {
+        let amount: Double
+        /// Alguna es de monto variable, o lo convertido con una tasa aproximada pesa.
+        let isEstimate: Bool
     }
     private var cachedMonthlyTotals: MonthlyTotalsCache?
 
@@ -135,6 +142,45 @@ final class ScheduledPaymentsViewModel {
                 (totals.ratedPaid + totals.ratedPending).isApproximate)
     }
 
+    /// «Tus suscripciones equivalen a S/ 233 al mes»: sigue los filtros de la lista, no el mes elegido. `nil` sin ninguna.
+    func subscriptionsPerMonth(preferredCurrencyCode: String) -> SubscriptionsPerMonth? {
+        ensureMonthlyTotalsCached(preferredCurrencyCode: preferredCurrencyCode).subscriptionsPerMonth
+    }
+
+    private func computeSubscriptionsPerMonth(preferredCurrencyCode: String) -> SubscriptionsPerMonth? {
+        let subscriptions = getSubscriptions(from: VentasEnFlujo.sinVentas(allPayments))
+            .filter(EquivalenteMensual.esSuscripcionQueCuenta)
+        guard !subscriptions.isEmpty else { return nil }
+        var sum = ScheduledPaymentCalendarLogic.RatedSum()
+        for payment in subscriptions {
+            let converted = convertedForTotals(
+                payment.amount * EquivalenteMensual.multiplicador(de: payment),
+                from: payment.currencyCode, to: preferredCurrencyCode)
+            sum.add(converted.amount, isApproximate: converted.isApproximate)
+        }
+        return SubscriptionsPerMonth(
+            amount: sum.total,
+            // Una variable en la que tu parte es 0 no mueve la cifra: la regla de `monthEstimates`, la del mismo hero.
+            isEstimate: sum.isApproximate || subscriptions.contains { $0.isVariableAmount && $0.amount != 0 })
+    }
+
+    /// Un importe en la divisa preferida con la última tasa, y si esa tasa es aproximada.
+    private func convertedForTotals(
+        _ amount: Double, from sourceCurrency: String, to preferredCurrencyCode: String
+    ) -> (amount: Double, isApproximate: Bool) {
+        guard sourceCurrency != preferredCurrencyCode, amount > 0 else { return (amount, false) }
+        let converter = CurrencyConverter.shared
+        guard let context = modelContext else {
+            // Sin almacén, la tabla fija de la app: nunca es la tasa del día.
+            let fallback = converter.convertWithFallback(
+                Decimal(amount), from: sourceCurrency, to: preferredCurrencyCode)
+            return (NSDecimalNumber(decimal: fallback).doubleValue, true)
+        }
+        let checked = converter.convertCheckedWithLatestRate(
+            Decimal(amount), from: sourceCurrency, to: preferredCurrencyCode, context: context)
+        return (NSDecimalNumber(decimal: checked.amount).doubleValue, !checked.quality.isExact)
+    }
+
     /// Returns cached totals if valid; otherwise computes paid+pending in a single pass and caches.
     @discardableResult
     private func ensureMonthlyTotalsCached(preferredCurrencyCode: String) -> MonthlyTotalsCache {
@@ -145,7 +191,6 @@ final class ScheduledPaymentsViewModel {
             return cache
         }
 
-        let converter = CurrencyConverter.shared
         var paid = ScheduledPaymentCalendarLogic.RatedSum()
         var pending = ScheduledPaymentCalendarLogic.RatedSum()
         for summary in allSummaries {
@@ -155,31 +200,12 @@ final class ScheduledPaymentsViewModel {
             guard !summary.isSkippedForMonth,
                   summary.isPaidForMonth || summary.payment.isActive,
                   summary.payment.transactionType != "income" else { continue }
-            let amount = summary.displayAmount
-            let sourceCurrency = summary.displayCurrencyCode
-            let contribution: Double
-            var isApproximate = false
-            if sourceCurrency != preferredCurrencyCode, amount > 0 {
-                let decimal = Decimal(amount)
-                let converted: Decimal
-                if let context = modelContext {
-                    let checked = converter.convertCheckedWithLatestRate(
-                        decimal, from: sourceCurrency, to: preferredCurrencyCode, context: context)
-                    converted = checked.amount
-                    isApproximate = !checked.quality.isExact
-                } else {
-                    // Sin almacén, la tabla fija de la app: nunca es la tasa del día.
-                    converted = converter.convertWithFallback(decimal, from: sourceCurrency, to: preferredCurrencyCode)
-                    isApproximate = true
-                }
-                contribution = NSDecimalNumber(decimal: converted).doubleValue
-            } else {
-                contribution = amount
-            }
+            let contribution = convertedForTotals(
+                summary.displayAmount, from: summary.displayCurrencyCode, to: preferredCurrencyCode)
             if summary.isPaidForMonth {
-                paid.add(contribution, isApproximate: isApproximate)
+                paid.add(contribution.amount, isApproximate: contribution.isApproximate)
             } else {
-                pending.add(contribution, isApproximate: isApproximate)
+                pending.add(contribution.amount, isApproximate: contribution.isApproximate)
             }
         }
 
@@ -187,7 +213,8 @@ final class ScheduledPaymentsViewModel {
             monthAnchor: anchor,
             preferredCurrency: preferredCurrencyCode,
             ratedPaid: paid,
-            ratedPending: pending
+            ratedPending: pending,
+            subscriptionsPerMonth: computeSubscriptionsPerMonth(preferredCurrencyCode: preferredCurrencyCode)
         )
         cachedMonthlyTotals = totals
         return totals

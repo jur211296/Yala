@@ -141,6 +141,11 @@ enum Cuotas24Text {
     static var detailRemove: String { s("cuotas.detail.remove") }
     static var detailRemoveTitle: String { s("cuotas.detail.removeTitle") }
     static var detailRemoveMessage: String { s("cuotas.detail.removeMessage") }
+    /// «Quedan 9 cuotas por S/ 4,500.00: dejan de repartirse.»
+    static func detailRemoveImpact(cuotas: Int, monto: String) -> String {
+        cuotas == 1 ? f("cuotas.detail.removeImpact.one %@", monto)
+            : f("cuotas.detail.removeImpact.many %1$d %2$@", cuotas, monto)
+    }
     static var detailRemoveConfirm: String { s("cuotas.detail.removeConfirm") }
 
     // MARK: Adelantar cuotas (card YAL-598)

@@ -7400,6 +7400,7 @@
 "scheduled.l10.hero.toPay" = "还需支付";
 "scheduled.l10.hero.paidOf" = "已支付 %1$@，共 %2$@";
 "scheduled.l10.hero.scope" = "不含收入和已暂停的付款";
+"scheduled.l10.hero.monthlyEquivalent" = "你的订阅相当于每月 %@";
 "scheduled.l10.detail.monthPaid" = "%@ 已付清";
 "scheduled.l10.detail.monthSkipped" = "已跳过 %@";
 "scheduled.l10.detail.monthSettled" = "%@ 已处理完";

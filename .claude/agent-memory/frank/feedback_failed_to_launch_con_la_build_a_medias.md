@@ -16,3 +16,7 @@ segundo plano (el banco de widgets) volcada en el mismo comando.
 
 **How to apply:** antes de correr pruebas, espera el `^exit` y el `TEST BUILD SUCCEEDED` del log de ESA build, uno por
 comando; si una app no lanza en ningún simulador, `codesign -v` al `.app` primero. Relacionado: [[gate-en-serie-tambien-contra-ti]].
+
+**La variante que no falla (31-dic-2026, YAL-890):** una build que pasa de 10 min se va sola al segundo plano y el comando
+siguiente arranca igual. Las 427 suites salieron en verde con el binario ANTERIOR, porque la build aún no había escrito el
+nuevo. Un verde también se comprueba: la hora del `TEST BUILD SUCCEEDED` va antes que la de la prueba.

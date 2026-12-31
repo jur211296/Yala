@@ -1452,6 +1452,9 @@ final class AppBootstrapper {
         if UITestHooks.seedRecurringChanges {
             DevSeedRecurringChanges.create(in: context)
         }
+        if UITestHooks.seedSuscripcionAnual {
+            DevSeedSuscripcionAnual.create(in: context)
+        }
         // Aviso del banco (2.3): un borrador del correo con la cuenta que propuso la IA. Aditivo.
         if AvisoBancoPushUITestSeed.isRequested {
             AvisoBancoPushUITestSeed.create(in: context)

@@ -21,6 +21,8 @@ struct CompraEnCuotasDetailView: View {
     @State private var item: TransactionItem?
     @State private var showsEditor = false
     @State private var asksRemove = false
+    /// «Quedan 9 cuotas por S/ 4,500.00…», copiado al abrir la pregunta: al quitarlas ya no queda nada que contar.
+    @State private var removeImpact: String?
     @State private var showsPrepay = false
 
     var body: some View {
@@ -61,7 +63,8 @@ struct CompraEnCuotasDetailView: View {
                    action: quitar)
             Button(L10n.Action.cancel, role: .cancel) {}
         } message: {
-            Text(esParte ? SaldoInicialCuotasText.devolverMensaje : Cuotas24Text.detailRemoveMessage)
+            Text(esParte ? SaldoInicialCuotasText.devolverMensaje
+                 : [removeImpact, Cuotas24Text.detailRemoveMessage].compactMap(\.self).joined(separator: "\n"))
         }
         .sheet(isPresented: $showsPrepay, onDismiss: cargar) {
             if let item, !item.isDeleted, item.modelContext != nil {
@@ -138,6 +141,11 @@ struct CompraEnCuotasDetailView: View {
                 }
 
                 Button(role: .destructive) {
+                    removeImpact = CompraEnCuotasLogic.quedanAlQuitar(terms, hoy: .now, calendar: .current).map {
+                        Cuotas24Text.detailRemoveImpact(
+                            cuotas: $0.cuotas,
+                            monto: appPreferences.currency($0.monto, currencyCode: moneda, forceFullPrecision: true))
+                    }
                     asksRemove = true
                 } label: {
                     Text(esParte ? SaldoInicialCuotasText.devolver : Cuotas24Text.detailRemove)

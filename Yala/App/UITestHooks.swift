@@ -1242,6 +1242,11 @@ final class UITestHooks {
     /// `-uitest-seed-s2-changes`: Netflix que subió de precio y Spotify que dejó de cobrarse (lote S2 de pagos
     /// recurrentes, `DevSeedRecurringChanges`). Aditivo al perfil.
     nonisolated static var seedRecurringChanges: Bool { hasArg("-uitest-seed-s2-changes") }
+
+    /// `-uitest-seed-suscripcion-anual`: una suscripción de S/ 120 al año, con nota y avisos (`DevSeedSuscripcionAnual`).
+    /// Aditivo al perfil.
+    nonisolated static var seedSuscripcionAnual: Bool { hasArg("-uitest-seed-suscripcion-anual") }
+
     nonisolated static var bankEmailFakeGmailCode: Bool { hasArg("-uitest-bank-email-gmail-code") }
     /// Aviso del banco (2.3): finge el estado del permiso de notificaciones al terminar la guía de reenvío.
     /// `-uitest-bank-email-notify-ask` = iOS aún no preguntó (sale el aviso propio); `-uitest-bank-email-notify-granted` =

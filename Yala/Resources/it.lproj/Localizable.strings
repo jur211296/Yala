@@ -7398,6 +7398,7 @@
 "scheduled.l10.hero.toPay" = "Ti resta da pagare";
 "scheduled.l10.hero.paidOf" = "Hai pagato %1$@ su %2$@";
 "scheduled.l10.hero.scope" = "Esclusi entrate e pagamenti in pausa";
+"scheduled.l10.hero.monthlyEquivalent" = "I tuoi abbonamenti equivalgono a %@ al mese";
 "scheduled.l10.detail.monthPaid" = "%@ è già pagato";
 "scheduled.l10.detail.monthSkipped" = "Hai saltato %@";
 "scheduled.l10.detail.monthSettled" = "%@ è in regola";

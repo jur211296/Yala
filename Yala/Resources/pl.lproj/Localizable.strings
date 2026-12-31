@@ -7400,6 +7400,7 @@
 "scheduled.l10.hero.toPay" = "Zostało do zapłaty";
 "scheduled.l10.hero.paidOf" = "Zapłacono %1$@ z %2$@";
 "scheduled.l10.hero.scope" = "Bez przychodów i wstrzymanych płatności";
+"scheduled.l10.hero.monthlyEquivalent" = "Twoje subskrypcje to %@ miesięcznie";
 "scheduled.l10.detail.monthPaid" = "%@: już zapłacone";
 "scheduled.l10.detail.monthSkipped" = "Pominięto: %@";
 "scheduled.l10.detail.monthSettled" = "%@: wszystko załatwione";

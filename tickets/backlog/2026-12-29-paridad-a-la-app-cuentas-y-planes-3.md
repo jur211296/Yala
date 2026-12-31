@@ -4,7 +4,7 @@ status: backlog
 priority: medium
 area: "app, scheduled-payments"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-31
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - Yala/App/ViewModels/ScheduledPaymentsViewModel.swift
@@ -18,6 +18,21 @@ toca:
 **Qué gana la persona.** Hoy solo en la web: el total de tus presupuestos, el costo de tus suscripciones, abrir los registros de una cuenta.
 
 **Fuente.** `docs/web-app/auditoria-paridad-2026-12-29/index.html#lote-a-la-app-cuentas-y-planes-3`: ahí está cada diferencia con su captura.
+
+## Estado al 31-dic-2026 (YAL-890)
+
+**Hecho en el iPhone:**
+
+- **PAGO-42:** en Suscripciones, bajo «Te falta pagar», «Tus suscripciones equivalen a S/ X al mes». La anual de S/ 120 cuenta como S/ 10.
+- **PAGO-44:** el detalle de un pago enseña su nota y cuándo avisa. Los registros que lo pagaron y las fechas saltadas ya estaban en su historial.
+- **PAGO-74, el impacto:** «¿Quitar las cuotas?» dice cuántas quedan y cuánto suman.
+
+**Propuesto, espera a que Jürgen elija** (https://claude.ai/artifact/7h6s9DiBy31d8wKVi6R3xB):
+
+- **PAGO-43:** una línea «Por cobrar» (recomendada), un cuarto filtro «Ingresos» o no llevarlo.
+- **PAGO-42, la lista completa de suscripciones:** no llevarla (recomendada), las de otros meses debajo o una pantalla aparte.
+- **PAGO-69:** no llevar los préstamos a Cuotas (recomendada), un enlace al pie o la sección de la web.
+- **PAGO-74, la compra que termina antes:** una frase bajo el total (recomendada), un aviso de la Gota o no llevarla.
 
 ## Arreglos
 

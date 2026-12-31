@@ -84,6 +84,8 @@
 "cuotas.detail.remove" = "Remover as parcelas";
 "cuotas.detail.removeTitle" = "Remover as parcelas?";
 "cuotas.detail.removeMessage" = "A compra fica como um gasto normal do cartão e é cobrada inteira no fechamento da fatura.";
+"cuotas.detail.removeImpact.one %@" = "Falta 1 parcela de %@: deixa de ser dividida.";
+"cuotas.detail.removeImpact.many %1$d %2$@" = "Faltam %1$d parcelas por %2$@: deixam de ser divididas.";
 "cuotas.detail.removeConfirm" = "Remover";
 "cuotas.detail.prepay" = "Antecipar parcelas";
 "cuotas.prepay.intro" = "Você paga agora o principal das últimas parcelas. Sua compra termina antes e você não paga os juros delas.";

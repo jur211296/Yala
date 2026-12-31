@@ -84,6 +84,8 @@
 "cuotas.detail.remove" = "Raten entfernen";
 "cuotas.detail.removeTitle" = "Raten entfernen?";
 "cuotas.detail.removeMessage" = "Der Kauf bleibt eine normale Kartenausgabe und wird bei der Abrechnung in voller Höhe berechnet.";
+"cuotas.detail.removeImpact.one %@" = "Noch 1 Rate über %@: Sie wird nicht mehr verteilt.";
+"cuotas.detail.removeImpact.many %1$d %2$@" = "Noch %1$d Raten über %2$@: Sie werden nicht mehr verteilt.";
 "cuotas.detail.removeConfirm" = "Entfernen";
 "cuotas.detail.prepay" = "Raten vorzeitig zahlen";
 "cuotas.prepay.intro" = "Du zahlst jetzt das Kapital der letzten Raten. Dein Kauf endet früher und du sparst deren Zinsen.";

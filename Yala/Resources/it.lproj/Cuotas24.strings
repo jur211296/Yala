@@ -84,6 +84,8 @@
 "cuotas.detail.remove" = "Rimuovi le rate";
 "cuotas.detail.removeTitle" = "Rimuovere le rate?";
 "cuotas.detail.removeMessage" = "L'acquisto resta una normale spesa della carta e viene fatturato per intero alla sua chiusura.";
+"cuotas.detail.removeImpact.one %@" = "Resta 1 rata per %@: non viene più ripartita.";
+"cuotas.detail.removeImpact.many %1$d %2$@" = "Restano %1$d rate per %2$@: non vengono più ripartite.";
 "cuotas.detail.removeConfirm" = "Rimuovi";
 "cuotas.detail.prepay" = "Anticipa rate";
 "cuotas.prepay.intro" = "Paghi ora il capitale delle ultime rate. Il tuo acquisto finisce prima e non paghi i loro interessi.";

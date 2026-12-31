@@ -84,6 +84,8 @@
 "cuotas.detail.remove" = "Quitar las cuotas";
 "cuotas.detail.removeTitle" = "¿Quitar las cuotas?";
 "cuotas.detail.removeMessage" = "La compra queda como un gasto normal de la tarjeta y se factura entera en su cierre.";
+"cuotas.detail.removeImpact.one %@" = "Queda 1 cuota por %@: deja de repartirse.";
+"cuotas.detail.removeImpact.many %1$d %2$@" = "Quedan %1$d cuotas por %2$@: dejan de repartirse.";
 "cuotas.detail.removeConfirm" = "Quitar";
 "cuotas.detail.prepay" = "Adelantar cuotas";
 "cuotas.prepay.intro" = "Pagás ahora el capital de las últimas cuotas. Tu compra termina antes y no pagás su interés.";
