@@ -193,11 +193,13 @@ struct PanelView: View {
          viewModel.scheduledPayments.count]
     }
 
-    /// Registros que apuntó la persona (sin el «Saldo inicial» ni los ajustes).
+    /// ¿Apuntó algo la persona (sin el «Saldo inicial» ni los ajustes)? Quien lo pregunta solo mira si es cero, y el
+    /// `body` lo pregunta en cada pasada: contarlos todos recorría la historia entera cada vez (YAL-913). Se para en el
+    /// primero.
     private var userRecordCount: Int {
-        viewModel.transactions.count(where: {
+        viewModel.transactions.contains(where: {
             SetupChecklistManager.countsAsUserRecord(balanceAdjustmentType: $0.balanceAdjustmentType)
-        })
+        }) ? 1 : 0
     }
 
     /// Lo que decide si «Empieza con tu último mes» se abre al llegar (Tutoriales y guías 2.4, parte 2).

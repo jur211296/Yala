@@ -106,6 +106,7 @@ final class NewTransactionViewModel {
     func applyDescriptionSuggestion(_ text: String, baselineAccount: PersistentIdentifier? = nil, autofills: Bool = false) {
         pickedDescriptionSuggestion = text
         note = text
+        if autofills { completarDescripciones() }
         guard autofills, !isTransfer,
               let consensus = descriptionAutofillIndex[
                 DescriptionAutofillLogic.key(note: text, isIncome: transactionType == .income)]
@@ -426,8 +427,40 @@ final class NewTransactionViewModel {
             #endif
         }
 
-        // Descripciones anteriores para las sugerencias: las últimas 1.000 con texto (card y6du). Basta para la
-        // frecuencia de lo que la persona escribe a diario y se lee una vez por apertura.
+        pedirDescripciones(context: context)
+    }
+
+    // MARK: - Descripciones anteriores
+
+    /// La lectura de descripciones pedida que aún no corrió.
+    private var cargaDescripciones: Task<Void, Never>?
+    private var almacenDeDescripciones = BoundStoreContext()
+    /// Lo que espera: la hoja ya entró. Nadie llega a escribir una descripción antes.
+    static let esperaDescripciones: Duration = .milliseconds(600)
+
+    /// Las descripciones se leen con el formulario ya en pantalla (YAL-913): leer 1.000 registros y armar los dos índices
+    /// ocupaba el hilo principal ~64 ms en un iPhone 14 mientras la hoja se abría, y hasta enfocar el concepto no hacen falta.
+    private func pedirDescripciones(context: ModelContext) {
+        cargaDescripciones?.cancel()
+        almacenDeDescripciones.bind(context)
+        cargaDescripciones = Task { [weak self] in
+            do {
+                try await Task.sleep(for: Self.esperaDescripciones)
+            } catch {
+                return
+            }
+            self?.completarDescripciones()
+        }
+    }
+
+    /// Lee ya lo pedido, si sigue pendiente. Quien necesite los índices antes de la espera llama aquí.
+    func completarDescripciones() {
+        guard cargaDescripciones != nil else { return }
+        cargaDescripciones?.cancel()
+        cargaDescripciones = nil
+        guard let context = almacenDeDescripciones.liveContext else { return }
+        // Las últimas 1.000 con texto (card y6du). Basta para la frecuencia de lo que la persona escribe a diario y se
+        // lee una vez por apertura.
         var notesDescriptor = FetchDescriptor<TransactionItem>(
             predicate: #Predicate<TransactionItem> { $0.note != nil },
             sortBy: [SortDescriptor(\.date, order: .reverse)]

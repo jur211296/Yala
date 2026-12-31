@@ -225,7 +225,27 @@ final class CloudAuthService: NSObject {
         #if DEBUG
         if uitestFakeAccountSignedIn { return UITestHooks.FakeAccountExists.userID }
         #endif
-        return client?.currentSession?.user.id.uuidString.lowercased()
+        if let lecturaCompartida, let leida = lecturaCompartida.userID { return leida }
+        let userID = client?.currentSession?.user.id.uuidString.lowercased()
+        lecturaCompartida?.userID = .some(userID)
+        return userID
+    }
+
+    /// Lo leído dentro de `leyendoLaSesionUnaVez`. `nil` fuera de él: cada lectura de `currentUserID` va al Llavero.
+    private struct LecturaCompartida {
+        /// `nil`: aún no se leyó. `.some(nil)`: se leyó y no hay sesión.
+        var userID: String??
+    }
+    private var lecturaCompartida: LecturaCompartida?
+
+    /// Corre `trabajo` leyendo el Llavero una sola vez, aunque pregunte por `currentUserID` varias (YAL-913): cada lectura
+    /// cuesta del orden de un milisegundo en un iPhone 14. Solo para un trabajo síncrono: al terminar se olvida lo leído,
+    /// así que nadie de fuera ve una sesión vieja.
+    func leyendoLaSesionUnaVez<T>(_ trabajo: () throws -> T) rethrows -> T {
+        guard lecturaCompartida == nil else { return try trabajo() }
+        lecturaCompartida = LecturaCompartida()
+        defer { lecturaCompartida = nil }
+        return try trabajo()
     }
 
     /// UX 2.2 · L20-9: el correo de la cuenta de la sesión, para enseñarlo en «Tu cuenta de Yala». Solo lectura y solo

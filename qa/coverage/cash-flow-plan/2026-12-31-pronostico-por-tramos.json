@@ -1,0 +1,11 @@
+{
+  "scenarioIDs": [
+    "YAL-913-PRONOSTICO-POR-TRAMOS"
+  ],
+  "coverage": "2026-12-31 (card YAL-913): el pronóstico del mes llega después de la tabla y se calcula por tramos: las mismas cifras que de una vez, nada a medias si se corta, y un registro borrado entre dos tramos no se lee. unit:YalaTests/RendimientoArreglosResto/PronosticoPorTramosTests. Falta medir los tiempos en el iPhone 14.",
+  "lastVerified": "2026-12-31",
+  "codeGlobs": [
+    "Yala/App/Logic/PrediccionGasto/PrediccionGastoEntrada.swift",
+    "Yala/App/Views/Reports/CashFlow/CashFlowMonthDetailView.swift"
+  ]
+}

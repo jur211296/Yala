@@ -396,17 +396,24 @@ struct GroupDetailView: View {
                 onApplied: { viewModel.loadData() }
             )
 
-            tabContent
-                .yalaSkeleton(!viewModel.isReady)
-                // Solo en XCUITest: el esqueleto es una copia redactada de las filas y está en el árbol de accesibilidad,
-                // así que un test no distingue «cargando» de «listo» por las filas (card th4n).
-                .overlay(alignment: .topLeading) {
-                    if UITestHooks.isActive, viewModel.isReady {
-                        Color.clear.frame(width: 1, height: 1)
-                            .accessibilityElement()
-                            .accessibilityIdentifier("group_detail_ready")
+            // Las pestañas se montan con la carga ya intentada (el `onAppear`, antes del primer cuadro): lo que está en el
+            // teléfono entra sin esqueleto. El esqueleto queda para quien de verdad espera: el grupo abierto desde su
+            // aviso, o sin almacén todavía (YAL-913).
+            if viewModel.entradaIntentada {
+                tabContent
+                    .yalaSkeleton(!viewModel.isReady)
+                    // Solo en XCUITest: el esqueleto es una copia redactada de las filas y está en el árbol de
+                    // accesibilidad, así que un test no distingue «cargando» de «listo» por las filas (card th4n).
+                    .overlay(alignment: .topLeading) {
+                        if UITestHooks.isActive, viewModel.isReady {
+                            Color.clear.frame(width: 1, height: 1)
+                                .accessibilityElement()
+                                .accessibilityIdentifier("group_detail_ready")
+                        }
                     }
-                }
+            } else {
+                Color.clear
+            }
         }
         // El aviso de grupos entra y se funde al cerrarlo. Implícita: el `withAnimation` del aviso no anima dentro
         // de una pestaña (card 8atf).

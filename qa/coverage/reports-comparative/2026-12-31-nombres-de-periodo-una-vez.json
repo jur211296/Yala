@@ -1,0 +1,11 @@
+{
+  "scenarioIDs": [
+    "YAL-913-NOMBRES-DE-PERIODO"
+  ],
+  "coverage": "2026-12-31 (card YAL-913): la Comparativa arma los nombres de los dos períodos una vez por pasada, con el formateador guardado por idioma; los textos son iguales a los de uno recién creado en los 16 idiomas. unit:YalaTests/RendimientoArreglosResto/NombresDePeriodosTests. Falta medir los tiempos en el iPhone 14.",
+  "lastVerified": "2026-12-31",
+  "codeGlobs": [
+    "Yala/App/Logic/ComparativeLabelsLogic.swift",
+    "Yala/App/Views/Reports/FinancialReportView.swift"
+  ]
+}

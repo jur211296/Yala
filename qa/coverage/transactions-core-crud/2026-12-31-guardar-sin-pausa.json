@@ -1,0 +1,11 @@
+{
+  "scenarioIDs": [
+    "YAL-913-GUARDAR-SIN-PAUSA"
+  ],
+  "coverage": "2026-12-31 (card YAL-913): tras guardar, Spotlight lee los movimientos fuera del hilo principal y el gasto nuevo sigue entrando en su índice; el formulario lee las descripciones anteriores con la hoja ya abierta y elegir una sugerencia no las espera. unit:YalaTests/RendimientoArreglosResto/SpotlightFueraDelHiloTests y PanelYFormularioTests. Falta medir los tiempos en el iPhone 14.",
+  "lastVerified": "2026-12-31",
+  "codeGlobs": [
+    "Yala/Services/Spotlight/SpotlightIndexService.swift",
+    "Yala/App/ViewModels/NewTransactionViewModel.swift"
+  ]
+}

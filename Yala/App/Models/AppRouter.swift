@@ -141,6 +141,10 @@ final class AppRouter {
         let scoped = ScopedConsumer(consumer: consumer, scene: scene)
         guard !readyScoped.contains(scoped) else { return }
         readyScoped.insert(scoped)
+        // Sin nada en la cola no hay nada que drenar: avisar repintaba a todo el que escucha al router en cada vuelta al
+        // Panel (18-38 ms en un iPhone 14, YAL-913). Con algo en la cola avisa siempre, sea de quien sea: otro consumidor
+        // puede estar cediendo su turno a este (`shellNoticeAhead`).
+        guard !queue.isEmpty else { return }
         bumpRevision()
     }
 

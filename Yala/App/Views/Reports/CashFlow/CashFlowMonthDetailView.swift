@@ -39,6 +39,8 @@ struct CashFlowMonthDetailView: View {
     /// La predicción del cierre de cada línea de gasto del mes en curso (lote 1 de «Presupuestos y avisos con IA» 2.4):
     /// se calcula al cambiar el mes, el plan o los movimientos, no en cada pasada del `body`.
     @State private var prediccion: PrediccionGastoEntrada.Flujo?
+    /// El cálculo de la predicción en vuelo: otra clave o salir de la pantalla lo cortan.
+    @State private var cargaPrediccion: Task<Void, Never>?
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.yalaTheme) private var theme
@@ -72,6 +74,10 @@ struct CashFlowMonthDetailView: View {
         .padding(.horizontal, DS.Spacing.lg)
         .padding(.bottom, DS.Spacing.lg)
         .modifier(PrediccionGastoCargaDelMes(clave: prediccionKey, cargar: cargarPrediccion))
+        .onDisappear {
+            cargaPrediccion?.cancel()
+            cargaPrediccion = nil
+        }
         .sheet(isPresented: Binding(
             get: { selectedCellLineID != nil },
             set: { if !$0 { selectedCellLineID = nil } }
@@ -445,20 +451,35 @@ struct CashFlowMonthDetailView: View {
         return nil
     }
 
-    /// Solo el mes en curso: los demás no predicen.
+    /// Solo el mes en curso: los demás no predicen. La tabla se pinta primero y la predicción llega después, por tramos
+    /// (YAL-913): de una vez ocupaba el hilo principal 60-80 ms mientras la pantalla entraba.
     private func cargarPrediccion() {
-        guard month.isCurrent, let plan = viewModel.plan else {
+        cargaPrediccion?.cancel()
+        cargaPrediccion = nil
+        guard month.isCurrent, viewModel.plan != nil else {
             prediccion = nil
             return
         }
-        let alcance = FlujoMotorMesEntrada.alcanceDelSaldo(
-            accounts: accounts, transactions: transactions, includeGroups: appPreferences.includeGroupsInPanelTotal
-        )?.transactions ?? transactions
-        prediccion = PrediccionGastoEntrada.flujo(
-            lineasPlan: plan.lines ?? [], transactions: alcance, historia: transactions, currencyCode: currencyCode,
-            adjustment: GroupBridgeStatsAdjustment.build(from: transactions, context: modelContext),
-            converter: CurrencyConverter.shared, now: .now, calendar: .current
-        )
+        // Entre un tramo y otro puede cambiar el almacén (cierre de sesión): atado, el cálculo se corta.
+        var atado = BoundStoreContext()
+        atado.bind(modelContext)
+        let almacen = atado
+        cargaPrediccion = Task { @MainActor in
+            do {
+                try await Task.sleep(for: RefrescoTrasPintar.espera)
+                guard let context = almacen.liveContext, let plan = viewModel.plan else { return }
+                prediccion = try await PrediccionGastoEntrada.flujoPorTramos(
+                    lineasPlan: plan.lines ?? [], accounts: accounts, historia: transactions,
+                    includeGroups: appPreferences.includeGroupsInPanelTotal, currencyCode: currencyCode,
+                    converter: CurrencyConverter.shared, now: .now, calendar: .current,
+                    cesion: CesionDelHilo { almacen.liveContext != nil },
+                    ajuste: { GroupBridgeStatsAdjustment.build(from: $0, context: context) }
+                )
+            } catch {
+                // Cortado: otra clave, la pantalla se fue o cambió el almacén. Lo que se veía se queda.
+                return
+            }
+        }
     }
 
     // MARK: - Uncategorized Row

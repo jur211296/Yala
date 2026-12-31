@@ -141,11 +141,7 @@ enum ComparativeLabelsLogic {
         let showsYear = forceYear
             || calendar.component(.year, from: interval.start) != currentYear
             || calendar.component(.year, from: end) != currentYear
-        let short = DateIntervalFormatter()
-        short.locale = locale
-        short.calendar = calendar
-        short.timeZone = calendar.timeZone
-        short.dateTemplate = showsYear ? "dMMMy" : "dMMM"
+        let short = Formateadores.intervalo(showsYear ? "dMMMy" : "dMMM", calendar: calendar, locale: locale)
         let shortText = short.string(from: interval.start, to: end)
         let long = ComparisonPhraseLogic.rangeText(interval, now: now, calendar: calendar, locale: locale)
         return Name(column: shortText, inSentence: long, isDayRange: true)
@@ -154,18 +150,10 @@ enum ComparativeLabelsLogic {
     static func monthName(
         of date: Date, now: Date, calendar: Calendar, locale: Locale, forceYear: Bool = false
     ) -> Name {
-        let formatter = DateFormatter()
-        formatter.locale = locale
-        formatter.calendar = calendar
-        formatter.timeZone = calendar.timeZone
         let showsYear = forceYear || calendar.component(.year, from: date) != calendar.component(.year, from: now)
         // El mes en su forma de dentro de una frase (`MMMM`, «octubre»); la cabecera le pone la mayúscula. `LLLL` (la
         // forma suelta) ya viene con mayúscula en español y no sirve para la frase. Con año, la plantilla del idioma.
-        if showsYear {
-            formatter.setLocalizedDateFormatFromTemplate("MMMMy")
-        } else {
-            formatter.dateFormat = "MMMM"
-        }
+        let formatter = Formateadores.mes(conAño: showsYear, calendar: calendar, locale: locale)
         let text = formatter.string(from: date)
         return Name(column: capitalizedFirst(text, locale: locale), inSentence: text, isDayRange: false)
     }
@@ -178,5 +166,50 @@ enum ComparativeLabelsLogic {
     static func capitalizedFirst(_ text: String, locale: Locale) -> String {
         guard let first = text.first else { return text }
         return String(first).uppercased(with: locale) + text.dropFirst()
+    }
+
+    // MARK: - Formateadores guardados
+
+    /// Crear un `DateIntervalFormatter` o un `DateFormatter` cuesta milisegundos, y la Comparativa creaba uno por cada
+    /// lectura del nombre de un período (YAL-913). Se guarda uno por idioma, calendario, zona y plantilla: los cuatro van
+    /// en la clave, así que cambiar de idioma o de zona no reusa el de antes.
+    @MainActor
+    enum Formateadores {
+        private struct Clave: Hashable {
+            let plantilla: String
+            let locale: Locale
+            let calendar: Calendar
+        }
+
+        private static var intervalos: [Clave: DateIntervalFormatter] = [:]
+        private static var meses: [Clave: DateFormatter] = [:]
+
+        static func intervalo(_ plantilla: String, calendar: Calendar, locale: Locale) -> DateIntervalFormatter {
+            let clave = Clave(plantilla: plantilla, locale: locale, calendar: calendar)
+            if let guardado = intervalos[clave] { return guardado }
+            let formatter = DateIntervalFormatter()
+            formatter.locale = locale
+            formatter.calendar = calendar
+            formatter.timeZone = calendar.timeZone
+            formatter.dateTemplate = plantilla
+            intervalos[clave] = formatter
+            return formatter
+        }
+
+        static func mes(conAño: Bool, calendar: Calendar, locale: Locale) -> DateFormatter {
+            let clave = Clave(plantilla: conAño ? "MMMMy" : "MMMM", locale: locale, calendar: calendar)
+            if let guardado = meses[clave] { return guardado }
+            let formatter = DateFormatter()
+            formatter.locale = locale
+            formatter.calendar = calendar
+            formatter.timeZone = calendar.timeZone
+            if conAño {
+                formatter.setLocalizedDateFormatFromTemplate("MMMMy")
+            } else {
+                formatter.dateFormat = "MMMM"
+            }
+            meses[clave] = formatter
+            return formatter
+        }
     }
 }

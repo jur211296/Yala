@@ -1,0 +1,12 @@
+{
+  "scenarioIDs": [
+    "YAL-913-ABRIR-GRUPO"
+  ],
+  "coverage": "2026-12-31 (card YAL-913): un grupo que ya está en el teléfono entra sin esqueleto encima de sus gastos; quién soy se resuelve una vez por carga y un cambio de rol se ve en el acto. unit:YalaTests/RendimientoArreglosResto/GrupoSinEsqueletoTests. Falta medir los tiempos en el iPhone 14.",
+  "lastVerified": "2026-12-31",
+  "codeGlobs": [
+    "Yala/App/Views/Groups/GroupDetailView.swift",
+    "Yala/App/ViewModels/GroupDetailViewModel.swift",
+    "Yala/Services/CloudSync/CloudAuthService.swift"
+  ]
+}

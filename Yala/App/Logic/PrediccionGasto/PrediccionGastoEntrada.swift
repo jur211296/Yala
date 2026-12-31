@@ -46,6 +46,50 @@ enum PrediccionGastoEntrada {
         )
     }
 
+    /// `flujo` cediendo el hilo principal (YAL-913): el detalle del mes lo pedía de una vez, 60-80 ms en un iPhone 14,
+    /// justo mientras la pantalla entraba. Mismo resultado y mismo orden que `flujo` con el alcance del saldo ya filtrado:
+    /// cada trozo pasa por las mismas funciones y se juntan en su orden. Lanza `CancellationError` si `cesion` no sigue.
+    ///
+    /// - Parameter ajuste: el de los gastos de grupo, sobre toda la historia (mira un gasto entero, no se puede partir).
+    @MainActor
+    static func flujoPorTramos(
+        lineasPlan: [CashFlowLine],
+        accounts: [Account],
+        historia: [TransactionItem],
+        includeGroups: Bool,
+        currencyCode: String,
+        converter: any CurrencyConverting,
+        now: Date,
+        calendar: Calendar,
+        cesion: CesionDelHilo,
+        ajuste: @MainActor ([TransactionItem]) -> GroupBridgeStatsAdjustment
+    ) async throws -> Flujo {
+        // Quien lo pide espera a pintar: lo borrado mientras tanto no se lee.
+        let historia = historia.filter { !$0.isDeleted && $0.modelContext != nil }
+        // Lo que lee modelos que no son movimientos va antes de la primera cesión.
+        let lineas = FlujoDetalleLineaLogica.ordenDelPlan(lineasPlan).map { FlujoMotorMesEntrada.linea($0) }
+        let startOfTomorrow = LiveBalanceCalculator.TodayCutoff(asOf: now, calendar: calendar).startOfTomorrow
+        let adjustment = ajuste(historia)
+        try await cesion.cederSiToca()
+        let movimientos = try await cesion.porTrozos(historia, tamano: CesionDelHilo.cadaCuantos) { trozo in
+            // Entre dos trozos la persona puede borrar un registro: leer uno borrado aborta en iOS 27.x.
+            let vivos = trozo.filter { !$0.isDeleted && $0.modelContext != nil }
+            let alcance = FlujoMotorMesEntrada.alcanceDelSaldo(
+                accounts: accounts.filter { !$0.isDeleted && $0.modelContext != nil },
+                transactions: vivos, includeGroups: includeGroups
+            )?.transactions ?? vivos
+            return FlujoMotorMesEntrada.movimientos(
+                alcance, currencyCode: currencyCode, adjustment: adjustment, converter: converter,
+                startOfTomorrow: startOfTomorrow, calendar: calendar
+            ).movimientos
+        }
+        try await cesion.cederSiToca()
+        let meses = try await cesion.porTrozos(historia, tamano: CesionDelHilo.cadaCuantos) { trozo in
+            primerMes(trozo.filter { $0.modelContext != nil }, calendar: calendar).map { [$0] } ?? []
+        }
+        return Flujo(porLinea: repartir(movimientos, lineas: lineas), primerMes: meses.min())
+    }
+
     /// Los movimientos que el reparto de dueños da a cada línea (el mismo que `FlujoMotorMes.importesPorLinea`).
     static func repartir(
         _ movimientos: [FlujoMotorMes.Movimiento], lineas: [FlujoMotorMes.Linea]
