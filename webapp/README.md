@@ -176,6 +176,12 @@ un permiso propio de la web, por el gateway, solo en staging hasta una revisión
   una invitación y los ajustes de deudas, reparto y presupuesto. Quién puede cada cosa lo decide la base; `groupsAdmin.ts` copia
   la regla para no ofrecer lo que se negaría. Sin ese SQL, lo nuevo responde `escritura_apagada`. «Invitar» devuelve el enlace
   vigente (al menos un día y un uso por delante) antes de crear otro. **Las pantallas van aparte**: hoy solo las rutas.
+- **Personas y archivados (YAL-880, `web9_28`):** `POST /api/grupos/persona` añade una persona sin crear un grupo (`web_create_person`,
+  sobre `create_person_group`, la del iPhone). Un grupo archivado no admite nada nuevo, pero deja editar y borrar gastos, y borrar y
+  confirmar pagos, como en la app: esas cuatro funciones pasan de `web_group_write_guard` a `web_group_fix_guard`, y el detalle trae
+  `puedeCorregir` junto a `puedeEscribir`. Sin ese SQL, lo nuevo responde `escritura_apagada` y lo demás sigue igual. «Saldar todo» y
+  su «Deshacer» usan `/api/grupos/pago` y `/api/grupos/pago-borrar`, un pago por grupo y moneda. `GET /api/grupos/exportar` da los
+  grupos sin archivar para descargarlos en un solo archivo. **Orden de despliegue: SQL, gateway y web.**
 - **Quién es quién (15-nov, barrido final de 2.3):** en gastos, cuotas y pagos la app no escribe la `member_key` del
   miembro sino el id local de su iPhone (SHA-256 de `SplitMemberBackend:<grupo>:<clave>`, o `SplitMember:` para claves de
   la era iCloud, en mayúsculas). La web traduce al leer y escribe esa forma (`shared-core/src/logic/groupMemberRef.ts`),

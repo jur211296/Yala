@@ -468,9 +468,9 @@ export function EditarGastoHoja({ data, g, onClose, onDone }: { data: GrupoDetal
   );
 }
 
-/** Editar y Eliminar al pie de la hoja de un gasto. El saldo inicial no: se cambia desde el iPhone. */
+/** Editar y Eliminar al pie de la hoja de un gasto, también con el grupo archivado (GRU-29). El saldo inicial no: se cambia desde el iPhone. */
 export function AccionesDeGasto({ data, g, onEditar, onEliminado }: {
-  data: GrupoDetalle;
+  data: Pick<GrupoDetalle, "id" | "puedeCorregir">;
   g: Gasto;
   onEditar: () => void;
   onEliminado: (msg: string) => void;
@@ -479,7 +479,7 @@ export function AccionesDeGasto({ data, g, onEditar, onEliminado }: {
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const viva = useHojaViva();
-  if (!data.puedeEscribir || g.saldoInicial) return null;
+  if (!data.puedeCorregir || g.saldoInicial) return null;
   const eliminar = async () => {
     setSending(true);
     setError(null);

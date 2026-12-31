@@ -397,13 +397,14 @@ function corteDe({ g, debts, convertido }: Contada, suyos: string[], canWrite: b
     deudas: debts,
     convertido,
   };
-  const { puedeEscribir, divisas } = writeFlags(g, canWrite);
+  const { puedeEscribir, puedeCorregir, divisas } = writeFlags(g, canWrite);
   return {
     ...corte,
     // Lo que se deben otros dos no es de esta pantalla.
     deudas: deudasDelPar(corte),
     archivado: bool(g.group?.is_archived),
     puedeEscribir,
+    puedeCorregir,
     divisa: code(g.group?.currency_code) || null,
     divisas,
     /** Solo ustedes dos, y solo si siguen en el grupo: el gateway no apunta pagos de quien salió. */
@@ -415,16 +416,21 @@ function corteDe({ g, debts, convertido }: Contada, suyos: string[], canWrite: b
 export type CorteDePersona = ReturnType<typeof corteDe>;
 
 /** El detalle de una persona. `null` si ya no compartes nada con ella. */
-async function detalleDePersona(groups: WebGroupRows[], truncated: boolean, id: string, convert: LatestConverter, canWrite: boolean) {
+async function detalleDePersona(groups: WebGroupRows[], truncated: boolean, id: string, convert: LatestConverter, canWrite: boolean, preferida: string | null) {
   const contadas = groups.map((g) => contar(g, convert));
   const { activas, liquidadas } = repartir(contadas);
   for (const p of [...activas, ...liquidadas]) {
     if ((await idDePersona(p.clave)) !== id) continue;
     const suyas = [...new Set(p.membresias.map((m) => m.grupo))].flatMap((gid) => contadas.filter(({ g }) => g.group_id === gid));
     const conGrupo = suyas.map((c) => ({ c, suyos: suyosEn(p, c.g.group_id) }));
+    const base = code(conGrupo[0]?.c.g.group?.currency_code) || preferida || "";
     return {
       ...(await tarjetaDePersona(p, contadas)),
       incompleto: truncated,
+      /** Para Estadísticas (GRU-50): las tasas a `divisaBase`, como en un grupo. */
+      divisaBase: base,
+      divisaPrincipal: preferida,
+      tasas: tasasA(base, [...conGrupo.flatMap(({ c }) => c.g.expenses.map((e) => code(e.currency_code))), preferida], convert),
       cortes: conGrupo.map(({ c, suyos }) => corteDe(c, suyos, canWrite)),
       prestamos: prestamos(pagosSinGrupo(p, contadas)),
       gastos: conGrupo
@@ -534,6 +540,8 @@ function writeFlags(g: WebGroupRows, canWrite: boolean) {
   for (const r of [...g.expenses, ...g.settlements]) if (code(r.currency_code)) divisas.add(code(r.currency_code));
   return {
     puedeEscribir,
+    /** GRU-29: corregir o borrar lo que ya está, también con el grupo archivado (`GroupDetailViewModel.canRecordNewEntries`). */
+    puedeCorregir: canWrite,
     puedeInvitar: puedeEscribir && (str(me?.role) === "admin" || bool(meta.members_can_invite)),
     divisas: [...divisas],
     /** Paridad 5/9: ajustes del grupo, miembros y enlaces. Con el grupo archivado solo queda desarchivar y salir. */
@@ -654,7 +662,7 @@ function pagoDe(g: WebGroupRows, s: Row) {
 export async function groupDetail(binding: GroupsReaderBinding | undefined, token: string, id: string, convert: LatestConverter, canWrite = false, preferida: string | null = null) {
   if (PERSONA_RE.test(id)) {
     const { groups, truncated } = await snapshot(binding, token);
-    return detalleDePersona(groups, truncated, id, convert, canWrite);
+    return detalleDePersona(groups, truncated, id, convert, canWrite, preferida);
   }
   const { groups, truncated } = await snapshot(binding, token, id);
   const g = groups.find((x) => x.group_id === id);
@@ -741,6 +749,45 @@ function limiteDe(v: unknown): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
+/** Lo que vale hoy 1 de cada divisa en `divisa`. */
+function tasasA(divisa: string, otras: Iterable<string | null>, convert: LatestConverter): Record<string, number> {
+  const tasas: Record<string, number> = {};
+  if (divisa) for (const d of new Set(otras)) if (d && d !== divisa) tasas[d] = convert(1, d, divisa);
+  return tasas;
+}
+
+/** «Mi balance» del CSV: sin consolidar, por divisa (`GroupsExportBuilder`). */
+const miBalanceDe = (source: GroupSource, yo: string) =>
+  calculateBalances(source.expenses, source.shares, source.settlements)
+    .filter((b) => b.member === yo)
+    .map((b) => ({ divisa: b.currency, neto: b.net }));
+
+/**
+ * GRU-44: lo de todos los grupos para una sola descarga, como `GroupsExportBuilder.fetchBundles`: los que no están archivados
+ * (también los de dos), por nombre. El orden de las filas y el archivo los pone la página, con su idioma y su «hoy».
+ */
+export async function groupsExport(binding: GroupsReaderBinding | undefined, token: string) {
+  const { groups, truncated } = await snapshot(binding, token);
+  return {
+    incompleto: truncated,
+    grupos: groups
+      .filter((g) => !bool(g.group?.is_archived))
+      .map((g) => {
+        const partes = partesPorGasto(g);
+        return {
+          id: g.group_id,
+          nombre: nombreDelGrupo(g),
+          yo: g.me,
+          gastos: g.expenses.map((e) => gastoDe(g, e, partes)),
+          pagos: g.settlements.map((s) => pagoDe(g, s)),
+          miBalance: miBalanceDe(toSource(g), g.me),
+        };
+      })
+      .sort((a, b) => porNombre(a.nombre, b.nombre) || a.id.localeCompare(b.id)),
+  };
+}
+export type GruposParaDescargar = Awaited<ReturnType<typeof groupsExport>>;
+
 /**
  * Lote 20 de la auditoría del 16-dic-2026: lo que necesitan la pestaña Estadísticas, el presupuesto y el resumen para
  * compartir (`lecturas/grupoEstadisticas.ts`). Las estadísticas se calculan en la página, porque el período depende de su
@@ -748,12 +795,7 @@ function limiteDe(v: unknown): number | null {
  */
 function estadisticasDe(g: WebGroupRows, source: GroupSource, divisa: string, convert: LatestConverter, preferida: string | null) {
   const meta = g.group ?? {};
-  const tasas: Record<string, number> = {};
-  if (divisa) {
-    for (const d of new Set([...source.expenses.map((e) => e.currency), ...source.settlements.map((s) => s.currency), preferida])) {
-      if (d && d !== divisa) tasas[d] = convert(1, d, divisa);
-    }
-  }
+  const tasas = tasasA(divisa, [...source.expenses.map((e) => e.currency), ...source.settlements.map((s) => s.currency), preferida], convert);
   const gastos = g.expenses.map((e) => ({
     id: str(e.sync_id),
     importe: amount(e.amount),
@@ -780,9 +822,6 @@ function estadisticasDe(g: WebGroupRows, source: GroupSource, divisa: string, co
       },
       convert,
     ),
-    /** «Mi balance» del CSV: sin consolidar, por divisa (`GroupsExportBuilder`). */
-    miBalance: calculateBalances(source.expenses, source.shares, source.settlements)
-      .filter((b) => b.member === g.me)
-      .map((b) => ({ divisa: b.currency, neto: b.net })),
+    miBalance: miBalanceDe(source, g.me),
   };
 }

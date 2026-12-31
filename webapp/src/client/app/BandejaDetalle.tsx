@@ -9,7 +9,8 @@
  * (`web9_01`), pide un segundo toque. Al que llegó sin categoría o sin cuenta, la Gota le propone las que ya usaste con ese nombre.
  * Un gasto con tarjeta de crédito se puede pasar a cuotas (`BandejaCuotas.tsx`), y «Guardar y hacer recurrente» abre después el
  * pago planificado relleno. También se guarda como transferencia entre dos cuentas y se lleva a un
- * grupo con «Compartido» (`BandejaCompartir.tsx`). Los de un grupo se completan con su hoja (`BandejaGrupo.tsx`).
+ * grupo con «Compartido» (`BandejaCompartir.tsx`). Los de un grupo se completan con su hoja (`BandejaGrupo.tsx`)
+ * y el de un pago que se comparte se apunta en el grupo (`BandejaPagoDeGrupo.tsx`).
  *
  * Si ya hay un registro parecido a lo que se va a guardar, el Worker no lo guarda y aquí se pregunta. Un pendiente unido se
  * puede separar, y en Archivados: ver su registro, volver a pendientes y eliminar para siempre (YAL-821).
@@ -58,10 +59,11 @@ import { MontoCompleto } from "./Monto";
 import { simboloPorNombre, type Simbolo } from "./categorias";
 import { aprobarBorrador, otraParteDe, transferirBorrador, type OpcionesRegistros, type OtraParte, descartarBorrador, devolverBorrador, editarBorrador, eliminarBorrador, getJson, guardarDigitos, motivoDeEscritura, parecidoDe, separarBorrador, type Categoria, type Cuenta, type Movimiento } from "./api";
 import type { FilaParaSugerir } from "./apuntar/sugerencias";
-import { aprobacionDe, busquedasPara, cambiosDe, confianzaBaja, cuentaHabitual, editableEnLaWeb, gruposDe, hayCambios, importeDe, proponer, saleDeSuCuenta, sePuedeCompartir, sigueSugerido, subValida, transferenciaDe, valoresDe, type Edicion, type Valores } from "./bandejaMotor";
+import { aprobacionDe, busquedasPara, cambiosDe, confianzaBaja, cuentaHabitual, editableEnLaWeb, gruposDe, hayCambios, importeDe, proponer, saleDeSuCuenta, seApuntaEnSuGrupo, sePuedeCompartir, sigueSugerido, subValida, transferenciaDe, valoresDe, type Edicion, type Valores } from "./bandejaMotor";
 import { HojaCuotas, textoCuotas } from "./BandejaCuotas";
 import { tituloDe } from "./BandejaPiezas";
 import { CompletarDeGrupo } from "./BandejaGrupo";
+import { ApuntarPendienteDeGrupo } from "./BandejaPagoDeGrupo";
 import { BotonCompartido, CompartirPendiente } from "./BandejaCompartir";
 import { esNecesidad, SelectorNecesidad } from "./apuntar/edicion";
 import { SelectorEtiquetas } from "./apuntar/SelectorEtiquetas";
@@ -269,6 +271,7 @@ export function BandejaDetalle({
   const escrito = editable ? importeDeLaCuenta(v.importe) : null;
   const n = escrito == null ? importeDe(b.amount) : (v.tipo === "transferencia" ? !saleDeSuCuenta(b) : v.tipo === "ingreso") ? escrito : -escrito;
   const completar = !!onHecho && !b.estado && !!b.completar;
+  const apuntar = !!onHecho && seApuntaEnSuGrupo(b);
   const unido = textoUnido(b);
   const ya = textoYaRegistrado(b);
   const antes = textoAntes(b);
@@ -368,7 +371,8 @@ export function BandejaDetalle({
       {editable && b.unidoCon && b.enlazado && onSeparado ? <Separar key={b.sync_id} b={b} onSeparado={onSeparado} /> : null}
       {b.archivo && onArchivo ? <Archivado key={b.sync_id} b={b} archivo={b.archivo} onArchivo={onArchivo} onVerRegistro={onVerRegistro} /> : null}
 
-      {b.estado || editable || completar ? null : <p className="bd-pista">{tb.soloLectura}</p>}
+      {apuntar ? <ApuntarPendienteDeGrupo key={b.sync_id} b={b} onHecho={onHecho!} /> : null}
+      {b.estado || editable || completar || apuntar ? null : <p className="bd-pista">{tb.soloLectura}</p>}
       {onQuitar ? (
         <div className="bd-quitar">
           <button className="btn-s" type="button" onClick={onQuitar} aria-describedby={`bd-quitar-${b.sync_id}`}>

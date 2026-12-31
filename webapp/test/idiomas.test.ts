@@ -192,6 +192,8 @@ const SAME_AS_SPANISH = new Set([
   // «3 semanas» y «3 meses» son iguales en portugués (`stats.trends.insight.durationWeeks` y `durationMonths`; YAL-874).
   "semanas",
   "meses",
+  // «Por grupo» es igual en portugués (`compartido.detail.stats.byGroup`; YAL-880).
+  "porGrupo",
 ]);
 
 const ALL: Lang[] = LANGS.map((l) => l.code);

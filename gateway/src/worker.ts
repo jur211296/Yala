@@ -15,6 +15,7 @@ import {
   confirmWebSettlement,
   approveWebMember,
   createWebGroup,
+  createWebPerson,
   createWebInvite,
   deleteWebExpense,
   deleteWebSettlement,
@@ -35,6 +36,7 @@ import {
   type WebJoinResult,
   type WebOpeningBalanceInput,
   type WebCreateGroupInput,
+  type WebCreatePersonInput,
   type WebCreateGroupResult,
   type WebEditExpenseInput,
   type WebExpenseInput,
@@ -103,6 +105,11 @@ export class WebGroupsWriter extends WorkerEntrypoint<Env> {
 
   async createGroup(token: string, input: WebCreateGroupInput): Promise<WebCreateGroupResult> {
     return createWebGroup(this.env, this.tok(token), input);
+  }
+
+  /** YAL-880: una persona sin crear un grupo (`webapp/supabase/web9_28_paridad_personas.sql`). */
+  async createPerson(token: string, input: WebCreatePersonInput): Promise<WebCreateGroupResult> {
+    return createWebPerson(this.env, this.tok(token), input);
   }
 
   async updateGroup(token: string, input: WebUpdateGroupInput): Promise<WebWriteResult> {

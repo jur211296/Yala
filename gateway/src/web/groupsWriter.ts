@@ -593,6 +593,16 @@ export interface WebCreateGroupInput {
   displayName: string;
 }
 
+export interface WebCreatePersonInput {
+  /** Como en un grupo: `SplitGroup-<UUID en mayúsculas>`, uno por intento. */
+  id: string;
+  name: string;
+  currency: string;
+  color?: string;
+  /** Cómo se llama quien la añade. */
+  displayName: string;
+}
+
 export interface WebUpdateGroupInput {
   groupId: string;
   name?: string;
@@ -702,6 +712,16 @@ async function manage(env: Env, token: string, fn: string, args: Record<string, 
   return { ok: true, body };
 }
 
+/**
+ * Corregir algo de un grupo archivado (GRU-29). Sin web9_28 la base lo cierra con «sin permiso», y quien llama ya se comprobó en
+ * `open`: es que la base aún no sabe hacerlo.
+ */
+const manageFix = async (env: Env, ctx: Ctx, ...[fn, args, what, invalidDetail]: [string, Record<string, unknown>, string, string]) => {
+  const r = await manage(env, ctx.token, fn, args, what, invalidDetail);
+  const cerrada = !r.ok && r.error === "not_allowed" && r.detail === "admin" && ctx.group.group?.is_archived === true;
+  return cerrada ? ({ ok: false, error: "disabled" } as Refused) : r;
+};
+
 const isAdmin = (ctx: Ctx) => str(ctx.me.role) === "admin";
 const isOwner = (ctx: Ctx) => str(ctx.group.group?.owner_user_id) === ctx.sub;
 const cleanText = (v: unknown) => str(v).trim();
@@ -733,6 +753,39 @@ export async function createWebGroup(env: Env, token: string, input: WebCreateGr
     p_display_name: display,
     p_key: g0.key,
   }, "group", "id");
+  if (!r.ok) return r;
+  const already = (r.body as { already?: unknown } | null)?.already === true;
+  return { ok: true, status: already ? "already" : "applied", groupId: id };
+}
+
+/**
+ * Añadir una persona sin crear un grupo (GRU-46): por dentro, un grupo de dos con su sitio reservado (`create_person_group`,
+ * g38_01). Como en el iPhone: ícono fijo y la clave del sitio, nueva en cada alta.
+ */
+export async function createWebPerson(env: Env, token: string, input: WebCreatePersonInput): Promise<WebCreateGroupResult> {
+  const id = str(input?.id);
+  const name = cleanText(input?.name);
+  const display = cleanText(input?.displayName);
+  const currency = str(input?.currency);
+  const color = input?.color === undefined ? DEFAULT_COLOR : str(input.color);
+  const g0 = await gate(env, token, () => {
+    if (!GROUP_ID_NEW_RE.test(id)) return { ok: false, error: "invalid", detail: "id" };
+    if (!name || Array.from(name).length > MAX_MEMBER_NAME) return { ok: false, error: "invalid", detail: "name" };
+    if (!CURRENCY_RE.test(currency)) return { ok: false, error: "invalid", detail: "currency" };
+    if (!COLOR_RE.test(color)) return { ok: false, error: "invalid", detail: "color" };
+    if (!display || Array.from(display).length > MAX_MEMBER_NAME) return { ok: false, error: "invalid", detail: "displayName" };
+    return null;
+  });
+  if (!("sub" in g0)) return g0;
+  const r = await manage(env, token, "web_create_person", {
+    p_group_id: id,
+    p_name: name,
+    p_currency_code: currency,
+    p_color_hex: color.toUpperCase(),
+    p_display_name: display,
+    p_person_member_key: crypto.randomUUID(),
+    p_key: g0.key,
+  }, "person", "id");
   if (!r.ok) return r;
   const already = (r.body as { already?: unknown } | null)?.already === true;
   return { ok: true, status: already ? "already" : "applied", groupId: id };
@@ -859,7 +912,7 @@ function sameParts(a: readonly Part[], b: readonly Part[], valor: (p: Part) => n
  * web.
  */
 export async function editWebExpense(env: Env, token: string, input: WebEditExpenseInput, defer: Defer, nowMs = Date.now()): Promise<WebWriteResult> {
-  const ctx = await open(env, token, input?.groupId);
+  const ctx = await open(env, token, input?.groupId, { archivedOk: true });
   if (!("group" in ctx)) return ctx;
   const g = ctx.group;
   const id = str(input.id);
@@ -955,7 +1008,7 @@ export async function editWebExpense(env: Env, token: string, input: WebEditExpe
     const e = shaped(expense);
     const ss = shares.map(shaped);
     if (!e || ss.some((s) => s === null)) return { ok: false, error: "invalid", detail: "shape" } as Refused;
-    return manage(env, token, "web_update_group_expense", {
+    return manageFix(env, ctx, "web_update_group_expense", {
       p_group_id: g.group_id,
       p_expense_id: id,
       p_fields: e.fields,
@@ -1000,7 +1053,7 @@ function lockedBySettlements(g: WebGroupRows, expense: Row): boolean {
 
 /** Borrar un gasto con sus cuotas. Un gasto que ya no está es «ya estaba». */
 export async function deleteWebExpense(env: Env, token: string, input: WebRowRef, defer: Defer, nowMs = Date.now()): Promise<WebWriteResult> {
-  const ctx = await open(env, token, input?.groupId);
+  const ctx = await open(env, token, input?.groupId, { archivedOk: true });
   if (!("group" in ctx)) return ctx;
   const g = ctx.group;
   const id = str(input.id);
@@ -1010,7 +1063,7 @@ export async function deleteWebExpense(env: Env, token: string, input: WebRowRef
   if (current.is_opening_balance === true) return { ok: false, error: "not_allowed", detail: "opening" };
   if (lockedBySettlements(g, current)) return { ok: false, error: "not_allowed", detail: "locked" };
   const hlc = webHlc(nowMs, randomNode());
-  const r = await manage(env, token, "web_delete_group_expense", { p_group_id: g.group_id, p_expense_id: id, p_row_hlc: hlc }, "expense-delete", "id");
+  const r = await manageFix(env, ctx, "web_delete_group_expense", { p_group_id: g.group_id, p_expense_id: id, p_row_hlc: hlc }, "expense-delete", "id");
   if (!r.ok) return r.error === "not_found" ? { ok: true, status: "already" } : r;
   const d = { entity_type: "split_expenses", group_id: g.group_id, sync_id: id, op: "tombstone", hlc, schema_version: 1 } as GroupSyncDelta;
   const amount = Number(current.amount);
@@ -1021,7 +1074,7 @@ export async function deleteWebExpense(env: Env, token: string, input: WebRowRef
 
 /** Borrar un pago (cualquier miembro activo, como `deleteSettlement`). */
 export async function deleteWebSettlement(env: Env, token: string, input: WebRowRef, defer: Defer, nowMs = Date.now()): Promise<WebWriteResult> {
-  const ctx = await open(env, token, input?.groupId);
+  const ctx = await open(env, token, input?.groupId, { archivedOk: true });
   if (!("group" in ctx)) return ctx;
   const g = ctx.group;
   const id = str(input.id);
@@ -1029,7 +1082,7 @@ export async function deleteWebSettlement(env: Env, token: string, input: WebRow
   const current = g.settlements.find((s) => str(s.sync_id) === id);
   if (!current) return { ok: true, status: "already" };
   const hlc = webHlc(nowMs, randomNode());
-  const r = await manage(env, token, "web_delete_group_settlement", { p_group_id: g.group_id, p_sync_id: id, p_row_hlc: hlc }, "settlement-delete", "id");
+  const r = await manageFix(env, ctx, "web_delete_group_settlement", { p_group_id: g.group_id, p_sync_id: id, p_row_hlc: hlc }, "settlement-delete", "id");
   if (!r.ok) return r.error === "not_found" ? { ok: true, status: "already" } : r;
   const d = { entity_type: "split_settlements", group_id: g.group_id, sync_id: id, op: "tombstone", hlc, schema_version: 1 } as GroupSyncDelta;
   const amount = Number(current.amount);
@@ -1039,7 +1092,7 @@ export async function deleteWebSettlement(env: Env, token: string, input: WebRow
 
 /** «Sí, lo recibí» (GRU-06): solo quien recibe confirma (`SettlementSaldar23Logic`). La base lo comprueba (web9_13). */
 export async function confirmWebSettlement(env: Env, token: string, input: WebRowRef, defer: Defer, nowMs = Date.now()): Promise<WebWriteResult> {
-  const ctx = await open(env, token, input?.groupId);
+  const ctx = await open(env, token, input?.groupId, { archivedOk: true });
   if (!("group" in ctx)) return ctx;
   const g = ctx.group;
   const id = str(input.id);
@@ -1050,7 +1103,7 @@ export async function confirmWebSettlement(env: Env, token: string, input: WebRo
   if (keyOf(str(current.to_member_key)) !== str(ctx.me.member_key)) return { ok: false, error: "not_allowed", detail: "receiver" };
   if (current.is_confirmed === true) return { ok: true, status: "already" };
   const hlc = webHlc(nowMs, randomNode());
-  const r = await manage(env, token, "web_confirm_group_settlement", { p_group_id: g.group_id, p_sync_id: id, p_row_hlc: hlc }, "settlement-confirm", "id");
+  const r = await manageFix(env, ctx, "web_confirm_group_settlement", { p_group_id: g.group_id, p_sync_id: id, p_row_hlc: hlc }, "settlement-confirm", "id");
   if (!r.ok) return r;
   if ((r.body as { already?: unknown } | null)?.already === true) return { ok: true, status: "already" };
   const d = delta("split_settlements", g.group_id, id, { is_confirmed: true }, hlc);
