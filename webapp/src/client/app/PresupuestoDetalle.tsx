@@ -186,7 +186,7 @@ export function BarraPresupuesto({ p }: { p: { nombre: string; porcentaje: numbe
       aria-label={named(p.nombre)}
       aria-valuemin={0}
       aria-valuemax={100}
-      aria-valuenow={Math.min(100, Math.round(p.porcentaje ?? 0))}
+      aria-valuenow={Math.max(0, Math.min(100, Math.round(p.porcentaje ?? 0)))}
       aria-valuetext={t.pre.gastado(pct(p.porcentaje ?? 0))}
     >
       <i style={{ width: `${hasta}%` }} />
@@ -221,7 +221,8 @@ export function LineaAcumulada({ d }: { d: DetalleDePresupuesto }) {
   const total = Math.max(1, Math.round((utc(d.periodo.hasta).getTime() - utc(d.periodo.desde).getTime()) / 86_400_000) + 1);
   const max = Math.max(d.limite, ...d.acumulado.map((p) => p.importe), 1) * 1.08;
   const x = (dia: string) => ((utc(dia).getTime() - utc(d.periodo.desde).getTime()) / 86_400_000 / Math.max(1, total - 1)) * ANCHO;
-  const y = (v: number) => ALTO - (v / max) * ALTO;
+  // Por debajo de cero (devolvieron más de lo gastado) la línea va por el suelo de la gráfica.
+  const y = (v: number) => ALTO - (Math.max(0, v) / max) * ALTO;
   const puntos = d.acumulado.map((p) => `${x(p.dia).toFixed(1)},${y(p.importe).toFixed(1)}`);
   const linea = puntos.length > 0 ? `M${puntos.join(" L")}` : "";
   const ultimo = d.acumulado[d.acumulado.length - 1];
@@ -308,10 +309,11 @@ export function LineaAcumulada({ d }: { d: DetalleDePresupuesto }) {
 /** «1.5K», «12K», «850»: la cifra corta de cada barra (`BudgetChartsView.shortK`). */
 export function corta(v: number): string {
   const a = Math.abs(v);
-  if (a < 1000) return String(Math.round(a));
+  const signo = v <= -0.5 ? "-" : "";
+  if (a < 1000) return signo + String(Math.round(a));
   const k = a / 1000;
-  if (k >= 10) return `${Math.round(k)}K`;
-  return `${k.toFixed(1).replace(/\.0$/, "")}K`;
+  if (k >= 10) return `${signo}${Math.round(k)}K`;
+  return `${signo}${k.toFixed(1).replace(/\.0$/, "")}K`;
 }
 
 function Historial({ d, onElegir }: { d: DetalleDePresupuesto; onElegir: (n: number) => void }) {
@@ -705,7 +707,7 @@ function PorCategoria({ d, filtro, setFiltro, cats }: { d: DetalleDePresupuesto;
         </span>
         <span className="bdet-sub-t">
           <b>{o.nombre}</b>
-          <i className="bdet-sub-bar" style={{ width: `${(o.importe / max) * 100}%`, background: s.color }} aria-hidden="true" />
+          <i className="bdet-sub-bar" style={{ width: `${Math.max(0, o.importe / max) * 100}%`, background: s.color }} aria-hidden="true" />
         </span>
         <span className="amt">{moneyCompleto(o.importe, d.divisa)}</span>
         {o.abierta === undefined ? null : <ChevronDown className="bdet-sub-v" aria-hidden={true} focusable={false} />}
@@ -857,7 +859,7 @@ function Cuerpo({
                 </span>
                 <span>
                   <span className="amt">{moneyCompleto(-r.importe, d.divisa)}</span>
-                  {r.divisa_original !== d.divisa || Math.abs(Math.abs(r.original) - r.importe) > 0.005 ? <small className="amt">{moneyCompleto(r.original, r.divisa_original)}</small> : null}
+                  {r.divisa_original !== d.divisa || Math.abs(Math.abs(r.original) - Math.abs(r.importe)) > 0.005 ? <small className="amt">{moneyCompleto(r.original, r.divisa_original)}</small> : null}
                 </span>
               </div>
             ))}
@@ -874,7 +876,7 @@ function Cuerpo({
       <section className="bdet-sec" aria-label={tb.gastoDelPeriodo}>
         <h3>{tb.gastoDelPeriodo}</h3>
         <p className="fade small">{tb.gastoDelPeriodoAyuda}</p>
-        <div className="bdet-card">{d.acumulado.some((p) => p.importe > 0) ? <LineaAcumulada d={d} /> : <p className="empty">{tb.sinDatos}</p>}</div>
+        <div className="bdet-card">{d.acumulado.some((p) => p.importe !== 0) ? <LineaAcumulada d={d} /> : <p className="empty">{tb.sinDatos}</p>}</div>
       </section>
 
       {d.historial.length > 0 ? (

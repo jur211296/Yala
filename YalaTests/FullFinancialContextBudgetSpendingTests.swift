@@ -51,6 +51,7 @@ struct FullFinancialContextBudgetSpendingTests {
         )
     }
 
+    /// Un gasto de `amount` (con su signo: en positivo sería una devolución), o un ingreso con `income`.
     private func makeExpense(
         amount: Double,
         subcategory: Subcategory? = nil,
@@ -59,11 +60,11 @@ struct FullFinancialContextBudgetSpendingTests {
     ) -> TransactionItem {
         TransactionItem(
             date: date,
-            amount: amount,
+            amount: income ? amount : -amount,
             currencyCode: "PEN",
             category: income ? incomeCategory : expenseCategory,
             subcategory: subcategory,
-            amountInPreferredCurrency: amount
+            amountInPreferredCurrency: income ? amount : -amount
         )
     }
 

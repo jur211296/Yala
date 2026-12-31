@@ -480,7 +480,8 @@ struct BudgetChartsView: View {
         let limit = limiteDelPeriodo.limite
         let limitLabel = (limiteDelPeriodo.esAproximado ? "≈ " : "")
             + AmountPrivacy.text(Self.shortK(limit), hidden: appPreferences.tapaMontos)
-        let yTop = max(limit, data.last?.cumulative ?? 0) * 1.1
+        // El pico, no el último día: con una devolución la curva baja.
+        let yTop = max(limit, data.map(\.cumulative).max() ?? 0) * 1.1
 
         return Group {
             if data.isEmpty {
@@ -903,7 +904,7 @@ struct BudgetChartsView: View {
                 .overlay(alignment: .leading) {
                     Capsule()
                         .fill(Color(hex: color))
-                        .frame(width: maxAmount > 0 ? (amount / maxAmount) * barWidth : 0, height: 6)
+                        .frame(width: maxAmount > 0 ? max(0, amount / maxAmount) * barWidth : 0, height: 6)
                 }
                 .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { barWidth = $0 }
         }

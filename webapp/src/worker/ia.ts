@@ -2083,7 +2083,8 @@ export async function candidatasDePresupuesto(lector: ToolContext): Promise<{ ca
   const porSub = new Map<string, { id: string; nombre: string; totales: number[] }>();
   utiles.forEach((e, i) => {
     for (const s of e.distribucion.subcategorias) {
-      if (!s.id || !s.nombre || s.importe <= 0 || cubiertas.has(s.id.toLowerCase())) continue;
+      // Un mes en que devolvieron más de lo gastado entra en negativo, como en la app (`PresupuestosIADatos`).
+      if (!s.id || !s.nombre || s.importe === 0 || cubiertas.has(s.id.toLowerCase())) continue;
       const g = porSub.get(s.id) ?? { id: s.id, nombre: s.nombre, totales: utiles.map(() => 0) };
       g.totales[i] = (g.totales[i] ?? 0) + s.importe;
       porSub.set(s.id, g);

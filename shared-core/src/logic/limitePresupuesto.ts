@@ -139,6 +139,7 @@ export function gastoTipico(meses: readonly MesDeGasto[]): { valor: number; mese
   if (meses.length >= MESES_DE_GASTO_TIPICO) {
     const todos = meses.flatMap((m) => m.gastos.filter((g) => g.importe > 0).map((g) => ({ mes: m.mes, g })));
     const candidatos = [...todos].sort((a, b) => b.g.importe - a.g.importe || (a.mes < b.mes ? -1 : a.mes > b.mes ? 1 : 0));
+    const porDevolver = new Map<string, number>();
     for (const { mes, g } of candidatos) {
       const sinEl = new Map(totales).set(mes, (totales.get(mes) ?? 0) - g.importe);
       const tipico = Math.max(mediana([...sinEl.values()].filter((v) => v > 0)), 0);
@@ -146,12 +147,26 @@ export function gastoTipico(meses: readonly MesDeGasto[]): { valor: number; mese
       if (todos.some((o) => o.mes !== mes && o.g.grupo === g.grupo && o.g.importe >= REPETICION * g.importe)) continue;
       totales = sinEl;
       aproximado -= g.aproximado;
+      porDevolver.set(g.grupo, (porDevolver.get(g.grupo) ?? 0) + g.importe);
+    }
+    // La devolución de un aislado sale con él, como en el Flujo de caja: si no, su mes quedaría en negativo.
+    const devoluciones = meses
+      .flatMap((m) => m.gastos.filter((g) => g.importe < 0).map((g) => ({ mes: m.mes, g })))
+      .sort((a, b) => a.g.importe - b.g.importe || (a.mes < b.mes ? -1 : a.mes > b.mes ? 1 : 0));
+    for (const { mes, g } of devoluciones) {
+      const resta = porDevolver.get(g.grupo);
+      if (resta === undefined || -g.importe > resta + 0.005) continue;
+      porDevolver.set(g.grupo, resta + g.importe);
+      totales.set(mes, (totales.get(mes) ?? 0) - g.importe);
+      aproximado -= g.aproximado;
     }
   }
   const valores = [...totales.values()];
   const valor = Math.max(mediana(valores), 0);
   const suma = valores.reduce((a, b) => a + b, 0);
-  const proporcion = suma > 0 ? Math.min(Math.max(aproximado, 0) / suma, 1) : 0;
+  // Con devoluciones la suma puede quedar en cero o en negativo: sin contra qué medir la duda, todo es dudoso.
+  const dudoso = Math.max(aproximado, 0);
+  const proporcion = suma > 0 ? Math.min(dudoso / suma, 1) : dudoso > 0.005 ? 1 : 0;
   return { valor: centimos(valor), meses: meses.length, aproximado: centimos(valor * proporcion) };
 }
 

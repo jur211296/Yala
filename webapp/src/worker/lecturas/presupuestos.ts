@@ -359,19 +359,22 @@ export function cupoDelDia(limite: number, gastado: number, gastadoHoy: number, 
 
 /**
  * Reparte un total redondeado entre partes sin redondear, por mayor resto: la suma de lo enseñado es el total exacto
- * (la tarjeta), aunque cada parte se redondee por su lado.
+ * (la tarjeta), aunque cada parte se redondee por su lado. Una parte puede ser negativa (devolvieron más de lo gastado).
  */
 export function repartirCentimos(partes: readonly number[], total: number): number[] {
   const cent = partes.map((v) => v * 100);
   const base = cent.map((c) => Math.floor(c + 1e-7));
   let falta = Math.round(total * 100) - base.reduce((a, b) => a + b, 0);
   const orden = cent.map((c, i) => ({ i, resto: c - base[i]! })).sort((a, b) => b.resto - a.resto || a.i - b.i);
+  // Quitar un céntimo no vuelve negativa una parte que no lo es; sin ninguna a la que quitarle, se acaba.
+  const cede = (i: number) => base[i]! > 0 || cent[i]! < 0;
   for (let k = 0; falta !== 0 && orden.length > 0; k = (k + 1) % orden.length) {
+    if (falta < 0 && !orden.some((o) => cede(o.i))) break;
     const i = orden[k]!.i;
     if (falta > 0) {
       base[i]! += 1;
       falta -= 1;
-    } else if (base[i]! > 0) {
+    } else if (cede(i)) {
       base[i]! -= 1;
       falta += 1;
     }
@@ -387,7 +390,7 @@ export interface RegistroDelPresupuesto {
   subcategoria_id: string | null;
   subcategoria: string | null;
   cuenta: string | null;
-  /** Lo que cuenta en el presupuesto, en su divisa: «tu parte» de un gasto de grupo y la tasa de hoy si hace falta. */
+  /** Lo que cuenta en el presupuesto, en su divisa: «tu parte» de un gasto de grupo y la tasa de hoy si hace falta. Una devolución, en negativo. */
   importe: number;
   /** El importe del registro tal cual, en su divisa. */
   original: number;
@@ -487,13 +490,13 @@ export interface Contexto {
 
 const TIPOS: Record<string, DetalleDePresupuesto["tipo_periodo"]> = { weekly: "semanal", yearly: "anual", unique: "unico" };
 
-/** Lo que el registro suma en el presupuesto, con las mismas piezas que `budgetStatuses`: «tu parte» y la tasa de hoy. */
+/** Lo que el registro suma en el presupuesto (una devolución, en negativo), con las piezas de `budgetStatuses`: «tu parte» y la tasa de hoy. */
 function valorEnElPresupuesto(tx: TxRow, divisa: string, c: Contexto): number | null {
   const nativo = (c.grupos ?? NO_GROUP_ADJUSTMENT).amount(tx) ?? 0;
   const de = (tx.currency_code ?? "USD").toUpperCase();
-  if (de === divisa) return Math.abs(nativo);
+  if (de === divisa) return 0 - nativo;
   const out = convertOn(nativo, de, divisa, c.hoyUtc, c.tasas);
-  return out ? Math.abs(out.value) : null;
+  return out ? 0 - out.value : null;
 }
 
 /** El estado del núcleo de un presupuesto en el período que contiene `dia`, con el monto escrito como límite. */

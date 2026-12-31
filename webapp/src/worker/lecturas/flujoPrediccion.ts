@@ -106,13 +106,20 @@ export function predecir(gastado: number, historia: readonly Movimiento[], prime
 /** Saca de `gastos` los que se salen de lo normal y los devuelve, del más reciente al más antiguo. */
 function quitarAislados(gastos: Movimiento[], primerMes: Day, mesEnCurso: Day): Prediccion["aislados"] {
   const antes = addMonths(mesEnCurso, -VENTANA_AISLADOS);
-  const detectados = [...detectar(false, gastos, primerMes, mesEnCurso).aislados, ...(antes > primerMes ? detectar(false, gastos, primerMes, antes).aislados : [])];
+  const lados = [detectar(false, gastos, primerMes, mesEnCurso), ...(antes > primerMes ? [detectar(false, gastos, primerMes, antes)] : [])];
+  const detectados = lados.flatMap((l) => l.aislados);
+  const devoluciones = lados.flatMap((l) => l.devolucionesDeAislados);
   const fuera: Prediccion["aislados"] = [];
   for (const a of detectados) {
     const i = gastos.findIndex((m) => m.mes === a.mes && Math.abs(m.importe - a.importe) < 0.005);
     if (i < 0) continue;
     const [m] = gastos.splice(i, 1);
     fuera.push({ dia: addDays(m!.mes, m!.dia - 1), importe: m!.importe });
+  }
+  // La devolución de un aislado sale con él: si no, dejaría en cero el tramo de su mes y bajaría el cierre.
+  for (const d of devoluciones) {
+    const i = gastos.findIndex((m) => m.mes === d.mes && Math.abs(m.importe - d.importe) < 0.005);
+    if (i >= 0) gastos.splice(i, 1);
   }
   return fuera.sort((a, b) => (a.dia > b.dia ? -1 : 1));
 }

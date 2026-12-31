@@ -149,7 +149,7 @@ enum PrediccionGastoEntrada {
     }
 
     /// Los movimientos de un presupuesto en los meses de la ventana, con el filtro y la conversión de lo gastado
-    /// (`BudgetsViewModel.filterTransactions` + `budgetAmount`, sumado en magnitud como `calculateSpending`).
+    /// (`BudgetsViewModel.filterTransactions` + `budgetAmount`, con el signo de `spentContribution`, como `calculateSpending`).
     @MainActor
     static func movimientos(
         de budget: Budget,
@@ -165,7 +165,7 @@ enum PrediccionGastoEntrada {
         ).compactMap { tx in
             let date = tx.date
             guard let mes = buckets.monthStart(of: date) else { return nil }
-            let importe = abs(BudgetsViewModel.budgetAmount(
+            let importe = BudgetsViewModel.spentContribution(BudgetsViewModel.budgetAmount(
                 of: tx, in: budget.currencyCode, adjustment: adjustment, converter: converter
             ))
             var mov = FlujoMotorMes.Movimiento(

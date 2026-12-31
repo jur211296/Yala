@@ -620,7 +620,7 @@ function Presupuestos({ s, mejoras, pro, onAjustar }: { s: Salud; mejoras: Lectu
       <ul className="sf-presupuestos">
         {lista.slice(0, PRESUPUESTOS).map((p) => {
           const pasado = p.gastado > p.limite;
-          const ratio = p.limite > 0 ? Math.min(1, p.gastado / p.limite) : 1;
+          const ratio = p.limite > 0 ? Math.max(0, Math.min(1, p.gastado / p.limite)) : 1;
           return (
             <li key={p.id}>
               <a className="sf-presupuesto" {...deEnlace({ url: urlDePresupuestos({ id: p.id }) })}>

@@ -1,0 +1,16 @@
+{
+  "scenarioIDs": [
+    "2026-12-31-presupuesto-resta-devoluciones"
+  ],
+  "coverage": "unit:YalaTests/DevolucionesEPresupuesto/PresupuestoRestaDevolucionesTests + webapp/test/devoluciones-e-presupuesto + mcp/test/devoluciones-e-presupuesto — 2026-12-31 (YAL-915): 276 + 100 gastados y 85 devueltos son 291 (no 461) en Panel, Planificación, widget, avisos, web y conector; el desglose, los registros y la gráfica suman lo mismo; otra divisa, gasto de grupo, más devuelto que gastado (negativo) y sin devoluciones (igual que antes). Una compra aislada y su devolución no mueven el límite según lo que gastas ni la predicción. Semilla -uitest-seed-budget-refund.",
+  "lastVerified": "2026-12-31",
+  "codeGlobs": [
+    "Yala/App/ViewModels/BudgetsViewModel.swift",
+    "Yala/App/Logic/Paridad4PresupuestosMetas/RegistrosQueCuentan.swift",
+    "shared-core/src/logic/budgets.ts",
+    "webapp/src/worker/lecturas/presupuestos.ts",
+    "webapp/src/client/app/PresupuestoDetalle.tsx",
+    "Yala/App/Logic/LimiteDelPresupuesto/LimiteDelPresupuesto.swift",
+    "shared-core/src/logic/limitePresupuesto.ts"
+  ]
+}
