@@ -149,6 +149,21 @@ describe("cabeceras de seguridad en todo, página incluida", () => {
     expect(asset.headers.get("Cache-Control")).toContain("immutable");
   });
 
+  it("solo la propia web puede pedir el micrófono; cámara, ubicación, pagos y las demás cabeceras siguen igual", async () => {
+    const w = await world();
+    for (const ruta of ["/", "/api/config"]) {
+      const h = (await w.call(new Request(`${BASE}${ruta}`))).headers;
+      expect(h.get("Permissions-Policy")).toBe("camera=(), microphone=(self), geolocation=(), payment=()");
+      expect(h.get("Referrer-Policy")).toBe("same-origin");
+      expect(h.get("X-Content-Type-Options")).toBe("nosniff");
+      expect(h.get("X-Frame-Options")).toBe("DENY");
+      expect(h.get("Cross-Origin-Opener-Policy")).toBe("same-origin");
+      expect(h.get("Strict-Transport-Security")).toBe("max-age=31536000");
+      expect(h.get("Cache-Control")).toBe("no-store");
+      expect(h.get("Content-Security-Policy")).toContain("frame-ancestors 'none'");
+    }
+  });
+
   it("/api/config da la clave pública de Turnstile y nada más", async () => {
     const w = await world();
     expect(await (await w.call(new Request(`${BASE}/api/config`))).json()).toEqual({ turnstileSiteKey: "1x00000000000000000000AA", entorno: "staging" });
