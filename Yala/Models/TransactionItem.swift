@@ -74,6 +74,13 @@ final class TransactionItem {
     /// Shared UUID between both sides of a transfer (outflow + inflow)
     var transferPairID: String?
 
+    // MARK: - Devoluciones de un gasto (propuesta E, 2.4; CloudKit: opcional)
+    /// Une un gasto con sus devoluciones: el gasto y todas ellas llevan el mismo UUID en texto (patrón de `transferPairID`).
+    /// Se compara tal cual, sin cambiar mayúsculas. `nil` = sin unión (todo lo de antes). No se enlaza por `syncID`, que puede
+    /// faltar en iCloud, ni por `metaRef`, que el gasto ya puede llevar. **Los saldos no lo leen nunca.** Viaja por iCloud
+    /// (`CD_refundBagID`) y en Modo Nube desde la v20 (`tx_items.refund_bag_id`, `SyncCapability.devolucionesSince`).
+    var refundBagID: String?
+
     // MARK: - Split Calculator
     /// Monto total original antes de dividir (nil = no split)
     var splitTotalAmount: Double?

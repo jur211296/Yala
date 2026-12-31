@@ -1,0 +1,16 @@
+{
+  "area": "devoluciones-de-gasto",
+  "codeGlobs": [
+    "Yala/Models/TransactionItem.swift",
+    "Yala/Services/CloudSync/SyncCapability.swift",
+    "Yala/Services/CloudSync/EntityEmissionMap.swift",
+    "Yala/Services/CloudSync/EntityApplyMap.swift",
+    "Yala/Services/CloudSync/DeltaEmitter.swift",
+    "Yala/Services/CloudSync/AccountLinkReemit.swift"
+  ],
+  "scenarioIDs": [],
+  "classification": "manual",
+  "coverage": "unit:YalaTests/DevolucionesEModeloSyncTests,YalaTests/DevolucionesEModeloMigracionTests — 2026-12-31 (devoluciones E, YAL-920): área nueva. Hoy solo guarda y sincroniza la unión entre un gasto y sus devoluciones; no hay pantalla. El detalle va en los fragmentos de `qa/coverage/devoluciones-de-gasto/`.",
+  "owner": "frank",
+  "lastVerified": "2026-12-31"
+}
