@@ -4,7 +4,7 @@ status: backlog
 priority: medium
 area: "app, statistics"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - Yala/App/Views/Statistics/CategoriesTabView.swift
@@ -19,6 +19,18 @@ toca:
 **Antes de empezar, Jürgen decide:**
 
 - ¿Qué de la web quieres también en el iPhone? Recomendación: empezar por importar eligiendo columnas y por el gasto por comercio, que son las que más resuelven.
+
+## Cómo quedó (2026-12-30, YAL-886)
+
+- **EST-43, hecho.** «Comercios» y «Cuentas» están en Distribución › Detalle del iPhone, con las mismas sumas que la web.
+  Código: `Yala/App/Logic/Paridad4GastoComercio/` y `Yala/App/Views/Statistics/DistribucionRepartoList.swift`. Capturas:
+  `capturas/2026-12-30-paridad4-gasto-comercio/`.
+- **EST-43, aplazado: qué pasa al tocar una fila.** La web abre sus registros; en el iPhone la fila no hace nada. Espera la
+  propuesta que Jürgen elija entre A, B y D sobre tocar gráficas y filas (resaltar, filtrar o bajar de nivel).
+- **EST-44 y EST-45, propuestos y sin código:** https://claude.ai/artifact/EKRhruvAsTkkou9nRifvNK. Recomendación: no llevar
+  «Todo» a Distribución (opción 1) y pintar más fuerte los días caros en el calendario que Registros ya tiene (opción 1).
+
+El ticket sigue en `backlog` hasta que Jürgen elija en esas dos.
 
 ## Arreglos
 

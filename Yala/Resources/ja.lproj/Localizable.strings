@@ -1018,6 +1018,8 @@
 
 "listViewType.categories" = "カテゴリー";
 "listViewType.subcategories" = "サブカテゴリー";
+"listViewType.merchants" = "お店";
+"listViewType.accounts" = "口座";
 
 "comparison.month" = "月";
 "comparison.year" = "年";
@@ -1035,6 +1037,8 @@
 "statistics.noExpensesInPeriod" = "選択した期間に支出はありません";
 "statistics.topCategories" = "トップカテゴリー";
 "statistics.topSubcategories" = "トップサブカテゴリー";
+"statistics.topMerchants" = "トップのお店";
+"statistics.topAccounts" = "トップの口座";
 "statistics.noDataToShow" = "表示するデータがまだありません";
 "statistics.noRecords" = "記録なし";
 "statistics.ofExpense" = "支出に対して";
@@ -4274,6 +4278,7 @@
 "stats.distribution.insight.onsetNoMovements" = "この期間の記録はまだありません。記録すると、ここで内訳を確認できます。";
 "stats.distribution.empty.noTagMovementsTitle" = "この期間にタグ付きの記録はありません";
 "stats.distribution.empty.noSubcategoryMovementsTitle" = "この期間にサブカテゴリー付きの記録はありません";
+"stats.distribution.refunds" = "返金";
 "stats.distribution.empty.noMovementsTitle" = "この期間の記録はありません";
 "stats.distribution.insight.newCategoryInPeriod %@" = "この期間に%@を試しましたね。";
 "stats.distribution.insight.concentrated %d %@" = "支出の%1$d%%が%2$@に集中しています。優先事項と合っていますか？";

@@ -77,6 +77,8 @@ struct CategoriesTabView: View {
     @State private var firstCalculationTask: Task<Void, Never>?
     @State private var subcategorySpending: [SubcategorySpendingSummary] = []
     @State private var tagSpending: [TagSpendingSummary] = []
+    /// El gasto por comercio y por cuenta (EST-43).
+    @State private var reparto = RepartoPorComercioYCuenta()
     /// «≈» del total de cada tarta, medido sobre las mismas transacciones (`PieTotalApproximateMark`, ticket
     /// `pie-header-total-unmarked`).
     @State private var categoryPieIsApproximate = false
@@ -179,13 +181,36 @@ struct CategoriesTabView: View {
     enum ListViewType: String, CaseIterable, Identifiable {
         case categories
         case subcategories
+        case merchants
+        case accounts
 
         var id: String { rawValue }
+
+        /// La lista que queda al cambiar los filtros. Con el bloqueo (ingresos, o una categoría filtrada) «Categorías» pasa a
+        /// «Subcategorías», y al quitarlo vuelve solo si nadie eligió otra. Comercios y Cuentas no se bloquean nunca.
+        static func conBloqueo(_ actual: Self, bloqueada: Bool, automatica: Bool) -> (Self, Bool) {
+            switch actual {
+            case .categories where bloqueada: (.subcategories, true)
+            case .subcategories where !bloqueada && automatica: (.categories, false)
+            default: (actual, automatica)
+            }
+        }
 
         var title: String {
             switch self {
             case .categories: return L10n.ListViewType.categories
             case .subcategories: return L10n.ListViewType.subcategories
+            case .merchants: return L10n.ListViewType.merchants
+            case .accounts: return L10n.ListViewType.accounts
+            }
+        }
+
+        var listTitle: String {
+            switch self {
+            case .categories: return L10n.Statistics.topCategories
+            case .subcategories: return L10n.Statistics.topSubcategories
+            case .merchants: return L10n.Statistics.topMerchants
+            case .accounts: return L10n.Statistics.topAccounts
             }
         }
 
@@ -193,6 +218,8 @@ struct CategoriesTabView: View {
             switch self {
             case .categories: return "square.grid.2x2.fill"
             case .subcategories: return "list.bullet.indent"
+            case .merchants: return "storefront.fill"
+            case .accounts: return "creditcard.fill"
             }
         }
     }
@@ -1002,18 +1029,11 @@ struct CategoriesTabView: View {
     private var categoriesListSection: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.sm) {
             // Header fuera del card (patrón panel-aligned)
-            HStack(alignment: .center) {
-                Text(
-                    listViewType == .categories
-                        ? L10n.Statistics.topCategories : L10n.Statistics.topSubcategories
-                )
+            Text(listViewType.listTitle)
                 .font(DS.Typography.headline)
                 .foregroundStyle(.primary)
 
-                Spacer()
-
-                listViewSelector
-            }
+            listViewSelector
 
             listCardBody.panelCard()
         }
@@ -1021,7 +1041,8 @@ struct CategoriesTabView: View {
 
     @ViewBuilder
     private var listCardBody: some View {
-        if listViewType == .categories {
+        switch listViewType {
+        case .categories:
             if categorySpending.isEmpty {
                 emptyState(
                     icon: "chart.bar.xaxis",
@@ -1043,7 +1064,7 @@ struct CategoriesTabView: View {
                     }
                 )
             }
-        } else {
+        case .subcategories:
             if subcategorySpending.isEmpty {
                 emptyState(
                     icon: "list.bullet.indent",
@@ -1065,50 +1086,94 @@ struct CategoriesTabView: View {
                     }
                 )
             }
+        case .merchants:
+            repartoCardBody(reparto.comercios, row: "distribution_merchant_row", iconoSegunContraste: false)
+        case .accounts:
+            repartoCardBody(reparto.cuentas, row: "distribution_account_row", iconoSegunContraste: true)
         }
     }
 
-    private var listViewSelector: some View {
-        HStack(spacing: DS.Spacing.sm) {
-            ForEach(ListViewType.allCases) { viewType in
-                listViewButton(for: viewType)
-            }
+    @ViewBuilder
+    private func repartoCardBody(_ filas: [FilaDeReparto], row: String, iconoSegunContraste: Bool) -> some View {
+        if filas.isEmpty {
+            emptyState(
+                icon: listViewType.iconName,
+                title: L10n.Stats.Distribution.emptyNoMovementsTitle,
+                subtitle: L10n.Statistics.noDataToShow
+            )
+            .frame(maxWidth: .infinity, minHeight: 200)
+        } else {
+            DistribucionRepartoList(
+                filas: filas,
+                currencyCode: defaultCurrencyCode,
+                esDelGasto: !viewModel.selectedTransactionNatures.contains(.income),
+                iconoSegunContraste: iconoSegunContraste,
+                isExpanded: isListExpanded,
+                showVariation: appPreferences.showVariations && viewModel.detailPeriod != .allTime,
+                rowIdentifier: row,
+                onToggleExpanded: { isListExpanded.toggle() }
+            )
         }
-        // El círculo de Categorías / Subcategorías se desliza (card C2); la lista cambia en seco.
+    }
+
+    /// Con cuatro listas, cada chip lleva su nombre: los círculos sin texto de antes no se distinguían.
+    private var listViewSelector: some View {
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: DS.Spacing.sm) {
+                    ForEach(ListViewType.allCases) { viewType in
+                        listViewButton(for: viewType)
+                    }
+                }
+                .padding(.vertical, DS.Spacing.xxs)
+            }
+            // La sombra de los chips no se corta en recto.
+            .scrollClipDisabled()
+            .fadesTowardVerticalBar()
+            // El elegido, al centro: así la lista siguiente («Cuentas») siempre asoma.
+            .onChange(of: listViewType) { _, elegida in proxy.scrollTo(elegida.id, anchor: .center) }
+        }
+        // La cápsula de la elegida se desliza (card C2); la lista cambia en seco.
         .dsAnimation(DS.Animation.selection, value: listViewType, reduceMotion: reduceMotion)
     }
 
     private func listViewButton(for viewType: ListViewType) -> some View {
         let isSelected = listViewType == viewType
-        let isLocked = shouldLockToSubcategories
+        let isLocked = shouldLockToSubcategories && viewType == .categories
 
         return Button {
-            guard !isLocked || viewType == .subcategories else { return }
-
+            guard !isLocked else { return }
+            if !isSelected { DS.Haptic.selection() }
             setListViewManually(viewType)
         } label: {
-            Image(systemName: viewType.iconName)
-                .font(DS.Typography.labelSmall)
-                .fontWeight(.semibold)
-                .foregroundStyle(isSelected ? theme.onAccent : theme.secondaryText)
-                .frame(width: 32, height: 32)
-                .background {
-                    if isSelected {
-                        Circle()
-                            .fill(theme.accent)
-                            .matchedGeometryEffect(id: "listSelector", in: listSelectorNamespace)
-                    } else {
-                        Circle()
-                            .fill(.thSecondaryText.opacity(0.08))
-                    }
+            HStack(spacing: DS.Spacing.xs) {
+                Image(systemName: viewType.iconName)
+                    .font(DS.Typography.labelSmall)
+                    .accessibilityHidden(true)
+                Text(viewType.title)
+                    .font(DS.Typography.label)
+                    .lineLimit(1)
+            }
+            .foregroundStyle(isSelected ? theme.onAccent : theme.secondaryText)
+            .padding(.horizontal, DS.Spacing.md)
+            .padding(.vertical, DS.Spacing.sm)
+            .background {
+                if isSelected {
+                    Capsule()
+                        .fill(theme.accent)
+                        .matchedGeometryEffect(id: "listSelector", in: listSelectorNamespace)
                 }
+            }
+            .contentControlFill(Capsule())
+            .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(viewType.title)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .opacity((isLocked && viewType == .categories) ? 0.4 : 1.0)
-        .disabled(isLocked && viewType == .categories)
-        .accessibilityHint((isLocked && viewType == .categories) ? L10n.Accessibility.categoriesLocked : "")
+        .accessibilityIdentifier("distribution_list_chip_\(viewType.rawValue)")
+        .opacity(isLocked ? 0.4 : 1.0)
+        .disabled(isLocked)
+        .accessibilityHint(isLocked ? L10n.Accessibility.categoriesLocked : "")
     }
 
     // MARK: - List View Auto-switching Logic
@@ -1123,19 +1188,11 @@ struct CategoriesTabView: View {
 
     /// Enforce list view lock logic based on current category filter
     private func enforceListViewLock() {
-        if shouldLockToSubcategories {
-            // Lock to subcategories when category filter is applied (automatic)
-            if listViewType != .subcategories {
-                listViewType = .subcategories
-                isSubcategoriesAutomatic = true
-            }
-        } else {
-            // When category filter is cleared, reset to categories ONLY if switch was automatic
-            if listViewType == .subcategories && isSubcategoriesAutomatic {
-                listViewType = .categories
-                isSubcategoriesAutomatic = false
-            }
-        }
+        let (lista, automatica) = ListViewType.conBloqueo(
+            listViewType, bloqueada: shouldLockToSubcategories, automatica: isSubcategoriesAutomatic
+        )
+        if lista != listViewType { listViewType = lista }
+        if automatica != isSubcategoriesAutomatic { isSubcategoriesAutomatic = automatica }
     }
 
     /// Called when user manually selects a list view type
@@ -1603,6 +1660,21 @@ struct CategoriesTabView: View {
         )
         if newTagPieIsApproximate != tagPieIsApproximate { tagPieIsApproximate = newTagPieIsApproximate }
 
+        // Por comercio y por cuenta: TODOS los filtros recortan, también la categoría elegida (como Yala web). Sin una
+        // categoría elegida es lo mismo que ya filtraron las tartas.
+        let repartoFiltered = filtersByCategory
+            ? FilterService.filterForTrends(
+                transactions: allTransactions, accounts: accounts, criteria: repartoCriteria(interval: interval))
+            : pieFiltered
+        var newReparto = RepartoPorComercioYCuenta.calcular(
+            transactions: repartoFiltered,
+            interval: interval,
+            currencyCode: defaultCurrencyCode,
+            natures: naturesFilter,
+            accounts: accounts,
+            adjustment: adjustment
+        )
+
         // Calculate need trend data with correct grouping based on period
         // Uses needFiltered (no need filter) so selection = visual dim, not data filter
         let preferredCurrency = CurrencyCode(rawValue: defaultCurrencyCode) ?? .pen
@@ -1622,8 +1694,40 @@ struct CategoriesTabView: View {
         calculatePreviousPeriodTotals(
             currentCategorySource: pieFiltered,
             currentTagSource: tagFiltered,
-            currentNeedSource: needFiltered
+            currentNeedSource: needFiltered,
+            reparto: &newReparto
         )
+        if newReparto != reparto { reparto = newReparto }
+    }
+
+    /// Hay una categoría o subcategoría elegida: las tartas la ignoran (atenúan) y el reparto por comercio y cuenta no.
+    private var filtersByCategory: Bool {
+        !viewModel.selectedCategories.isEmpty || !viewModel.selectedSubcategories.isEmpty
+    }
+
+    /// Todos los filtros de la pantalla, para el reparto por comercio y por cuenta.
+    private func repartoCriteria(interval: DateInterval) -> FilterCriteria {
+        var criteria = FilterCriteria(
+            selectedAccounts: viewModel.selectedAccounts,
+            selectedCategories: viewModel.selectedCategories,
+            selectedSubcategories: viewModel.selectedSubcategories,
+            selectedTags: viewModel.selectedTags,
+            selectedNeeds: viewModel.selectedNeeds,
+            selectedTransactionNatures: viewModel.selectedTransactionNatures,
+            selectedCurrencies: viewModel.selectedCurrencies,
+            excludedAccounts: viewModel.excludedAccounts,
+            excludedCategories: viewModel.excludedCategories,
+            excludedSubcategories: viewModel.excludedSubcategories,
+            excludedTags: viewModel.excludedTags,
+            excludedNeeds: viewModel.excludedNeeds,
+            excludedCurrencies: viewModel.excludedCurrencies,
+            transactionTypeFilter: .all,
+            amountCondition: viewModel.amountCondition,
+            searchText: viewModel.searchText,
+            dateInterval: interval
+        )
+        criteria.populateTagUUIDs(fromCatalog: allTags)
+        return criteria
     }
 
     // MARK: - Lo calculado, entre cambios de chip (`StatisticsPageMemory`)
@@ -1673,6 +1777,7 @@ struct CategoriesTabView: View {
             categorySpending: categorySpending,
             subcategorySpending: subcategorySpending,
             tagSpending: tagSpending,
+            reparto: reparto,
             categoryPieIsApproximate: categoryPieIsApproximate,
             subcategoryPieIsApproximate: subcategoryPieIsApproximate,
             tagPieIsApproximate: tagPieIsApproximate,
@@ -1693,6 +1798,7 @@ struct CategoriesTabView: View {
         categorySpending = saved.categorySpending
         subcategorySpending = saved.subcategorySpending
         tagSpending = saved.tagSpending
+        reparto = saved.reparto
         categoryPieIsApproximate = saved.categoryPieIsApproximate
         subcategoryPieIsApproximate = saved.subcategoryPieIsApproximate
         tagPieIsApproximate = saved.tagPieIsApproximate
@@ -1715,7 +1821,8 @@ struct CategoriesTabView: View {
     private func calculatePreviousPeriodTotals(
         currentCategorySource: [TransactionItem],
         currentTagSource: [TransactionItem],
-        currentNeedSource: [TransactionItem]
+        currentNeedSource: [TransactionItem],
+        reparto: inout RepartoPorComercioYCuenta
     ) {
         // Proyección "mi parte" (neto) desde el set AMPLIO (con AMBAS hermanas del bridge).
         let adjustment = GroupBridgeStatsAdjustment.build(from: allTransactions, context: modelContext)
@@ -1849,6 +1956,26 @@ struct CategoriesTabView: View {
                 subcategorySpending[index].previousAmount = prevSubcategoryAmounts[id]
             }
         }
+
+        // Lo mismo por comercio y por cuenta, con todos los filtros.
+        let previousRepartoFiltered = filtersByCategory
+            ? alignedPrevious(
+                FilterService.filterForTrends(
+                    transactions: allTransactions, accounts: accounts,
+                    criteria: repartoCriteria(interval: previousInterval)
+                ),
+                currentSource: currentCategorySource,
+                natures: naturesFilter
+            )
+            : previousFiltered
+        reparto.comparar(con: RepartoPorComercioYCuenta.calcular(
+            transactions: previousRepartoFiltered,
+            interval: previousInterval,
+            currencyCode: defaultCurrencyCode,
+            natures: naturesFilter,
+            accounts: accounts,
+            adjustment: adjustment
+        ))
 
         // Calculate previous period tag spending — respects category/subcategory filters
         // El mismo criterio que la tarta actual (`tagCriteria`), con lo oculto incluido: si no, la variación compara un
@@ -2417,6 +2544,7 @@ struct DistributionSnapshot {
     let categorySpending: [CategorySpendingSummary]
     let subcategorySpending: [SubcategorySpendingSummary]
     let tagSpending: [TagSpendingSummary]
+    let reparto: RepartoPorComercioYCuenta
     let categoryPieIsApproximate: Bool
     let subcategoryPieIsApproximate: Bool
     let tagPieIsApproximate: Bool

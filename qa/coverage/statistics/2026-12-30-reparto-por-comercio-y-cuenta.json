@@ -1,0 +1,12 @@
+{
+  "scenarioIDs": [
+    "YAL-886-REPARTO-COMERCIO-CUENTA"
+  ],
+  "coverage": "2026-12-30 (card YAL-886, EST-43): en Distribución › Detalle la lista se elige con cuatro chips con nombre (Categorías, Subcategorías, Comercios, Cuentas). Comercios agrupa por el comercio de la descripción y Cuentas suma una tarjeta con dos divisas en una fila, como Yala web; siguen todos los filtros, las devoluciones restan y sus filas no se tocan. unit:YalaTests/Paridad4GastoComercio/RepartoPorComercioYCuentaTests (agrupación, sin descripción, devoluciones, ingresos, tarjeta, marca «≈», comparación y bloqueo de «Categorías»). XCUITest: YalaUITests/Paridad4GastoComercio/DistribucionComercioYCuentaUITests (se ven las dos listas y tocar una fila no hace nada).",
+  "lastVerified": "2026-12-30",
+  "codeGlobs": [
+    "Yala/App/Logic/Paridad4GastoComercio/**",
+    "Yala/App/Views/Statistics/DistribucionRepartoList.swift",
+    "Yala/App/Views/Statistics/CategoriesTabView.swift"
+  ]
+}

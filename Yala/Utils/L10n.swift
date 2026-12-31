@@ -1770,6 +1770,8 @@ nonisolated enum L10n {
         static var topSubcategories: String {
             ls("statistics.topSubcategories", comment: "")
         }
+        static var topMerchants: String { ls("statistics.topMerchants", comment: "Distribution list title: by merchant") }
+        static var topAccounts: String { ls("statistics.topAccounts", comment: "Distribution list title: by account") }
         static var noDataToShow: String {
             ls("statistics.noDataToShow", comment: "")
         }
@@ -6011,6 +6013,8 @@ nonisolated enum L10n {
         static var subcategories: String {
             ls("listViewType.subcategories", comment: "")
         }
+        static var merchants: String { ls("listViewType.merchants", comment: "Distribution list chip: by merchant") }
+        static var accounts: String { ls("listViewType.accounts", comment: "Distribution list chip: by account") }
     }
 
     // MARK: - Comparison Mode
@@ -9615,6 +9619,8 @@ nonisolated enum L10n {
             static var emptyNoSubcategoryMovementsTitle: String {
                 ls("stats.distribution.empty.noSubcategoryMovementsTitle", comment: "Distribution subcategory list empty state: no movements with a subcategory in the period")
             }
+            /// Bajo una fila en negativo, en vez del porcentaje: te devolvieron más de lo que gastaste ahí.
+            static var refunds: String { ls("stats.distribution.refunds", comment: "Row caption when refunds exceed spending") }
             static var emptyNoTagMovementsTitle: String {
                 ls("stats.distribution.empty.noTagMovementsTitle", comment: "Distribution tag chart empty state: no tagged movements in the period")
             }

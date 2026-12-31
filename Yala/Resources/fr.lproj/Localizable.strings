@@ -1016,6 +1016,8 @@
 
 "listViewType.categories" = "Catégories";
 "listViewType.subcategories" = "Sous-catégories";
+"listViewType.merchants" = "Commerçants";
+"listViewType.accounts" = "Comptes";
 
 "comparison.month" = "Mois";
 "comparison.year" = "Année";
@@ -1033,6 +1035,8 @@
 "statistics.noExpensesInPeriod" = "Aucune dépense pour la période sélectionnée";
 "statistics.topCategories" = "Catégories principales";
 "statistics.topSubcategories" = "Sous-catégories principales";
+"statistics.topMerchants" = "Commerçants principaux";
+"statistics.topAccounts" = "Comptes principaux";
 "statistics.noDataToShow" = "Aucune donnée à afficher";
 "statistics.noRecords" = "Aucun enregistrement";
 "statistics.ofExpense" = "de la dépense";
@@ -4243,6 +4247,7 @@
 "stats.distribution.insight.onsetNoMovements" = "Aucune opération sur cette période pour l'instant. Dès que tu en enregistres, tu verras ici leur répartition.";
 "stats.distribution.empty.noTagMovementsTitle" = "Aucune opération avec étiquette sur cette période";
 "stats.distribution.empty.noSubcategoryMovementsTitle" = "Aucune opération avec sous-catégorie sur cette période";
+"stats.distribution.refunds" = "Remboursements";
 "stats.distribution.empty.noMovementsTitle" = "Aucune opération sur cette période";
 "stats.distribution.insight.newCategoryInPeriod %@" = "Tu as essayé %@ sur cette période.";
 "stats.distribution.insight.concentrated %d %@" = "%d%% de tes dépenses sont dans %@. Cela correspond à tes priorités ?";

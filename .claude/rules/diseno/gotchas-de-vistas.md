@@ -321,6 +321,10 @@ paths:
   con dos botones bajo un `GeometryReader` lleva `.fixedSize(horizontal: false, vertical: true)`: sin eso el `VStack` le
   reparte el alto y corta el segundo. Molde: `MinimalSuccessLayout`. El botón estándar no lleva margen lateral propio: con él
   «Guardar» pasaba a dos líneas y su barra tapaba el chip de fecha.
+- **`AmountText` también encoge por ALTO: en una fila de lista, porcentaje y barra van en su propia pila (medido el
+  2026-12-30, iOS 27.2, Distribución).** Con importe, porcentaje y barra como tres hermanos del mismo `VStack`, la cifra
+  salía al 70 % con ancho de sobra; anidando los dos últimos en otro `VStack`, a su tamaño. Copia la forma de
+  `SubcategoryRowView`, no solo sus fuentes.
 - **Una etiqueta de VoiceOver en un contenedor tapa la cifra de dentro.** `AmountText` se etiqueta solo, pero la
   `accessibilityLabel` del `Button` o de la fila la sustituye: «¿Cuánto recibes al mes?» y nada más. ⇒ la etiqueta dice qué
   es y `.accessibilityValue` lleva la cifra con su divisa. Lo fija `LoteL28VoiceOverTests` (barrido de `Yala/App`).

@@ -16,3 +16,6 @@ corrida en frío tardó 632 s donde el mismo binario en caliente tardó 34 s («
 **How to apply:** tras arrancar, `simctl install` + `launch … -uitest` + 45 s + `terminate`, y después la corrida. Y antes de creerte que
 tu código es lento, repite el mismo binario en caliente. Para probar los dos tamaños de texto en un solo arranque, la prueba puede
 pedir el tamaño por un fichero y un bucle en el Mac aplicarlo con `simctl ui <udid> content_size` (molde: `LoteL28CapturasUITests`).
+
+**Tras un `simctl erase` pasa lo mismo** (30-dic-2026, Mini): el caso que en caliente tarda 38 s tardó 893 s. Si borras el
+simulador porque un test lo pide («modo teclado físico»), calienta la app antes de repetirlo.
