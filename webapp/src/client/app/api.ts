@@ -8,6 +8,7 @@ import type { Alerta, DatoDeReporte, DiaDeReporte } from "../../worker/lecturas/
 import type { CuentaConReglas, ModoDeRegla, Regla, TipoDeRegla } from "../../worker/lecturas/reglasCaptura";
 import type { TipoDeReparto } from "../../worker/repartoDePago";
 import type { Parte } from "../../worker/miParte";
+import type { CuotaTabla, MovimientoLeido } from "./conciliadorCuotas";
 import type { PorQueCuenta } from "../../worker/lecturas/cuentaSola";
 import type { Diseno } from "../../worker/lecturas/disenoTarjeta";
 import type { NoSeVincula } from "../../worker/lecturas/lineasDeTarjeta";
@@ -1838,6 +1839,11 @@ export function capturaDeFoto(imagen: string, idioma: string, zona: string | nul
   return postJson("/api/ia/captura/foto", { imagen, idioma, zona });
 }
 
+/** Lee una foto o una página escaneada de un estado de cuenta, ya reducida. No guarda nada: `lecturaConIA.ts` junta las páginas. */
+export function paginaDeEstado(imagen: string, zona: string | null): Promise<{ movimientos: MovimientoLeido[]; cuotas: CuotaTabla[] }> {
+  return postJson("/api/ia/estado-de-cuenta", { imagen, zona });
+}
+
 /** Transcribe y lee una nota de voz. Va en `multipart/form-data`: el navegador pone el `Content-Type` con su frontera. */
 export async function capturaDeVoz(audio: Blob, nombre: string, idioma: string, zona: string | null): Promise<RespuestaDeCaptura> {
   const form = new FormData();
@@ -2133,10 +2139,14 @@ export function analizarConciliacion(cuenta: string, periodo?: string): Promise<
 }
 
 export interface ResultadoDeConciliacion {
-  resultados: { id: string; estado: "creado" | "ya_estaba" | "corregido" | "deshecho" | "error"; campo?: string }[];
+  resultados: { id: string; estado: "creado" | "ya_estaba" | "corregido" | "deshecho" | "convertido" | "movido" | "en_bandeja" | "ajustado" | "error"; campo?: string }[];
   creados: number;
   ya_estaban: number;
   corregidos: number;
+  convertidos?: number;
+  movidos?: number;
+  en_bandeja?: number;
+  ajustado?: boolean;
   /** Los nombres del banco que Yala recordará. */
   aprendidos?: number;
   errores: number;

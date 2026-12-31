@@ -22,6 +22,10 @@
  * y no cuenta como falta ni como «solo en Yala» hasta que la persona contesta (`responder`). La segunda pasada con IA de la app
  * no está aquí: lleva su propio permiso.
  *
+ * En una tarjeta (`contexto.propone`), una «cuota k de n» que no es de ninguna compra en cuotas puede ser un gasto que ya está en Yala
+ * entero (`convertibles`, se ofrece pasarlo a cuotas) o una compra que falta (`propuestas`, se ofrece registrarla completa). Las piezas
+ * están en `conciliadorCuotas.ts`.
+ *
  * Los ajustes de saldo de Yala (saldo inicial, ajustes, «te deben») no se emparejan pero cuentan en el saldo; una
  * transferencia SÍ se empareja: el pago a la tarjeta es su pata en la tarjeta.
  *
@@ -35,6 +39,7 @@
 import { addDays, addMonths, monthEnd, monthStart, type Day } from "../../../../shared-core/src/logic/dates";
 import { cicloDe } from "../../worker/lecturas/tarjeta";
 import { numeroDeCuota as cuotaDelPago, plan, type Terminos } from "../../worker/lecturas/cuotasCalculo";
+import { avisoDe, convertibleDe, esSoloCapital, montoEnYala, numeroConInteres, propuestaDe, separar, SIN_CONTEXTO, sinInteresesIncluidos, type CompraPropuesta, type ContextoDeCuotas, type Convertible, type CuotaDelBanco } from "./conciliadorCuotas";
 
 /** La tolerancia de monto: la de la Bandeja para decir «ya lo tienes» (`InboxDuplicateCheck`). */
 export const TOLERANCIA_MONTO = 0.01;
@@ -67,6 +72,8 @@ export interface FilaBanco {
   moneda: string | null;
   /** La subcategoría que la persona ya enlazó con este texto del banco («Sí, es el mismo» de otro mes). */
   aprendida?: string | null;
+  /** Lo que dice la tabla de compras en cuotas del banco, si la fila viene de ahí. Su `dia` no es el del cobro. */
+  cuota?: CuotaDelBanco;
 }
 
 /** Un registro de Yala en esa cuenta. */
@@ -87,6 +94,8 @@ export interface RegistroYala {
    * ajuste que lo compensó. Con un «Sí», esa parte del ajuste se deshace (`AjusteDelCierre`).
    */
   ajuste_cierre?: string;
+  /** Es el interés de una cuota que apuntó el iPhone: de qué compra (su id) y de qué cuota. */
+  interes?: { compra: string; numero: number };
 }
 
 export interface Periodo {
@@ -107,6 +116,10 @@ export interface LineaAnalizada {
   anteriores: RegistroYala[];
   /** Los registros de los últimos días de antes del período: el banco pudo asentarlos ya dentro. */
   previos?: RegistroYala[];
+  /** Lo que hace falta saber de antes para proponer cuotas; solo en una tarjeta de crédito. */
+  contexto?: ContextoDeCuotas;
+  /** Las cuentas de la misma moneda a las que se puede mover un registro: `[id, nombre]`, efectivo primero. */
+  destinos?: [string, string][];
 }
 
 export interface Analisis {
@@ -127,6 +140,8 @@ export interface Analisis {
   memoria?: [string, string][];
   /** La nube puede aprender nombres (web9_03 aplicada). */
   aprende?: boolean;
+  /** La nube puede guardar en la Bandeja lo que se deja para revisar (web9_21 aplicada). */
+  bandeja?: boolean;
 }
 
 
@@ -178,6 +193,8 @@ export interface CuotaRegistrada {
   /** Qué cuota es (1…n), si se supo. */
   numero: number | null;
   de: number;
+  /** El interés de esa cuota que Yala ya apuntó y que el banco cobró dentro de ella. */
+  interes?: RegistroYala;
 }
 
 export interface MontoDistinto {
@@ -201,6 +218,10 @@ export interface Resultado {
   posibles: ParPosible[];
   /** Los registros de antes del período que ningún par usa: también pueden ser un cobro de este. */
   previosLibres: RegistroYala[];
+  /** Compras que Yala tiene como un solo gasto y el banco cobra en cuotas. */
+  convertibles: Convertible[];
+  /** La compra completa detrás de cada cuota que Yala no tiene, por el id de la fila. */
+  propuestas: Record<number, CompraPropuesta>;
   /** El saldo de Yala al empezar el período. */
   saldoInicial: number;
   /** El inicial más todo lo del banco en el período, en el modelo de Yala. */
@@ -213,9 +234,9 @@ export interface Resultado {
 const redondear = (v: number) => Math.round(v * 10_000) / 10_000;
 
 export const diferencia = (m: MontoDistinto) => redondear(m.banco.monto - m.yala.monto);
-export const comparados = (r: Resultado) => r.coinciden.length + r.montoDistinto.length + r.faltan.length + r.cuotasRegistradas.length + r.posibles.length;
+export const comparados = (r: Resultado) => r.coinciden.length + r.montoDistinto.length + r.faltan.length + r.cuotasRegistradas.length + r.posibles.length + r.convertibles.length;
 export const cuadra = (a: number, b: number) => Math.abs(a - b) < TOLERANCIA_SALDO;
-export const cuadraSinCambios = (r: Resultado) => r.faltan.length === 0 && r.montoDistinto.length === 0 && r.soloEnYala.length === 0 && r.posibles.length === 0 && cuadra(r.saldoYala, r.saldoBanco);
+export const cuadraSinCambios = (r: Resultado) => r.faltan.length === 0 && r.montoDistinto.length === 0 && r.soloEnYala.length === 0 && r.posibles.length === 0 && r.convertibles.length === 0 && cuadra(r.saldoYala, r.saldoBanco);
 
 // ─── Piezas ────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -340,13 +361,14 @@ export function marcaDeCuota(texto: string): MarcaDeCuota | null {
 
 /** La marca de una fila: en el crudo o en el nombre (la que trae números gana). */
 export function marcaDeFila(b: FilaBanco): MarcaDeCuota | null {
+  if (b.cuota) return { numero: b.cuota.numero, de: b.cuota.de };
   const crudo = marcaDeCuota(b.crudo);
   if (crudo && crudo.numero !== null) return crudo;
   return marcaDeCuota(b.nombre) ?? crudo;
 }
 
 /**
- * Qué cuota de `compra` es la fila, o `undefined` si no lo es: un cargo, del número de cuotas que dice el banco, con el
+ * Qué cuota de `compra` es la fila (el monto de la cuota, o solo su capital si el banco pone el interés aparte), o `undefined` si no lo es: un cargo, del número de cuotas que dice el banco, con el
  * monto de esa cuota en el plan de Yala. El número es el del texto; sin él, el que toca en el pago del ciclo; sin pago,
  * cualquiera cuyo monto case (`null`).
  */
@@ -356,12 +378,13 @@ export function numeroDeCuota(b: FilaBanco, compra: RegistroYala, marca: MarcaDe
   const p = plan(t.monto, t.tea, t.cuotas);
   if (!p) return undefined;
   if (marca.de !== null && marca.de !== t.cuotas) return undefined;
+  const esElMonto = (f: { cuota: number; capital: number; interes: number }) => mismoMonto(-b.monto, f.cuota) || (f.interes > 0 && mismoMonto(-b.monto, f.capital));
   const numero = marca.numero ?? (pago ? cuotaDelPago(t, pago) : null);
   if (numero !== null) {
     const fila = p.filas[numero - 1];
-    return fila && mismoMonto(-b.monto, fila.cuota) ? numero : undefined;
+    return fila && esElMonto(fila) ? numero : undefined;
   }
-  return p.filas.some((f) => mismoMonto(-b.monto, f.cuota)) ? null : undefined;
+  return p.filas.some(esElMonto) ? null : undefined;
 }
 
 const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
@@ -393,6 +416,7 @@ export function conciliar(e: {
   pago?: Day | null;
   /** Los registros de los últimos días de antes del período: solo se preguntan, nunca se emparejan solos. */
   previos?: readonly RegistroYala[];
+  contexto?: ContextoDeCuotas;
 }): Resultado {
   const r: Resultado = {
     coinciden: [],
@@ -405,11 +429,14 @@ export function conciliar(e: {
     comprasEnCuotasSinFila: [],
     posibles: [],
     previosLibres: [],
+    convertibles: [],
+    propuestas: {},
     saldoInicial: e.saldoInicial,
     saldoBanco: 0,
     saldoYala: 0,
   };
   const pago = e.pago ?? null;
+  const contexto = e.contexto ?? SIN_CONTEXTO;
   const delBanco: FilaBanco[] = [];
   for (const f of e.banco) {
     const moneda = f.moneda?.trim().toUpperCase() ?? "";
@@ -423,7 +450,7 @@ export function conciliar(e: {
   // Con alguna compra en cuotas en juego, las filas con «CUOTA» esperan a la pasada de cuotas. Sin ninguna, nada cambia.
   const comprasDelPeriodo = emparejables.filter((y) => !!y.cuotas);
   const anteriores = (e.cuotasAnteriores ?? []).filter((y) => !!y.cuotas && !dentro(y.dia, e.periodo));
-  const hayCuotas = comprasDelPeriodo.length > 0 || anteriores.length > 0;
+  const hayCuotas = comprasDelPeriodo.length > 0 || anteriores.length > 0 || delBanco.some((f) => !!f.cuota);
   const marcas = new Map<number, MarcaDeCuota>();
   if (hayCuotas) {
     for (const f of delBanco) {
@@ -436,6 +463,8 @@ export function conciliar(e: {
   const yalaUsado = new Set<string>();
   /** Las parejas en cuotas: en el saldo del banco cuentan por lo que Yala tiene (la compra entera). */
   const enCuotas = new Map<number, number>();
+  /** Los intereses de Yala que el banco cobró dentro de una cuota ya registrada: cuentan en los dos lados. */
+  let interesesDelBanco = 0;
 
   // Pasada 1: mismo monto, fecha cercana.
   const mismoMontoYFecha = (filas: FilaBanco[]) => {
@@ -460,30 +489,51 @@ export function conciliar(e: {
   mismoMontoYFecha(delBanco.filter((b) => !marcas.has(b.id)));
 
   if (hayCuotas) {
-    // Pasada de cuotas: cada fila con «CUOTA», con la compra cuyo plan da ese monto en esa cuota.
+    // Pasada de cuotas: cada fila con «CUOTA» o de la tabla de cuotas, con la compra cuyo plan da ese monto en esa cuota. Primero las
+    // que cuadran al céntimo: una que solo se parece no le quita la compra a otra.
     const compraUsada = new Set<string>();
     const candidatas = [...comprasDelPeriodo, ...anteriores];
     const conMarca = delBanco.filter((b) => marcas.has(b.id)).sort(porFecha);
-    for (const b of conMarca) {
-      const marca = marcas.get(b.id)!;
-      const opciones: [RegistroYala, number | null][] = [];
-      for (const compra of candidatas) {
-        if (compraUsada.has(compra.id)) continue;
-        const n = numeroDeCuota(b, compra, marca, pago);
-        if (n !== undefined) opciones.push([compra, n]);
-      }
-      const elegida = elegir(opciones, b);
-      if (!elegida || !elegida[0].cuotas) continue;
-      const [compra, numero] = elegida;
+    /** La fila `b` es la cuota `numero` de `compra`: se lleva también su interés, salvo que el banco lo liste aparte. */
+    const anotar = (b: FilaBanco, compra: RegistroYala, numero: number | null) => {
       compraUsada.add(compra.id);
       bancoUsado.add(b.id);
+      const suyos = emparejables.filter((y) => y.interes?.compra === compra.id && !yalaUsado.has(y.id));
+      const interes = esSoloCapital(b, compra, numero) ? undefined : (suyos.find((y) => y.interes!.numero === numero) ?? suyos[0]);
+      if (interes) yalaUsado.add(interes.id);
       if (comprasDelPeriodo.some((c) => c.id === compra.id) && !yalaUsado.has(compra.id)) {
         yalaUsado.add(compra.id);
-        enCuotas.set(b.id, compra.monto);
+        enCuotas.set(b.id, compra.monto + (interes?.monto ?? 0));
         r.coinciden.push({ banco: b, yala: compra, otroNombre: !casaConFila(compra.nombre, b), enCuotas: true });
       } else {
-        r.cuotasRegistradas.push({ banco: b, compra, numero, de: compra.cuotas!.cuotas });
+        interesesDelBanco += interes?.monto ?? 0;
+        r.cuotasRegistradas.push({ banco: b, compra, numero, de: compra.cuotas!.cuotas, ...(interes ? { interes } : {}) });
       }
+    };
+    for (const exacta of [true, false]) {
+      for (const b of conMarca) {
+        if (bancoUsado.has(b.id)) continue;
+        const marca = marcas.get(b.id)!;
+        const opciones: [RegistroYala, number | null][] = [];
+        for (const compra of candidatas) {
+          if (compraUsada.has(compra.id)) continue;
+          const n = exacta ? numeroDeCuota(b, compra, marca, pago) : numeroConInteres(b, compra, marca);
+          if (n !== undefined) opciones.push([compra, n]);
+        }
+        const elegida = elegir(opciones, b);
+        if (elegida) anotar(b, elegida[0], elegida[1]);
+      }
+    }
+
+    // La cuota de este mes ya se registró como un gasto suelto. La fecha de una fila de la tabla no es la del cobro, así que la ventana
+    // de días no sirve.
+    for (const b of conMarca) {
+      if (!b.cuota || bancoUsado.has(b.id)) continue;
+      const suelta = emparejables.find((y) => !yalaUsado.has(y.id) && !y.cuotas && mismoMonto(y.monto, b.monto) && casaConFila(y.nombre, b));
+      if (!suelta) continue;
+      bancoUsado.add(b.id);
+      yalaUsado.add(suelta.id);
+      r.coinciden.push({ banco: b, yala: suelta, otroNombre: false, enCuotas: false });
     }
 
     // Una compra del período cuya cuota el banco lista sin la palabra: nombre parecido y el monto de una de sus cuotas.
@@ -497,12 +547,35 @@ export function conciliar(e: {
       if (!compra) continue;
       bancoUsado.add(b.id);
       yalaUsado.add(compra.id);
-      enCuotas.set(b.id, compra.monto);
+      const interes = emparejables.find((y) => y.interes?.compra === compra.id && !yalaUsado.has(y.id));
+      if (interes) yalaUsado.add(interes.id);
+      enCuotas.set(b.id, compra.monto + (interes?.monto ?? 0));
       r.coinciden.push({ banco: b, yala: compra, otroNombre: false, enCuotas: true });
     }
 
     // Las filas con «CUOTA» que no son de ninguna compra en cuotas se comparan como cualquier otra.
     mismoMontoYFecha(delBanco.filter((b) => marcas.has(b.id)));
+  }
+
+  // La compra que Yala tiene como un solo gasto. Va antes de «monto distinto», que ofrecería cambiar el total por la cuota.
+  if (contexto.propone) {
+    const tomadas = new Set<string>();
+    // Primero las que casan por nombre: una con otro nombre no le quita el gasto a la suya.
+    for (const soloPorNombre of [true, false]) {
+      for (const b of delBanco) {
+        if (bancoUsado.has(b.id)) continue;
+        const gastos = [...emparejables, ...contexto.historial].filter((y) => !tomadas.has(y.id) && (!soloPorNombre || casaConFila(y.nombre, b)));
+        const par = convertibleDe(b, gastos, pago, e.periodo.hasta);
+        if (!par) continue;
+        const yaContada = yalaUsado.has(par.yala.id) || par.yala.dia < e.periodo.desde;
+        bancoUsado.add(b.id);
+        yalaUsado.add(par.yala.id);
+        tomadas.add(par.yala.id);
+        enCuotas.set(b.id, yaContada ? 0 : par.yala.monto);
+        r.convertibles.push({ banco: b, ...par, yaContada });
+      }
+    }
+    r.convertibles.sort((x, y) => porFecha(x.banco, y.banco));
   }
 
   // La liquidación: mismo monto y nombre parecido, con un fin de semana en medio y sin otra pareja posible.
@@ -568,10 +641,36 @@ export function conciliar(e: {
   r.saldoBanco = redondear(
     e.saldoInicial + suma(delBanco.filter((b) => !fuera.has(b.id)).map((b) => enCuotas.get(b.id) ?? b.monto)) + suma(r.comprasEnCuotasSinFila.map((y) => y.monto)) -
       // Lo del período anterior ya está en el saldo inicial: mientras no se diga que va aparte, el banco no lo suma otra vez.
-      suma(r.posibles.filter((p) => p.previo).map((p) => p.banco.monto)),
+      suma(r.posibles.filter((p) => p.previo).map((p) => p.banco.monto)) +
+      interesesDelBanco,
   );
   r.saldoYala = redondear(e.saldoInicial + suma(deYala.map((y) => y.monto)));
+
+  if (contexto.propone) {
+    const registros = [...emparejables, ...anteriores, ...contexto.historial];
+    for (const fila of [...r.faltan, ...r.posibles.map((p) => p.banco), ...r.convertibles.map((c) => c.banco)]) {
+      const propuesta = propuestaDe(fila, pago, e.periodo.hasta);
+      if (!propuesta) continue;
+      const aviso = avisoDe(propuesta, fila, contexto, registros, pago);
+      r.propuestas[fila.id] = aviso ? { ...propuesta, aviso } : propuesta;
+      // El banco listó además la compra entera: es la misma, y ya va en la propuesta.
+      const { montoOriginal, fechaCompra } = fila.cuota ?? {};
+      if (!montoOriginal || !fechaCompra) continue;
+      const entera = r.faltan.find((o) => o.id !== fila.id && !o.cuota && mismoMonto(-o.monto, montoOriginal) && casaConFila(o.nombre, fila) && Math.abs(enDias(o.dia) - enDias(fechaCompra)) <= DIAS_LIQUIDACION);
+      if (!entera) continue;
+      r.faltan = r.faltan.filter((f) => f.id !== entera.id);
+      r.saldoBanco = redondear(r.saldoBanco - entera.monto);
+    }
+  }
   return r;
+}
+
+/**
+ * El resultado que se enseña, desde el que salió de comparar: primero los gastos que la persona dijo que no son la compra de su cuota,
+ * luego lo que contestó en «¿Son el mismo gasto?» y al final el interés que ya va con una compra que se registra completa.
+ */
+export function resultadoVisto(original: Resultado, d: { separadas: ReadonlySet<number>; respuestas: Respuestas; completas: ReadonlySet<number> }): Resultado {
+  return sinInteresesIncluidos(responder(d.respuestas, separar(d.separadas, original)), d.completas);
 }
 
 // ─── ¿Son el mismo gasto? ──────────────────────────────────────────────────────────────────────────────────────
@@ -776,19 +875,43 @@ export function sugerirSubcategoria(b: FilaBanco, a: Pick<Analisis, "comercios" 
   return (igual ?? comercios.find(([n]) => casaConFila(n, b)))?.[1] ?? null;
 }
 
-/**
- * El saldo con el que Yala terminaría el período según lo marcado: suma lo que falta y se registra y cambia los montos que
- * se corrigen. Las cuotas ya registradas que la persona marca igual (salen desmarcadas) suman como una falta.
- */
-export function saldoFinal(r: Resultado, marcadas: { faltan: ReadonlySet<number>; corregidos: ReadonlySet<number>; cuotas?: ReadonlySet<number> }): number {
-  const cuotas = marcadas.cuotas ?? new Set<number>();
+/** Lo elegido en una línea, por el id de la fila del banco (`movidos`, por el del registro). */
+export interface Elegido {
+  faltan: ReadonlySet<number>;
+  corregidos: ReadonlySet<number>;
+  /** Cuotas ya registradas que la persona marca igual: suman como una falta. */
+  cuotas?: ReadonlySet<number>;
+  /** Registros de «solo en Yala» que se van a otra cuenta. */
+  movidos?: ReadonlySet<string>;
+  /** Las cuotas que entran con su compra completa, y las compras (ya corregidas por la persona) de cada una. */
+  completas?: ReadonlySet<number>;
+  /** Los gastos que pasan a cuotas. */
+  convertidos?: ReadonlySet<number>;
+  propuestas?: Record<number, CompraPropuesta>;
+}
+
+/** Lo que se le suma al monto de una cuota para tener su compra completa; 0 si entra solo la cuota. */
+const deMasDe = (r: Resultado, f: FilaBanco, e: Elegido): number => {
+  const p = e.completas?.has(f.id) ? (e.propuestas ?? r.propuestas)[f.id] : undefined;
+  return p ? montoEnYala(p) - f.monto : 0;
+};
+/** Lo que un gasto suma al pasar a cuotas: el interés de las que ya se cobraron. */
+const alConvertir = (r: Resultado, e: Elegido) => suma(r.convertibles.filter((c) => e.convertidos?.has(c.banco.id)).map((c) => montoEnYala(c.compra) - c.yala.monto));
+
+/** El saldo con el que Yala terminaría el período según lo elegido. */
+export function saldoFinal(r: Resultado, e: Elegido): number {
   return redondear(
     r.saldoYala +
-      suma(r.faltan.filter((f) => marcadas.faltan.has(f.id)).map((f) => f.monto)) +
-      suma(r.cuotasRegistradas.filter((c) => cuotas.has(c.banco.id)).map((c) => c.banco.monto)) +
-      suma(r.montoDistinto.filter((m) => marcadas.corregidos.has(m.banco.id)).map(diferencia)),
+      suma(r.faltan.filter((f) => e.faltan.has(f.id)).map((f) => f.monto + deMasDe(r, f, e))) +
+      suma(r.cuotasRegistradas.filter((c) => e.cuotas?.has(c.banco.id)).map((c) => c.banco.monto)) +
+      suma(r.montoDistinto.filter((m) => e.corregidos.has(m.banco.id)).map(diferencia)) -
+      suma(r.soloEnYala.filter((y) => e.movidos?.has(y.id)).map((y) => y.monto)) +
+      alConvertir(r, e),
   );
 }
+
+/** El saldo del banco en el modelo de Yala: una compra completa cuenta entera aunque el banco solo haya cobrado una cuota. */
+export const saldoDelBanco = (r: Resultado, e: Elegido): number => redondear(r.saldoBanco + suma(r.faltan.map((f) => deMasDe(r, f, e))) + alConvertir(r, e));
 
 // ─── Las dos monedas ───────────────────────────────────────────────────────────────────────────────────────────
 
@@ -825,6 +948,7 @@ export interface EntradaLinea {
   saldoInicial: number;
   cuotasAnteriores?: readonly RegistroYala[];
   previos?: readonly RegistroYala[];
+  contexto?: ContextoDeCuotas;
 }
 
 export interface ResultadoLinea {
@@ -851,6 +975,7 @@ export function conciliarLineas(banco: readonly FilaBanco[], entradas: readonly 
       cuotasAnteriores: entrada.cuotasAnteriores ?? [],
       pago,
       previos: entrada.previos ?? [],
+      ...(entrada.contexto ? { contexto: entrada.contexto } : {}),
     });
     if (i === 0) resultado.otraMoneda.push(...reparto.otraMoneda);
     return { linea: entrada.linea, resultado };
@@ -906,6 +1031,16 @@ export interface LoteDeAplicar {
   aprender?: [string, string, string][];
   /** `[ajuste del cierre anterior, registro que compensaba]`: esa parte del ajuste se deshace. */
   deshacer?: [string, string][];
+  /** La compra completa detrás de una cuota: `[id, día, total, nota, índice en subs, cuotas, TEA, primer pago]`. */
+  compras?: [string, Day, number, string, number, number, number, Day][];
+  /** Un gasto que pasa a cuotas: `[id, cuotas, TEA, primer pago]`. */
+  convertir?: [string, number, number, Day][];
+  /** `[registro, cuenta]`. */
+  mover?: [string, string][];
+  /** Lo que se deja para revisar: `[id, día, monto, nota, texto del banco, índice en subs, sus cuotas]`. */
+  bandeja?: [string, Day, number, string, string, number, [number, number, Day] | null][];
+  /** El ajuste de saldo del cierre: `[id, día, monto, nota]`. */
+  ajustar?: [string, Day, number, string];
 }
 
 /** Las filas que caben en un lote: el Worker no acepta cuerpos de más de 4 KB. */
@@ -918,10 +1053,25 @@ const bytes = (v: unknown) => new TextEncoder().encode(JSON.stringify(v)).length
 /** La nota de un faltante: el texto del banco, de una línea y hasta 120 caracteres. */
 export const notaDe = (b: FilaBanco) => [...(b.crudo || b.nombre).replace(/[\p{Cc}]/gu, " ").replace(/\s+/g, " ").trim()].slice(0, NOTA_MAX).join("");
 
+/** Parte `filas` en lotes de hasta 25 y bajo el tope de bytes. */
+function partir<T>(filas: readonly T[], armar: (filas: T[]) => LoteDeAplicar): LoteDeAplicar[] {
+  const out: LoteDeAplicar[] = [];
+  let actual: T[] = [];
+  for (const f of filas) {
+    if (actual.length > 0 && (actual.length >= APLICAR_MAX_FILAS || bytes(armar([...actual, f])) > APLICAR_MAX_BYTES)) {
+      out.push(armar(actual));
+      actual = [];
+    }
+    actual.push(f);
+  }
+  if (actual.length > 0) out.push(armar(actual));
+  return out;
+}
+
 /**
  * Los lotes de una línea: primero lo que se crea, después lo que se corrige, los ajustes que se deshacen y al final los nombres
  * que se aprenden, cada uno en lotes de hasta 25 filas y bajo el tope de bytes. `ids` da el id de cada faltante (lo pone la página una vez, para que
- * reintentar no duplique) y `subcategoria`, la elegida para cada uno.
+ * reintentar no duplique), `subcategoria`, la elegida para cada uno, y `nota`, su nombre.
  */
 export function lotesDeAplicar(
   linea: string,
@@ -931,25 +1081,64 @@ export function lotesDeAplicar(
   subcategoria: (b: FilaBanco) => string | null = () => null,
   aprender: readonly [string, string, string][] = [],
   deshacer: readonly [string, string][] = [],
+  nota: (b: FilaBanco) => string = notaDe,
 ): LoteDeAplicar[] {
-  const out: LoteDeAplicar[] = [];
-  const partir = <T>(filas: readonly T[], armar: (filas: T[]) => LoteDeAplicar) => {
-    let actual: T[] = [];
-    for (const f of filas) {
-      if (actual.length > 0 && (actual.length >= APLICAR_MAX_FILAS || bytes(armar([...actual, f])) > APLICAR_MAX_BYTES)) {
-        out.push(armar(actual));
-        actual = [];
-      }
-      actual.push(f);
-    }
-    if (actual.length > 0) out.push(armar(actual));
-  };
-  partir(crear, (filas) => {
-    const subs = [...new Set(filas.map(subcategoria).filter((x): x is string => !!x))];
-    return { linea, crear: filas.map((b) => [ids(b), b.dia, b.monto, notaDe(b), subs.indexOf(subcategoria(b) ?? "")]), ...(subs.length > 0 ? { subs } : {}) };
-  });
-  partir(corregir, (filas) => ({ linea, corregir: filas.map((m) => [m.yala.id, m.banco.monto]) }));
-  partir(deshacer, (filas) => ({ linea, deshacer: [...filas] }));
-  partir(aprender, (filas) => ({ linea, aprender: [...filas] }));
-  return out;
+  return [
+    ...partir(crear, (filas) => {
+      const subs = subsDe(filas, subcategoria);
+      return { linea, crear: filas.map((b) => [ids(b), b.dia, b.monto, nota(b), subs.indexOf(subcategoria(b) ?? "")]), ...(subs.length > 0 ? { subs } : {}) };
+    }),
+    ...partir(corregir, (filas) => ({ linea, corregir: filas.map((m) => [m.yala.id, m.banco.monto]) })),
+    ...partir(deshacer, (filas) => ({ linea, deshacer: [...filas] })),
+    ...partir(aprender, (filas) => ({ linea, aprender: [...filas] })),
+  ];
+}
+
+const subsDe = (filas: readonly FilaBanco[], subcategoria: (b: FilaBanco) => string | null) => [...new Set(filas.map(subcategoria).filter((x): x is string => !!x))];
+const terminosDe = (c: CompraPropuesta): [number, number, Day] => [c.cuotas, c.tea, c.primerPago];
+
+/**
+ * Los lotes de lo demás que la persona decidió (YAL-868): los registros que se mueven y los gastos que pasan a cuotas se guardan
+ * siempre; de lo marcado, `compras` son las que se registran completas y `bandeja`, lo que se deja para revisar (con su compra, si la
+ * lleva).
+ */
+export function lotesDeCuotasYBandeja(
+  linea: string,
+  o: {
+    mover: readonly [string, string][];
+    convertir: readonly Convertible[];
+    compras: readonly FilaBanco[];
+    bandeja: readonly FilaBanco[];
+    compraDe: (b: FilaBanco) => CompraPropuesta | undefined;
+    ids: (b: FilaBanco) => string;
+    subcategoria: (b: FilaBanco) => string | null;
+    nota: (b: FilaBanco) => string;
+  },
+): LoteDeAplicar[] {
+  const crudo = (b: FilaBanco) => [...b.crudo].slice(0, 300).join("");
+  return [
+    ...partir(o.mover, (filas) => ({ linea, mover: [...filas] })),
+    ...partir(o.convertir, (filas) => ({ linea, convertir: filas.map((c) => [c.yala.id, ...terminosDe(c.compra)]) })),
+    ...partir(
+      o.compras.flatMap((b) => {
+        const c = o.compraDe(b);
+        return c ? [{ b, c }] : [];
+      }),
+      (filas) => {
+        const subs = subsDe(filas.map((x) => x.b), o.subcategoria);
+        return { linea, compras: filas.map(({ b, c }) => [o.ids(b), c.fecha, c.monto, o.nota(b), subs.indexOf(o.subcategoria(b) ?? ""), ...terminosDe(c)]), ...(subs.length > 0 ? { subs } : {}) };
+      },
+    ),
+    ...partir(o.bandeja, (filas) => {
+      const subs = subsDe(filas, o.subcategoria);
+      return {
+        linea,
+        bandeja: filas.map((b) => {
+          const c = o.compraDe(b);
+          return [o.ids(b), c?.fecha ?? b.dia, c ? -c.monto : b.monto, o.nota(b), crudo(b), subs.indexOf(o.subcategoria(b) ?? ""), c ? terminosDe(c) : null];
+        }),
+        ...(subs.length > 0 ? { subs } : {}),
+      };
+    }),
+  ];
 }

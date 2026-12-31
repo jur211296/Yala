@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-conciliar-lectura
-status: backlog
+status: done
 priority: medium
 area: "web, accounts"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - webapp/src/client/app/Conciliador.tsx
@@ -49,3 +49,12 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución
+
+Terminado el 2026-12-30 (YAL-868). Pruebas en `webapp/test/paridad3-conciliar/pdf.test.ts` y `lectura.test.ts`.
+
+- **CTA-09** Conciliar acepta hasta 10 fotos o capturas y PDF escaneados. Los lee la IA con el permiso de la cuenta y el mismo límite gratis que el iPhone. Si una página no se lee, lo dice antes de comparar y deja volver a leer solo esa. Ni Excel ni CSV, como en el iPhone.
+- **CTA-10** Un PDF con contraseña se abre en el navegador con la que escribe la persona. Ni el archivo ni la contraseña se envían.
+- **CTA-17** Decidido: no se iguala. Un PDF con texto se lee en el navegador, hasta 60 páginas; las fotos y los escaneados los lee la IA, hasta 10. La explicación de privacidad de la web dice las dos cosas.
+- Falta para que funcione: desplegar el gateway antes que la web.

@@ -200,6 +200,11 @@ const SAME_AS_SPANISH = new Set([
   "porGrupo",
   // «Restante: S/ 10.00» es igual en portugués (`groups.expense.remainingAmount`; YAL-902).
   "restante",
+  // «Compra completa», «Ajustar …» y «Ajuste de saldo» son iguales en portugués (`conciliadorTarjeta.purchases.whole`,
+  // `conciliador.done.adjust` y `account.adjustmentNote`; YAL-868).
+  "compraCompleta",
+  "ajustar",
+  "ajusteRegistro",
 ]);
 
 const ALL: Lang[] = LANGS.map((l) => l.code);

@@ -1,6 +1,6 @@
 /**
  * Leer un estado de cuenta en el navegador (paridad web 2/9): el texto de un PDF y, de ese texto, los movimientos. Sin
- * dependencias, sin red y sin IA: el PDF no sale del navegador. Lo usa `Conciliador.tsx` y lo prueba
+ * dependencias, sin red y sin IA: un PDF con texto no sale del navegador. Lo usa `Conciliador.tsx` y lo prueba
  * `test/paridad/conciliador.test.ts`.
  *
  * El iPhone lee el estado de cuenta con IA (`EstadoDeCuentaLector`), que cuesta. La web no gasta: lee el texto que el
@@ -11,7 +11,8 @@
  *    (`Tj`, `TJ`, `'` y `"`, con la posición de `Tm`, `Td`, `cm` y los formularios `Do`). Cada fuente traduce sus códigos
  *    con su `ToUnicode` o, si no tiene, con `WinAnsi` y sus `Differences`; sus anchos dicen dónde acaba cada trozo. Los
  *    trozos de la misma altura forman una línea, y los que quedan cerca, una celda.
- *    Un PDF cifrado (`/Encrypt`) o escaneado (sin texto) no se puede leer: lo dice, y la página ofrece pegar el texto.
+ *    Un PDF con contraseña se abre aquí con la que escribe la persona (`pdfCifrado.ts`). Uno escaneado no trae texto: sus páginas
+ *    son imágenes (`paginasEscaneadas`) y las lee la IA, con permiso (`lecturaConIA.ts`).
  * 2. `leerMovimientos`: de cada línea que empieza por una fecha, la descripción y el monto. Las cabeceras de columna
  *    (CARGO, ABONO, SALDO, S/, US$…) dicen, por la posición, el signo y la moneda de cada monto. Sin ellas: en una tarjeta,
  *    lo escrito en positivo es un consumo y lo negativo (o «CR», o «PAGO») un abono; en una cuenta, el saldo de la línea
@@ -19,6 +20,7 @@
  */
 import type { Day } from "../../../../shared-core/src/logic/dates";
 import type { FilaBanco, Periodo } from "./conciliadorMotor";
+import { abrirCifrado, type Cifrado, type Descifrar } from "./pdfCifrado";
 
 /** El tope del PDF: los de un banco pesan bastante menos. */
 export const PDF_MAX_BYTES = 15 * 1024 * 1024;
@@ -29,7 +31,8 @@ export const MOVIMIENTOS_MAX = 1500;
 /** El texto que se puede pegar. */
 export const TEXTO_MAX = 400_000;
 
-export type MotivoPdf = "no_es_pdf" | "cifrado" | "sin_texto";
+/** `cifrado`: pide contraseña. `clave_incorrecta`: la que se escribió no lo abre. `cifrado_raro`: un cifrado que no se sabe leer. */
+export type MotivoPdf = "no_es_pdf" | "cifrado" | "clave_incorrecta" | "cifrado_raro" | "sin_texto";
 export class PdfIlegible extends Error {
   constructor(readonly motivo: MotivoPdf) {
     super(motivo);
@@ -242,10 +245,13 @@ interface Objeto {
   valor: Valor;
   /** El flujo, ya descomprimido; `null` si su filtro no se sabe leer. */
   flujo?: Uint8Array | null;
+  /** Los bytes de una imagen, sin contraseña pero con sus filtros (`JPEG`…). */
+  imagen?: Uint8Array;
 }
 
 class Documento {
   readonly objetos = new Map<number, Objeto>();
+  cifrado = false;
 
   get(v: Valor | undefined, profundidad = 0): Valor | undefined {
     if (esRef(v) && profundidad < 20) return this.get(this.objetos.get(v.r)?.valor, profundidad + 1);
@@ -281,23 +287,93 @@ class Documento {
   }
 }
 
+/** `ASCII85Decode`: cinco letras por cada cuatro bytes. */
+function deAscii85(datos: Uint8Array): Uint8Array {
+  const out: number[] = [];
+  let grupo: number[] = [];
+  const soltar = (n: number) => {
+    const v = [...grupo, 84, 84, 84, 84].slice(0, 5).reduce((a, x) => a * 85 + x, 0);
+    for (let k = 0; k < n; k++) out.push(Math.floor(v / 256 ** (3 - k)) & 255);
+    grupo = [];
+  };
+  for (const c of datos) {
+    if (c === 0x7e) break;
+    if (c === 0x7a && grupo.length === 0) out.push(0, 0, 0, 0);
+    else if (c >= 0x21 && c <= 0x75) {
+      grupo.push(c - 0x21);
+      if (grupo.length === 5) soltar(4);
+    }
+  }
+  if (grupo.length > 1) soltar(grupo.length - 1);
+  return Uint8Array.from(out);
+}
+
 async function decodificar(d: Dic, crudo: Uint8Array, doc: Documento): Promise<Uint8Array | null> {
   const filtros = doc.lista(d.get("Filter")).map((f) => doc.nombre(f));
   let datos: Uint8Array | null = crudo;
   for (const f of filtros) {
     if (!datos) return null;
-    if (f === "FlateDecode" || f === "Fl") datos = (await inflar(datos, "deflate")) ?? (await inflar(datos.subarray(2), "deflate-raw"));
+    if (f === "Crypt") continue;
+    if (f === "ASCII85Decode" || f === "A85") datos = deAscii85(datos);
+    else if (f === "FlateDecode" || f === "Fl") datos = (await inflar(datos, "deflate")) ?? (await inflar(datos.subarray(2), "deflate-raw"));
     else return null;
   }
   return datos;
 }
 
-async function abrir(bytes: Uint8Array): Promise<Documento> {
+const aBytes = (s: string): Uint8Array => Uint8Array.from(s, (c) => c.charCodeAt(0) & 255);
+
+/** El último `/Encrypt` y el `/ID` del final del fichero o de una tabla `XRef`. */
+function cifradoDe(s: string, doc: Documento): Cifrado | null {
+  const tras = (clave: string): Valor | undefined => {
+    const i = s.lastIndexOf(clave);
+    if (i < 0) return undefined;
+    const l = new Lector(s);
+    l.i = i + clave.length;
+    return l.valor();
+  };
+  const marcas = [...s.matchAll(/\/Encrypt(?=\s*(?:\d+\s+\d+\s+R|<<))/g)];
+  const ultima = marcas.at(-1);
+  if (!ultima) return null;
+  const l = new Lector(s);
+  l.i = ultima.index + "/Encrypt".length;
+  const e = doc.dic(l.valor());
+  if (!e) throw new PdfIlegible("cifrado_raro");
+  const bytes = (v: Valor | undefined) => {
+    const x = doc.get(v);
+    return esCadena(x) ? aBytes(x.s) : new Uint8Array(0);
+  };
+  const version = doc.num(e.get("V")) ?? 0;
+  const revision = doc.num(e.get("R")) ?? 0;
+  if (doc.nombre(e.get("Filter")) !== "Standard" || ![1, 2, 4, 5].includes(version) || revision < 2 || revision > 6) throw new PdfIlegible("cifrado_raro");
+  let metodo: Cifrado["metodo"] = "rc4";
+  if (version >= 4) {
+    const cual = doc.nombre(e.get("StmF")) ?? "Identity";
+    const cfm = cual === "Identity" ? "None" : doc.nombre(doc.dic(doc.dic(e.get("CF"))?.get(cual))?.get("CFM"));
+    const m = { None: "ninguno", V2: "rc4", AESV2: "aes", AESV3: "aes256" }[cfm ?? "None"] as Cifrado["metodo"] | undefined;
+    if (!m) throw new PdfIlegible("cifrado_raro");
+    metodo = m;
+  }
+  const largo = version === 1 ? 40 : version === 4 ? 128 : version === 5 ? 256 : (doc.num(e.get("Length")) ?? 40);
+  const id = doc.get(tras("/ID"));
+  return {
+    version, revision, metodo,
+    largoClave: Math.max(5, Math.min(32, largo / 8)),
+    o: bytes(e.get("O")), u: bytes(e.get("U")), oe: bytes(e.get("OE")), ue: bytes(e.get("UE")),
+    permisos: doc.num(e.get("P")) ?? 0,
+    cifraMetadatos: doc.get(e.get("EncryptMetadata")) !== false,
+    id: Array.isArray(id) ? bytes(id[0]) : new Uint8Array(0),
+  };
+}
+
+/** Un flujo que se guarda sin cifrar aunque el documento lo esté: la tabla `XRef` y los que dicen `Crypt` sin más. */
+const sinCifrar = (doc: Documento, d: Dic) => doc.nombre(d.get("Type")) === "XRef" || doc.lista(d.get("Filter")).some((f) => doc.nombre(f) === "Crypt" && !doc.dic(doc.lista(d.get("DecodeParms"))[0])?.has("Name"));
+
+async function abrir(bytes: Uint8Array, clave?: string): Promise<Documento> {
   const s = latin1(bytes);
   if (!s.slice(0, 1024).includes("%PDF-")) throw new PdfIlegible("no_es_pdf");
-  if (/\/Encrypt\s*(\d+\s+\d+\s+R|<<)/.test(s)) throw new PdfIlegible("cifrado");
   const doc = new Documento();
-  const crudos: { n: number; dic: Dic; datos: Uint8Array }[] = [];
+  const crudos: { n: number; g: number; dic: Dic; datos: Uint8Array; desde: number }[] = [];
   const inicio = /(\d+)\s+(\d+)\s+obj\b/g;
   let m: RegExpExecArray | null;
   while ((m = inicio.exec(s))) {
@@ -318,13 +394,31 @@ async function abrir(bytes: Uint8Array): Promise<Documento> {
         if (hasta < 0) hasta = s.length;
         while (hasta > desde && (s[hasta - 1] === "\n" || s[hasta - 1] === "\r")) hasta--;
       }
-      crudos.push({ n, dic: valor, datos: bytes.subarray(desde, hasta) });
+      crudos.push({ n, g: Number(m[2]), dic: valor, datos: bytes.subarray(desde, hasta), desde });
       fin = hasta;
     }
     doc.objetos.set(n, { valor });
     inicio.lastIndex = Math.max(fin, inicio.lastIndex);
   }
-  for (const c of crudos) doc.objetos.get(c.n)!.flujo = await decodificar(c.dic, c.datos, doc);
+  // El largo escrito en otro objeto: sin él, unos bytes que acaban en salto de línea se quedarían cortos.
+  for (const c of crudos) {
+    const largo = esRef(c.dic.get("Length")) ? doc.num(c.dic.get("Length")) : undefined;
+    if (largo !== undefined && /^\s*endstream/.test(s.slice(c.desde + largo, c.desde + largo + 12))) c.datos = bytes.subarray(c.desde, c.desde + largo);
+  }
+  const cifrado = cifradoDe(s, doc);
+  let descifrar: Descifrar | null = null;
+  if (cifrado) {
+    doc.cifrado = true;
+    // Muchos bancos solo restringen imprimir o copiar: se abre sin contraseña, y no se pide.
+    descifrar = (await abrirCifrado(cifrado, "")) ?? (clave ? await abrirCifrado(cifrado, clave) : null);
+    if (!descifrar) throw new PdfIlegible(clave ? "clave_incorrecta" : "cifrado");
+  }
+  for (const c of crudos) {
+    const datos = descifrar && !sinCifrar(doc, c.dic) ? await descifrar(c.n, c.g, c.datos) : c.datos;
+    const o = doc.objetos.get(c.n)!;
+    o.flujo = await decodificar(c.dic, datos, doc);
+    if (doc.nombre(c.dic.get("Subtype")) === "Image") o.imagen = datos;
+  }
   // Las cajas de objetos (PDF 1.5): sus objetos, si nadie los definió suelto.
   for (const c of crudos) {
     if (doc.nombre(c.dic.get("Type")) !== "ObjStm") continue;
@@ -488,7 +582,7 @@ interface Trozo {
   texto: string;
 }
 
-function recorrer(doc: Documento, datos: Uint8Array, recursos: Dic | undefined, ctm0: Matriz, trozos: Trozo[], profundidad: number) {
+function recorrer(doc: Documento, datos: Uint8Array, recursos: Dic | undefined, ctm0: Matriz, trozos: Trozo[], profundidad: number, alPintar?: (xo: Valor, m: Matriz) => void) {
   const fuentes = new Map<string, Fuente>();
   const fuenteDe = (n: string): Fuente => {
     let f = fuentes.get(n);
@@ -608,10 +702,11 @@ function recorrer(doc: Documento, datos: Uint8Array, recursos: Dic | undefined, 
         const xo = esNombre(nombre) ? doc.dic(recursos?.get("XObject"))?.get(nombre.n) : undefined;
         const d = doc.dic(xo);
         const datosXo = doc.flujo(xo);
+        if (d && xo && doc.nombre(d.get("Subtype")) === "Image") alPintar?.(doc.dic(recursos?.get("XObject"))!.get((nombre as Nombre).n)!, ctm);
         if (d && datosXo && doc.nombre(d.get("Subtype")) === "Form" && profundidad < 4) {
           const mat = doc.lista(d.get("Matrix")).map((x) => doc.num(x) ?? 0);
           const matriz: Matriz = mat.length === 6 ? (mat as Matriz) : ID;
-          recorrer(doc, datosXo, doc.dic(d.get("Resources")) ?? recursos, por(matriz, ctm), trozos, profundidad + 1);
+          recorrer(doc, datosXo, doc.dic(d.get("Resources")) ?? recursos, por(matriz, ctm), trozos, profundidad + 1, alPintar);
         }
         break;
       }
@@ -644,10 +739,17 @@ export function aLineas(trozos: readonly Trozo[]): Linea[] {
   });
 }
 
-/** Las líneas de cada página de un PDF. Lanza `PdfIlegible` si no es un PDF, está cifrado o no tiene texto. */
-export async function leerPdf(bytes: Uint8Array, maxPaginas = PDF_MAX_PAGINAS): Promise<Linea[][]> {
-  const doc = await abrir(bytes);
-  const paginas: { d: Dic; recursos: Dic | undefined }[] = [];
+interface PaginaPdf {
+  d: Dic;
+  recursos: Dic | undefined;
+  /** El tamaño del papel, `[x, y, x, y]`, y cuánto se gira al enseñarla. */
+  caja: Valor | undefined;
+  giro: Valor | undefined;
+}
+
+async function abrirPaginas(bytes: Uint8Array, maxPaginas: number, clave?: string): Promise<{ doc: Documento; paginas: PaginaPdf[] }> {
+  const doc = await abrir(bytes, clave);
+  const paginas: PaginaPdf[] = [];
   const raiz = /\/Root\s+(\d+)\s+\d+\s+R/g;
   let ultima: number | null = null;
   const s = latin1(bytes.subarray(Math.max(0, bytes.length - 4096)));
@@ -657,30 +759,224 @@ export async function leerPdf(bytes: Uint8Array, maxPaginas = PDF_MAX_PAGINAS): 
     catalogo = [...doc.objetos.values()].map((o) => o.valor).find((v): v is Dic => esDic(v) && doc.nombre(v.get("Type")) === "Catalog");
   }
   const vistos = new Set<Dic>();
-  const andar = (v: Valor | undefined, recursos: Dic | undefined) => {
+  const andar = (v: Valor | undefined, de: Omit<PaginaPdf, "d">) => {
     const d = doc.dic(v);
     if (!d || vistos.has(d) || paginas.length >= maxPaginas) return;
     vistos.add(d);
-    const propios = doc.dic(d.get("Resources")) ?? recursos;
+    const propios = { recursos: doc.dic(d.get("Resources")) ?? de.recursos, caja: d.get("MediaBox") ?? de.caja, giro: d.get("Rotate") ?? de.giro };
     if (doc.nombre(d.get("Type")) === "Pages" || d.has("Kids")) for (const k of doc.lista(d.get("Kids"))) andar(k, propios);
-    else paginas.push({ d, recursos: propios });
+    else paginas.push({ d, ...propios });
   };
-  andar(catalogo?.get("Pages"), undefined);
+  andar(catalogo?.get("Pages"), { recursos: undefined, caja: undefined, giro: undefined });
   if (paginas.length === 0) {
     for (const o of doc.objetos.values()) {
-      if (esDic(o.valor) && doc.nombre(o.valor.get("Type")) === "Page" && paginas.length < maxPaginas) paginas.push({ d: o.valor, recursos: doc.dic(o.valor.get("Resources")) });
+      if (esDic(o.valor) && doc.nombre(o.valor.get("Type")) === "Page" && paginas.length < maxPaginas) paginas.push({ d: o.valor, recursos: doc.dic(o.valor.get("Resources")), caja: o.valor.get("MediaBox"), giro: o.valor.get("Rotate") });
     }
   }
+  return { doc, paginas };
+}
+
+/**
+ * Las líneas de cada página de un PDF, con la contraseña si la tiene. Lanza `PdfIlegible` si no es un PDF, falta la contraseña, no es
+ * la suya o no trae texto.
+ */
+export async function leerPdf(bytes: Uint8Array, maxPaginas = PDF_MAX_PAGINAS, clave?: string): Promise<Linea[][]> {
+  return (await leerPdfConHuecos(bytes, maxPaginas, clave)).paginas;
+}
+
+/** Como `leerPdf`, y qué páginas (desde 1) no se pudieron leer: su contenido no se abre, o son un escaneo entre páginas con texto. */
+export async function leerPdfConHuecos(bytes: Uint8Array, maxPaginas = PDF_MAX_PAGINAS, clave?: string): Promise<{ paginas: Linea[][]; sinLeer: number[] }> {
+  const { doc, paginas } = await abrirPaginas(bytes, maxPaginas, clave);
   const out: Linea[][] = [];
-  for (const p of paginas) {
+  const sinLeer: number[] = [];
+  for (const [i, p] of paginas.entries()) {
     const trozos: Trozo[] = [];
+    let hueco = false;
+    let pintado = 0;
     for (const c of doc.flujos(p.d.get("Contents"))) {
       const datos = doc.flujo(c);
-      if (datos) recorrer(doc, datos, p.recursos, ID, trozos, 0);
+      if (datos) recorrer(doc, datos, p.recursos, ID, trozos, 0, (_, matriz) => (pintado += area(matriz)));
+      else hueco = true;
     }
-    out.push(aLineas(trozos));
+    const lineas = aLineas(trozos);
+    if (hueco || (casiSinTexto(lineas) && pintado >= areaDeCaja(cajaDe(doc, p)) * ESCANEO)) sinLeer.push(i + 1);
+    out.push(lineas);
   }
   if (!out.some((p) => p.length > 0)) throw new PdfIlegible("sin_texto");
+  return { paginas: out, sinLeer };
+}
+
+/** Lo que ocupa en la página una imagen puesta con esta matriz. */
+const area = ([a, b, c, d]: Matriz) => Math.abs(a * d - b * c);
+const areaDeCaja = (c: PaginaEscaneada["caja"]) => Math.abs((c[2] - c[0]) * (c[3] - c[1]));
+/** Con esta parte de la página cubierta de imágenes, es un escaneo y no un logo. */
+const ESCANEO = 0.6;
+/** Unas letras sueltas sobre un escaneo («Página 2 de 3», un sello): ni un monto, ni párrafos. */
+const casiSinTexto = (l: readonly Linea[]) => l.length < 8 && !l.some((celdas) => celdas.some((c) => /\d[.,]\d{2}(?!\d)/.test(c.texto)));
+/** Menos que esto sin abrir en una página es un adorno; más puede llevar movimientos. */
+const ADORNO = 0.05;
+
+function cajaDe(doc: Documento, p: PaginaPdf): PaginaEscaneada["caja"] {
+  const caja = doc.lista(p.caja).map((x) => doc.num(x) ?? 0);
+  return caja.length === 4 && caja[2] !== caja[0] && caja[3] !== caja[1] ? (caja as [number, number, number, number]) : [0, 0, 612, 792];
+}
+
+/** Si las imágenes de la página, se abran o no, la cubren casi entera. */
+export const esEscaneo = (p: Pick<PaginaEscaneada, "caja" | "imagenes" | "sinAbrir">): boolean =>
+  [...p.imagenes.map((x) => x.matriz), ...p.sinAbrir].reduce((a, m) => a + area(m), 0) >= areaDeCaja(p.caja) * ESCANEO;
+
+/** Si a la página le faltaría un trozo sin estas imágenes. */
+export const hacenFalta = (p: Pick<PaginaEscaneada, "caja">, matrices: readonly Matriz[]): boolean => matrices.reduce((a, m) => a + area(m), 0) >= areaDeCaja(p.caja) * ADORNO;
+
+// ─── Un PDF escaneado: las imágenes de cada página ────────────────────────────────────────────────────────────
+
+/** Una imagen de una página: su JPEG tal cual, o sus puntos ya en RGBA. */
+export interface ImagenPdf {
+  /** Dónde va en la página: la matriz que lleva el cuadro de 1 × 1 a su sitio, con la `y` hacia arriba. */
+  matriz: Matriz;
+  jpeg?: Uint8Array;
+  puntos?: { ancho: number; alto: number; rgba: Uint8ClampedArray<ArrayBuffer> };
+}
+export interface PaginaEscaneada {
+  numero: number;
+  caja: [number, number, number, number];
+  giro: 0 | 90 | 180 | 270;
+  /** Vacía si ninguna imagen se puede enseñar en el navegador (fax, JPEG 2000…). */
+  imagenes: ImagenPdf[];
+  /** Dónde iban las que no se pueden enseñar. */
+  sinAbrir: Matriz[];
+}
+
+/** Las páginas de un PDF escaneado, como imágenes. `total`: las que tiene, aunque aquí salgan como mucho `max`; con `solo`, únicamente esas. */
+export async function paginasEscaneadas(bytes: Uint8Array, max: number, clave?: string, solo?: readonly number[]): Promise<{ total: number; paginas: PaginaEscaneada[] }> {
+  const { doc, paginas } = await abrirPaginas(bytes, PDF_MAX_PAGINAS, clave);
+  const out: PaginaEscaneada[] = [];
+  for (const [i, p] of paginas.slice(0, max).entries()) {
+    if (solo && !solo.includes(i + 1)) continue;
+    const pintadas: { xo: Valor; matriz: Matriz }[] = [];
+    for (const c of doc.flujos(p.d.get("Contents"))) {
+      const datos = doc.flujo(c);
+      if (datos) recorrer(doc, datos, p.recursos, ID, [], 0, (xo, matriz) => pintadas.push({ xo, matriz }));
+    }
+    const imagenes: ImagenPdf[] = [];
+    const sinAbrir: Matriz[] = [];
+    for (const { xo, matriz } of pintadas) {
+      const im = await imagenDe(doc, xo);
+      if (im) imagenes.push({ matriz, ...im });
+      else sinAbrir.push(matriz);
+    }
+    const giro = (((doc.num(p.giro) ?? 0) % 360) + 360) % 360;
+    out.push({ numero: i + 1, caja: cajaDe(doc, p), giro: ([0, 90, 180, 270].includes(giro) ? giro : 0) as PaginaEscaneada["giro"], imagenes, sinAbrir });
+  }
+  return { total: paginas.length, paginas: out };
+}
+
+/** Los puntos de una imagen más grande que esto no se abren: son 40 megapíxeles. */
+const PUNTOS_MAX = 40_000_000;
+
+/** Una imagen del PDF: su JPEG, o sus puntos si va comprimida sin pérdida. `null` si su formato no se sabe leer. */
+async function imagenDe(doc: Documento, xo: Valor): Promise<Omit<ImagenPdf, "matriz"> | null> {
+  const o = esRef(xo) ? doc.objetos.get(xo.r) : undefined;
+  const d = o && esDic(o.valor) ? o.valor : undefined;
+  if (!d || !o?.imagen) return null;
+  let datos: Uint8Array | null = o.imagen;
+  const filtros = doc.lista(d.get("Filter")).map((f) => doc.nombre(f));
+  const parametros = doc.lista(d.get("DecodeParms"));
+  for (const [i, f] of filtros.entries()) {
+    if (!datos) return null;
+    if (f === "DCTDecode" || f === "DCT") return i === filtros.length - 1 ? { jpeg: datos } : null;
+    if (f === "Crypt") continue;
+    if (f === "ASCII85Decode" || f === "A85") {
+      datos = deAscii85(datos);
+      continue;
+    }
+    if (f !== "FlateDecode" && f !== "Fl") return null;
+    datos = await inflar(datos, "deflate");
+    if (datos) datos = sinPredictor(datos, doc, doc.dic(parametros[i]));
+  }
+  const ancho = doc.num(d.get("Width")) ?? 0;
+  const alto = doc.num(d.get("Height")) ?? 0;
+  if (!datos || ancho < 1 || alto < 1 || ancho * alto > PUNTOS_MAX) return null;
+  const mascara = doc.get(d.get("ImageMask")) === true;
+  const bits = mascara ? 1 : (doc.num(d.get("BitsPerComponent")) ?? 8);
+  const color: { canales: 1 | 3; paleta?: Uint8Array } | null = mascara ? { canales: 1 } : colorDe(doc, d.get("ColorSpace"));
+  if (!color || ![1, 2, 4, 8].includes(bits)) return null;
+  const { canales, paleta } = color;
+  const paso = Math.ceil((ancho * canales * bits) / 8);
+  if (datos.length < paso * alto) return null;
+  // `Decode [1 0]`: el blanco y el negro, al revés.
+  const decode = doc.lista(d.get("Decode")).map((x) => doc.num(x) ?? 0);
+  const alReves = !paleta && decode.length >= 2 && decode[0]! > decode[1]!;
+  const maximo = (1 << bits) - 1;
+  const rgba = new Uint8ClampedArray(ancho * alto * 4);
+  const muestra = (y: number, k: number) => {
+    const b = k * bits;
+    return (datos![y * paso + (b >> 3)]! >> (8 - bits - (b & 7))) & maximo;
+  };
+  for (let y = 0, q = 0; y < alto; y++) {
+    for (let x = 0; x < ancho; x++, q += 4) {
+      if (paleta) for (let c = 0; c < 3; c++) rgba[q + c] = paleta[muestra(y, x) * 3 + c] ?? 255;
+      else {
+        for (let c = 0; c < 3; c++) {
+          const v = (muestra(y, x * canales + (canales === 1 ? 0 : c)) * 255) / maximo;
+          rgba[q + c] = alReves ? 255 - v : v;
+        }
+      }
+      rgba[q + 3] = 255;
+    }
+  }
+  return { puntos: { ancho, alto, rgba } };
+}
+
+/** Los canales de un color (1 gris, 3 RGB) y su paleta en RGB, si la lleva. `null`: un color que no se sabe pasar (CMYK, Lab…). */
+function colorDe(doc: Documento, v: Valor | undefined): { canales: 1 | 3; paleta?: Uint8Array } | null {
+  const x = doc.get(v);
+  const nombre = esNombre(x) ? x.n : Array.isArray(x) ? doc.nombre(x[0]) : undefined;
+  if (nombre === "DeviceGray" || nombre === "CalGray" || nombre === "G") return { canales: 1 };
+  if (nombre === "DeviceRGB" || nombre === "CalRGB" || nombre === "RGB") return { canales: 3 };
+  if (!Array.isArray(x)) return null;
+  if (nombre === "ICCBased") {
+    const n = doc.num(doc.dic(x[1])?.get("N"));
+    return n === 1 || n === 3 ? { canales: n } : null;
+  }
+  if (nombre === "Indexed" || nombre === "I") {
+    const base = colorDe(doc, x[1]);
+    const tabla = doc.get(x[3]);
+    // Los textos sueltos de un PDF con contraseña no se descifran: ahí solo vale la paleta que va en un flujo.
+    const bytes = doc.flujo(x[3]) ?? (esCadena(tabla) && !doc.cifrado ? aBytes(tabla.s) : null);
+    if (!base || base.paleta || !bytes) return null;
+    return { canales: 1, paleta: base.canales === 3 ? bytes : Uint8Array.from({ length: bytes.length * 3 }, (_, i) => bytes[Math.floor(i / 3)]!) };
+  }
+  return null;
+}
+
+/** Quita el predictor de una imagen comprimida (PNG, de 10 en adelante). El de TIFF no se sabe leer. */
+function sinPredictor(datos: Uint8Array, doc: Documento, p: Dic | undefined): Uint8Array | null {
+  const predictor = doc.num(p?.get("Predictor")) ?? 1;
+  if (predictor < 2) return datos;
+  if (predictor < 10) return null;
+  const bpp = Math.max(1, ((doc.num(p?.get("Colors")) ?? 1) * (doc.num(p?.get("BitsPerComponent")) ?? 8)) >> 3);
+  const paso = Math.ceil(((doc.num(p?.get("Columns")) ?? 1) * (doc.num(p?.get("Colors")) ?? 1) * (doc.num(p?.get("BitsPerComponent")) ?? 8)) / 8);
+  const filas = Math.floor(datos.length / (paso + 1));
+  const out = new Uint8Array(filas * paso);
+  for (let y = 0; y < filas; y++) {
+    const tipo = datos[y * (paso + 1)]!;
+    for (let x = 0; x < paso; x++) {
+      const v = datos[y * (paso + 1) + 1 + x]!;
+      const a = x >= bpp ? out[y * paso + x - bpp]! : 0;
+      const b = y > 0 ? out[(y - 1) * paso + x]! : 0;
+      const c = x >= bpp && y > 0 ? out[(y - 1) * paso + x - bpp]! : 0;
+      let mas = 0;
+      if (tipo === 1) mas = a;
+      else if (tipo === 2) mas = b;
+      else if (tipo === 3) mas = (a + b) >> 1;
+      else if (tipo === 4) {
+        const [pa, pb, pc] = [Math.abs(b - c), Math.abs(a - c), Math.abs(a + b - 2 * c)];
+        mas = pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
+      }
+      out[y * paso + x] = (v + mas) & 255;
+    }
+  }
   return out;
 }
 

@@ -88,6 +88,22 @@ export function tcea(monto: number, cuota: number, cuotas: number): number | nul
   return Math.pow(1 + (lo + hi) / 2, 12) - 1;
 }
 
+/** Lo que dice la cuota del banco sobre la tasa de una compra (`InteresCuotasLogic.DesdeCuota`). */
+export type DesdeCuota = { tipo: "sin_intereses" | "no_alcanza" | "muy_alta" | "faltan_datos" } | { tipo: "tea"; tea: number };
+
+/**
+ * La TEA de una compra a partir de la cuota que cobra el banco, con el interés incluido. Partes iguales con un céntimo de redondeo
+ * es «sin intereses»; una cuota que no llega a pagar la compra no la explica ninguna tasa.
+ */
+export function teaDesdeCuota(monto: number, cuota: number, cuotas: number): DesdeCuota {
+  if (!Number.isFinite(monto) || !Number.isFinite(cuota) || monto <= 0 || cuota <= 0 || !cuotasValidas(cuotas)) return { tipo: "faltan_datos" };
+  const sinInteres = plan(monto, 0, cuotas);
+  if (sinInteres && Math.abs(centimos(cuota) - centimos(sinInteres.cuota)) <= 1) return { tipo: "sin_intereses" };
+  if (centimos(cuota) * cuotas <= centimos(monto)) return { tipo: "no_alcanza" };
+  const tea = tcea(monto, cuota, cuotas);
+  return tea !== null && tea > 0 && Number.isFinite(tea) ? { tipo: "tea", tea } : { tipo: "muy_alta" };
+}
+
 /** Meses de calendario de un mes a otro; puede ser negativo. */
 export function meses(desde: Day, hasta: Day): number {
   const n = (d: Day) => Number(d.slice(0, 4)) * 12 + Number(d.slice(5, 7));

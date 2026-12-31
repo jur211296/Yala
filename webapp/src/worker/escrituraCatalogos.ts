@@ -404,8 +404,14 @@ function fechaDelSaldoInicial(nowMs: number, zona: string): { date: string; loca
  * guarda el papel `systemRole`). Primero la del idioma de la página. Sin ella, el saldo va sin categoría.
  */
 export async function subDelAjuste(ctx: ToolContext, idioma: string): Promise<{ sub: string; categoria: string | null } | null> {
+  return elegirSubDelAjuste(await leerTabla<SubConCategoria>(ctx, "subcategories", "sync_id,name,category_ref").catch(() => []), idioma);
+}
+
+type SubConCategoria = { sync_id: string; name: string | null; category_ref: string | null };
+
+/** La misma, entre unas subcategorías ya leídas. */
+export function elegirSubDelAjuste(todas: readonly SubConCategoria[], idioma: string): { sub: string; categoria: string | null } | null {
   const nombres = new Map(Object.entries(NOMBRES_SEMILLA).map(([l, n]) => [l, clave(n["subcategory.balanceAdjustment"])]));
-  const todas = await leerTabla<{ sync_id: string; name: string | null; category_ref: string | null }>(ctx, "subcategories", "sync_id,name,category_ref").catch(() => []);
   const propia = nombres.get(idioma);
   const validos = new Set(nombres.values());
   const elegida = todas.find((s) => clave(s.name) === propia) ?? todas.find((s) => validos.has(clave(s.name)));

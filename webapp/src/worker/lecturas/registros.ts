@@ -950,10 +950,13 @@ const DE_SIEMPRE = ",exchange_rate,split_total_amount,split_type,split_my_value,
  */
 export function conAdelantadas<T>(leer: (extra: string) => Promise<T>): Promise<T> {
   return leer(",installment_prepaid_count").catch((e: unknown) => {
-    if (e instanceof UpstreamError && /42703|42501/.test(e.message)) return leer("");
+    if (faltaColumna(e)) return leer("");
     throw e;
   });
 }
+
+/** La nube aún no tiene la columna (42703) o no la deja leer (42501). Cualquier otro fallo no quiere decir que no haya datos. */
+export const faltaColumna = (e: unknown): boolean => e instanceof UpstreamError && /42703|42501/.test(e.message);
 
 async function filaDelDetalle(ctx: ToolContext, id: string): Promise<FilaDelDetalle | null> {
   const leer = async (select: string) =>
