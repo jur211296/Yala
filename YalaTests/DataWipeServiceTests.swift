@@ -55,6 +55,9 @@ struct DataWipeServiceTests {
         "budgets.hideInactive", "budgetAlertsEnabled",
         // Recordatorio de deuda parada (nudge al deudor)
         "groupSettlementRemindersEnabled",
+        // Ajustes de avisos 2.4: la copia que viaja
+        "avisos24.general", "avisos24.silencio.encendido", "avisos24.silencio.horas", "avisos24.gastosPorRevisar",
+        "avisos24.tarjeta", "avisos24.prestamos", "avisos24.presupuestoInteligente", "avisos24.subidos",
         // Grupos (toggles personales)
         "includeGroupTransactionsInFeed", "includeGroupsInPanelTotal",
         "includeGroupTransactionsInStats", "bridgeGroupExpensesToPersonalAccounts",

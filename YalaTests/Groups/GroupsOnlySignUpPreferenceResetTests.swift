@@ -284,6 +284,9 @@ struct AppPreferencesSyncedMirrorResetTests {
         .bandejaSugeridosIA,
         // La cifra grande: `CifraGrandeStore`, que relee en `resetLive`.
         .mainFigure,
+        // Los ajustes de avisos: mandan en el App Group y `Ajustes24Almacen` lo lee en cada aviso.
+        .avisosGeneral, .avisosSilencio, .avisosSilencioHoras, .avisosGastosPorRevisar, .avisosTarjeta, .avisosPrestamos,
+        .avisosInteligentes,
         // El tema para la web: ningún teléfono lo lee.
         .temaDeLaApp,
     ]

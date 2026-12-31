@@ -1,0 +1,13 @@
+{
+  "scenarioIDs": [
+    "AVISOS-VIAJAN-EN-LA-CUENTA"
+  ],
+  "coverage": "unit:YalaTests/Paridad3AvisosIa/AvisosEnLaCuentaTests + unit:YalaTests/CloudSync/PreferenceMergeLogicTests — los avisos que solo vivían en el iPhone (el interruptor general, gastos por revisar, tarjetas, préstamos, avisos inteligentes) y las horas de silencio viajan con la cuenta: lo que ya estaba cambiado se sube una vez; lo que llega de la web se guarda en el App Group y reprograma los avisos sin abrir Ajustes; un valor que no se entiende no cambia nada; vaciar datos o empezar una cuenta solo de Grupos los devuelve a fábrica. La web: webapp/test/paridad3-avisos-ia. Que el teléfono calle a la hora elegida en la web se mira en el iPhone.",
+  "lastVerified": "2026-12-31",
+  "codeGlobs": [
+    "Yala/App/Logic/Avisos24/AvisosEnLaCuenta.swift",
+    "Yala/App/Logic/Avisos24/Ajustes24.swift",
+    "Yala/App/Services/PreferenceSyncService.swift",
+    "Yala/App/ViewModels/NotificationsSettingsViewModel.swift"
+  ]
+}

@@ -479,6 +479,8 @@ final class PreferenceSyncService {
             case .payCycle:
                 if CicloDeCobroStore.shared.adoptRemoteValues() { SessionState.shared.paydayDidChange() }
             case .mainFigure: CifraGrandeStore.shared.adoptRemoteValue()
+            case .notices:
+                if AvisosEnLaCuenta.adoptar(key, defaults: local) { AppBootstrapper.shared.reprogramarAvisosPorAjustes() }
             }
         }
     }

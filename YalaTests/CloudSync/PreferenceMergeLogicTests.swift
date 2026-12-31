@@ -209,7 +209,9 @@ struct PreferenceMergeLogicTests {
         // +1 el 2026-12-30 = mainFigure (la cifra que se ve en grande, .stringGuardNonEmpty; YAL-881).
         // +6 el 2026-12-31 = los cuatro de la mascota y `showWidgetHints` (.boolPresence) y `temaDeLaApp`, que solo lee la web
         // (.stringGuardNonEmpty; YAL-883).
-        #expect(PrefSyncKey.allCases.count == 60)
+        // +7 el 2026-12-31 = los ajustes de avisos: seis interruptores (.boolPresence) y las horas de silencio
+        // (.stringGuardNonEmpty; YAL-884).
+        #expect(PrefSyncKey.allCases.count == 67)
         // Y no pueden volver por la puerta de atrás: el canal de prefs no debe transportar este consent.
         #expect(!PrefSyncKey.allCases.contains { $0.rawValue.hasPrefix("groupsConsent") })
     }

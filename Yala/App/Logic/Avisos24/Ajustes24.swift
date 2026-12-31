@@ -6,6 +6,7 @@
 //  el App Group (no en el modelo sincronizado: `NotificationItem` no gana campos, que serían esquema de CloudKit), porque
 //  la extensión de notificaciones también tiene que leer el silencio. Los interruptores que ya tenían dueño (pagos,
 //  grupos, deudas, presupuesto, «si hoy no anotaste nada») siguen en el suyo y aquí solo se copian para decidir.
+//  Desde YAL-884 viajan con las preferencias de la cuenta (`AvisosEnLaCuenta`).
 //
 
 import Foundation
