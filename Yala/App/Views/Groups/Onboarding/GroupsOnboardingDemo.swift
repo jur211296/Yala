@@ -59,8 +59,8 @@ struct GroupsOnboardingDemo: View {
     private var currencyCode: String { appPreferences.defaultCurrencyCode.rawValue }
     private var memberName: String { L10n.Groups.Onboarding.step1DemoMemberName }
     private var groupName: String { L10n.Groups.Onboarding.step1DemoGroupName }
-    private var formattedFifty: String { appPreferences.currency(Self.expense, currencyCode: currencyCode) }
-    private var formattedTwentyFive: String { appPreferences.currency(Self.share, currencyCode: currencyCode) }
+    private var formattedFifty: String { appPreferences.currencySinTapar(Self.expense, currencyCode: currencyCode) }
+    private var formattedTwentyFive: String { appPreferences.currencySinTapar(Self.share, currencyCode: currencyCode) }
 
     private var showsNotif: Bool {
         stage == .notifVisible || stage == .balanceChanged || stage == .holding

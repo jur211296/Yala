@@ -103,7 +103,9 @@ enum InboxDuplicateCheck {
     static func twinSummary(_ twin: TransactionItem) -> String {
         let note = twin.note?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let name = note.isEmpty ? (twin.subcategory?.name ?? "") : note
-        let amount = YalaFormatterStatic.currency(value: abs(twin.amount), currencyCode: twin.currencyCode, forceFullPrecision: true)
+        let amount = AmountPrivacy.text(
+            YalaFormatterStatic.currency(value: abs(twin.amount), currencyCode: twin.currencyCode, forceFullPrecision: true),
+            hidden: AmountPrivacy.ojoCerrado)
         return [name, amount, twinDateText(twin.date)].filter { !$0.isEmpty }.joined(separator: " · ")
     }
 

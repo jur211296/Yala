@@ -13,7 +13,7 @@
 //  heroes destacados existen tokens `DS.Typography.heroAmount` +
 //  `heroAmountSecondary` reusables.
 //
-//  Reusa `appPreferences.currency(_:currencyCode:...)` para construir el
+//  Reusa `appPreferences.currencySinTapar(_:currencyCode:...)` para construir el
 //  string y mantener byte-parity con el resto de la app (formatter cacheado,
 //  preferencias reactivas). Solo añade composición visual y A11y.
 //
@@ -41,7 +41,7 @@ struct AmountText: View {
     var animatesValue: Bool = false
 
     @Environment(AppPreferences.self) private var prefs
-    /// «Ocultar montos» del Panel: símbolo + `•••••`, sin cifra ni decimales (`AmountPrivacy`).
+    /// «Ocultar montos»: símbolo + `•••••`, sin cifra ni decimales (`AmountPrivacy`).
     @Environment(\.amountsHidden) private var amountsHidden
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -74,7 +74,7 @@ struct AmountText: View {
     }
 
     var body: some View {
-        let formatted = prefs.currency(
+        let formatted = prefs.currencySinTapar(
             value,
             currencyCode: currencyCode,
             forceSign: forceSign,

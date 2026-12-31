@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-navegacion-y-ojo
-status: backlog
+status: done
 priority: medium
 area: "web, app, panel"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - Yala/App/Views/Shared/AmountPrivacy.swift
@@ -78,3 +78,18 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-30, YAL-882)
+
+- **PANEL-38.** El ojo tapa todos los montos en el iPhone, como en la web (decisión 9 de Jürgen): `AppPreferences.currency` y `number`
+  devuelven el texto tapado, y la raíz de cada ventana baja `amountsHidden` a todas las pantallas y a sus hojas. El ejemplo del ticket
+  (ocultar y abrir Registros) lo fija `PanelAmountsVisibilityUITests`, y el resto de pantallas, `OjoTapaTodoUITests`. Se siguen viendo el
+  campo donde se escribe un monto, los ejemplos y lo que se comparte con otros. Cada aparato guarda el suyo.
+- **PANEL-39.** La web guarda en el navegador, por persona, hasta tres pestañas además de Panel, los dos accesos grandes de «Más» y el
+  orden de sus secciones («Personalizar», al final de «Más»).
+- **PANEL-40.** «Más» lleva directo a cada pantalla, por secciones, con las de la app más Bandeja, Yala IA y Buscar.
+- **PANEL-41.** El «+» del celular abre Manual, Voz, Imagen y Yala IA.
+- **PANEL-47.** «Pagos planificados», «Planificación» y «Compartido» en los 16 idiomas, comparados con los textos de la app en la prueba.
+
+Pruebas: `webapp/test/paridad3-navegacion-bienvenida/`, `YalaTests/Paridad3NavegacionBienvenida/`,
+`YalaUITests/Paridad3NavegacionBienvenida/`. Capturas: `capturas/2026-12-30-paridad3-navegacion-bienvenida/`.

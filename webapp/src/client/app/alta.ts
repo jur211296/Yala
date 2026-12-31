@@ -5,18 +5,21 @@
 import { STATIC_RATES_PER_USD } from "../../../../shared-core/src/logic/fx-static";
 import { lang } from "../i18n";
 import { tCuentas } from "../i18n/areas/cuentas";
+import { tOnboarding as to } from "../i18n/areas/onboarding";
 import { leerMagnitud } from "./cuentaLogica";
 
 const tc = tCuentas;
 
 export const DIVISAS: readonly string[] = Object.keys(STATIC_RATES_PER_USD).sort();
 
-/** Los tipos del alta, con el valor que guarda la app. La tarjeta de crédito se crea después, desde Cuentas. */
-export const TIPOS_DEL_ALTA: { valor: string; nombre: string }[] = [
-  { valor: "General", nombre: tc.general },
-  { valor: "Efectivo", nombre: tc.efectivo },
-  { valor: "Cuenta corriente", nombre: tc.corriente },
-  { valor: "Cuenta de ahorros", nombre: tc.ahorros },
+export const TARJETA = "Tarjeta de crédito";
+/** Los tipos del alta, con el valor que guarda la app y qué saldo poner en cada uno. */
+export const TIPOS_DEL_ALTA: { valor: string; nombre: string; saldo: string }[] = [
+  { valor: "General", nombre: tc.general, saldo: to.saldoGeneral },
+  { valor: "Efectivo", nombre: tc.efectivo, saldo: to.saldoEfectivo },
+  { valor: "Cuenta corriente", nombre: tc.corriente, saldo: to.saldoCorriente },
+  { valor: "Cuenta de ahorros", nombre: tc.ahorros, saldo: to.saldoAhorros },
+  { valor: TARJETA, nombre: tc.tarjeta, saldo: to.saldoTarjeta },
 ];
 
 /** La divisa del país del navegador, si la conocemos; si no, dólares. */
@@ -59,4 +62,25 @@ export function leerSaldo(texto: string): number | null {
   const n = leerMagnitud(negativo ? s.slice(1) : s);
   if (n === null || n >= 1e13) return null;
   return negativo && n !== 0 ? -n : n;
+}
+
+export interface CuentaEnEdicion {
+  nombre: string;
+  tipo: string;
+  saldo: string;
+}
+export const CUENTA_NUEVA: CuentaEnEdicion = { nombre: "", tipo: "General", saldo: "" };
+
+/** Los pasos del alta, en el orden de la app. «Solo gastos» pasa por los mismos: su cuenta solo pide el nombre. */
+export const PASOS_DEL_ALTA = ["nombre", "para_que", "divisa", "cuentas", "categorias"] as const;
+/** Lo que admite el nombre en la app (`ProfileView`). */
+export const NOMBRE_MAX = 30;
+
+/** «Gastos · Sol peruano»: el nombre que se propone a la cuenta de «Solo anotar mis gastos». */
+export const cuentaDeGastos = (divisa: string): string => `${to.cuentaDeGastos} · ${nombreDivisa(divisa)}`.slice(0, 120);
+
+/** Lo escrito en una cuenta, como se manda: en una tarjeta se escribe lo que se debe, y va en negativo. */
+export function cuentaDelAlta(c: CuentaEnEdicion): { nombre: string; tipo: string; saldo: number } {
+  const n = leerSaldo(c.saldo) ?? 0;
+  return { nombre: c.nombre.trim(), tipo: c.tipo, saldo: c.tipo === TARJETA && n !== 0 ? -Math.abs(n) : n };
 }

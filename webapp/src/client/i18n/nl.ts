@@ -71,7 +71,6 @@ export const NL: Texts = {
     enQueGastaste: "Waar je deze maand geld aan uitgaf",
     sinGastos: "Nog geen uitgaven deze maand.",
     sinRegistros: "Geen boekingen om te tonen.",
-    sinCuentas: "Je hebt nog geen rekeningen. Maak ze aan op je iPhone.",
     hoy: "Vandaag",
     ayer: "Gisteren",
     buscar: "Zoeken in notities",

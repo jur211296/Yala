@@ -379,7 +379,7 @@ struct StatsHeroView<Period: View>: View {
         let value = isIncome ? flow.income : flow.expense
         let isEstimate = isIncome ? flow.incomeIsApproximate : flow.expenseIsApproximate
         let label = isIncome ? L10n.Accessibility.metricIncome : L10n.Accessibility.metricExpense
-        let spoken = appPreferences.currency(value, currencyCode: currencyCode, isEstimate: isEstimate)
+        let spoken = appPreferences.currencyHablada(value, currencyCode: currencyCode, isEstimate: isEstimate)
         let side = AmountWithChipStack {
             Image(systemName: isIncome ? "arrow.up.right" : "arrow.down.right")
                 .font(DS.Typography.labelSmall)

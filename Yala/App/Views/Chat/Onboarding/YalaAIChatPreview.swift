@@ -130,7 +130,7 @@ struct YalaAIChatPreview: View {
 
     /// La tarjeta se formatea como la real: con los decimales que el usuario tenga puestos.
     private var cardAmount: String {
-        appPreferences.currency(demoAmounts.lunch, currencyCode: appPreferences.defaultCurrencyCode.rawValue)
+        appPreferences.currencySinTapar(demoAmounts.lunch, currencyCode: appPreferences.defaultCurrencyCode.rawValue)
     }
 
     private static func makeScenarios(

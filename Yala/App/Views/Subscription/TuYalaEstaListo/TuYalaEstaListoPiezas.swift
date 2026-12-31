@@ -153,7 +153,7 @@ struct TuYalaDemoProCard: View {
 
     /// La fila anotada: icono de categoría, título, «categoría · manera» e importe, como `TutorialRecordRow`.
     private var recordRow: some View {
-        let amount = appPreferences.currency(TuYalaEstaListoLogic.demoAmount(method),
+        let amount = appPreferences.currencySinTapar(TuYalaEstaListoLogic.demoAmount(method),
                                              currencyCode: appPreferences.defaultCurrencyCode.rawValue,
                                              forceFullPrecision: true)
         return HStack(alignment: .center, spacing: DS.Spacing.md) {

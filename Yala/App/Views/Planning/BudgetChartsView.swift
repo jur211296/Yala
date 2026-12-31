@@ -341,14 +341,14 @@ struct BudgetChartsView: View {
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                             .fixedSize()
-                            .accessibilityLabel("\(item.label): \(appPreferences.currency(item.spent, currencyCode: budget.currencyCode))")
+                            .accessibilityLabel("\(item.label): \(appPreferences.currencyHablada(item.spent, currencyCode: budget.currencyCode))")
                     }
 
                     if uniformLimit, let first = data.first, first.limit > 0 {
                         RuleMark(y: .value("Limit", first.limit))
                             .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
                             .foregroundStyle(.secondary)
-                            .accessibilityLabel(L10n.Budgets.chartLimitAccessibility(appPreferences.currency(
+                            .accessibilityLabel(L10n.Budgets.chartLimitAccessibility(appPreferences.currencyHablada(
                                 first.limit, currencyCode: budget.currencyCode, isEstimate: first.limitIsApproximate)))
                     } else if !uniformLimit, item.limit > 0 {
                         // El límite de ESTE período: una raya a lo ancho de su barra.
@@ -361,7 +361,7 @@ struct BudgetChartsView: View {
                                 .fill(Color.secondary)
                                 .frame(width: 22, height: 2)
                         }
-                        .accessibilityLabel(L10n.Budgets.chartLimitAccessibility(appPreferences.currency(
+                        .accessibilityLabel(L10n.Budgets.chartLimitAccessibility(appPreferences.currencyHablada(
                             item.limit, currencyCode: budget.currencyCode, isEstimate: item.limitIsApproximate)))
                     }
                 }
@@ -382,7 +382,7 @@ struct BudgetChartsView: View {
                             .foregroundStyle(.thSecondaryText.opacity(0.1))
                         AxisValueLabel {
                             if let amount = value.as(Double.self) {
-                                Text(YalaFormatter.axisK(amount))
+                                Text(AmountPrivacy.text(YalaFormatter.axisK(amount), hidden: appPreferences.tapaMontos))
                                     .font(DS.Typography.captionSmall)
                                     .foregroundStyle(.thSecondaryText)
                             }
@@ -439,7 +439,7 @@ struct BudgetChartsView: View {
                             Text(L10n.UXL9.limitShort(limitLabel))
                                 .font(DS.Typography.captionSmall)
                                 .foregroundStyle(Color.overBudgetText)
-                                .accessibilityLabel(L10n.Budgets.chartLimitAccessibility(appPreferences.currency(
+                                .accessibilityLabel(L10n.Budgets.chartLimitAccessibility(appPreferences.currencyHablada(
                                     limit, currencyCode: budget.currencyCode,
                                     isEstimate: limiteDelPeriodo.esAproximado)))
                         }
@@ -514,7 +514,7 @@ struct BudgetChartsView: View {
                             .foregroundStyle(.thSecondaryText.opacity(0.1))
                         AxisValueLabel {
                             if let amount = value.as(Double.self) {
-                                Text(YalaFormatter.axisK(amount))
+                                Text(AmountPrivacy.text(YalaFormatter.axisK(amount), hidden: appPreferences.tapaMontos))
                                     .font(DS.Typography.captionSmall)
                                     .foregroundStyle(.thSecondaryText)
                             }

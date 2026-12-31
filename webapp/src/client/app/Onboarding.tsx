@@ -3,31 +3,36 @@
  * pantalla, sobre la misma tarjeta de la entrada, como el onboarding de la app (`onboarding.*`):
  *
  *   0 · Bienvenida  → «Crear mi cuenta» activa la nube (`/api/onboarding/activar`)
- *   1 · Tu moneda principal (con buscador)
- *   2 · Tu primera cuenta: tipo, nombre y saldo inicial; «Agregar cuenta» suma hasta cuatro, las del plan gratis
- *   3 · Categorías para empezar: las de siempre (recomendado) o ninguna
- *   4 · Lista → «Subir estado de cuenta» abre la guía que trae el último mes del banco (`importar/UltimoMes.tsx`, YAL-865), y
+ *   1 · Cómo te llamamos
+ *   2 · Para qué quieres Yala: llevar el control del dinero o «Solo anotar mis gastos» (YAL-882)
+ *   3 · Tu moneda principal (con buscador)
+ *   4 · Tu primera cuenta: tipo, nombre y saldo inicial, o lo que debes si es una tarjeta; «Agregar cuenta» suma hasta cuatro, las del
+ *       plan gratis. En «Solo gastos», una sola y solo con su nombre
+ *   5 · Categorías para empezar: las de siempre (recomendado) o ninguna
+ *   6 · Lista → «Subir estado de cuenta» abre la guía que trae el último mes del banco (`importar/UltimoMes.tsx`, YAL-865), y
  *       «Empezar a usar Yala» recarga y entra al Panel
  *
- * Terminar (`/api/onboarding/completar`) va en el paso 3, todo de una vez. Si la persona sale a medias, la próxima entrada
+ * Terminar (`/api/onboarding/completar`) va en el paso 5, todo de una vez. Si la persona sale a medias, la próxima entrada
  * la devuelve aquí (el Worker lo sabe por `web_onboarding_state`). Quien ya tenía la cuenta completa no ve nada de esto.
  */
 import { useMemo, useState, type FormEvent } from "react";
-import { ArrowLeft, Check, Plus, Search, Trash2 } from "lucide-react";
+import { ArrowLeft, Check, CircleDollarSign, ClipboardList, Plus, Search, Trash2 } from "lucide-react";
 import { lang } from "../i18n";
 import { tApuntar } from "../i18n/areas/apuntar";
+import { tCuentas } from "../i18n/areas/cuentas";
 import { tCuentaYala } from "../i18n/areas/cuenta-yala";
 import { tOnboarding } from "../i18n/areas/onboarding";
-import { DIVISAS, divisaSugerida, leerSaldo, nombreDivisa, TIPOS_DEL_ALTA } from "./alta";
+import { CUENTA_NUEVA, cuentaDeGastos, cuentaDelAlta, DIVISAS, divisaSugerida, leerSaldo, NOMBRE_MAX, nombreDivisa, PASOS_DEL_ALTA, TARJETA, TIPOS_DEL_ALTA, type CuentaEnEdicion } from "./alta";
 import { tUltimoMes } from "../i18n/areas/ultimo-mes";
-import { ApiError, activarAlta, completarAlta, getJson, postJson, type Cuenta, type CuentaDelAlta, type Panel } from "./api";
+import { ApiError, activarAlta, completarAlta, getJson, postJson, type Cuenta, type Panel } from "./api";
 import { UltimoMes } from "./importar/UltimoMes";
 import { LIMITE_CUENTAS } from "./planGratis";
 import "./onboarding.css";
 
 const t = tOnboarding;
 
-const PASOS = 3;
+const PASOS = PASOS_DEL_ALTA.length;
+const LISTO = PASOS + 1;
 
 function zona(): string {
   try {
@@ -35,12 +40,6 @@ function zona(): string {
   } catch {
     return "UTC";
   }
-}
-
-interface CuentaEnEdicion {
-  nombre: string;
-  tipo: string;
-  saldo: string;
 }
 
 /** El texto de un error de la API, para quien se da de alta. */
@@ -60,8 +59,19 @@ export function Onboarding({ deGrupos = false }: { deGrupos?: boolean }) {
   const [paso, setPaso] = useState(0);
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [nombre, setNombre] = useState("");
+  const [soloGastos, setSoloGastos] = useState(false);
   const [divisa, setDivisa] = useState(divisaSugerida);
-  const [cuentas, setCuentas] = useState<CuentaEnEdicion[]>([{ nombre: "", tipo: "General", saldo: "" }]);
+  const [cuentas, setCuentas] = useState<CuentaEnEdicion[]>([CUENTA_NUEVA]);
+  /** El nombre de la cuenta de «Solo gastos»; `null`: el que se propone. */
+  const [deGastos, setDeGastos] = useState<string | null>(null);
+  const nombreDeGastos = deGastos ?? cuentaDeGastos(divisa);
+  /** El paso que se ve, por su nombre; vacío en la bienvenida y al terminar. */
+  const cual = PASOS_DEL_ALTA[paso - 1];
+  const seguir = () => {
+    setError(null);
+    setPaso((p) => p + 1);
+  };
 
   async function activar() {
     setOcupado(true);
@@ -89,16 +99,16 @@ export function Onboarding({ deGrupos = false }: { deGrupos?: boolean }) {
   }
 
   async function terminar(categorias: boolean) {
-    const listas: CuentaDelAlta[] = cuentas.map((c) => ({ nombre: c.nombre.trim(), tipo: c.tipo, saldo: leerSaldo(c.saldo) ?? 0 }));
+    const listas = soloGastos ? [{ nombre: nombreDeGastos.trim(), tipo: CUENTA_NUEVA.tipo, saldo: 0 }] : cuentas.map(cuentaDelAlta);
     setOcupado(true);
     setError(null);
     try {
-      await completarAlta({ divisa, cuentas: listas, categorias, idioma: lang(), zona: zona() });
-      setPaso(4);
+      await completarAlta({ divisa, cuentas: listas, categorias, idioma: lang(), zona: zona(), nombre: nombre.trim(), solo_gastos: soloGastos });
+      setPaso(LISTO);
     } catch (err) {
       setError(mensaje(err));
       // Un nombre repetido se corrige en el paso de las cuentas.
-      if (err instanceof ApiError && err.body.campo === "nombre_repetido") setPaso(2);
+      if (err instanceof ApiError && err.body.campo === "nombre_repetido") setPaso(PASOS_DEL_ALTA.indexOf("cuentas") + 1);
     } finally {
       setOcupado(false);
     }
@@ -121,20 +131,13 @@ export function Onboarding({ deGrupos = false }: { deGrupos?: boolean }) {
       ) : null}
 
       {paso === 0 ? <Bienvenida ocupado={ocupado} onCrear={activar} /> : null}
-      {paso === 1 ? <PasoDivisa divisa={divisa} onElegir={setDivisa} onSeguir={() => setPaso(2)} /> : null}
-      {paso === 2 ? (
-        <PasoCuentas
-          cuentas={cuentas}
-          divisa={divisa}
-          onCambiar={setCuentas}
-          onSeguir={() => {
-            setError(null);
-            setPaso(3);
-          }}
-        />
-      ) : null}
-      {paso === 3 ? <PasoCategorias ocupado={ocupado} onElegir={terminar} /> : null}
-      {paso === 4 ? <Lista divisa={divisa} /> : null}
+      {cual === "nombre" ? <PasoNombre titulo={t.nombreTitulo} sub={t.nombreSub} etiqueta={t.nombreHueco} nombre={nombre} max={NOMBRE_MAX} onCambiar={setNombre} onSeguir={seguir} /> : null}
+      {cual === "para_que" ? <PasoParaQue soloGastos={soloGastos} onElegir={setSoloGastos} onSeguir={seguir} /> : null}
+      {cual === "divisa" ? <PasoDivisa divisa={divisa} soloGastos={soloGastos} onElegir={setDivisa} onSeguir={seguir} /> : null}
+      {cual === "cuentas" && soloGastos ? <PasoNombre titulo={t.cuentaTitulo} sub={t.cuentaSub} etiqueta={t.nombre} nombre={nombreDeGastos} max={120} obligatorio onCambiar={setDeGastos} onSeguir={seguir} /> : null}
+      {cual === "cuentas" && !soloGastos ? <PasoCuentas cuentas={cuentas} divisa={divisa} onCambiar={setCuentas} onSeguir={seguir} /> : null}
+      {cual === "categorias" ? <PasoCategorias ocupado={ocupado} onElegir={terminar} /> : null}
+      {paso === LISTO ? <Lista divisa={divisa} /> : null}
 
       {error ? (
         <p className="e-aviso" role="alert">
@@ -170,7 +173,61 @@ function Bienvenida({ ocupado, onCrear }: { ocupado: boolean; onCrear: () => voi
   );
 }
 
-function PasoDivisa({ divisa, onElegir, onSeguir }: { divisa: string; onElegir: (d: string) => void; onSeguir: () => void }) {
+/** Un nombre y nada más: el de la persona, o el de la cuenta de «Solo gastos». El de la persona se puede dejar vacío, como en la app. */
+function PasoNombre({ titulo, sub, etiqueta, nombre, max, obligatorio = false, onCambiar, onSeguir }: { titulo: string; sub: string; etiqueta: string; nombre: string; max: number; obligatorio?: boolean; onCambiar: (n: string) => void; onSeguir: () => void }) {
+  const vale = !obligatorio || nombre.trim() !== "";
+  return (
+    <form
+      className="ob-form"
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (vale) onSeguir();
+      }}
+    >
+      <h1 className="e-titulo">{titulo}</h1>
+      <p className="e-sub">{sub}</p>
+      <label className="ob-campo">
+        <span className="ob-etiqueta">{etiqueta}</span>
+        <input value={nombre} maxLength={max} autoComplete={obligatorio ? "off" : "given-name"} autoFocus onChange={(e) => onCambiar(e.target.value)} />
+      </label>
+      <button type="submit" className="e-btn fuerte" disabled={!vale}>
+        {t.siguiente}
+      </button>
+    </form>
+  );
+}
+
+/** «¿Qué te gustaría hacer con Yala?»: con «Solo anotar mis gastos» se guarda el modo «Solo gastos». */
+function PasoParaQue({ soloGastos, onElegir, onSeguir }: { soloGastos: boolean; onElegir: (v: boolean) => void; onSeguir: () => void }) {
+  const opciones = [
+    { v: false, Icono: CircleDollarSign, nombre: t.control, nota: t.controlNota },
+    { v: true, Icono: ClipboardList, nombre: t.gastos, nota: t.gastosNota },
+  ];
+  return (
+    <>
+      <h1 className="e-titulo">{t.paraQue}</h1>
+      <p className="e-sub">{t.paraQueSub}</p>
+      <div className="ob-lista ob-dos" role="radiogroup" aria-label={t.paraQue}>
+        {opciones.map(({ v, Icono, nombre, nota }) => (
+          <button key={nombre} type="button" role="radio" aria-checked={soloGastos === v} className="ob-opcion" onClick={() => onElegir(v)}>
+            <Icono className="ob-icono" aria-hidden="true" />
+            <span className="ob-nombre">
+              <b>{nombre}</b>
+              <span>{nota}</span>
+            </span>
+            {soloGastos === v ? <Check className="ob-check" aria-hidden="true" /> : null}
+          </button>
+        ))}
+      </div>
+      <button type="button" className="e-btn fuerte" onClick={onSeguir}>
+        {t.siguiente}
+      </button>
+    </>
+  );
+}
+
+function PasoDivisa({ divisa, soloGastos, onElegir, onSeguir }: { divisa: string; soloGastos: boolean; onElegir: (d: string) => void; onSeguir: () => void }) {
   const [buscar, setBuscar] = useState("");
   const lista = useMemo(() => {
     const q = buscar.trim().toLocaleLowerCase(lang());
@@ -181,8 +238,8 @@ function PasoDivisa({ divisa, onElegir, onSeguir }: { divisa: string; onElegir: 
   }, [buscar, divisa]);
   return (
     <>
-      <h1 className="e-titulo">{t.divisaTitulo}</h1>
-      <p className="e-sub">{t.divisaSub}</p>
+      <h1 className="e-titulo">{soloGastos ? t.divisaGastos : t.divisaTitulo}</h1>
+      <p className="e-sub">{soloGastos ? t.divisaGastosSub : t.divisaSub}</p>
       <label className="ob-buscar">
         <Search aria-hidden="true" />
         <input type="search" value={buscar} onChange={(e) => setBuscar(e.target.value)} placeholder={t.buscar} aria-label={t.buscar} />
@@ -252,21 +309,23 @@ function PasoCuentas({
             </label>
             <label className="ob-campo">
               <span className="ob-etiqueta">
-                {t.saldo} · {divisa}
+                {c.tipo === TARJETA ? tCuentas.form.debesHoy : t.saldo} · {divisa}
               </span>
-              <input inputMode="decimal" value={c.saldo} placeholder="0" aria-invalid={saldoMalo} onChange={(e) => cambiar(i, { saldo: e.target.value })} />
+              <input inputMode="decimal" value={c.saldo} placeholder="0" aria-invalid={saldoMalo} aria-describedby={`ob-s${i}`} onChange={(e) => cambiar(i, { saldo: e.target.value })} />
             </label>
+            <p className="ob-nota" id={`ob-s${i}`}>
+              {TIPOS_DEL_ALTA.find((x) => x.valor === c.tipo)?.saldo}
+            </p>
           </fieldset>
         );
       })}
-      <p className="ob-nota">{t.saldoNota}</p>
       {repetido ? (
         <p className="e-aviso" role="alert">
           {t.nombreRepetido}
         </p>
       ) : null}
       {cuentas.length < LIMITE_CUENTAS ? (
-        <button type="button" className="ob-enlace ob-agregar" onClick={() => onCambiar([...cuentas, { nombre: "", tipo: "General", saldo: "" }])}>
+        <button type="button" className="ob-enlace ob-agregar" onClick={() => onCambiar([...cuentas, CUENTA_NUEVA])}>
           <Plus aria-hidden="true" />
           {t.agregarCuenta}
         </button>

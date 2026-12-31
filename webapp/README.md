@@ -373,6 +373,19 @@ primero sus líneas: si algo falla a medias, repetirlo lo termina.
   `bash test/paridad3-salud-financiera/sql/correr.sh`. Sin aplicarla el Panel avisa igual y, al abrir la hoja, dice que todavía no está
   activado.
 
+## La navegación, el ojo y la primera vez (YAL-882)
+
+- **Pestañas y «Más»** (`disposicion.ts`, `Mas.tsx`): qué va abajo (hasta tres entre Panel y «Más»), los dos accesos grandes y el orden de
+  las secciones se guardan en el navegador, por persona, como en cada aparato de la app. Los accesos son los de `VistaMasArmado.swift` más
+  Bandeja, Yala IA y Buscar. Una pantalla nueva entra en `SECCION`, en `ACCESO` y en `destinoDe`.
+- **El «+» del celular** (`BotonMas.tsx`) abre Manual, Voz, Imagen y Yala IA. El modo viaja en la capa del historial (`{ tipo: "nuevo", modo }`).
+  En la computadora, Registrar y la N abren directo la hoja.
+- **El alta** pregunta además el nombre y para qué se quiere Yala. `/api/onboarding/completar` acepta `nombre` y `solo_gastos` y los guarda
+  con `web_apply_pref`, sin SQL nuevo. La tarjeta de crédito nace con lo que se debe en negativo y sin días de corte.
+- **Primeros pasos** (`pasos.ts`, `PrimerosPasos.tsx`): los ve quien abre el Panel sin registros, y le siguen hasta que los termina o los
+  cierra. Un paso está hecho cuando lo dicen los datos.
+- **El ojo** tapa todos los montos también en el iPhone (`AmountPrivacy.swift`). Cada aparato guarda el suyo.
+
 ## Núcleo compartido
 
 Los cálculos y el lector de PostgREST viven en `shared-core/` (los usan el conector, el gateway y la web). La web lo

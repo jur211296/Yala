@@ -1,0 +1,11 @@
+{
+  "scenarioIDs": [
+    "2026-12-30-ojo-en-toda-la-app"
+  ],
+  "coverage": "unit:YalaTests/Paridad3NavegacionBienvenida/Paridad3NavegacionBienvenidaTests + xcuitest:YalaUITests/Paridad3NavegacionBienvenida/OjoTapaTodoUITests + xcuitest:YalaUITests/Flows/PanelAmountsVisibilityUITests — 2026-12-30 (YAL-882, PANEL-38): con el ojo cerrado ninguna pantalla enseña un monto (Panel, Registros, Estadísticas, Planificación, Reportes, Compartido y el detalle de un registro); lo que se comparte, lo que se escribe y los ejemplos conservan su cifra.",
+  "lastVerified": "2026-12-30",
+  "codeGlobs": [
+    "Yala/App/Views/Shared/AmountPrivacy.swift",
+    "Yala/App/Services/AppPreferences+Formatting.swift"
+  ]
+}

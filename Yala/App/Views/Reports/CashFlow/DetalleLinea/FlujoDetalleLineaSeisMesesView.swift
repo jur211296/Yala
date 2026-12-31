@@ -89,7 +89,7 @@ struct FlujoDetalleLineaSeisMesesView: View {
                     AxisGridLine()
                     AxisValueLabel {
                         if let amount = value.as(Double.self) {
-                            Text(YalaFormatter.amountCompactTable(value: amount))
+                            Text(AmountPrivacy.text(YalaFormatter.amountCompactTable(value: amount), hidden: appPreferences.tapaMontos))
                                 .font(DS.Typography.captionSmall)
                         }
                     }
@@ -318,7 +318,7 @@ private struct FlujoDetalleLineaSeisMesesDescriptor: AXChartDescriptorRepresenta
         let maximo = max(meses.map(\.real).max() ?? 0, meses.map(\.limite).max() ?? 0) * 1.1 + 1
         let xAxis = AXCategoricalDataAxisDescriptor(title: "", categoryOrder: meses.map(\.etiqueta))
         let yAxis = AXNumericDataAxisDescriptor(title: "", range: 0...maximo, gridlinePositions: []) { value in
-            YalaFormatter.amountCompactTable(value: value)
+            AmountPrivacy.spoken(YalaFormatter.amountCompactTable(value: value), hidden: AmountPrivacy.ojoCerrado)
         }
         let real = AXDataSeriesDescriptor(
             name: serieReal, isContinuous: false,

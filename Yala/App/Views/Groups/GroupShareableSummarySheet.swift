@@ -226,7 +226,7 @@ struct GroupShareableSummarySheet: View {
     /// pagos redondeados que no cuadran con lo que hay que transferir de verdad. En una pantalla eso
     /// se resuelve mirando otra vez; en una imagen que ya está en el chat del grupo, no.
     private func money(_ value: Double, _ currencyCode: String, isEstimate: Bool = false) -> String {
-        appPreferences.currency(
+        appPreferences.currencySinTapar(
             value,
             currencyCode: currencyCode,
             forceFullPrecision: true,

@@ -276,7 +276,12 @@ struct VentaCuotasDetailView: View {
         guard let venta, !miNombre.isEmpty else { return nil }
         return VentasEnCuotas24Text.recordatorio(
             vendedor: miNombre, titulo: venta.titulo, numero: actual.numero, de: venta.cuotas,
-            monto: dinero(actual.falta), faltan: dinero(VentaCuotasLogic.faltan(venta)))
+            monto: paraMandar(actual.falta), faltan: paraMandar(VentaCuotasLogic.faltan(venta)))
+    }
+
+    /// Para el recordatorio, que lee otra persona: con la cifra aunque el ojo esté cerrado.
+    private func paraMandar(_ valor: Double) -> String {
+        appPreferences.currencySinTapar(valor, currencyCode: venta?.moneda ?? "", forceFullPrecision: true)
     }
 
     private func dinero(_ valor: Double) -> String {

@@ -193,7 +193,7 @@ struct CashFlowChartsSheet: View {
                 .foregroundStyle(.thSecondaryText.opacity(0.1))
             AxisValueLabel {
                 if let doubleValue = value.as(Double.self) {
-                    Text(YalaFormatter.axisK(doubleValue))
+                    Text(AmountPrivacy.text(YalaFormatter.axisK(doubleValue), hidden: appPreferences.tapaMontos))
                         .font(DS.Typography.captionSmall)
                         .foregroundStyle(.thSecondaryText)
                 }
@@ -533,7 +533,7 @@ struct CashFlowChartsSheet: View {
                 Image(systemName: "sparkles")
                     .foregroundStyle(theme.accentText)
                     .font(DS.Typography.subheadline)
-                Text(LocalizedStringKey(comment))
+                TextoConMontos(AIInsightCardComponents.markdownAttributed(comment))
                     .font(DS.Typography.caption)
                     .foregroundStyle(.thPrimaryText)
             }
@@ -698,7 +698,7 @@ struct CashFlowChartsSheet: View {
                             position: displayValue >= 0 ? .top : .bottom,
                             spacing: DS.Spacing.xs
                         ) {
-                            Text(YalaFormatter.axisK(displayValue))
+                            Text(AmountPrivacy.text(YalaFormatter.axisK(displayValue), hidden: appPreferences.tapaMontos))
                                 .font(DS.Typography.labelTiny)
                                 .foregroundStyle(.thSecondaryText)
                         }
@@ -797,7 +797,7 @@ struct CashFlowChartsSheet: View {
                     .frame(width: 32, height: 32)
                     .background(theme.accent.opacity(0.12), in: Circle())
                     .accessibilityHidden(true)
-                Text(LocalizedStringKey(comment))
+                TextoConMontos(AIInsightCardComponents.markdownAttributed(comment))
                     .font(DS.Typography.caption)
                     .foregroundStyle(.thPrimaryText)
                     .fixedSize(horizontal: false, vertical: true)

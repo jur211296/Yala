@@ -15,7 +15,7 @@ struct ConectaTuIAStory: View {
     @Environment(\.yalaTheme) private var theme
 
     private var amount: String {
-        appPreferences.currency(25, currencyCode: appPreferences.defaultCurrencyCode.rawValue)
+        appPreferences.currencySinTapar(25, currencyCode: appPreferences.defaultCurrencyCode.rawValue)
     }
 
     var body: some View {

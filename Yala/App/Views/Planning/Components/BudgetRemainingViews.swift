@@ -101,7 +101,10 @@ struct BudgetSpentLine: View {
         let identifier = appPreferences.currencyIdentifier(for: currencyCode)
         let spentText = CurrencyFormattingHelper.currency(spent, decimals: decimals, identifier: identifier, forceSign: false, isEstimate: spentIsEstimate)
         let limitText = CurrencyFormattingHelper.currency(limit, decimals: decimals, identifier: identifier, forceSign: false, isEstimate: limitIsEstimate)
-        let base = L10n.UXL9.spentOfLimit(spentText, limitText)
+        let base = L10n.UXL9.spentOfLimit(
+            AmountPrivacy.text(spentText, hidden: appPreferences.tapaMontos),
+            AmountPrivacy.text(limitText, hidden: appPreferences.tapaMontos)
+        )
         guard let suffix, !suffix.isEmpty else { return base }
         return "\(base) · \(suffix)"
     }

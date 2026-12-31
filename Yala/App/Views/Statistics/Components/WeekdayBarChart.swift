@@ -105,7 +105,7 @@ struct WeekdayBarChart: View {
                         .foregroundStyle(.thSecondaryText.opacity(0.1))
                     AxisValueLabel {
                         if let doubleVal = value.as(Double.self) {
-                            Text(YalaFormatter.compactCurrency(value: doubleVal))
+                            Text(AmountPrivacy.text(YalaFormatter.compactCurrency(value: doubleVal), hidden: amountsHidden))
                                 .font(DS.Typography.captionSmall)
                                 .foregroundStyle(.thSecondaryText)
                         }

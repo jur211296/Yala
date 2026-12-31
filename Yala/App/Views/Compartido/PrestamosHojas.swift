@@ -303,7 +303,7 @@ struct PrestamoImagenTarjeta: View {
         .environment(\.colorScheme, .light)
     }
 
-    private func dinero(_ centimos: Int) -> String { PrestamosFichaDatos.dinero(centimos, prestamo.divisa) }
+    private func dinero(_ centimos: Int) -> String { PrestamosFichaDatos.dinero(centimos, prestamo.divisa, paraMandar: true) }
 }
 
 struct PrestamoImagenSheet: View {

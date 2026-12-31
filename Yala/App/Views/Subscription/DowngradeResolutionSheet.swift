@@ -466,7 +466,9 @@ struct DowngradeResolutionSheet: View {
 
     private func formatCurrency(_ amount: Double, code: String) -> String {
         Self.currencyFormatter.currencyCode = code
-        return Self.currencyFormatter.string(from: NSNumber(value: amount)) ?? "\(amount)"
+        // «S/ 100.00» o «100,00 €»: aquí la divisa puede ir detrás.
+        let text = Self.currencyFormatter.string(from: NSNumber(value: amount)) ?? "\(amount)"
+        return AmountPrivacy.ojoCerrado ? "\(CurrencyCode.symbol(for: code)) \(AmountPrivacy.mask)" : text
     }
 }
 

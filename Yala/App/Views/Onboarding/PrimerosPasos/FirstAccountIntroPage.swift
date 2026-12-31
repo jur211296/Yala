@@ -71,7 +71,7 @@ struct FirstAccountIntroPage: View {
     }
 
     private func money(_ value: Double, _ code: CurrencyCode? = nil) -> String {
-        appPreferences.currency(value, currencyCode: (code ?? mainCurrency).rawValue)
+        appPreferences.currencySinTapar(value, currencyCode: (code ?? mainCurrency).rawValue)
     }
 
     // MARK: Parte 1 · cada lugar donde está tu dinero

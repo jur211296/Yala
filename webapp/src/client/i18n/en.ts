@@ -70,7 +70,6 @@ export const EN: Texts = {
     enQueGastaste: "Where your money went this month",
     sinGastos: "No expenses yet this month.",
     sinRegistros: "No records to show.",
-    sinCuentas: "You don't have any accounts yet. Create them on your iPhone.",
     hoy: "Today",
     ayer: "Yesterday",
     buscar: "Search notes",

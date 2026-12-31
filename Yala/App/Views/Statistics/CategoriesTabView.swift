@@ -1334,7 +1334,7 @@ struct CategoriesTabView: View {
                 proInsightHeader
             }
 
-            Text(AIInsightCardComponents.markdownAttributed(aiHero))
+            TextoConMontos(AIInsightCardComponents.markdownAttributed(aiHero))
                 .font(DS.Typography.subheadline)
                 .foregroundStyle(.primary)
                 .multilineTextAlignment(.leading)

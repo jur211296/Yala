@@ -108,7 +108,7 @@ struct FirstBudgetIntroPage: View {
     }
 
     private func money(_ value: Double) -> String {
-        appPreferences.currency(value, currencyCode: currencyCode)
+        appPreferences.currencySinTapar(value, currencyCode: currencyCode)
     }
 
     private func demoCard(spent: Double, limit: Double, header: String) -> some View {
@@ -197,7 +197,7 @@ struct FirstScheduledPaymentIntroPage: View {
     }
 
     private func money(_ value: Double) -> String {
-        appPreferences.currency(value, currencyCode: currencyCode)
+        appPreferences.currencySinTapar(value, currencyCode: currencyCode)
     }
 
     @ViewBuilder

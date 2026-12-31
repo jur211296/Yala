@@ -37,7 +37,7 @@ struct InboxPlannedQuestionCard: View {
                 }
 
                 if question.plannedDraft == nil {
-                    Text(question.plannedDetail)
+                    TextoConMontos(question.plannedDetail)
                         .font(DS.Typography.caption)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -46,7 +46,7 @@ struct InboxPlannedQuestionCard: View {
 
                 // Un gasto de grupo: lo que cobró el banco es el total, y tu cuota cambia con él (YAL-705).
                 if let groupDetail = question.groupDetail {
-                    Text(groupDetail)
+                    TextoConMontos(groupDetail)
                         .font(DS.Typography.subheadline)
                         .foregroundStyle(.primary)
                         .fixedSize(horizontal: false, vertical: true)

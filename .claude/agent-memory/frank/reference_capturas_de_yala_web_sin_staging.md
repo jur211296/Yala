@@ -70,3 +70,7 @@ React aún no repintó y se aplica sin nada.
 `ir.sh <dist> <plan.json> [TASAS=1] [HUERFANOS=1] [COMIDA=1] [VACIA=1] [SIN_SQL=1]`: mueve de verdad los registros sin cuenta, guarda el
 límite de un presupuesto y `VACIA=1` deja la cuenta sin presupuestos ni pagos. Tras cambiar un plan, mira que ningún paso herede una hoja
 abierta: `history` la guarda y sale apilada con la siguiente.
+
+**Con el alta entera y una cuenta vacía (30-dic-2026, YAL-882, Max):** `~/Claude/entregas/Yala--paridad3-navegacion-bienvenida/arnes/`.
+`ir.sh <dist> <plan.json> ALTA=1` entra como quien nunca tuvo cuenta y escribe en `servidor.log` las cuentas y preferencias que guardaría;
+`NUEVA=1` es una cuenta completa sin nada y `SIN_CUENTAS=1`, con registros y sin cuentas. Los valores del tema son `claro` y `oscuro`, no `light`.

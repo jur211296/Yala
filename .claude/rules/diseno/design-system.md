@@ -81,6 +81,11 @@ paths:
   (`solidCard`, `listRowCard`, `selectableCard`) recortan a propósito y se separan con el gris y su `cardBorder`. El
   color crudo `theme.card` no lleva contorno: en un chip o botón, `.thCard` (molde: `SelectionChip`). Pin:
   `ContrasteModoClaroTests`.
+- **Un monto en pantalla sale de `AppPreferences.currency` o de `AmountText`: así el ojo lo tapa (decisión 9 de Jürgen, YAL-882,
+  30-dic-2026).** El ojo de «Ocultar montos» tapa toda la app, hojas incluidas, como en Yala web. Un eje con `YalaFormatter` pasa por
+  `AmountPrivacy.text(_:hidden:)`; un texto que ya trae el importe (Yala IA, una frase guardada), por `TextoConMontos`; una etiqueta de
+  VoiceOver, por `currencyHablada`. Lo que lee otra persona, lo que se está escribiendo y los ejemplos piden `currencySinTapar`: una
+  imagen compartida con viñetas no dice nada. Pin: `YalaTests/Paridad3NavegacionBienvenida/` y `OjoTapaTodoUITests`.
 - **Una pantalla de ajustes es un `YalaSettingsList`** (`DesignSystem/SettingsList.swift`, 2026-10-02): `List`
   agrupada del sistema, bloque `theme.card` por sección sobre el fondo de siempre, cabecera gris, ayuda en el pie
   del bloque y solo si dice algo que la fila no dice. No vuelvas a la tarjeta por fila con su caption debajo. Tres

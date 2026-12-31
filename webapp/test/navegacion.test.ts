@@ -11,7 +11,6 @@ import {
   escribirDireccion,
   FULL_CLOUD,
   leerDireccion,
-  MAS,
   pathOf,
   secFromPath,
   SECTIONS,
@@ -26,6 +25,12 @@ import {
   type Ventana,
 } from "../src/client/app/navegacion";
 import { TEXTOS } from "../src/client/i18n/areas/navegacion";
+
+// Sin tipos: usa el almacén del navegador, que la compilación de las pruebas no conoce.
+const { ACCESOS, destinoDe } = (await import(/* @vite-ignore */ new URL("../src/client/app/disposicion.ts", import.meta.url).href)) as {
+  ACCESOS: readonly string[];
+  destinoDe: (a: string, home: Sec) => { sec: Sec } | null;
+};
 
 describe("las direcciones de antes siguen funcionando", () => {
   it.each([
@@ -108,12 +113,12 @@ describe("el marco del rediseño (28-dic-2026)", () => {
     expect(SIDE).toEqual(["panel", "bandeja", "registros", "planificacion", "grupos", "estadisticas", "reportes"]);
     // Yala IA y Ajustes van al pie de la barra; Ajustes, además, cierra «Más».
     const enBarra = new Set<Sec>([...SIDE, "ia", "configurar"]);
-    const enCelular = new Set<Sec>([...TABS, ...MAS, "configurar"]);
+    // «Más» lleva a cada pantalla, estén o no en la barra (`paridad3-navegacion-bienvenida/`).
+    const enCelular = new Set<Sec>([...TABS, ...ACCESOS.flatMap((a) => destinoDe(a, "panel")?.sec ?? [])]);
     for (const s of SECTIONS.filter((x) => x !== "mas")) {
       expect(enBarra, s).toContain(sideOf(s));
       expect(enCelular, s).toContain(sideOf(s));
     }
-    expect(shell).toContain('{enMas("configurar")}');
   });
 
   it("los cortes son 760 y 1.120 px: barra completa, íconos y celular", () => {
@@ -127,10 +132,9 @@ describe("el marco del rediseño (28-dic-2026)", () => {
     expect(nombres[0]).not.toMatch(/display: none/);
   });
 
-  it("el «+» del celular y Registrar abren la misma hoja, y solo con la nube completa", () => {
-    expect(shell.match(/onClick=\{openApuntar\}/g)).toHaveLength(2);
+  it("Registrar abre la hoja y el «+» del celular, su menú; los dos, solo con la nube completa", () => {
     expect(shell).toMatch(/\{full \? \(\s*<button className="btn-p reg"/);
-    expect(shell).toMatch(/\{full \? \(\s*<button className="fab"/);
+    expect(shell).toMatch(/\{full \? \(\s*<BotonMas /);
   });
 
   it("los saldos de la barra se tapan con el ojo, y sin la Gota queda un ícono", () => {
@@ -141,10 +145,8 @@ describe("el marco del rediseño (28-dic-2026)", () => {
   });
 
   it.each(Object.keys(TEXTOS))("los nombres del marco en %s", (l) => {
-    const { registrar, tusCuentas, quePreguntas, planes } = TEXTOS[l as keyof typeof TEXTOS];
-    for (const x of [registrar, tusCuentas, quePreguntas, planes]) expect(x.trim()).not.toBe("");
-    // La pestaña del celular tiene sitio para unas ocho letras.
-    expect(planes.length).toBeLessThanOrEqual(8);
+    const { registrar, tusCuentas, quePreguntas } = TEXTOS[l as keyof typeof TEXTOS];
+    for (const x of [registrar, tusCuentas, quePreguntas]) expect(x.trim()).not.toBe("");
     expect(registrar.length).toBeLessThanOrEqual(12);
   });
 });

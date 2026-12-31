@@ -139,7 +139,29 @@
   min-width: 0;
   color: var(--ink2);
 }
+/* «¿Qué te gustaría hacer con Yala?»: dos opciones con su frase. */
+.ob-dos .ob-opcion {
+  min-height: 72px;
+}
+.ob-dos .ob-opcion + .ob-opcion {
+  border-top: 1px solid var(--line);
+}
+.ob-dos .ob-opcion[aria-checked="true"] {
+  background: color-mix(in srgb, var(--fill) 10%, transparent);
+}
+.ob-dos .ob-nombre b {
+  display: block;
+  color: var(--ink);
+  font-weight: 600;
+}
+.ob-icono {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  color: var(--acc);
+}
 .ob-check {
+  flex: none;
   width: 18px;
   height: 18px;
   color: var(--acc);

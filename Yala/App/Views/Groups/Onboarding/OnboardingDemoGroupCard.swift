@@ -26,7 +26,7 @@ struct OnboardingDemoGroupCard: View {
     @Environment(\.yalaTheme) private var theme
 
     private var formattedAmount: String {
-        appPreferences.currency(abs(balance), currencyCode: currencyCode)
+        appPreferences.currencySinTapar(abs(balance), currencyCode: currencyCode)
     }
 
     private var balanceLabel: String {

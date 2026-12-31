@@ -143,6 +143,8 @@ struct YalaApp: App {
             // Solo la ventana líder monta el shell de proceso y arranca la app (ver `WindowRoleView`).
             leaderContent(container: container)
         }
+            // El ojo de «Ocultar montos», en todas las pantallas y en sus hojas.
+            .tapaMontosConElOjo()
             // Las hojas se dimensionan por el espacio de ESTA ventana, no por el aparato.
             .sizesSheetsByWindow()
             // El pliegue del iPhone Duo abierto, para las rejillas en dos columnas (`readsVerticalFold(_:)`).

@@ -71,7 +71,6 @@ export const JA: Texts = {
     enQueGastaste: "今月の支出の内訳",
     sinGastos: "今月の支出はまだありません。",
     sinRegistros: "表示する記録はありません。",
-    sinCuentas: "口座がまだありません。iPhone で作成してください。",
     hoy: "今日",
     ayer: "昨日",
     buscar: "メモを検索",

@@ -1179,8 +1179,11 @@ const APP_STORE = "https://apps.apple.com/app/id6758253109";
 const WEB = "https://yala-app.pe";
 const CON_PAGINA_LEGAL: readonly Lang[] = ["de", "fr", "it", "nl", "pl", "ja", "zh-Hans"];
 
+/** Las guías de Yala, con su video y sus pasos: Dividir una boleta, la Bandeja, correos, Apple Pay, avisos de apps y conecta tu IA. */
+export const GUIAS = `${WEB}/guias/`;
+
 /**
- * Los enlaces de ayuda en un idioma. Privacidad y términos con el prefijo de `AppConstants.webLocalePath` de la app
+ * Los enlaces de ayuda en un idioma. Las guías (`GUIAS`) van aparte: solo existen en español. Privacidad y términos con el prefijo de `AppConstants.webLocalePath` de la app
  * (español en la raíz; un idioma sin página, inglés). La ayuda de la web existe en español e inglés: el resto va a la
  * inglesa directamente, sin la redirección 301 que darían `/de/support/` o `/pt/support/`. Novedades: `yala-app.pe` no
  * tiene página (medido: 404), y la ficha de la App Store trae las de cada versión. Contacto: `AppConstants.supportEmail`.

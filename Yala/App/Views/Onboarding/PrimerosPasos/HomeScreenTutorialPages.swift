@@ -137,7 +137,7 @@ private struct HomeScreenWidgetIllustration: View {
 
     /// Importe de ejemplo, en la moneda de la persona.
     private var spent: String {
-        appPreferences.currency(1240.5, currencyCode: appPreferences.defaultCurrencyCode.rawValue)
+        appPreferences.currencySinTapar(1240.5, currencyCode: appPreferences.defaultCurrencyCode.rawValue)
     }
 }
 
@@ -147,7 +147,7 @@ private struct HomeScreenApplePayIllustration: View {
     @Environment(\.yalaTheme) private var theme
 
     private var amount: String {
-        appPreferences.currency(18.5, currencyCode: appPreferences.defaultCurrencyCode.rawValue)
+        appPreferences.currencySinTapar(18.5, currencyCode: appPreferences.defaultCurrencyCode.rawValue)
     }
 
     var body: some View {
@@ -180,7 +180,7 @@ private struct HomeScreenMailIllustration: View {
     @Environment(\.yalaTheme) private var theme
 
     private var amount: String {
-        appPreferences.currency(23.5, currencyCode: appPreferences.defaultCurrencyCode.rawValue)
+        appPreferences.currencySinTapar(23.5, currencyCode: appPreferences.defaultCurrencyCode.rawValue)
     }
 
     var body: some View {
@@ -298,7 +298,7 @@ private struct HomeScreenApplePayStory: View {
     @Environment(\.yalaTheme) private var theme
 
     private var amount: String {
-        appPreferences.currency(18.5, currencyCode: appPreferences.defaultCurrencyCode.rawValue)
+        appPreferences.currencySinTapar(18.5, currencyCode: appPreferences.defaultCurrencyCode.rawValue)
     }
 
     var body: some View {
@@ -338,7 +338,7 @@ private struct HomeScreenShareStory: View {
     @Environment(\.yalaTheme) private var theme
 
     private var amount: String {
-        appPreferences.currency(74.5, currencyCode: appPreferences.defaultCurrencyCode.rawValue)
+        appPreferences.currencySinTapar(74.5, currencyCode: appPreferences.defaultCurrencyCode.rawValue)
     }
 
     var body: some View {

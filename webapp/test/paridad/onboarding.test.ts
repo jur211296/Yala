@@ -231,7 +231,9 @@ describe("el alta en el Worker", () => {
     expect(leerAlta({ ...DATOS, cuentas: [] })).toMatchObject({ ok: false, campo: "cuentas" });
     expect(leerAlta({ ...DATOS, cuentas: Array.from({ length: 6 }, (_, i) => ({ nombre: `C${i}`, tipo: "General", saldo: 0 })) })).toMatchObject({ ok: false, campo: "cuentas" });
     expect(leerAlta({ ...DATOS, cuentas: [{ nombre: "  ", tipo: "General", saldo: 0 }] })).toMatchObject({ ok: false, campo: "nombre" });
-    expect(leerAlta({ ...DATOS, cuentas: [{ nombre: "Visa", tipo: "Tarjeta de crédito", saldo: 0 }] })).toMatchObject({ ok: false, campo: "tipo" });
+    // Desde YAL-882 la tarjeta también, como en la app; un tipo que no existe, no.
+    expect(leerAlta({ ...DATOS, cuentas: [{ nombre: "Visa", tipo: "Tarjeta de crédito", saldo: -80 }] }).ok).toBe(true);
+    expect(leerAlta({ ...DATOS, cuentas: [{ nombre: "Visa", tipo: "Inversión", saldo: 0 }] })).toMatchObject({ ok: false, campo: "tipo" });
     expect(leerAlta({ ...DATOS, cuentas: [{ nombre: "A", tipo: "General", saldo: 1.234 }] })).toMatchObject({ ok: false, campo: "saldo" });
     expect(leerAlta({ ...DATOS, cuentas: [{ nombre: "A", tipo: "General", saldo: 0.29 }] }).ok).toBe(true);
     expect(leerAlta({ ...DATOS, cuentas: [{ nombre: "Caja", tipo: "General", saldo: 0 }, { nombre: "caja", tipo: "Efectivo", saldo: 0 }] })).toMatchObject({ ok: false, campo: "nombre_repetido" });
@@ -428,9 +430,9 @@ describe("el alta de punta a punta", () => {
     const completar = await post(browser, "/api/onboarding/completar", COMPLETAR);
     expect(completar.status).toBe(201);
     expect(await completar.json()).toEqual({ estado: "creada" });
-    // La semilla primero (todo o nada) y después la divisa principal.
+    // La divisa principal primero y al final la semilla, que cierra el alta (YAL-882).
     const orden = llamadas.map((l) => l.fn).filter((f) => f !== "web_onboarding_state");
-    expect(orden).toEqual(["web_activate_cloud_account", "web_onboarding_seed", "web_apply_pref"]);
+    expect(orden).toEqual(["web_activate_cloud_account", "web_apply_pref", "web_onboarding_seed"]);
     const seed = llamadas.find((l) => l.fn === "web_onboarding_seed")!;
     expect(seed.args.p_row_hlc).toMatch(/^2026-12-18T15:00:00\.000Z-[0-9a-f]{4}-[0-9a-f]{16}$/);
     const filas = seed.args.p_rows as { categories: unknown[]; subcategories: unknown[]; accounts: unknown[]; opening: unknown[] };

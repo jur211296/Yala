@@ -84,7 +84,7 @@ struct ChatMessageBubble: View {
     private var bubbleText: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.sm) {
             ForEach(Array(ChatBubbleText.paragraphs(of: message.text).enumerated()), id: \.offset) { _, paragraph in
-                Text(YalaIAAnswerLinkPolicy.inlineMarkdown(paragraph))
+                TextoConMontos(YalaIAAnswerLinkPolicy.inlineMarkdown(paragraph))
             }
         }
         .font(DS.Typography.body.monospacedDigit())

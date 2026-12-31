@@ -112,8 +112,8 @@ struct RecordsAuditLote8WiringTests {
     /// VoiceOver lee el importe en la moneda del registro, no en la preferida.
     @Test func rowAccessibility_usesTheRecordCurrency() throws {
         let code = Self.codeOnly(try Self.source("Yala/App/Views/Records/Components/RecordRowView.swift"))
-        #expect(code.contains(": appPreferences.currency(abs(record.amount), currencyCode: record.currencyCode)"))
-        #expect(code.contains("? appPreferences.currency(record.amount, currencyCode: record.currencyCode)"))
+        #expect(code.contains(": appPreferences.currencyHablada(abs(record.amount), currencyCode: record.currencyCode)"))
+        #expect(code.contains("? appPreferences.currencyHablada(record.amount, currencyCode: record.currencyCode)"))
         #expect(code.contains("kind: isBalanceAdjustment ? nil : kind.displayName"))
     }
 

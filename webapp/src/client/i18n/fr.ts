@@ -71,7 +71,6 @@ export const FR: Texts = {
     enQueGastaste: "Où est passé ton argent ce mois-ci",
     sinGastos: "Pas encore de dépenses ce mois-ci.",
     sinRegistros: "Aucun enregistrement à afficher.",
-    sinCuentas: "Tu n’as pas encore de comptes. Crée-les sur ton iPhone.",
     hoy: "Aujourd’hui",
     ayer: "Hier",
     buscar: "Rechercher dans les notes",

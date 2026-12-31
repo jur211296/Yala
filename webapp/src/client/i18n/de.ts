@@ -71,7 +71,6 @@ export const DE: Texts = {
     enQueGastaste: "Wofür du diesen Monat ausgegeben hast",
     sinGastos: "Diesen Monat gibt es noch keine Ausgaben.",
     sinRegistros: "Keine Einträge zum Anzeigen.",
-    sinCuentas: "Du hast noch keine Konten. Lege sie auf deinem iPhone an.",
     hoy: "Heute",
     ayer: "Gestern",
     buscar: "In Notizen suchen",

@@ -634,12 +634,15 @@ struct AccountFormView: View {
     }
 
     private static func formatPlanAmount(_ value: Double, currencyCode: String, isEstimate: Bool) -> String {
-        CurrencyFormattingHelper.currency(
-            value,
-            decimals: AccountCurrencyPlanLogic.fractionDigits(for: currencyCode),
-            identifier: currencyCode,
-            forceSign: false,
-            isEstimate: isEstimate
+        AmountPrivacy.text(
+            CurrencyFormattingHelper.currency(
+                value,
+                decimals: AccountCurrencyPlanLogic.fractionDigits(for: currencyCode),
+                identifier: currencyCode,
+                forceSign: false,
+                isEstimate: isEstimate
+            ),
+            hidden: AmountPrivacy.ojoCerrado
         )
     }
 

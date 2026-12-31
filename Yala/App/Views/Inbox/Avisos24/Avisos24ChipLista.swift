@@ -196,6 +196,7 @@ struct Avisos24Fila: View {
 
     @Environment(\.yalaTheme) private var theme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.amountsHidden) private var amountsHidden
 
     private var cuando: String {
         let formatter = RelativeDateTimeFormatter()
@@ -271,14 +272,15 @@ struct Avisos24Fila: View {
 
     private var textos: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-            Text(aviso.titulo)
+            // Lo guardado lleva su cifra; con el ojo cerrado se tapa al pintarla.
+            TextoConMontos(aviso.titulo)
                 .font(DS.Typography.label)
                 .foregroundStyle(aviso.leido ? Color(uiColor: .secondaryLabel) : Color.primary)
                 // Dos líneas: el título lleva el dato (monto, a quién, cuándo vence) y a una se cortaba.
                 .lineLimit(usaAnchoEntero ? nil : 2)
                 .fixedSize(horizontal: false, vertical: usaAnchoEntero)
             if !aviso.cuerpo.isEmpty {
-                Text(aviso.cuerpo)
+                TextoConMontos(aviso.cuerpo)
                     .font(DS.Typography.caption)
                     .foregroundStyle(Color(uiColor: .secondaryLabel))
                     .lineLimit(usaAnchoEntero ? nil : 2)
@@ -318,7 +320,8 @@ struct Avisos24Fila: View {
         partes.append(cuando)
         partes.append(aviso.nivel.nombre)
         if !aviso.leido { partes.insert(Avisos24Text.Bandeja.sinLeer, at: 0) }
-        return partes.joined(separator: ", ")
+        let texto = partes.joined(separator: ", ")
+        return amountsHidden ? AmountPrivacy.masked(in: texto) : texto
     }
 }
 
