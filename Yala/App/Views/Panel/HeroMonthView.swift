@@ -37,13 +37,14 @@ struct HeroMonthView: View {
     var moneyBalanceIsApproximate: Bool = false
     /// Las cuentas del Panel, para la lista de la hoja del «?» (qué cuentas suman en «Tu dinero hoy»).
     var accounts: [Account] = []
+    /// Lo que pone cada cuenta en el saldo, para la misma hoja.
+    var loadBalanceBreakdown: (() async -> DesgloseDelSaldo?)? = nil
     /// «Ver detalle ›»: abre Estadísticas. Es un botón propio y no solo el toque del hero entero: el ojo, a un par de
     /// dedos por debajo, se quedaba ese toque y ocultaba los montos (3 de 3 en el iPhone 14, barrido de la build 8).
     var onSeeDetail: (() -> Void)? = nil
 
     @Environment(AppPreferences.self) private var appPreferences
     @Environment(SessionState.self) private var sessionState
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// «Ocultar montos» del Panel (`AmountPrivacy`): lo pone el ojo de este mismo hero.
     @Environment(\.amountsHidden) private var amountsHidden
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -80,19 +81,12 @@ struct HeroMonthView: View {
             labelWithDetailHint
                 .dynamicTypeSize(...Self.sidesMaxTypeSize)
         } period: {
-            // El título de la píldora se releva fundido y la cápsula cambia de ancho animada (card C2), como en
-            // Estadísticas. Con Reducir movimiento, en seco.
-            TrendsPeriodMenu(
-                selectedPeriod: selectedPeriod,
-                customDateRange: customDateRange,
-                onSelect: onSelectPeriod,
-                onCustomTapped: onCustomPeriodTapped,
-                offersPayCycle: true,
-                showsPayCycleDates: true,
-                titleMotion: reduceMotion ? nil : .fade
-            )
-            .animation(reduceMotion ? nil : DS.Animation.selection, value: selectedPeriod)
-            .animation(reduceMotion ? nil : DS.Animation.selection, value: customDateRange)
+            // El control de Estadísticas, con sus flechas al período anterior y siguiente (PANEL-45, YAL-891). Sin los días
+            // debajo: aquí bajarían la cifra. «Mi mes» los lleva en la píldora, como siempre en el Panel.
+            StatisticsPeriodControl(onCustomTapped: onCustomPeriodTapped, idPrefix: "panel_period", showsRange: false)
+                // La cabecera entera abre Estadísticas, y una flecha apagada deja pasar el toque: se queda aquí.
+                .contentShape(Rectangle())
+                .onTapGesture {}
         } content: {
             summaryRow
             // Días 1 y 2 de «Este mes»: «Día N de 31» con dos atajos al selector (decisión 10 de 2.3).
@@ -102,7 +96,7 @@ struct HeroMonthView: View {
         .accessibilityAddTraits(.isHeader)
         .accessibilityLabel(heroAccessibilityLabel)
         .sheet(isPresented: $isShowingSaldoInfo) {
-            PanelSaldoInfoSheet(accounts: accounts, currencyCode: currencyCode)
+            PanelSaldoInfoSheet(accounts: accounts, currencyCode: currencyCode, loadBreakdown: loadBalanceBreakdown)
         }
     }
 

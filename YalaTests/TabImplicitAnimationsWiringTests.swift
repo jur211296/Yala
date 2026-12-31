@@ -92,10 +92,11 @@ struct TabImplicitAnimationsWiringTests {
         ("Yala/App/Views/Chat/Inicio/ChatInicioOptionsView.swift",
          ".animation(reduceMotion ? nil : DS.Animation.appear, value: isPreparing)"),
         // Card C2 (los `withAnimation` / `dsWithAnimation` que no animaban dentro de las pestañas, 2026-11-02).
+        // El período del Panel es el control de Estadísticas desde YAL-891, y su animación va dentro de él.
         ("Yala/App/Views/Panel/HeroMonthView.swift",
-         ".animation(reduceMotion ? nil : DS.Animation.selection, value: selectedPeriod)"),
-        ("Yala/App/Views/Panel/HeroMonthView.swift",
-         "titleMotion: reduceMotion ? nil : .fade"),
+         "StatisticsPeriodControl(onCustomTapped: onCustomPeriodTapped, idPrefix: \"panel_period\", showsRange: false)"),
+        ("Yala/App/Views/Statistics/Components/StatisticsPeriodControl.swift",
+         ".animation(reduceMotion ? nil : Self.changeAnimation, value: selection)"),
         ("Yala/App/Views/Panel/Components/PanelFilterControlBar.swift",
          ".animation(reduceMotion ? nil : DS.Animation.selection, value: chipLayout)"),
         ("Yala/App/Views/Panel/ScheduledPaymentsWidget.swift",

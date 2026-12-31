@@ -14,3 +14,12 @@
 "comparativaSimple.a11y.new" = "新增，之前没有";
 "comparativaSimple.a11y.none" = "两个时段都没有";
 "comparativaSimple.a11y.before" = "之前 %@";
+
+/* El archivo que comparte la Comparativa (EST-58): las mismas columnas que el de Yala web. */
+"comparativaSimple.csv.level" = "层级";
+"comparativaSimple.csv.name" = "名称";
+"comparativaSimple.csv.currency" = "货币";
+"comparativaSimple.csv.current" = "期间";
+"comparativaSimple.csv.previous" = "上一期";
+"comparativaSimple.csv.change" = "变化";
+"comparativaSimple.csv.net" = "结余";

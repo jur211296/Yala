@@ -14,3 +14,12 @@
 "comparativaSimple.a11y.new" = "nieuw, daarvoor niets";
 "comparativaSimple.a11y.none" = "niets in beide periodes";
 "comparativaSimple.a11y.before" = "eerder %@";
+
+/* El archivo que comparte la Comparativa (EST-58): las mismas columnas que el de Yala web. */
+"comparativaSimple.csv.level" = "Niveau";
+"comparativaSimple.csv.name" = "Naam";
+"comparativaSimple.csv.currency" = "Valuta";
+"comparativaSimple.csv.current" = "Periode";
+"comparativaSimple.csv.previous" = "Vorige periode";
+"comparativaSimple.csv.change" = "Verschil";
+"comparativaSimple.csv.net" = "Overgebleven";

@@ -14,3 +14,12 @@
 "comparativaSimple.a11y.new" = "新規、以前はなし";
 "comparativaSimple.a11y.none" = "どちらの期間もなし";
 "comparativaSimple.a11y.before" = "以前 %@";
+
+/* El archivo que comparte la Comparativa (EST-58): las mismas columnas que el de Yala web. */
+"comparativaSimple.csv.level" = "階層";
+"comparativaSimple.csv.name" = "名前";
+"comparativaSimple.csv.currency" = "通貨";
+"comparativaSimple.csv.current" = "期間";
+"comparativaSimple.csv.previous" = "前の期間";
+"comparativaSimple.csv.change" = "増減";
+"comparativaSimple.csv.net" = "残った額";

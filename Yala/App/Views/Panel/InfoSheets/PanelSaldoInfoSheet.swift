@@ -9,6 +9,8 @@
 //  Con la mascota encendida, la hoja empieza con la Gota que habla: «Te explico la diferencia entre tu saldo y tu dinero
 //  con un ejemplo» (maqueta 3A de la revisión profunda de la mascota, card YAL-621). Apagada, como siempre.
 //
+//  Tras el ejemplo, sus cuentas: cuánto pone cada una y cuáles no suman (`PanelSaldoDesgloseSection`, YAL-891).
+//
 //  La lista de cuentas va en la misma hoja (`PanelMoneyAccountsList`, empujada): escribe la misma preferencia que el
 //  interruptor del formulario de la cuenta, y la cifra del Panel cambia al volver.
 //
@@ -20,9 +22,12 @@ struct PanelSaldoInfoSheet: View {
     /// Las cuentas del Panel; la lista enseña las que tienen interruptor propio (`PanelMoneyScopeLogic.switchableAccounts`).
     let accounts: [Account]
     let currencyCode: String
+    /// Lo que pone cada cuenta en el saldo; `nil` fuera del Panel. Recorre el historial: se pide al abrir la hoja.
+    var loadBreakdown: (() async -> DesgloseDelSaldo?)?
 
     @Environment(\.dismiss) private var dismiss
     @Environment(AppPreferences.self) private var appPreferences
+    @State private var desglose: DesgloseDelSaldo?
 
     /// Las cifras del ejemplo, en la moneda principal de la persona: 1.000 en ahorros y 300 gastados con tarjeta.
     private static let exampleSavings: Double = 1_000
@@ -55,6 +60,9 @@ struct PanelSaldoInfoSheet: View {
                         identifier: "panel_saldo_info_left"
                     )
                     exampleSection
+                    if let desglose, !desglose.suman.isEmpty || !desglose.fuera.isEmpty {
+                        PanelSaldoDesgloseSection(desglose: desglose, currencyCode: currencyCode)
+                    }
                     chooseAccountsSection
                 }
                 .padding(.horizontal, DS.Spacing.xl)
@@ -79,6 +87,7 @@ struct PanelSaldoInfoSheet: View {
         }
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
+        .task { desglose = await loadBreakdown?() }
     }
 
     // MARK: - Las cifras

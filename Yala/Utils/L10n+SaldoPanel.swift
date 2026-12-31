@@ -44,6 +44,15 @@ extension L10n {
             static var chooseHint: String { saldoPanelString("panel.saldo.info.chooseHint") }
         }
 
+        /// Lo que pone cada cuenta en el saldo, en la hoja del «?» (PANEL-33).
+        enum Breakdown {
+            static var notCounted: String { saldoPanelString("panel.saldo.breakdown.notCounted") }
+            static var notMoney: String { saldoPanelString("panel.saldo.breakdown.notMoney") }
+            static var archived: String { saldoPanelString("panel.saldo.breakdown.archived") }
+            static var excluded: String { saldoPanelString("panel.saldo.breakdown.excluded") }
+            static var groupsOff: String { saldoPanelString("panel.saldo.breakdown.groupsOff") }
+        }
+
         /// La pantalla con un interruptor por cuenta.
         static var accountsTitle: String { saldoPanelString("panel.saldo.accounts.title") }
         /// El interruptor de cada cuenta, el mismo en el formulario de la cuenta y en la lista.

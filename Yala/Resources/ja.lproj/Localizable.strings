@@ -10096,6 +10096,11 @@
 "panel.saldo.countsToggle" = "「今日使えるお金」に含める";
 /* Help line under the per-account switch */
 "panel.saldo.countsHint" = "クレジットカードのように、使えるお金でなければオフにしてください。";
+"panel.saldo.breakdown.notCounted" = "合計に含まない口座";
+"panel.saldo.breakdown.notMoney" = "「今日使えるお金」には含まれません";
+"panel.saldo.breakdown.archived" = "アーカイブ済み";
+"panel.saldo.breakdown.excluded" = "統計から除外";
+"panel.saldo.breakdown.groupsOff" = "グループを含めない設定です";
 
 /* Grupos: voz, foto y Yala IA como en personal (2026-11-16) */
 /* Group photo sheet title, like 'Add with a photo or file' in personal */

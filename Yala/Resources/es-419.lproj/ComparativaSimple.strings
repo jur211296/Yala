@@ -14,3 +14,12 @@
 "comparativaSimple.a11y.new" = "nuevo, antes no había nada";
 "comparativaSimple.a11y.none" = "sin movimientos en ninguno de los dos períodos";
 "comparativaSimple.a11y.before" = "antes, %@";
+
+/* El archivo que comparte la Comparativa (EST-58): las mismas columnas que el de Yala web. */
+"comparativaSimple.csv.level" = "Nivel";
+"comparativaSimple.csv.name" = "Nombre";
+"comparativaSimple.csv.currency" = "Moneda";
+"comparativaSimple.csv.current" = "Período";
+"comparativaSimple.csv.previous" = "Período anterior";
+"comparativaSimple.csv.change" = "Cambio";
+"comparativaSimple.csv.net" = "Te quedó";

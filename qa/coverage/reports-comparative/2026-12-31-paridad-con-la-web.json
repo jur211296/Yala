@@ -1,0 +1,11 @@
+{
+  "scenarioIDs": [
+    "YAL-891-EST-58"
+  ],
+  "coverage": "xcuitest:YalaUITests/Paridad4EstadisticasReportes/PanelYReportesParidad4UITests.swift#test_comparativa_seComparteEnCSV + unit:YalaTests/Paridad4EstadisticasReportes/ComparativaCSVTests.swift — la Comparativa se comparte en un CSV con las columnas, los signos y la fila final del de Yala web; sin comparación no lleva sus tres columnas y con «Solo gastos» no lleva «Te quedó».",
+  "lastVerified": "2026-12-31",
+  "codeGlobs": [
+    "Yala/App/Logic/Paridad4EstadisticasReportes/ComparativaCSV.swift",
+    "Yala/App/Views/Reports/FinancialReportView.swift"
+  ]
+}
