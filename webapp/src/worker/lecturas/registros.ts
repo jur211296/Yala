@@ -889,6 +889,11 @@ export interface DetalleRegistro {
   /** «Monto total» de un reparto sin las patas a la vista. */
   monto_total: number | null;
   cuotas: { cuotas: number; estado: EstadoCompra } | null;
+  /**
+   * Lo que se puede pasar a cuotas desde aquí (`TransactionDetailSheet.offersInstallments`): un gasto suelto de una tarjeta de
+   * crédito, o una parte de lo que debe su saldo inicial.
+   */
+  a_cuotas: { que: "compra" | "saldo"; tarjeta: string; monto: number } | null;
   pago_planificado: string | null;
   metas: string[];
   /** Lo que la hoja de editar necesita y la fila no trae (YAL-849). */
@@ -1039,6 +1044,14 @@ export async function montoDesdeSuCuenta(ctx: ToolContext, tx: { sync_id: string
   return a?.type === TARJETA;
 }
 
+function aCuotas(tx: FilaDelDetalle, lookup: Lookup, { clase, receta }: EdicionDeRegistro): DetalleRegistro["a_cuotas"] {
+  const cuenta = tx.account_ref ? lookup.accounts.get(tx.account_ref) : undefined;
+  const monto = num(tx.amount) ?? 0;
+  if (cuenta?.type !== TARJETA || cuenta.is_archived === true || cuenta.is_system_account === true || monto >= 0 || (tx.installment_count ?? null) !== null) return null;
+  const que = clase === "todo" && !receta ? "compra" : clase === "ajuste" && tx.balance_adjustment_type === "initial_balance" ? "saldo" : null;
+  return que ? { que, tarjeta: cuenta.sync_id.toLowerCase(), monto: Math.abs(monto) } : null;
+}
+
 type Pata2 = Pick<TxRow, "sync_id" | "account_ref" | "amount" | "currency_code" | "note">;
 
 /** Qué deja cambiar este registro: `BridgedEditPolicy` de la app. La base lo vuelve a comprobar (`web_record_class`). */
@@ -1169,6 +1182,7 @@ async function detalleDe(ctx: ToolContext, id: string, lookup: Lookup, cal: { ho
     );
   }
   const total = num(tx.split_total_amount);
+  const edicion = edicionDe(tx, lookup, otras, montoEnSuCuenta);
 
   const t = terminos(num(tx.amount), tx.installment_count ?? null, num(tx.installment_annual_rate), tx.installment_first_due_date ? dayInZone(tx.installment_first_due_date, tz) : null, tx.installment_prepaid_count ?? null);
 
@@ -1179,8 +1193,9 @@ async function detalleDe(ctx: ToolContext, id: string, lookup: Lookup, cal: { ho
     reparto,
     monto_total: reparto === null && total !== null ? round2(total) : null,
     cuotas: t ? { cuotas: t.cuotas, estado: estadoDeCompra(t, cal.hoy) } : null,
+    a_cuotas: aCuotas(tx, lookup, edicion),
     pago_planificado: nombreDelPago,
     metas: deMetas,
-    edicion: edicionDe(tx, lookup, otras, montoEnSuCuenta),
+    edicion,
   };
 }

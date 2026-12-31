@@ -13,15 +13,14 @@
  */
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Circle, CircleCheck, CircleDot, FastForward, Minus, Pencil, Plus, X } from "lucide-react";
-import { locale, localeNumeros, texts } from "../i18n";
+import { lang, locale, localeNumeros, texts } from "../i18n";
 import { avisosAlPie, deArea, TEXTOS as TEXTOS_COMUN } from "../i18n/areas/comun";
 import { tCuotas as tq, tCuotasAdelanto as ta, tCuotasEdicion as te, tCuotasLista as tl, tPrestar as tr, tVender as tv } from "../i18n/areas/cuotas";
+import { tCuotasCompras as tc } from "../i18n/areas/cuotas-compras";
 import { tNavegacion } from "../i18n/areas/navegacion";
 import { tPagos } from "../i18n/areas/pagos";
 import {
   baseGuardada,
-  GRACIA_MAX,
-  primeraCuota,
   ventana,
   type Compra,
   type Compras,
@@ -31,10 +30,13 @@ import {
 } from "../../worker/lecturas/cuotasCalculo";
 import type { TarjetaDeCuotas } from "../../worker/lecturas/cuotas";
 import type { Venta, Ventas } from "../../worker/lecturas/ventasCuotas";
-import { adelantarCuotas, datosDeCuotas, getJson, guardarCuotas, quitarCuotas, type BorradorCuotas } from "./api";
-import { CamposCuotas, teaComoTexto } from "./CamposCuotas";
+import type { DetalleRegistro } from "../../worker/lecturas/registros";
+import { adelantarCuotas, datosDeCuotas, getJson, guardarCuotas, importeDe, quitarCuotas, type BorradorCuotas } from "./api";
+import { textoDeInteres } from "./BandejaCuotas";
+import { CamposCuotas } from "./CamposCuotas";
 import { alNavegar } from "./CuentaDetalle";
 import { Calendario, conFormato, Datos, dia, diaCorto, enFrase, FilaCalendario, FilaCuota, mes, nombreDelMes, nota, Tramos } from "./cuotasPiezas";
+import { baseElegida, conTea, preguntaLaBase, type CompraDeCuotas } from "./cuotasPrimera";
 import { moneyCompleto, named } from "./format";
 import { Campo, Campos, Interruptor, Segmentos, textoDeFallo, useOpciones } from "./formulario";
 import { Hoja } from "./Hoja";
@@ -45,6 +47,7 @@ import { escribirDireccion, nav, type Direccion } from "./navegacion";
 import type { Hecho } from "./PagoFechas";
 import { laQueTerminaAntes, tramosDeCompra, tramosDePrestamo } from "./planes";
 import { AccionesDeCuota, HojaBorrarPrestamo, HojaFormPrestamo, HojaTerminarPrestamo } from "./Prestamos";
+import { HojaDevolverSaldo, HojaSaldoEnCuotas } from "./SaldoEnCuotas";
 import { Desactualizado, NoCargo, ultimoPedido } from "./Shell";
 import { NOTA_MAX } from "../../worker/topes";
 import { conComprador, DetalleVenta, FilaVenta, HojaBorrarVenta, HojaCobro, HojaFormVenta, useCompradores, type AccionesDeVenta, type Compradores } from "./Ventas";
@@ -215,10 +218,22 @@ function Consejo({ c }: { c: Compra }) {
 
 const ESTADO_COMPRA = { pagada: tq.cuotaPagada, este_mes: tq.esteMes, por_venir: tq.cuotaPorVenir, adelantada: ta.adelantada } as const;
 
-/** Editar y quitar las cuotas de una compra, debajo de su detalle. Una parte del saldo inicial se cambia en el iPhone. */
+/** Editar y quitar las cuotas de una compra, debajo de su detalle. Una parte del saldo inicial se cambia y se devuelve a él. */
 function AccionesCompra({ c, acciones }: { c: Compra; acciones: AccionesDeCompra | null }) {
   if (!acciones) return null;
-  if (!c.editable) return <p className="fade small">{te.parte}</p>;
+  if (!c.editable) {
+    return (
+      <div className="cuo-acc">
+        <button className="btn-s" type="button" onClick={() => acciones.editar(c)}>
+          <Pencil aria-hidden={true} focusable={false} />
+          {te.tituloEditar}
+        </button>
+        <button className="btn-s cuo-quitar" type="button" onClick={() => acciones.quitar(c)}>
+          {tc.saldoDevolver}
+        </button>
+      </div>
+    );
+  }
   return (
     <div className="cuo-acc">
       {/* Como el iPhone: solo si queda alguna por adelantar. */}
@@ -446,19 +461,19 @@ type HojaAbierta =
 
 const SIN_DIAS: DiasTarjeta = { corte: null, pago: null };
 const diasDe = (t: TarjetaDeCuotas | undefined): DiasTarjeta => (t ? { corte: t.corte, pago: t.pago } : SIN_DIAS);
-export const montoDe = (texto: string) => {
-  const limpio = texto.trim().replace(/\s/g, "").replace(",", ".");
-  return /^\d+(\.\d{0,2})?$/.test(limpio) ? Number(limpio) : 0;
-};
+export const montoDe = importeDe;
+/** Un gasto de la tarjeta que aún no va en cuotas, o una compra que ya va. */
+type CompraOGasto = Pick<Compra, "id" | "titulo" | "monto" | "divisa" | "tarjeta" | "tarjeta_id" | "fecha"> & Partial<Pick<Compra, "cuotas" | "tea" | "primer_pago">>;
 /**
  * La hoja de una compra en cuotas, como el formulario de la app (`CompraEnCuotasEditorView`): al crear, la compra
- * (descripción, monto, tarjeta, fecha y categoría) y sus cuotas; al editar, solo las cuotas, la TEA y la primera cuota.
+ * (descripción, monto, tarjeta, fecha y categoría) y sus cuotas; al editar o pasar a cuotas un gasto, solo las cuotas, el
+ * interés y la primera cuota.
  * La primera cuota se elige entre los pagos de la tarjeta que tocan con 0 a 3 meses de gracia, con su fecha; y abajo, lo
  * que se paga cada mes y en total.
  */
 function HojaFormCuotas({ c, tarjetas: leidas, hoy, selector, desde, onCerrar, onGuardado }: {
-  /** La que se edita, o `null` para una nueva. */
-  c: Compra | null;
+  /** La que se edita, el gasto que pasa a cuotas o `null` para una nueva. */
+  c: CompraOGasto | null;
   /** `null`: no se pudieron leer. */
   tarjetas: TarjetaDeCuotas[] | null;
   hoy: string;
@@ -474,16 +489,16 @@ function HojaFormCuotas({ c, tarjetas: leidas, hoy, selector, desde, onCerrar, o
   const visibles = tarjetas.filter((x) => !x.oculta);
   const tarjetaDe = (id: string) => tarjetas.find((x) => x.id === id);
   // Al editar, la base y la gracia de lo guardado: con la misma gracia la primera cuota no se mueve.
-  const guardada = c ? baseGuardada(c.primer_pago, c.fecha, hoy, diasDe(tarjetaDe(c.tarjeta_id))) : null;
+  const guardada = c?.primer_pago ? { primerPago: c.primer_pago, ...baseGuardada(c.primer_pago, c.fecha, hoy, diasDe(tarjetaDe(c.tarjeta_id))) } : null;
   const [b, setB] = useState<BorradorCuotas>(() => ({
     nota: "",
-    monto: "",
+    monto: c ? c.monto.toFixed(2) : "",
     tarjeta: visibles[0]?.id ?? "",
     fecha: hoy,
     subcategoria: "",
     cuotas: c?.cuotas ?? 6,
     conIntereses: (c?.tea ?? 0) > 0,
-    tea: teaComoTexto(c?.tea ?? 0),
+    ...conTea(c?.tea ?? 0),
     gracia: guardada?.gracia ?? 0,
     ...desde,
   }));
@@ -496,9 +511,8 @@ function HojaFormCuotas({ c, tarjetas: leidas, hoy, selector, desde, onCerrar, o
   const tarjeta = tarjetaDe(c ? c.tarjeta_id : b.tarjeta);
   const dias = diasDe(tarjeta);
   const divisa = c?.divisa ?? tarjeta?.divisa ?? "";
-  const maxGracia = Math.max(GRACIA_MAX, guardada?.gracia ?? 0);
-  const fechaDeGracia = (g: number) =>
-    c && guardada ? (g === guardada.gracia ? c.primer_pago : primeraCuota(c.fecha, dias, g, { hoy, base: guardada.base })) : primeraCuota(b.fecha || hoy, dias, g);
+  const compra: CompraDeCuotas = { fecha: c?.fecha ?? (b.fecha || hoy), dias, hoy, yaExiste: c !== null, guardada, tarjeta: tarjeta?.id };
+  const titulo = !c ? te.tituloNueva : c.primer_pago ? te.tituloEditar : tc.pasar;
   const monto = c ? c.monto : montoDe(b.monto);
   const grupos = (opciones && opciones !== "error" ? opciones.categorias : []).filter((x) => !x.es_ingreso && !x.oculta);
   // Sin tarjeta no hay compra que anotar, pero sí una venta: la hoja se abre igual y lo dice.
@@ -506,16 +520,16 @@ function HojaFormCuotas({ c, tarjetas: leidas, hoy, selector, desde, onCerrar, o
 
   const enviar = async () => {
     if (ocupado || sinTarjeta) return;
-    const datos = datosDeCuotas(b, !c, hoy);
+    const datos = datosDeCuotas({ ...b, base: preguntaLaBase(compra) ? baseElegida(compra, b) : undefined }, !c, hoy);
     if (typeof datos === "string") {
-      setError({ faltan: te.faltan, cuotas: te.errorCuotas, tea: te.errorTea, fecha: te.errorFecha }[datos]);
+      setError(textoDeInteres(datos) ?? (datos === "faltan" ? te.faltan : datos === "fecha" ? te.errorFecha : te.errorCuotas));
       return;
     }
     setOcupado(true);
     setError(null);
     try {
-      const r = await guardarCuotas(c?.id ?? null, datos);
-      onGuardado(r.id, r.creada ? te.creada : te.guardada);
+      const r = await guardarCuotas(c?.id ?? null, datos, lang());
+      onGuardado(r.id, r.intereses_pendientes ? tc.pendientes : r.creada ? te.creada : te.guardada);
     } catch (err) {
       setError(textoDeFallo(err, { monto: te.faltan, tarjeta: te.faltan, subcategoria: te.faltan, cuotas: te.errorCuotas, tea: te.errorTea, fecha: te.errorFecha, gracia: te.errorCuotas }));
     } finally {
@@ -526,7 +540,7 @@ function HojaFormCuotas({ c, tarjetas: leidas, hoy, selector, desde, onCerrar, o
   return (
     <Hoja className="det-sheet fm-hoja" etiquetadaPor={`${uid}-t`} onClose={onCerrar} onSubmit={() => void enviar()} inicial={inicial}>
       <div className="det-h">
-        <h2 id={`${uid}-t`}>{c ? te.tituloEditar : te.tituloNueva}</h2>
+        <h2 id={`${uid}-t`}>{titulo}</h2>
         <button className="ib cerrar" type="button" onClick={onCerrar} aria-label={t.app.cerrar}>
           <X aria-hidden={true} focusable={false} />
         </button>
@@ -580,7 +594,7 @@ function HojaFormCuotas({ c, tarjetas: leidas, hoy, selector, desde, onCerrar, o
         )}
         {sinTarjeta ? null : (
           <>
-            <CamposCuotas valor={b} onCambio={(x) => setB((y) => ({ ...y, ...x }))} fechaDeGracia={fechaDeGracia} maxGracia={maxGracia} monto={monto} divisa={divisa} inicial={c ? inicial : undefined} />
+            <CamposCuotas valor={b} onCambio={(x) => setB((y) => ({ ...y, ...x }))} compra={compra} monto={monto} divisa={divisa} inicial={c ? inicial : undefined} />
             <p className="fm-nota">{te.cuentaEntera}</p>
           </>
         )}
@@ -602,8 +616,17 @@ function HojaFormCuotas({ c, tarjetas: leidas, hoy, selector, desde, onCerrar, o
   );
 }
 
-/** «En cuotas» desde «Nuevo registro» (NUEVO-08): la hoja de una compra nueva con lo escrito, cuando llegan los días de las tarjetas. */
-export function CuotasDesdeRegistro({ desde, onCerrar, onGuardado }: { desde: Partial<BorradorCuotas>; onCerrar: () => void; onGuardado: (mensaje: string) => void }) {
+/**
+ * Las cuotas desde un registro, cuando llegan los días de las tarjetas. «En cuotas» de «Nuevo registro» (NUEVO-08): la hoja de una
+ * compra nueva con lo escrito. «Pasar a cuotas» de un gasto ya guardado (PAGO-59): la misma, con ese gasto. Y si es el saldo inicial
+ * de una tarjeta, la de pasar una parte (PAGO-65).
+ */
+export function CuotasDesdeRegistro({ desde, de, onCerrar, onGuardado }: {
+  desde?: Partial<BorradorCuotas>;
+  de?: { id: string; titulo: string; fecha: string } & NonNullable<DetalleRegistro["a_cuotas"]>;
+  onCerrar: () => void;
+  onGuardado: (mensaje: string) => void;
+}) {
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState(false);
   const [intento, setIntento] = useState(0);
@@ -618,16 +641,22 @@ export function CuotasDesdeRegistro({ desde, onCerrar, onGuardado }: { desde: Pa
       vigente = false;
     };
   }, [intento]);
-  if (data) return <HojaFormCuotas c={null} tarjetas={data.tarjetas ?? null} hoy={data.hoy} desde={desde} onCerrar={onCerrar} onGuardado={(_, mensaje) => onGuardado(mensaje)} />;
+  const tarjeta = de && data?.tarjetas?.find((x) => x.id === de.tarjeta);
+  if (data && de?.que === "saldo" && tarjeta) return <HojaSaldoEnCuotas parte={null} tarjeta={tarjeta} hoy={data.hoy} onCerrar={onCerrar} onGuardado={onGuardado} />;
+  if (data && (!de || (de.que === "compra" && tarjeta))) {
+    const c = de && tarjeta ? { id: de.id, titulo: de.titulo, monto: de.monto, fecha: de.fecha, tarjeta_id: tarjeta.id, tarjeta: tarjeta.nombre, divisa: tarjeta.divisa } : null;
+    return <HojaFormCuotas c={c} tarjetas={data.tarjetas ?? null} hoy={data.hoy} desde={desde} onCerrar={onCerrar} onGuardado={(_, mensaje) => onGuardado(mensaje)} />;
+  }
+  const titulo = !de ? te.tituloNueva : de.que === "saldo" ? tc.saldoPasar : tc.pasar;
   return (
-    <Hoja className="det-sheet fm-hoja" etiqueta={te.tituloNueva} onClose={onCerrar}>
+    <Hoja className="det-sheet fm-hoja" etiqueta={titulo} onClose={onCerrar}>
       <div className="det-h">
-        <h2>{te.tituloNueva}</h2>
+        <h2>{titulo}</h2>
         <button className="ib cerrar" type="button" onClick={onCerrar} aria-label={t.app.cerrar}>
           <X aria-hidden={true} focusable={false} />
         </button>
       </div>
-      {error ? <NoCargo onRetry={() => setIntento((n) => n + 1)} /> : <div className="skel" aria-busy="true" />}
+      {error || data ? <NoCargo onRetry={() => (setData(null), setIntento((n) => n + 1))} /> : <div className="skel" aria-busy="true" />}
     </Hoja>
   );
 }
@@ -645,8 +674,8 @@ function HojaQuitar({ c, onCerrar, onQuitada }: { c: Compra; onCerrar: () => voi
     setOcupado(true);
     setError(null);
     try {
-      await quitarCuotas(c.id);
-      onQuitada(te.quitada);
+      const r = await quitarCuotas(c.id);
+      onQuitada(r.intereses_pendientes ? tc.pendientes : te.quitada);
     } catch (err) {
       setError(textoDeFallo(err, {}));
     } finally {
@@ -704,7 +733,7 @@ export function HojaAdelantar({ c, onCerrar, onAdelantada }: { c: Compra; onCerr
     setOcupado(true);
     setError(null);
     try {
-      await adelantarCuotas(c.id, a.cuotas);
+      await adelantarCuotas(c.id, a.cuotas, lang());
       onAdelantada(ta.hecho(a.cuotas));
     } catch (err) {
       setError(textoDeFallo(err, { cuotas: ta.error }));
@@ -843,6 +872,7 @@ export function Cuotas({ dir, refresco, onCambio }: { dir: Direccion; refresco: 
   const lineas = avisosAlPie(data.avisos, data.incompleto);
   // Crear y editar desde la web: solo con las tarjetas leídas (sus días dan la primera cuota).
   const tarjetas = data.tarjetas ?? null;
+  const suTarjeta = (c: Compra) => tarjetas?.find((x) => x.id === c.tarjeta_id);
   const conTarjetas = tarjetas !== null && tarjetas.some((x) => !x.oculta);
   const deVenta: AccionesDeVenta = {
     cobrar: (v, forma) => (setAviso(null), setHoja({ tipo: "cobrar", v, forma })),
@@ -938,8 +968,12 @@ export function Cuotas({ dir, refresco, onCambio }: { dir: Direccion; refresco: 
     ) : (
       <HojaFormPrestamo p={null} subcategoria={data.subcategoria_prestamos} selector={selector} onGuardado={alGuardar} {...deHoja} />
     )
+  ) : hoja.tipo === "editar" && !hoja.c.editable && suTarjeta(hoja.c) ? (
+    <HojaSaldoEnCuotas parte={hoja.c} tarjeta={suTarjeta(hoja.c)!} hoy={data.hoy} onCerrar={deHoja.onCerrar} onGuardado={(m) => hecho(m)} />
   ) : hoja.tipo === "editar" ? (
     <HojaFormCuotas c={hoja.c} tarjetas={tarjetas} onGuardado={alGuardar} {...deHoja} />
+  ) : hoja.tipo === "quitar" && !hoja.c.editable ? (
+    <HojaDevolverSaldo parte={hoja.c} onCerrar={deHoja.onCerrar} onDevuelta={alQuitar} />
   ) : hoja.tipo === "quitar" ? (
     <HojaQuitar c={hoja.c} onCerrar={deHoja.onCerrar} onQuitada={alQuitar} />
   ) : hoja.tipo === "adelantar" ? (

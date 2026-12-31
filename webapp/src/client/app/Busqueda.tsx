@@ -40,7 +40,7 @@ import { ChipsDeCampo } from "./registros/CampoDeBusqueda";
 import { HacerRecurrente } from "./registros/HacerRecurrente";
 import { PartirTuParte } from "./registros/PartirTuParte";
 import { useBorrado } from "./registros/useBorrado";
-import { AccionesRegistro, Detalle, olvidar, recordar, useRegistro, type FiltroInicial } from "./Registros";
+import { AccionesRegistro, Detalle, olvidar, recordar, useRegistro, type FiltroInicial, PasarACuotas } from "./Registros";
 
 const t = texts();
 
@@ -151,7 +151,7 @@ export function Busqueda({
   const [searching, setSearching] = useState(false);
   const { hallado, reintentar } = useRegistro(detalle, NINGUNO, refresco);
   const { ocultos, esperando, pedir: pedirBorrado, deshacer } = useBorrado({ onToast, onCambio });
-  const [accion, setAccion] = useState<{ que: "recurrente"; m: Movimiento } | { que: "partir"; p: ParaPartir } | null>(null);
+  const [accion, setAccion] = useState<{ que: "recurrente" | "cuotas"; m: Movimiento } | { que: "partir"; p: ParaPartir } | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const seq = useRef(0);
 
@@ -398,6 +398,7 @@ export function Busqueda({
           onRetry={reintentar}
           onClose={onClose}
           refresco={refresco}
+          onCuotas={(m) => setAccion({ que: "cuotas", m })}
           pie={(extra, m) => (
             <AccionesRegistro
               m={m}
@@ -413,6 +414,7 @@ export function Busqueda({
           )}
         /> : null}
       {accion?.que === "recurrente" ? <HacerRecurrente m={accion.m} onClose={() => setAccion(null)} onHecho={trasAccion} /> : null}
+      {accion?.que === "cuotas" ? <PasarACuotas m={accion.m} refresco={refresco} onCerrar={() => setAccion(null)} onHecho={trasAccion} /> : null}
       {accion?.que === "partir" ? <PartirTuParte p={accion.p} opciones={opciones} onClose={() => setAccion(null)} onHecho={() => trasAccion(tApuntar.guardado)} /> : null}
     </>
   );

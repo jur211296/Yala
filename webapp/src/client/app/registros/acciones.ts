@@ -11,6 +11,8 @@ export interface Acciones {
   duplicar: boolean;
   recurrente: boolean;
   categoria: boolean;
+  /** Pasar a cuotas: el gasto, o una parte del saldo inicial de la tarjeta (YAL-916). */
+  cuotas?: "compra" | "saldo";
   /** `grupo`: sale apagado, con el porqué. */
   eliminar: "si" | "grupo";
 }
@@ -21,7 +23,7 @@ type Fila = Pick<Movimiento, "tipo" | "gasto_de_grupo">;
  * `extra` en `null`: el detalle aún no llegó. Un gasto o un ingreso tuyo ya se sabe qué admite (salvo si es de un recurrente); lo
  * demás depende del detalle: `null`.
  */
-export function accionesDe(m: Fila, extra: Pick<Extra, "edicion" | "pago_planificado"> | null): Acciones | null {
+export function accionesDe(m: Fila, extra: (Pick<Extra, "edicion" | "pago_planificado"> & Partial<Pick<Extra, "a_cuotas">>) | null): Acciones | null {
   const propio = m.tipo === "gasto" || m.tipo === "ingreso";
   if (!extra) return propio && !m.gasto_de_grupo ? { editar: true, duplicar: true, recurrente: false, categoria: true, eliminar: "si" } : null;
   const { clase, receta } = extra.edicion;
@@ -32,6 +34,7 @@ export function accionesDe(m: Fila, extra: Pick<Extra, "edicion" | "pago_planifi
     duplicar: clase === "todo" || clase === "transferencia",
     recurrente: clase === "todo" && !extra.pago_planificado,
     categoria: !receta && (clase === "todo" || clase === "pagado" || clase === "parte"),
+    ...(extra.a_cuotas ? { cuotas: extra.a_cuotas.que } : {}),
     eliminar: deGrupo ? "grupo" : "si",
   };
 }

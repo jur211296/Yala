@@ -206,3 +206,15 @@
   color: var(--acc);
   font-weight: 600;
 }
+
+/* «Pasar a cuotas», en la fila «Cuotas» del detalle. */
+.det-a-cuotas {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--acc);
+  font: inherit;
+  font-weight: 600;
+  text-align: right;
+  cursor: pointer;
+}

@@ -9,23 +9,28 @@ import { texts } from "../i18n";
 import { deArea } from "../i18n/areas/comun";
 import { TEXTOS } from "../i18n/areas/bandeja";
 import { tCuotasEdicion as te } from "../i18n/areas/cuotas";
-import { GRACIA_MAX, primeraCuota, type DiasTarjeta } from "../../worker/lecturas/cuotasCalculo";
+import { tCuotasCompras as tc } from "../i18n/areas/cuotas-compras";
+import type { DiasTarjeta } from "../../worker/lecturas/cuotasCalculo";
 import type { TarjetaDeCuotas } from "../../worker/lecturas/cuotas";
-import { getJson, teaDeTexto } from "./api";
+import { getJson, teaElegida } from "./api";
 import type { CuotasElegidas } from "./bandejaMotor";
-import { CamposCuotas, teaComoTexto, type ValorCuotas } from "./CamposCuotas";
+import { CamposCuotas } from "./CamposCuotas";
+import { conTea, type ValorCuotas } from "./cuotasPrimera";
+import { todayKey } from "./format";
 import { Hoja } from "./Hoja";
 
 const t = texts();
 const tb = deArea(TEXTOS);
 
 /** Lo escrito en la hoja, o qué está mal. */
-export function cuotasEscritas(v: ValorCuotas): CuotasElegidas | "cuotas" | "tea" {
+export function cuotasEscritas(v: ValorCuotas, monto: number): CuotasElegidas | "cuotas" | "tea" | "cuota_banco" {
   if (!Number.isInteger(v.cuotas) || v.cuotas < 2 || v.cuotas > 60) return "cuotas";
-  if (!v.conIntereses) return { cuotas: v.cuotas, tea: 0, gracia: v.gracia };
-  const tea = teaDeTexto(v.tea);
-  return tea === null || tea <= 0 ? "tea" : { cuotas: v.cuotas, tea, gracia: v.gracia };
+  const tea = teaElegida(v, monto);
+  return typeof tea === "string" ? tea : { cuotas: v.cuotas, tea, gracia: v.gracia };
 }
+
+/** El error de un dato del interés que falta o no sirve. */
+export const textoDeInteres = (falta: string): string | null => (falta === "tea" ? te.errorTea : falta === "cuota_banco" ? tc.faltaCuota : null);
 
 export const textoCuotas = (n: number | null): string => (n && n > 1 ? tb.nCuotas(n) : tb.unaCuota);
 
@@ -46,12 +51,12 @@ export function HojaCuotas({ elegidas, traidas, tarjeta, fecha, monto, divisa, o
   const [v, setV] = useState<ValorCuotas>({
     cuotas: elegidas?.cuotas ?? traidas ?? 6,
     conIntereses: (elegidas?.tea ?? 0) > 0,
-    tea: teaComoTexto(elegidas?.tea ?? 0),
+    ...conTea(elegidas?.tea ?? 0),
     gracia: elegidas?.gracia ?? 0,
   });
   const [error, setError] = useState<string | null>(null);
   /** El corte y el pago de la tarjeta. Sin ellos la primera cuota es un mes después: el Worker la calcula otra vez al guardar. */
-  const [dias, setDias] = useState<DiasTarjeta>({ corte: null, pago: null });
+  const [dias, setDias] = useState<DiasTarjeta | null>(null);
   useEffect(() => {
     let vigente = true;
     getJson<{ tarjetas?: TarjetaDeCuotas[] | null }>("/api/cuotas").then(
@@ -66,8 +71,8 @@ export function HojaCuotas({ elegidas, traidas, tarjeta, fecha, monto, divisa, o
     };
   }, [tarjeta]);
   const guardar = () => {
-    const c = cuotasEscritas(v);
-    if (typeof c === "string") setError(c === "tea" ? te.errorTea : te.errorCuotas);
+    const c = cuotasEscritas(v, monto);
+    if (typeof c === "string") setError(textoDeInteres(c) ?? te.errorCuotas);
     else onElegir(c);
   };
   return (
@@ -85,8 +90,7 @@ export function HojaCuotas({ elegidas, traidas, tarjeta, fecha, monto, divisa, o
             setError(null);
             setV((y) => ({ ...y, ...x }));
           }}
-          fechaDeGracia={(g) => primeraCuota(fecha, dias, g)}
-          maxGracia={GRACIA_MAX}
+          compra={{ fecha, dias: dias ?? { corte: null, pago: null }, hoy: todayKey(), yaExiste: false, tarjeta: dias ? tarjeta : undefined }}
           monto={monto}
           divisa={divisa}
         />

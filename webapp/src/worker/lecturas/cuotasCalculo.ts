@@ -583,7 +583,7 @@ export interface DiasTarjeta {
   pago: number | null;
 }
 
-const diaValido = (d: number | null): number | null => (d !== null && Number.isInteger(d) && d >= 1 && d <= 28 ? d : null);
+export const diaValido = (d: number | null): number | null => (d !== null && Number.isInteger(d) && d >= 1 && d <= 28 ? d : null);
 const conDia = (mes: Day, d: number): Day => `${mes.slice(0, 7)}-${String(d).padStart(2, "0")}`;
 
 /** `n` meses después (o antes) del mismo día, recortado en un mes corto: `Calendar.date(byAdding: .month)`. */
@@ -635,6 +635,53 @@ export type BaseDeLaPrimeraCuota = "ya_iba" | "la_paso_ahora";
 export function primeraCuota(compra: Day, dias: DiasTarjeta, gracia: number, guardada?: { hoy: Day; base: BaseDeLaPrimeraCuota }): Day {
   const base = !guardada || guardada.base === "ya_iba" ? primerPagoPorDefecto(compra, dias) : primerPagoDesdeHoy(compra, guardada.hoy, dias);
   return sumarMeses(base, Math.max(0, Math.trunc(gracia)));
+}
+
+/** De dónde sale la primera cuota, para decirlo debajo (`CompraEnCuotasLogic.Frase`). `pago` lleva la gracia sumada. */
+export type FraseDeLaPrimera =
+  | { tipo: "corte"; corte: Day; pago: Day; gracia: number }
+  /** El corte de la compra ya cerró y las cuotas empiezan en el siguiente. */
+  | { tipo: "corte_cerrado"; compra: Day; corteDeLaCompra: Day; corte: Day; pago: Day }
+  /** «Ya iba en cuotas» y la primera ya se pagó. `corte` es `null` sin día de corte. */
+  | { tipo: "ya_corre"; corte: Day | null; pago: Day }
+  | { tipo: "solo_pago"; pago: Day; desdeHoy: boolean; gracia: number }
+  /** La tarjeta no tiene fechas: se cuenta un mes desde `cuenta`, y se ofrece ponerlas. */
+  | { tipo: "sin_fechas"; cuenta: Day; desdeHoy: boolean; pago: Day; gracia: number };
+
+/** La frase de `primeraCuota`, con los mismos datos. */
+export function fraseDeLaPrimera(compra: Day, dias: DiasTarjeta, gracia: number, guardada?: { hoy: Day; base: BaseDeLaPrimeraCuota }): FraseDeLaPrimera {
+  const g = Math.max(0, Math.trunc(gracia));
+  const corte = diaValido(dias.corte);
+  const diaDePago = diaValido(dias.pago);
+  const pago = primeraCuota(compra, dias, g, guardada);
+  const desdeCompra = primerPagoPorDefecto(compra, dias);
+  const base = guardada?.base === "la_paso_ahora" ? primerPagoDesdeHoy(compra, guardada.hoy, dias) : desdeCompra;
+  const desdeHoy = base > desdeCompra;
+  const yaSePago = guardada?.base === "ya_iba" && pago < guardada.hoy;
+  if (corte !== null && diaDePago !== null) {
+    const suyo = cicloDeLaCompra(compra, corte, diaDePago).corte;
+    if (yaSePago) return { tipo: "ya_corre", corte: suyo, pago };
+    const enQueEntra = desdeHoy ? cicloDeLaCompra(guardada!.hoy, corte, diaDePago).corte : suyo;
+    if (desdeHoy && g === 0) return { tipo: "corte_cerrado", compra, corteDeLaCompra: suyo, corte: enQueEntra, pago };
+    return { tipo: "corte", corte: enQueEntra, pago, gracia: g };
+  }
+  if (diaDePago !== null) return yaSePago ? { tipo: "ya_corre", corte: null, pago } : { tipo: "solo_pago", pago, desdeHoy, gracia: g };
+  return { tipo: "sin_fechas", cuenta: base, desdeHoy, pago, gracia: g };
+}
+
+/**
+ * Si pasar a cuotas hoy cambia la primera cuota: el corte de la compra ya cerró (o, sin corte, su día de pago ya pasó). Solo
+ * entonces se pregunta si ya iba en cuotas. Sin día de pago no hay banco que copiar: no se pregunta.
+ */
+export function corteYaCerro(compra: Day, hoy: Day, dias: DiasTarjeta): boolean {
+  return diaValido(dias.pago) !== null && primerPagoDesdeHoy(compra, hoy, dias) > primerPagoPorDefecto(compra, dias);
+}
+
+/** Cuántas cuotas tienen su día de pago hoy o antes (0…n). */
+export function cuotasQueYaCorrieron(primerPago: Day, cuotas: number, hoy: Day): number {
+  let n = 0;
+  while (n < cuotas && fechaDeCuota(n + 1, primerPago) <= hoy) n += 1;
+  return n;
 }
 
 /**
