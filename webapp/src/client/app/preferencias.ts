@@ -46,6 +46,7 @@ export function fijarPreferencias(p: Partial<Preferencias> | null | undefined): 
     decimales: p.decimales === 0 || p.decimales === 1 || p.decimales === 2 ? p.decimales : 2,
     formato: p.formato === "codigo" ? "codigo" : "simbolo",
     perfil: { ...PERFIL_DE_FABRICA, ...(p.perfil ?? {}) },
+    resumen: { ...PREFERENCIAS_DE_FABRICA.resumen, ...(p.resumen ?? {}) },
     divisasSecundarias: Array.isArray(p.divisasSecundarias) ? p.divisasSecundarias : [],
   };
   for (const f of oyentes) f();

@@ -12,6 +12,7 @@ import { TEXTOS as TEXTOS_BANDEJA } from "../../i18n/areas/bandeja";
 import { deArea } from "../../i18n/areas/comun";
 import { tEstadisticas as te } from "../../i18n/areas/estadisticas";
 import { tFrases as tf } from "../../i18n/areas/estadisticas-frases";
+import { tAyudas as ta } from "../../i18n/areas/estadisticas-ayudas";
 import { tEstVistas as tv } from "../../i18n/areas/estadisticas-vistas";
 import { tRegistros as tr } from "../../i18n/areas/registros";
 import { tReportes } from "../../i18n/areas/reportes";
@@ -21,11 +22,12 @@ import { money } from "../format";
 import { GotaDice } from "../mascota/GotaDice";
 import { COLOR_NECESIDAD } from "../FilaRegistro";
 import { Monto } from "../Monto";
+import { prefs } from "../preferencias";
 import { COLOR_POR_DEFECTO, colorSeguro, iconoLucide } from "../simbolos";
 import { VistazoIA } from "../panel/InsightsIA";
 import { magnitudDelCambio, textoDelCambio } from "./cambio";
 import { MINIMO_DE_MOVIMIENTOS, unVistazo, type Vistazo } from "./hallazgos";
-import { Chips, Tarjeta } from "./Piezas";
+import { Chips, Tarjeta, type Explica } from "./Piezas";
 import { Recorrido } from "./Sankey";
 import { DE_LA_LISTA, LADOS, repartoDe, type DeLaLista, type Dimension, type Estadisticas, type Lado, type Reparto, type Trozo } from "./tipos";
 
@@ -46,10 +48,9 @@ export function pct(v: number): string {
   return `${new Intl.NumberFormat(localeNumeros(), { maximumFractionDigits: 1 }).format(v)} %`;
 }
 
-/** El porcentaje de una fila: entero, y «<1 %» en vez de «0 %». */
-function pctCorto(v: number): string {
-  const f = new Intl.NumberFormat(localeNumeros(), { maximumFractionDigits: 0 });
-  return v > 0 && v < 1 ? `<${f.format(1)} %` : `${f.format(v)} %`;
+/** El de una parte del reparto: con un decimal, como la app («12.4 %»), y «<0.1 %» en vez de «0 %». */
+export function pctDe(v: number): string {
+  return v > 0 && v < 0.05 ? `<${pct(0.1)}` : pct(v);
 }
 
 /** Qué quiere decir que una cifra suba: en un gasto es peor; en un ingreso, mejor; con los dos juntos, ni una cosa ni la otra. */
@@ -201,10 +202,11 @@ export function Filas({ lista, divisa, dim, tope, aLaDerecha, onAbrir }: { lista
 }
 
 /** Cuántas filas se ven antes de «Y N más». */
-const FILAS = 9;
+const FILAS = 10;
 
-function Lista({ r, dim, divisa, onAbrir }: { r: Reparto; dim: DeLaLista; divisa: string; onAbrir: (s: Trozo) => (() => void) | null }) {
+function Lista({ r, dim, divisa, subir, onAbrir }: { r: Reparto; dim: DeLaLista; divisa: string; subir: Subir; onAbrir: (s: Trozo) => (() => void) | null }) {
   const [todas, setTodas] = useState(false);
+  const { variaciones } = prefs();
   const lista = r[dim];
   if (lista.length === 0) return <p className="empty">{te.vacio}</p>;
   const resto = lista.slice(FILAS);
@@ -212,7 +214,7 @@ function Lista({ r, dim, divisa, onAbrir }: { r: Reparto; dim: DeLaLista; divisa
   const corta = !todas && resto.length > 1;
   return (
     <>
-      <Filas lista={corta ? lista.slice(0, FILAS) : lista} divisa={divisa} dim={dim} tope={Math.max(1, ...lista.map((x) => x.importe))} aLaDerecha={(s) => pctCorto(s.porcentaje)} onAbrir={onAbrir} />
+      <Filas lista={corta ? lista.slice(0, FILAS) : lista} divisa={divisa} dim={dim} tope={Math.max(1, ...lista.map((x) => x.importe))} aLaDerecha={(s) => <>{pctDe(s.porcentaje)}{variaciones ? <Cambio valor={s.variacion} subir={subir} /> : null}</>} onAbrir={onAbrir} />
       {resto.length > 1 ? (
         <button type="button" className="est-mas" aria-expanded={todas} onClick={() => setTodas(!todas)}>
           <span className="amt-s">{todas ? tSankey.verMenos : tv.yMasPor(resto.length, money(resto.reduce((n, x) => n + x.importe, 0), divisa))}</span>
@@ -222,31 +224,49 @@ function Lista({ r, dim, divisa, onAbrir }: { r: Reparto; dim: DeLaLista; divisa
   );
 }
 
-/** Lo gastado por necesidad, en una barra partida: el porcentaje se escribe donde cabe. */
-function PorNecesidad({ lista, divisa }: { lista: readonly Trozo[]; divisa: string }) {
-  const con = lista.filter((x) => x.importe > 0);
-  const total = con.reduce((n, x) => n + x.importe, 0);
-  if (total <= 0) return <p className="empty">{t.est.sinGastosPeriodo}</p>;
+/** Lo que suman las partes con algo gastado: lo devuelto de más no es parte de nada. */
+const sumaDe = (lista: readonly Trozo[]) => lista.reduce((n, x) => n + Math.max(0, x.importe), 0);
+
+/** La barra partida de las necesidades: el porcentaje se escribe donde cabe. */
+function BarraDeNecesidad({ lista }: { lista: readonly Trozo[] }) {
+  const total = sumaDe(lista);
   return (
-    <>
-      <div className="est-apil" aria-hidden="true">
-        {con.map((x) => (
+    <div className="est-apil" aria-hidden="true">
+      {lista
+        .filter((x) => x.importe > 0)
+        .map((x) => (
           <span key={x.id} style={{ flexGrow: x.importe, background: colorTrozo(x, "necesidades") }}>
-            {x.importe / total > 0.14 ? pctCorto((x.importe / total) * 100) : null}
+            {x.importe / total > 0.16 ? pctDe((x.importe / total) * 100) : null}
           </span>
         ))}
-      </div>
+    </div>
+  );
+}
+
+/**
+ * Las tres necesidades del Resumen (EST-32): lo que no tiene clasificación va con Opcional, como en la app (`calculateNeedDistribution`,
+ * decisión de Jürgen del 23-oct-2026). En Distribución sale aparte.
+ */
+export function necesidadesDelResumen(lista: readonly Trozo[]): Trozo[] {
+  const de = (id: string) => lista.find((x) => x.id === id);
+  const sin = Math.max(0, de("sin_clasificacion")?.importe ?? 0);
+  const opcional = de("opcional") ?? { ...(de("sin_clasificacion") ?? lista[0]!), id: "opcional", importe: 0 };
+  return [de("esencial"), de("prioritaria"), { ...opcional, importe: Math.max(0, opcional.importe) + sin }].filter((x): x is Trozo => x !== undefined && x.importe > 0);
+}
+
+/** La barra con la parte de cada una, sin importes: la del Resumen. */
+export function NecesidadEnResumen({ lista }: { lista: readonly Trozo[] }) {
+  const tres = necesidadesDelResumen(lista);
+  const total = sumaDe(tres);
+  return (
+    <>
+      <BarraDeNecesidad lista={tres} />
       <ul className="est-necs">
-        {con.map((x) => (
+        {tres.map((x) => (
           <li key={x.id}>
             <span>
               <i style={{ background: colorTrozo(x, "necesidades") }} aria-hidden="true" />
-              {nombreTrozo(x, "necesidades")}
-              <span className="solo-lectores"> {pctCorto((x.importe / total) * 100)}</span>
-            </span>
-            <span className="amt">
-              {x.aproximado ? "≈ " : ""}
-              <Monto importe={x.importe} divisa={divisa} />
+              {nombreTrozo(x, "necesidades")} <span className="est-pct">{pctDe((x.importe / total) * 100)}</span>
             </span>
           </li>
         ))}
@@ -255,15 +275,50 @@ function PorNecesidad({ lista, divisa }: { lista: readonly Trozo[]; divisa: stri
   );
 }
 
-/** Cuántas etiquetas se nombran. */
+/** Lo gastado por necesidad, con lo del período anterior (EST-31). */
+function PorNecesidad({ lista, divisa }: { lista: readonly Trozo[]; divisa: string }) {
+  const { variaciones } = prefs();
+  const con = lista.filter((x) => x.importe > 0);
+  const total = sumaDe(lista);
+  if (total <= 0) return <p className="empty">{t.est.sinGastosPeriodo}</p>;
+  return (
+    <>
+      <BarraDeNecesidad lista={lista} />
+      <ul className="est-necs">
+        {con.map((x) => (
+          <li key={x.id}>
+            <span>
+              <i style={{ background: colorTrozo(x, "necesidades") }} aria-hidden="true" />
+              {nombreTrozo(x, "necesidades")}
+              <span className="solo-lectores"> {pctDe((x.importe / total) * 100)}</span>
+            </span>
+            <span className="amt">
+              {x.aproximado ? "≈ " : ""}
+              <Monto importe={x.importe} divisa={divisa} />
+            </span>
+            {variaciones && x.anterior !== null ? (
+              <small>
+                <span className="amt-s">{tReportes.antes.replace("%@", money(x.anterior, divisa))}</span>
+                <Cambio valor={x.variacion} subir="peor" />
+              </small>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+/** Cuántas etiquetas se nombran antes de «Y N más», que abre las demás (EST-30). */
 const ETIQUETAS = 8;
 
 function PorEtiqueta({ lista, divisa, hayMovimientos }: { lista: readonly Trozo[]; divisa: string; hayMovimientos: boolean }) {
+  const [todas, setTodas] = useState(false);
   if (lista.length === 0) return <p className="empty">{hayMovimientos ? te.vacioEtiquetas : te.vacio}</p>;
   return (
     <>
       <div className="est-lin">
-        {lista.slice(0, ETIQUETAS).map((x) => (
+        {(todas ? lista : lista.slice(0, ETIQUETAS)).map((x) => (
           <div key={x.id}>
             <span>
               {nombreTrozo(x, "etiquetas")}
@@ -276,7 +331,11 @@ function PorEtiqueta({ lista, divisa, hayMovimientos }: { lista: readonly Trozo[
           </div>
         ))}
       </div>
-      {lista.length > ETIQUETAS ? <p className="est-nota">{te.yMas(lista.length - ETIQUETAS)}</p> : null}
+      {lista.length > ETIQUETAS ? (
+        <button type="button" className="est-mas" aria-expanded={todas} onClick={() => setTodas(!todas)}>
+          {todas ? tSankey.verMenos : te.yMas(lista.length - ETIQUETAS)}
+        </button>
+      ) : null}
       <p className="est-nota">{te.variasEtiquetas}</p>
     </>
   );
@@ -313,12 +372,19 @@ function LoQueMasPesa({ r }: { r: Reparto }) {
   if (!a || !b || (a.importe / total) * 100 < PESA) return null;
   return (
     <GotaDice estado="reposo">
-      <b>{tv.pesa(nombreTrozo(a), pctCorto((a.importe / total) * 100))}</b> {tv.sinContarlo(nombreTrozo(b), pctCorto((b.importe / (total - a.importe)) * 100))}
+      <b>{tv.pesa(nombreTrozo(a), pctDe((a.importe / total) * 100))}</b> {tv.sinContarlo(nombreTrozo(b), pctDe((b.importe / (total - a.importe)) * 100))}
     </GotaDice>
   );
 }
 
 const TITULO: Record<Lado, string> = { gasto: tv.enQue, ingreso: tv.deDonde, ambos: tt.entradasYSalidas };
+
+/** El «?» de la lista: qué suma la cifra de arriba y qué no (`HeroInfoSheet` de la app). */
+const EXPLICA: Record<Lado, Explica> = {
+  gasto: [ta.gastos, [ta.noCuentaP, ta.noCuentaR], ta.conFiltros],
+  ingreso: [ta.ingresos, [ta.noCuentaP, ta.noCuentaR], ta.conFiltros],
+  ambos: [ta.juntos, [ta.noCuentaP, ta.noCuentaR], ta.conFiltros],
+};
 
 export function Distribucion({
   d,
@@ -328,6 +394,7 @@ export function Distribucion({
   vistazo,
   enCurso,
   soloGastos,
+  unLado,
   query,
   onLado,
   onDim,
@@ -343,6 +410,8 @@ export function Distribucion({
   vistazo: { titulo: string; anterior: string | null };
   enCurso: boolean;
   soloGastos: boolean;
+  /** Solo hay un lado que ver, por el modo o por el filtro de tipo: no se elige. */
+  unLado: boolean;
   query: string;
   onLado: (l: Lado) => void;
   onDim: (d: Dimension) => void;
@@ -368,7 +437,7 @@ export function Distribucion({
     <>
       <Recorrido d={d} enCurso={enCurso} soloGastos={soloGastos} query={query} onAbrir={onAbrir} />
       <div className="est-suma">
-        {soloGastos ? null : (
+        {unLado ? null : (
           <div className="reg-tipo est-lados" role="group" aria-label={tr.tipo}>
             {LADOS.map((l) => (
               <button key={l} type="button" aria-pressed={lado === l} onClick={() => onLado(l)}>
@@ -392,16 +461,16 @@ export function Distribucion({
         </p>
       </div>
       <div className="est-par ancha">
-        <Tarjeta titulo={TITULO[lado]} lado={<Chips<DeLaLista> valor={enLista} etiqueta={te.agrupar} onChange={onDim} opciones={DE_LA_LISTA.map((x) => [x, AGRUPAR[x]] as const)} />}>
-          <Lista key={`${lado}-${enLista}`} r={r} dim={enLista} divisa={divisa} onAbrir={abrir} />
+        <Tarjeta titulo={TITULO[lado]} explica={EXPLICA[lado]} lado={<Chips<DeLaLista> valor={enLista} etiqueta={te.agrupar} onChange={onDim} opciones={DE_LA_LISTA.map((x) => [x, AGRUPAR[x]] as const)} />}>
+          <Lista key={`${lado}-${enLista}`} r={r} dim={enLista} divisa={divisa} subir={SUBIR[lado]} onAbrir={abrir} />
         </Tarjeta>
         <div className="est-col">
           {lado === "ingreso" ? null : (
-            <Tarjeta titulo={tv.porNecesidad} id="est-necesidades">
+            <Tarjeta titulo={tv.porNecesidad} id="est-necesidades" explica={[ta.necesidad]}>
               <PorNecesidad lista={r.necesidades} divisa={divisa} />
             </Tarjeta>
           )}
-          <Tarjeta titulo={tv.porEtiqueta} id="est-etiquetas">
+          <Tarjeta titulo={tv.porEtiqueta} id="est-etiquetas" explica={lado === "gasto" ? [ta.etiquetas] : undefined}>
             <PorEtiqueta lista={r.etiquetas} divisa={divisa} hayMovimientos={r.categorias.length > 0} />
           </Tarjeta>
           {lado !== "gasto" ? null : d.resumen.movimientos >= MINIMO_DE_MOVIMIENTOS ? (

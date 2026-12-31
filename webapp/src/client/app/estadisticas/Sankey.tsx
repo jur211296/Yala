@@ -2,14 +2,17 @@
  * «A dónde va tu dinero»: lo que entró en el período, repartido entre tus categorías y lo que te queda. Qué puntas hay y dónde
  * va cada una sale de `calculos.ts`, con las cifras que ya trae Distribución; aquí solo se pinta.
  *
- * - Donde no caben tres columnas (el celular) se ve del centro a la derecha, solo con los nombres; los montos, en la lista.
+ * - Donde no caben tres columnas (el celular) se ve del centro a la derecha: con los nombres y, si se eligen, los porcentajes. Los
+ *   montos no caben: están en la lista.
+ * - Lo que sobra se llama «Diferencia» en curso y cerrado, como en la app (decisión de Jürgen del 20-nov-2026): no es dinero que se tiene.
  * - Si salió más de lo que entró, lo que falta viene de «Otros fondos». Con «Solo gastos» no hay entradas que dibujar.
  * - En un período en curso salen también los pagos planificados que faltan, como en la app: lo que queda ya los descuenta.
  * - Tocar un nombre o su cinta abre su categoría. El dibujo no se lee: lo dice una tabla para lectores de pantalla.
  */
 import { useCallback, useEffect, useState } from "react";
-import { localeNumeros, texts } from "../../i18n";
+import { localeNumeros } from "../../i18n";
 import { tEstadisticas as te } from "../../i18n/areas/estadisticas";
+import { tAyudas as ta } from "../../i18n/areas/estadisticas-ayudas";
 import { tEstVistas as tv } from "../../i18n/areas/estadisticas-vistas";
 import { tSankey as ts } from "../../i18n/areas/sankey";
 import type { Flujo } from "../../../worker/lecturas/sankey";
@@ -23,11 +26,26 @@ import { Tarjeta } from "./Piezas";
 import type { Estadisticas } from "./tipos";
 import "./sankey.css";
 
-const t = texts();
-
 const NODO = 8;
 /** Por debajo de este ancho no caben las entradas a la izquierda. */
 const ANGOSTO = 620;
+
+/** Montos o porcentajes: se recuerda en este navegador, como en el iPhone (`sankeyLabelMode`). */
+const CLAVE_MODO = "yala-flujo-porcentajes";
+function modoGuardado(): boolean {
+  try {
+    return localStorage.getItem(CLAVE_MODO) === "1";
+  } catch {
+    return false;
+  }
+}
+function guardarModo(porcentajes: boolean): void {
+  try {
+    localStorage.setItem(CLAVE_MODO, porcentajes ? "1" : "0");
+  } catch {
+    // Sin almacenamiento, vale mientras se ve.
+  }
+}
 
 /** Sin decimales: en el dibujo importa el tamaño, y el importe exacto está en la lista. */
 function redondo(importe: number, divisa: string): string {
@@ -60,10 +78,11 @@ const PLANIFICADO = "#A78BFA";
 
 /**
  * Hasta saber lo que falta pagar no se dibuja nada: «Te queda» saldría de más. Con «Solo» una categoría no se pide: ahí el
- * dibujo es solo esa categoría, y lo planificado es de todas.
+ * dibujo es solo esa categoría, y lo planificado es de todas; con solo ingresos tampoco, porque un pago no es uno.
  */
 export function Recorrido(e: Entrada) {
-  const pide = e.enCurso && !new URLSearchParams(e.query).has("categoria");
+  const q = new URLSearchParams(e.query);
+  const pide = e.enCurso && !q.has("categoria") && q.get("tipo") !== "ingreso";
   const [leido, setLeido] = useState<{ d: Estadisticas; f: Flujo } | null>(null);
   const [error, setError] = useState(false);
   const [pedir] = useState(ultimoPedido);
@@ -95,8 +114,9 @@ export function Recorrido(e: Entrada) {
   );
 }
 
-function Dibujo({ d, enCurso, soloGastos, onAbrir, pendiente, aviso }: Entrada & { pendiente: number; aviso: boolean }) {
+function Dibujo({ d, soloGastos, onAbrir, pendiente, aviso }: Entrada & { pendiente: number; aviso: boolean }) {
   const [subcategorias, setSubcategorias] = useState(false);
+  const [porcentajes, setPorcentajes] = useState(modoGuardado);
   const r = recorrido(d, { soloGastos, subcategorias, pendiente });
   const c = colocar(r);
   const [ref, ancho] = useAncho();
@@ -112,7 +132,7 @@ function Dibujo({ d, enCurso, soloGastos, onAbrir, pendiente, aviso }: Entrada &
       case "planificados":
         return ts.planificados;
       case "queda":
-        return enCurso ? t.app.teQueda : t.app.teQuedo;
+        return ts.diferencia;
       case "fondos":
         return ts.otrosFondos;
     }
@@ -130,17 +150,33 @@ function Dibujo({ d, enCurso, soloGastos, onAbrir, pendiente, aviso }: Entrada &
     return `M${x1} ${y1}C${m} ${y1} ${m} ${y2} ${x2} ${y2}V${y2 + a}C${m} ${y2 + a} ${m} ${y1 + a} ${x1} ${y1 + a}Z`;
   };
   const parte = (v: number) => `${new Intl.NumberFormat(localeNumeros(), { maximumFractionDigits: 0 }).format((v / r.total) * 100)} %`;
+  const cifra = (v: number) => (porcentajes ? parte(v) : redondo(v, divisa));
+  // El ojo tapa los montos, no los porcentajes.
+  const claseDeCifra = porcentajes ? "snk-p" : "snk-m";
+  const elegir = (p: boolean) => {
+    setPorcentajes(p);
+    guardarModo(p);
+  };
   let [entra, sale] = [c.centro.y, c.centro.y];
 
   return (
     <Tarjeta
       titulo={tv.aDonde}
+      explica={[soloGastos ? ta.recorridoGastos : ta.recorrido]}
       lado={
-        haySubcategorias && r.total > 0 ? (
+        r.total > 0 ? (
           <div className="est-chips">
-            <button type="button" aria-pressed={subcategorias} onClick={() => setSubcategorias(!subcategorias)}>
-              {ts.ver}
+            <button type="button" aria-pressed={!porcentajes} aria-label={ta.montos} title={ta.montos} onClick={() => elegir(false)}>
+              {moneyParts(0, divisa)?.antes.trim() || divisa}
             </button>
+            <button type="button" aria-pressed={porcentajes} aria-label={ta.porcentajes} title={ta.porcentajes} onClick={() => elegir(true)}>
+              %
+            </button>
+            {haySubcategorias ? (
+              <button type="button" aria-pressed={subcategorias} onClick={() => setSubcategorias(!subcategorias)}>
+                {ts.ver}
+              </button>
+            ) : null}
           </div>
         ) : null
       }
@@ -165,8 +201,8 @@ function Dibujo({ d, enCurso, soloGastos, onAbrir, pendiente, aviso }: Entrada &
                       <text className="snk-n" x={deIzquierda - 12} y={y + alto / 2 - 3} textAnchor="end">
                         {cortar(nombreDe(p), deIzquierda - 12)}
                       </text>
-                      <text className="snk-m" x={deIzquierda - 12} y={y + alto / 2 + 14} textAnchor="end">
-                        {redondo(p.importe, divisa)}
+                      <text className={claseDeCifra} x={deIzquierda - 12} y={y + alto / 2 + 14} textAnchor="end">
+                        {cifra(p.importe)}
                       </text>
                     </g>
                   );
@@ -178,8 +214,9 @@ function Dibujo({ d, enCurso, soloGastos, onAbrir, pendiente, aviso }: Entrada &
               const mide = (p.importe / r.total) * c.centro.alto;
               sale += mide;
               const cat = p.trozo?.categoria_id;
-              const monto = redondo(p.importe, divisa);
-              const cabe = deDerecha - NODO - 12 - (angosto ? 0 : monto.length * 7.5 + 10);
+              const monto = cifra(p.importe);
+              const conCifra = !angosto || porcentajes;
+              const cabe = deDerecha - NODO - 12 - (conCifra ? monto.length * 7.5 + 10 : 0);
               return (
                 <g key={p.id} className={cat ? "snk-toca" : undefined} onClick={cat ? () => onAbrir(cat) : undefined}>
                   <title>{`${nombreDe(p)}: ${parte(p.importe)}`}</title>
@@ -190,8 +227,8 @@ function Dibujo({ d, enCurso, soloGastos, onAbrir, pendiente, aviso }: Entrada &
                   <text className="snk-n" x={xFin + NODO + 10} y={y + alto / 2 + 4.5}>
                     {cortar(nombreDe(p), cabe)}
                   </text>
-                  {angosto ? null : (
-                    <text className="snk-m" x={ancho} y={y + alto / 2 + 4.5} textAnchor="end">
+                  {!conCifra ? null : (
+                    <text className={claseDeCifra} x={ancho} y={y + alto / 2 + 4.5} textAnchor="end">
                       {monto}
                     </text>
                   )}
@@ -204,8 +241,8 @@ function Dibujo({ d, enCurso, soloGastos, onAbrir, pendiente, aviso }: Entrada &
                 <text className="snk-n" x={xCentro + 5} y={c.centro.y - 25} textAnchor="middle">
                   {r.entro >= r.total ? tv.entro : te.total}
                 </text>
-                <text className="snk-m" x={xCentro + 5} y={c.centro.y - 8} textAnchor="middle">
-                  {redondo(r.total, divisa)}
+                <text className={claseDeCifra} x={xCentro + 5} y={c.centro.y - 8} textAnchor="middle">
+                  {cifra(r.total)}
                 </text>
               </>
             ) : null}
@@ -229,14 +266,14 @@ function Dibujo({ d, enCurso, soloGastos, onAbrir, pendiente, aviso }: Entrada &
               <tr key={p.id}>
                 <td>{nombreDe(p)}</td>
                 <td>{tv.entro}</td>
-                <td>{money(p.importe, divisa)}</td>
+                <td>{money(p.importe, divisa)} ({parte(p.importe)})</td>
               </tr>
             ))}
             {r.destino.map((p) => (
               <tr key={p.id}>
                 <td>{r.origen.length > 0 ? tv.entro : ts.gastos}</td>
                 <td>{nombreDe(p)}</td>
-                <td>{money(p.importe, divisa)}</td>
+                <td>{money(p.importe, divisa)} ({parte(p.importe)})</td>
               </tr>
             ))}
           </tbody>

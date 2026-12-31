@@ -8,7 +8,8 @@
  *   compara hasta el día equivalente a hoy; «Todo el tiempo» no se compara.
  * - El reparto por categoría, subcategoría, etiqueta y necesidad: `TopSpendingCategoriesCalculator`,
  *   `TopSubcategoriesCalculator`, `TagSpendingCalculator` y `NeedTrendHelper`.
- * - Los filtros, que son `EntityFilter`: si hay «solo estas», tiene que estar; nunca en «sin estas».
+ * - Los filtros, que son `EntityFilter`: si hay «solo estas», tiene que estar; nunca en «sin estas». El tipo, el importe y la
+ *   nota (`FilterService`) dicen lo mismo que los de Registros (`condiciones`, en `registros.ts`).
  *
  * Si en una categoría se devolvió más de lo que se gastó, sale en negativo y no cuenta como parte del total, como en la app
  * (`BreakdownSide`, desde el 23-dic-2026). Así las subcategorías suman su categoría, y las categorías, el gasto del Resumen.
@@ -22,15 +23,15 @@ import { isCollectedLeg, NO_GROUP_ADJUSTMENT, type GroupAdjustment } from "../..
 import { categoryOf, type Lookup } from "../../../../shared-core/src/logic/lookup";
 import { dayInPreviousPayCycle, payCycle } from "../../../../shared-core/src/logic/payCycle";
 import { highestExpense, onScreen, periodDays, variationPct, type StatsContext } from "../../../../shared-core/src/logic/stats";
-import { eligibleForStats, isIncomeOf, preferredAmount, storedConversionMissing, summarize } from "../../../../shared-core/src/logic/summary";
-import { round2, type CategoryRow, type SubcategoryRow, type TxRow } from "../../../../shared-core/src/logic/types";
+import { eligibleForStats, isIncomeOf, preferredAmount, storedConversionMissing, summarize, txKindOf } from "../../../../shared-core/src/logic/summary";
+import { num, round2, type CategoryRow, type SubcategoryRow, type TxRow } from "../../../../shared-core/src/logic/types";
 import { hexColor, loadGroupAdjustment, loadLookup, loadRates, loadTxInRange, resolvePreferredCurrency, sfSymbol, type ToolContext } from "../../../../shared-core/src/toolCore";
 import type { Compartidos, DistribucionPanel, Estadisticas, Lado, Reparto, Trozo, TrozoCategoria } from "../../client/app/estadisticas/tipos";
 import { paraEstadisticas } from "./compartido";
 import { gastosHormiga } from "./hormiga";
 import { cabezas, comercioDe } from "./panel";
 import { cicloEntero, escribirPeriodo, leerPeriodo, limites, sigueElCobro, type Calendario, type Limites, type Periodo } from "./periodos";
-import { calendarioDe, calendarioParaLaPagina } from "./registros";
+import { calendarioDe, calendarioParaLaPagina, notaContiene } from "./registros";
 
 /** Meses de Tendencias. */
 const MESES = 6;
@@ -105,6 +106,8 @@ export function leerContra(q: URLSearchParams): Contra {
 // ─── Los filtros ───────────────────────────────────────────────────────────────────────────────────────────────
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+/** Los de la hoja de Registros. Una transferencia no cuenta en Estadísticas: con solo ese tipo no queda nada. */
+const TIPOS = ["gasto", "ingreso", "transferencia"];
 const NECESIDADES = ["esencial", "prioritaria", "opcional", "sin_clasificacion"];
 const MAX_IDS = 400;
 
@@ -118,6 +121,17 @@ export function necesidadDe(cat: CategoryRow | null, sub: SubcategoryRow | null,
 }
 
 const subDe = (lookup: Lookup, tx: TxRow) => (tx.subcategory_ref ? (lookup.subcategories.get(tx.subcategory_ref) ?? null) : null);
+
+/** «mayor:100», «menor:50» o «entre:10:20», sobre el importe sin signo en la moneda del movimiento (`AmountFilterCondition`). */
+function montoDe(raw: string): (importe: number) => boolean {
+  const n = String.raw`(\d{1,12}(?:\.\d{1,4})?)`;
+  const m = new RegExp(`^(?:(mayor|menor):${n}|entre:${n}:${n})$`).exec(raw);
+  if (!m) throw new InvalidInputError("monto no es válido");
+  const [a, min, max] = [Number(m[2]), Number(m[3]), Number(m[4])];
+  if (m[1] === "mayor") return (x) => x > a;
+  if (m[1] === "menor") return (x) => x < a;
+  return (x) => x >= min && x <= max;
+}
 
 /** Qué movimientos pasan los filtros de la consulta. Uno mal escrito es un 400. */
 export function filtroDe(q: URLSearchParams, lookup: Lookup): (tx: TxRow) => boolean {
@@ -137,11 +151,20 @@ export function filtroDe(q: URLSearchParams, lookup: Lookup): (tx: TxRow) => boo
   const categoria = leer("categoria", esId);
   const etiqueta = leer("etiqueta", esId);
   const necesidad = leer("necesidad", (v) => NECESIDADES.includes(v));
+  const divisa = leer("divisa", (v) => /^[A-Z]{3}$/.test(v));
+  const tipos = (q.get("tipo") ?? "").split(",").filter(Boolean);
+  if (!tipos.every((x) => TIPOS.includes(x))) throw new InvalidInputError("tipo no es válido");
+  const monto = q.get("monto") ? montoDe(q.get("monto")!) : null;
+  const nota = q.get("nota")?.trim() ? notaContiene(q.get("nota")!) : null;
   return (tx) =>
     cuenta([tx.account_ref]) &&
     categoria([tx.category_ref, tx.subcategory_ref]) &&
     etiqueta(tx.tag_refs ?? []) &&
-    necesidad([necesidadDe(categoryOf(lookup, tx), subDe(lookup, tx), tx.need_override)]);
+    necesidad([necesidadDe(categoryOf(lookup, tx), subDe(lookup, tx), tx.need_override)]) &&
+    divisa([(tx.currency_code ?? "USD").toUpperCase()]) &&
+    (tipos.length === 0 || tipos.includes(txKindOf(tx, categoryOf(lookup, tx)))) &&
+    (!monto || monto(Math.abs(num(tx.amount) ?? 0))) &&
+    (!nota || nota(tx.note));
 }
 
 // ─── Lo que suma en un período ─────────────────────────────────────────────────────────────────────────────────
@@ -218,6 +241,7 @@ function trozos(ahora: Map<string | null, Monton>, antes: Map<string | null, Mon
       porcentaje: suma > 0 ? round2((Math.max(0, m.importe) / suma) * 100) : 0,
       movimientos: m.movimientos,
       aproximado: marksApproximate(m.aprox, m.importe),
+      anterior: antes ? round2(antes.get(m.id)?.importe ?? 0) : null,
       variacion: antes ? variationPct(m.importe, antes.get(m.id)?.importe ?? 0) : null,
     }));
 }

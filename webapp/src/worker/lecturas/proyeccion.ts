@@ -169,7 +169,7 @@ export function calcularProyeccion(l: Leido, q: URLSearchParams, hasta: Day, con
   const visibles = new Set(onScreen(l.txs, lookup).filter((tx) => pasa(tx) && (conGruposEnEstadisticas || !tx.split_expense_id)));
   const flujo = porDia(
     l,
-    { meses, conFiltros: [...q.keys()].some((k) => /^(no_)?(cuenta|categoria|etiqueta|necesidad)$/.test(k)), cuentan: (tx) => visibles.has(tx), pago: (p) => pasaElPago(comoTx(p)) },
+    { meses, conFiltros: [...q.keys()].some((k) => /^((no_)?(cuenta|categoria|etiqueta|necesidad|divisa)|tipo|monto|nota)$/.test(k)), cuentan: (tx) => visibles.has(tx), pago: (p) => pasaElPago(comoTx(p)) },
     dias,
     null,
   );

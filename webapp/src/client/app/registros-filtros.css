@@ -232,6 +232,37 @@
   }
 }
 
+/* En qué campo se busca, en Registros y en ⌘K: una fila que se desliza si no cabe. */
+.campos {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.campo {
+  flex: none;
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: none;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.campo[aria-pressed="true"] {
+  border-color: transparent;
+  background: var(--tinte);
+  color: var(--acc);
+  font-weight: 600;
+}
+.campo:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: -2px;
+}
+
 /* ─── La lista: una tarjeta por día y sus registros en columnas ───────────────────────────────────────────────── */
 
 .reg-par.con {
@@ -676,4 +707,15 @@
   .fil-limpiar {
     min-height: 38px;
   }
+}
+
+/* El buscador de categorías de la hoja, y lo que casa con lo escrito. */
+.fil-s .fil-buscar {
+  flex: none;
+  max-width: none;
+}
+.fil-op small {
+  color: var(--ink2);
+  font-size: inherit;
+  font-weight: 400;
 }

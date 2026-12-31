@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-buscar
-status: backlog
+status: done
 priority: medium
 area: "web, app, panel, records"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - Yala/App/Commands/YalaCommands.swift
@@ -75,3 +75,13 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-30, YAL-864)
+
+- **REG-38.** Chips Todo, Nota, Categoría, Subcategoría, Cuenta, Necesidad y Etiqueta en ⌘K y en Registros. «esencial» encuentra los
+  registros con esa necesidad; para que «Todo» dé lo mismo en los dos lados, en la app también la mira.
+- **REG-39.** Un resultado se abre con las acciones de Registros. Al eliminar sale «Deshacer» al pie de los resultados.
+- **REG-40.** Diez registros agrupados por día. El mínimo de dos letras se queda.
+- **REG-42.** Elegir un presupuesto abre el suyo.
+- **PANEL-42.** ⌘K abre la búsqueda en los dos lados (decisión de Jürgen). En la app, ⌘F sigue abriéndola y Yala IA pasa a ⇧⌘K. En la web:
+  G gasto de grupo, I Yala IA, E editar, 1 a 9 secciones, «,» Ajustes y ⌘Z para deshacer, además de la N que ya había.

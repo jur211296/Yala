@@ -39,6 +39,17 @@ export interface ParaDecidir {
   variacionDiaria: number | null;
 }
 
+/** Lo que falta pagar según lo que se enseña: los pagos y las suscripciones se apagan por separado (`insightsShow…`, EST-34). */
+export function loQueFaltaPagar(
+  p: { pendiente: number; fechas_pendientes: number; suscripciones?: { importe: number; cuantos: number } },
+  ve: { pagos: boolean; suscripciones: boolean },
+): { importe: number; cuantos: number } {
+  const sus = p.suscripciones ?? { importe: 0, cuantos: 0 };
+  const otros = { importe: p.pendiente - sus.importe, cuantos: p.fechas_pendientes - sus.cuantos };
+  const suma = (de: "importe" | "cuantos") => (ve.pagos ? otros[de] : 0) + (ve.suscripciones ? sus[de] : 0);
+  return { importe: Math.round(suma("importe") * 100) / 100, cuantos: suma("cuantos") };
+}
+
 /** Lo que queda, con medio céntimo de holgura: una conversión deja «1800.004» y saldría «Te pasaste por S/ 0.00». */
 const quedaDe = (p: PresupuestoParaDecidir) => (Math.abs(p.limite - p.gastado) < 0.005 ? 0 : p.limite - p.gastado);
 

@@ -447,7 +447,7 @@ function trozos(categorias: ReturnType<typeof resumenDeApuntes>["categorias"], l
       const nombre = cat ? (cat.name ?? "") : null;
       return {
         id, nombre, categoria: nombre, categoria_id: id, importe: round2(c.importe), porcentaje: total > 0 ? round2((Math.max(0, c.importe) / total) * 100) : 0,
-        movimientos: c.movimientos, aproximado: false, variacion: null, icono: sfSymbol(cat?.icon_name), color: hexColor(cat?.color_hex),
+        movimientos: c.movimientos, aproximado: false, anterior: null, variacion: null, icono: sfSymbol(cat?.icon_name), color: hexColor(cat?.color_hex),
       };
     })
     .sort((a, b) => Math.abs(b.importe) - Math.abs(a.importe) || (a.nombre ?? "").localeCompare(b.nombre ?? "", "es"));

@@ -80,13 +80,13 @@ export interface Recorrido {
   total: number;
 }
 
-/** Cuántas salen con su nombre; el resto va junto en «Otros». */
-const MAXIMO = { origen: 5, destino: 11 };
+/** Cuántas salen con su nombre por columna, como en la app (`maxPerColumn`); el resto va junto en «Otros». */
+const MAXIMO = 15;
 
 function juntar(lista: readonly Trozo[], maximo: number): Punta[] {
   // Lo devuelto de más no es un recorrido: no se dibuja.
   const con = lista.filter((x) => x.importe > 0).sort((a, b) => b.importe - a.importe);
-  const visibles = con.length > maximo ? con.slice(0, maximo - 1) : con;
+  const visibles = con.slice(0, maximo);
   const resto = con.slice(visibles.length).reduce((s, x) => s + x.importe, 0);
   return [
     ...visibles.map((x): Punta => ({ id: `${x.categoria_id}|${x.id}`, tipo: "trozo", trozo: x, importe: x.importe })),
@@ -97,8 +97,8 @@ function juntar(lista: readonly Trozo[], maximo: number): Punta[] {
 const suma = (l: readonly Punta[]) => l.reduce((s, x) => s + x.importe, 0);
 
 export function recorrido(d: Pick<Estadisticas, "distribucion" | "distribucion_ingreso">, { soloGastos, subcategorias, pendiente = 0 }: { soloGastos: boolean; subcategorias: boolean; pendiente?: number }): Recorrido {
-  const origen = soloGastos ? [] : juntar(d.distribucion_ingreso.subcategorias, MAXIMO.origen);
-  const destino = juntar(subcategorias ? d.distribucion.subcategorias : d.distribucion.categorias, MAXIMO.destino);
+  const origen = soloGastos ? [] : juntar(d.distribucion_ingreso.subcategorias, MAXIMO);
+  const destino = juntar(subcategorias ? d.distribucion.subcategorias : d.distribucion.categorias, MAXIMO);
   // Lo que falta pagar también sale de lo que entró: va antes de lo que queda. Sin nada en el período no hay recorrido.
   if (pendiente >= 0.01 && origen.length + destino.length > 0) destino.push({ id: "planificados", tipo: "planificados", trozo: null, importe: pendiente });
   const [entro, salio] = [suma(origen), suma(destino)];

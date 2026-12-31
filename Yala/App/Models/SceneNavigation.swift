@@ -265,7 +265,7 @@ final class SceneNavigation: Identifiable {
     /// chocarían con el cover y entre sí. Lo pone y lo quita `ContentView`.
     var isWelcomeGroupFormOpen: Bool = false
 
-    /// ⌘K y ⌘, (iPad con teclado): lo que el Panel debe abrir al estar delante. Lo consume `PanelView`, que es quien
+    /// ⇧⌘K y ⌘, (iPad con teclado): lo que el Panel debe abrir al estar delante. Lo consume `PanelView`, que es quien
     /// tiene Yala IA y Ajustes en una hoja propia; `RootCommandPerformer` lo pone junto con la selección del Panel.
     var pendingKeyboardPanelRequest: KeyboardPanelRequest?
 
@@ -275,7 +275,7 @@ final class SceneNavigation: Identifiable {
     /// delante, no uno que ya lo estaba: ése tiene la hoja de Ajustes encima.
     var pendingSettingsReturn: ProfileDestination?
 
-    /// ⌘F: cada pulsación lo incrementa y `GlobalSearchView` enfoca su campo. Un contador y no un flag: la segunda
+    /// ⌘K o ⌘F: cada pulsación lo incrementa y `GlobalSearchView` enfoca su campo. Un contador y no un flag: la segunda
     /// pulsación con Buscar ya delante también tiene que enfocar.
     var keyboardSearchRequest: Int = 0
 

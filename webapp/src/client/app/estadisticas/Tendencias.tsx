@@ -17,6 +17,7 @@ import { deArea, TEXTOS } from "../../i18n/areas/comun";
 import { tEstadisticas as te } from "../../i18n/areas/estadisticas";
 import { tFlujo } from "../../i18n/areas/flujo";
 import { tFrases as tf } from "../../i18n/areas/estadisticas-frases";
+import { tAyudas as ta } from "../../i18n/areas/estadisticas-ayudas";
 import { tEstVistas as tv } from "../../i18n/areas/estadisticas-vistas";
 import { tTendencias as tt } from "../../i18n/areas/tendencias";
 import type { Agrupacion, SerieDe, Tendencias as Data, Tramo } from "../../../worker/lecturas/tendencias";
@@ -26,6 +27,7 @@ import type { FuenteDeLaProyeccion, Proyeccion } from "../../../worker/lecturas/
 import { finDeLaProyeccion } from "../../../worker/lecturas/proyeccionDias";
 import { getJson, type Filtros } from "../api";
 import { COLOR_NECESIDAD } from "../FilaRegistro";
+import { nombreDivisa } from "../alta";
 import { money } from "../format";
 import { Monto } from "../Monto";
 import { Comparacion, tramosDe } from "../panel/GraficaGasto";
@@ -40,7 +42,7 @@ import { Cambio } from "./Distribucion";
 import { Apiladas, Barras, type Serie } from "./Grafica";
 import { MINIMO_DE_MOVIMIENTOS, pocasPalabras, type FraseDeTendencias, type Metrica } from "./hallazgos";
 import { LineaContra } from "./LineaContra";
-import { Chips, Ir, Tarjeta } from "./Piezas";
+import { Chips, Ir, Tarjeta, type Explica } from "./Piezas";
 import type { Estadisticas } from "./tipos";
 import "./tendencias.css";
 
@@ -144,6 +146,7 @@ function Vista({ d, antes, periodo, filtros, contra, seis, onDia, query, refresc
   const [elegida, setMetrica] = useState<Metrica>("saldo");
   const metrica: Metrica = soloGastos ? "gastos" : elegida;
   const [vista, setVista] = useState<Vista>("total");
+  const [porLinea, setPorLinea] = useState(false);
   const conAnio = d.limites.desde.slice(0, 4) !== d.limites.hasta.slice(0, 4);
   const n = d.total.tramos.map((x) => nombres(x, d.agrupacion, conAnio));
   const vacio = sinMovimientos(d.total);
@@ -155,15 +158,18 @@ function Vista({ d, antes, periodo, filtros, contra, seis, onDia, query, refresc
       <Grande d={comoCurva(d)} antes={antes && comoCurva(antes)} periodo={periodo} filtros={filtros} contra={contra} query={query} refresco={refresco} metrica={metrica} onMetrica={setMetrica} />
 
       <div className="est-par">
-        <Tarjeta titulo={titulo} lado={<Chips<Vista> valor={vista} etiqueta={titulo} onChange={setVista} opciones={[["total", tt.total], ["cuenta", tt.porCuenta], ["divisa", tt.porMoneda]]} />}>
+        <Tarjeta titulo={titulo} explica={[vista === "total" && porDia ? ta.seisEntradas : ta.entradas, [ta.flujoP, ta.flujoR]]} lado={<Chips<Vista> valor={vista} etiqueta={titulo} onChange={setVista} opciones={[["total", tt.total], ["cuenta", tt.porCuenta], ["divisa", tt.porMoneda]]} />}>
           {vista !== "total" ? (
             vacio ? (
               <p className="empty">{te.vacio}</p>
             ) : (
               <div className="tnd-grupos">
-                {(vista === "cuenta" ? d.por_cuenta : d.por_divisa).map((s) => (
+                {vista === "cuenta" && d.por_linea ? (
+                  <Chips<"tarjeta" | "linea"> valor={porLinea ? "linea" : "tarjeta"} etiqueta={ta.tarjetas} onChange={(x) => setPorLinea(x === "linea")} opciones={[["tarjeta", ta.porTarjeta], ["linea", ta.porLinea]]} />
+                ) : null}
+                {(vista === "divisa" ? d.por_divisa : porLinea && d.por_linea ? d.por_linea : d.por_cuenta).map((s) => (
                   <div className="tnd-grupo" key={s.id}>
-                    <h3>{s.nombre}</h3>
+                    <h3>{vista === "divisa" ? nombreDivisa(s.id) : s.nombre}</h3>
                     <Flujo s={s} nombres={n} alto={110} />
                   </div>
                 ))}
@@ -176,7 +182,7 @@ function Vista({ d, antes, periodo, filtros, contra, seis, onDia, query, refresc
           )}
         </Tarjeta>
         {porDia ? (
-          <Tarjeta titulo={tv.diaADia}>
+          <Tarjeta titulo={tv.diaADia} explica={[ta.cadaDia]}>
             <Calendario d={d} mesEntero={periodo.tipo === "mes"} onDia={onDia} />
           </Tarjeta>
         ) : (
@@ -188,7 +194,7 @@ function Vista({ d, antes, periodo, filtros, contra, seis, onDia, query, refresc
 
       <div className="est-par">
         <Semana d={d} />
-        <Tarjeta titulo={tv.necesidadesMes}>
+        <Tarjeta titulo={tv.necesidadesMes} explica={[ta.seisNecesidades]}>
           <Necesidades meses={seis?.necesidades_mes ?? null} divisa={d.divisa} hoy={d.calendario.hoy} />
         </Tarjeta>
       </div>
@@ -230,6 +236,12 @@ function useProyeccion(query: string, refresco: number, pide: boolean) {
   const p = leido?.clave === clave ? leido.p : null;
   return { p, cargando: falta, fallo: pide && !p && !falta, retry: () => (setFallo(null), setLeido(null)) };
 }
+
+const EXPLICA: Record<Metrica, Explica> = {
+  saldo: [ta.tendencia, [ta.saldoP, ta.saldoR]],
+  ingresos: [ta.ingresos, [ta.noCuentaP, ta.noCuentaR], ta.conFiltros],
+  gastos: [ta.gastos, [ta.noCuentaP, ta.noCuentaR], ta.conFiltros],
+};
 
 interface EntradaGrande {
   /** Con los tramos de la curva (`comoCurva`). */
@@ -278,6 +290,7 @@ function Grande({ d, antes, periodo, filtros, contra, query, refresco, metrica: 
   return (
     <Tarjeta
       titulo={titulo[m]}
+      explica={EXPLICA[m]}
       lado={soloGastos ? null : <Chips<Metrica> valor={m} etiqueta={titulo[m]} onChange={onMetrica} opciones={[["saldo", tt.saldo], ["ingresos", t.est.entradas], ["gastos", t.est.salidas]]} />}
     >
       <div className="gg-cifra">
@@ -617,7 +630,7 @@ function Semana({ d }: { d: Data }) {
           : tt.masCaroPocas(diaSemana(top.dia, "long"), money(top.promedio, d.divisa), top.veces);
   const destacado = top ? s.dias.findIndex((x) => x.dia === top.dia) : null;
   return (
-    <Tarjeta titulo={tt.semanaTitulo}>
+    <Tarjeta titulo={tt.semanaTitulo} explica={[ta.semana]}>
       {sinGasto ? (
         <p className="empty">{t.est.sinGastosPeriodo}</p>
       ) : (

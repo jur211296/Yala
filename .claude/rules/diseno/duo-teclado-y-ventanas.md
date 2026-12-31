@@ -109,7 +109,7 @@ paths:
   nada presentado EN ESA VENTANA según `ModalPresentationProbe.isAnythingPresented(in:)`). Un `.commands` dispara
   con una hoja encima, y encender otra presentación con el anchor ocupado es la trampa de las «Presentaciones» de
   arriba.
-- **Reusa el camino del dedo**: ⌘N va por el router como el Centro de Control, ⌘⇧N por el FAB de grupos, ⌘K y ⌘,
+- **Reusa el camino del dedo**: ⌘N va por el router como el Centro de Control, ⌘⇧N por el FAB de grupos, ⇧⌘K (Yala IA; ⌘K busca desde el 30-dic-2026) y ⌘,
   por el Panel (`SceneNavigation.pendingKeyboardPanelRequest`), soltar un recibo por `enqueueSharedImage` como la
   extensión de compartir. Así heredan las puertas Pro y de consentimiento sin copiarlas.
 - **Un menú contextual nunca ofrece lo que el editor prohíbe** (`RecordContextActionLogic`). Y es más estricto que

@@ -27,7 +27,7 @@
  * gastado, que se queda arriba y lleva a otro mes (YAL-866).
  *
  * El período, las cuentas, las categorías y el registro abierto salen de la dirección (`dir`, ver `navegacion.ts`); el texto
- * buscado y los demás filtros, no: van en el historial (`desempaquetar`, en `api.ts`). Un enlace a un registro que no está en la lista lo busca aparte (`useRegistro`).
+ * buscado, su campo y los demás filtros, no: van en el historial (`desempaquetar`, en `api.ts`). Un enlace a un registro que no está en la lista lo busca aparte (`useRegistro`).
  */
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { CalendarDays, ChevronDown, Copy, CopyCheck, CreditCard, Download, List, ListChecks, Repeat, Scissors, Upload, Pencil, Search, SlidersHorizontal, Tag, Trash2, X } from "lucide-react";
@@ -35,7 +35,6 @@ import { locale, texts } from "../i18n";
 import {
   anotarReciente,
   ApiError,
-  borrarRegistros,
   deshacerVarios,
   desempaquetar,
   empaquetar,
@@ -56,7 +55,7 @@ import { buildCsv, cabeceras, celdas, leerParaExportar } from "./csv";
 import { buildXlsx, nombreDelArchivo } from "./xlsx";
 import { RegistrosCalendario, rotuloMes } from "./RegistrosCalendario";
 import { tRegistrosDetalle as td } from "../i18n/areas/registros-detalle";
-import type { DetalleRegistro as Extra, Elegible } from "../../worker/lecturas/registros";
+import type { CampoDeBusqueda, DetalleRegistro as Extra, Elegible } from "../../worker/lecturas/registros";
 import { money, todayKey } from "./format";
 import { DetalleRegistro, DiaRegistros, FilaRegistro } from "./FilaRegistro";
 import { gastadoDelDia, mesesConDatos, mesesDeLaLista, MINIMO, resumenDelDia, tipoALaVista, tituloDe, type MesDeLista } from "./registro";
@@ -66,7 +65,9 @@ import { tExportar } from "../i18n/areas/exportar";
 import { tApuntar } from "../i18n/areas/apuntar";
 import { tAcciones as ta } from "../i18n/areas/registros-acciones";
 import { tVarios as tv } from "../i18n/areas/registros-varios";
-import { borradoAplazado, PLAZO_PARA_DESHACER_MS } from "./borradoAplazado";
+import { PLAZO_PARA_DESHACER_MS } from "./borradoAplazado";
+import { consultaDeTexto } from "./buscarEnCampo";
+import { compartir } from "./filtrosCompartidos";
 import { BarraDeEleccion, PreguntaDeBorrado } from "./registros/Elegir";
 import { CambiarCategoria } from "./registros/CambiarCategoria";
 import { EditarVarios } from "./registros/EditarVarios";
@@ -77,6 +78,8 @@ import { HacerRecurrente } from "./registros/HacerRecurrente";
 import { MenuDeFila, type Accion, type AperturaDeMenu } from "./registros/MenuDeFila";
 import { PartirTuParte, usePartir } from "./registros/PartirTuParte";
 import { accionesDe } from "./registros/acciones";
+import { ChipsDeCampo } from "./registros/CampoDeBusqueda";
+import { useBorrado } from "./registros/useBorrado";
 import { Repetidos } from "./registros/Repetidos";
 import { alternar, mensajeDeBorrado, porDia, queSeBorra, textoDeFalloEnLote } from "./registros/seleccion";
 import { Hoja } from "./Hoja";
@@ -105,6 +108,8 @@ export interface FiltroInicial {
   cuenta?: string;
   categoria?: string;
   texto?: string;
+  /** En qué campo se buscó el texto. */
+  campo?: CampoDeBusqueda;
 }
 
 /** La dirección de Registros. El período con que abre (el de la app; si no, este mes) es lo de siempre y no se escribe. */
@@ -324,10 +329,11 @@ export function Registros({
   const { soloGastos } = prefs();
   const { filtros, periodo } = estado;
   const urlDe = (e: typeof estado, id?: string) => urlRegistros({ ...e.filtros, periodo: escribirPeriodo(e.periodo) }, id);
-  /** Otro filtro: la lista es otra, así que el registro abierto se suelta. */
+  /** Otro filtro: la lista es otra, así que el registro abierto se suelta. Lo elegido vale también al entrar en el Panel y en Estadísticas. */
   const filtrar = (cambio: Partial<typeof estado>) => {
     const e = { ...estado, ...cambio };
     if (opciones) e.filtros = sinMontoSuelto(e.filtros, opciones.divisas);
+    compartir("registros", e.periodo, cambio.filtros && e.filtros);
     nav().ir(urlDe(e), { reemplazar: true, texto: empaquetar(e) });
   };
   const hojaFiltros = capaDe(usePaso(), "filtros");
@@ -365,9 +371,6 @@ export function Registros({
   const [hojaVarios, setHojaVarios] = useState<"borrar" | "editar" | null>(null);
   /** «Cambiaste 3 registros · Deshacer», mientras dura. */
   const [avisoVarios, setAvisoVarios] = useState<{ texto: string; deshacer: () => void } | null>(null);
-  /** Los que esperan su borrado o ya se borraron en esta visita: no salen en la lista. */
-  const [ocultos, setOcultos] = useState<ReadonlySet<string>>(new Set());
-  const [esperando, setEsperando] = useState<{ ids: string[]; texto: string; enviado?: boolean } | null>(null);
   const hojaExportar = capaDe(usePaso(), "exportar");
   const hojaImportar = capaDe(usePaso(), "importar");
 
@@ -381,11 +384,13 @@ export function Registros({
   const anotado = useRef(guardado.texto);
   const filtrosAhora = useRef(filtros);
   filtrosAhora.current = filtros;
+  const campoAhora = useRef(guardado.campo);
+  campoAhora.current = guardado.campo;
   useEffect(() => {
     if (texto.trim() === anotado.current) return;
     const id = window.setTimeout(() => {
       anotado.current = texto.trim();
-      nav().anotarTexto(empaquetar({ texto: anotado.current, filtros: filtrosAhora.current }));
+      nav().anotarTexto(empaquetar({ texto: anotado.current, filtros: filtrosAhora.current, campo: campoAhora.current }));
     }, 350);
     return () => window.clearTimeout(id);
   }, [texto]);
@@ -396,44 +401,13 @@ export function Registros({
     setTexto(guardado.texto);
   }, [guardado.texto]);
 
-  /** El borrado termina aunque la pantalla ya no esté: por eso lo de fuera se lee al usarlo. */
-  const fuera = useRef({ onToast, onCambio });
-  fuera.current = { onToast, onCambio };
-  const [borrado] = useState(() =>
-    borradoAplazado({
-      borrar: (x) => {
-        const suyos = x.split(",");
-        // Ya va de camino: «Deshacer» se retira.
-        setEsperando((e) => (e && e.ids.join(",") === x ? { ...e, enviado: true } : e));
-        return borrarRegistros(suyos).catch((err: unknown) => {
-          // No se borró: vuelve a salir.
-          setOcultos((o) => new Set([...o].filter((id) => !suyos.includes(id))));
-          throw err;
-        });
-      },
-      alEsperar: (x) => {
-        if (x === null) setEsperando(null);
-      },
-      alTerminar: (err) => {
-        if (err) fuera.current.onToast?.(textoDeFalloEnLote(err));
-        fuera.current.onCambio?.();
-      },
-    }),
-  );
-  useEffect(() => borrado.terminar, [borrado]);
+  const { ocultos, esperando, pedir: pedirElBorrado, deshacer: deshacerBorrado } = useBorrado({ onToast, onCambio });
   /** Esconde estos registros, avisa con «Deshacer» y los borra al terminar el plazo. */
   const pedirBorrado = (ids: string[], texto: string) => {
     if (ids.length === 0) return;
     setAvisoVarios(null);
-    borrado.pedir(ids.join(","));
-    setEsperando({ ids, texto });
-    setOcultos((o) => new Set([...o, ...ids]));
+    pedirElBorrado(ids, texto);
     for (const id of ids) olvidar(id);
-  };
-  const deshacerBorrado = () => {
-    const ids = esperando?.ids ?? [];
-    borrado.deshacer();
-    setOcultos((o) => new Set([...o].filter((id) => !ids.includes(id))));
   };
   useEffect(() => {
     if (!avisoVarios) return;
@@ -443,11 +417,11 @@ export function Registros({
 
   const enDireccion = escribirPeriodo(periodo);
   const query = useMemo(
-    () => new URLSearchParams({ periodo: enDireccion, ...filtros, ...(soloGastos ? { tipo: "gasto" } : {}), ...(guardado.texto ? { texto: guardado.texto } : {}) }).toString(),
-    [enDireccion, filtros, guardado.texto, soloGastos],
+    () => new URLSearchParams({ periodo: enDireccion, ...filtros, ...(soloGastos ? { tipo: "gasto" } : {}), ...consultaDeTexto(guardado.texto, guardado.campo) }).toString(),
+    [enDireccion, filtros, guardado.texto, guardado.campo, soloGastos],
   );
   /** Lo que «Exportar» puede aplicar: sin el recorte de «Solo gastos», que la app tampoco lleva al archivo (REG-06). */
-  const filtrosDelArchivo = useMemo((): Record<string, string> => ({ ...filtros, ...(guardado.texto ? { texto: guardado.texto } : {}) }), [filtros, guardado.texto]);
+  const filtrosDelArchivo = useMemo((): Record<string, string> => ({ ...filtros, ...consultaDeTexto(guardado.texto, guardado.campo) }), [filtros, guardado.texto, guardado.campo]);
   // Otro período u otros filtros: el día elegido en el calendario se suelta y el mes vuelve al del período.
   useEffect(() => {
     setDia(null);
@@ -1030,6 +1004,7 @@ export function Registros({
           </button>
         </div>
       </div>
+      {guardado.texto ? <ChipsDeCampo campo={guardado.campo} onChange={(campo) => nav().anotarTexto(empaquetar({ texto: guardado.texto, filtros, campo }))} /> : null}
       <ChipsFiltros filtros={filtros} opciones={opciones} cuentas={cuentas} sinTipo={tipoAparte} onChange={(f: Filtros) => filtrar({ filtros: f })} onLimpiar={limpiar} />
 
       {ancho ? (
@@ -1137,7 +1112,7 @@ export function Registros({
       {aviso ? (
         <div className="toast eleg-aviso" role="status">
           {aviso.texto}
-          <button className="btn-s" type="button" onClick={aviso.deshacer}>
+          <button className="btn-s" type="button" data-atajo="deshacer" onClick={aviso.deshacer}>
             {tv.deshacer}
           </button>
         </div>
@@ -1252,7 +1227,7 @@ function CifraResumen({ nombre, importe, divisa, aprox, entra }: { nombre: strin
 }
 
 /** Lo que se recuerda de un registro que se borra: si vuelve con «Deshacer», se pide de nuevo. */
-function olvidar(id: string): void {
+export function olvidar(id: string): void {
   vistos.delete(id);
   detalles.delete(id);
 }
@@ -1260,9 +1235,9 @@ function olvidar(id: string): void {
 /**
  * Lo que se puede hacer con el registro, bajo su detalle (`accionesDe`). Eliminar pide confirmación ahí mismo, con los textos de la app (`records.l8`): el
  * nombre del registro, que una transferencia se va entera y que habrá unos segundos para deshacerlo. Lo de un grupo se borra desde
- * el grupo, y se edita aquí solo si se puede clasificar.
+ * el grupo, y se edita aquí solo si se puede clasificar. Las mismas en Registros y al abrir un resultado de la búsqueda ⌘K.
  */
-function AccionesRegistro({ m, extra, edicion, refresco, onEditar, onDuplicar, onRecurrente, onPartir, onBorrar }: {
+export function AccionesRegistro({ m, extra, edicion, refresco, onEditar, onDuplicar, onRecurrente, onPartir, onBorrar }: {
   m: Movimiento;
   extra: Extra | null;
   edicion: Extra["edicion"] | null;
@@ -1319,7 +1294,7 @@ function AccionesRegistro({ m, extra, edicion, refresco, onEditar, onDuplicar, o
       {deGrupo ? <p className="note-y">{clase === "pagado" ? tv.grupoPagado : tv.grupoParte}</p> : null}
       <div className="reg-acc">
         {onEditar ? (
-          <button className="btn-s" type="button" onClick={onEditar}>
+          <button className="btn-s" type="button" data-atajo="editar" aria-keyshortcuts="E" title={`${td.editar} (E)`} onClick={onEditar}>
             <Pencil aria-hidden={true} focusable={false} />
             {td.editar}
           </button>
@@ -1349,7 +1324,7 @@ function AccionesRegistro({ m, extra, edicion, refresco, onEditar, onDuplicar, o
 }
 
 /** El pie del detalle, que depende de lo que se sabe del registro. */
-type Pie = (extra: Extra | null, m: Movimiento) => ReactNode;
+export type Pie = (extra: Extra | null, m: Movimiento) => ReactNode;
 
 /** Un registro, o lo que se sabe de él mientras no está. */
 function Ficha({ r, onRetry, acciones, pie, refresco }: { r: Hallado; onRetry: () => void; acciones?: ReactNode; pie?: Pie; refresco: number }) {

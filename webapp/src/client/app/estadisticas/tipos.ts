@@ -33,6 +33,8 @@ export interface Trozo {
   porcentaje: number;
   movimientos: number;
   aproximado: boolean;
+  /** Lo del período anterior: 0 si no hubo nada, y `null` si no se compara. */
+  anterior: number | null;
   /** Frente al período anterior, en %. `null`: no hay con qué comparar. */
   variacion: number | null;
   icono: string | null;
@@ -137,8 +139,10 @@ export function repartoDe(d: Estadisticas, lado: Lado): Reparto {
 export const TABS = ["resumen", "tendencias", "distribucion"] as const;
 export type Tab = (typeof TABS)[number];
 
-/** Los filtros de esta pantalla. La categoría no se elige en la hoja: se pone con «Ver solo» y «Ocultar». */
-export const FILTROS_EST = ["cuenta", "etiqueta", "necesidad", "categoria"] as const;
+/** Los filtros de esta pantalla: los de la hoja de Registros (EST-21). */
+export const FILTROS_EST = ["cuenta", "categoria", "etiqueta", "necesidad", "divisa"] as const;
+/** Los que no se pueden ocultar, solo mostrar. */
+export const FILTROS_EST_SUELTOS = ["tipo", "monto", "nota"] as const;
 
 export interface EstadoEst {
   periodo: Periodo;
@@ -170,6 +174,9 @@ export function leerEstado(guardado: string): EstadoEst {
   for (const clave of CON_LADOS.filter((c) => (FILTROS_EST as readonly string[]).includes(c))) {
     for (const k of [clave, `no_${clave}`] as const) if (typeof f[k] === "string") filtros = poner(filtros, k, f[k] as string);
   }
+  for (const k of FILTROS_EST_SUELTOS) if (typeof f[k] === "string") filtros = poner(filtros, k, f[k] as string);
+  // Una transferencia no cuenta en Estadísticas: ese tipo, traído de Registros, la dejaría vacía.
+  filtros = poner(filtros, "tipo", valores(filtros, "tipo").filter((x) => x === "gasto" || x === "ingreso"));
   const lado = uno(LADOS, g.lado, INICIAL.lado);
   const dim = uno(DIMENSIONES, g.dim, INICIAL.dim);
   return {
@@ -187,7 +194,13 @@ export function dimensionDe(lado: Lado, dim: Dimension): Dimension {
   return lado === "ingreso" && dim === "necesidades" ? "categorias" : dim;
 }
 
-/** Cuántos valores hay puestos en la hoja (sin la categoría, que no está en ella). */
+/** El único tipo que se ve, si el filtro deja solo uno. */
+export function soloTipo(f: Filtros): "gasto" | "ingreso" | null {
+  const [uno, otro] = valores(f, "tipo");
+  return !otro && (uno === "gasto" || uno === "ingreso") ? uno : null;
+}
+
+/** Cuántos valores hay puestos en la hoja. */
 export function cuantosFiltros(f: Filtros): number {
-  return FILTROS_EST.filter((c) => c !== "categoria").reduce((n, c) => n + valores(f, c).length + valores(f, `no_${c}`).length, 0);
+  return FILTROS_EST.reduce((n, c) => n + valores(f, c).length + valores(f, `no_${c}`).length, 0) + valores(f, "tipo").length + Number(!!f.monto) + Number(!!f.nota);
 }

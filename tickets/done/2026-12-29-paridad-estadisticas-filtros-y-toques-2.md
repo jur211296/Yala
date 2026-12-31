@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-estadisticas-filtros-y-toques-2
-status: backlog
+status: done
 priority: medium
 area: "web, statistics"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - webapp/src/client/app/Estadisticas.tsx
@@ -57,3 +57,12 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-30, YAL-875)
+
+- **EST-30.** «Y 4 más» abre la lista entera de etiquetas. **Aplazado por Jürgen (29-dic, 19:50):** tocar una etiqueta o una necesidad para verla sola u ocultarla. Va con la propuesta que elija entre A, B y D.
+- **EST-31.** En «Por necesidad», cada una lleva lo del período anterior y su cambio.
+- **EST-32.** Bajo las categorías del Resumen, «Lo que más pesa: Hogar 38 %» con la barra de necesidad. Lo que no tiene clasificación suma con Opcional, como en la app. Tocar una parte de la barra no hace nada (aplazado, como lo de arriba); «Distribución» abre esa pestaña.
+- **EST-34.** El ticket daba por hecho que la nube tenía estos interruptores, y no: se guardaban solo en el teléfono. Jürgen eligió hacerlo entero (30-dic): la app los sube a la cuenta, también los que ya estaban cambiados, y la web hace caso. Con «Presupuestos en riesgo» apagado, la web ya no lo avisa. Necesita la próxima versión de la app.
+
+Pruebas: `webapp/test/paridad3-estadisticas-filtros/` y `YalaTests/Paridad3EstadisticasFiltros/`.

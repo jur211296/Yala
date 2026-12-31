@@ -42,6 +42,8 @@ nonisolated enum RecordsListSearchLogic {
         var category: String?
         var subcategory: String?
         var account: String?
+        /// La necesidad con su nombre («Esencial»), desde el 30-dic-2026 (REG-38): igual que en Yala web.
+        var need: String?
         var tags: [String] = []
         var signedAmount: Double
     }
@@ -55,7 +57,7 @@ nonisolated enum RecordsListSearchLogic {
     static func matches(_ fields: Fields, query: Query) -> Bool {
         guard !query.isEmpty else { return true }
         if let amount = query.amount, amount.matches(fields.signedAmount) { return true }
-        let texts = [fields.note, fields.category, fields.subcategory, fields.account].compactMap { $0 } + fields.tags
+        let texts = [fields.note, fields.category, fields.subcategory, fields.account, fields.need].compactMap { $0 } + fields.tags
         return texts.contains { $0.localizedStandardContains(query.text) }
     }
 

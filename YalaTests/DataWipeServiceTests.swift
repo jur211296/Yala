@@ -64,7 +64,7 @@ struct DataWipeServiceTests {
         // Insights visibilidad
         "insightsShowQuickStats", "insightsShowPendingPayments", "insightsShowSubscriptions",
         "insightsShowBudgetsAtRisk", "insightsShowWeekday", "insightsShowNature",
-        "insightsShowTexts",
+        "insightsShowTexts", "insightsShow.subidos",
         // Onboarding
         "hasCompletedOnboarding", "hasShownWelcomeChooser", "hasShownYalaAIOnboarding",
         // `onboardingMode` salió de esta lista el 2026-09-13 con el flag que la escribía. Lo que quede

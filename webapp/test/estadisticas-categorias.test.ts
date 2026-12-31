@@ -217,11 +217,12 @@ describe("lo elegido en la pantalla", () => {
   it("va y vuelve por el historial", () => {
     const e: EstadoEst = { periodo: { tipo: "rango", desde: "2026-10-05", hasta: "2026-10-11", paso: 7 }, tab: "distribucion", lado: "ambos", dim: "necesidades", filtros: { cuenta: "a,b", no_categoria: "c", necesidad: "esencial" } };
     expect(leerEstado(guardarEstado(e))).toEqual(e);
-    expect(cuantosFiltros(e.filtros)).toBe(3);
+    // Desde YAL-875 la categoría también se elige en la hoja, y cuenta.
+    expect(cuantosFiltros(e.filtros)).toBe(4);
   });
   it("lo que no se entiende queda como al entrar, y los ingresos no tienen necesidad", () => {
     const inicial = { periodo: { tipo: "mes" }, tab: "resumen", lado: "gasto", dim: "categorias", filtros: {} };
-    for (const malo of ["", "café", "null", "[]", '{"periodo":"ayer","tab":1,"filtros":{"monto":"mayor:1","cuenta":3}}']) expect(leerEstado(malo), malo).toEqual(inicial);
+    for (const malo of ["", "café", "null", "[]", '{"periodo":"ayer","tab":1,"filtros":{"hormiga":"x","cuenta":3}}']) expect(leerEstado(malo), malo).toEqual(inicial);
     expect(leerEstado('{"lado":"ingreso","dim":"necesidades"}').dim).toBe("categorias");
   });
 });

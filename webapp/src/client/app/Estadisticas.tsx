@@ -1,57 +1,59 @@
 /**
- * Estadísticas: Resumen, Tendencias y Distribución, con los nueve períodos de la app y filtros por cuenta, etiqueta,
- * necesidad y categoría. Las cifras las calcula el servidor (`worker/lecturas/estadisticas.ts`) con las reglas del iPhone.
+ * Estadísticas: Resumen, Tendencias y Distribución, con los nueve períodos de la app y los filtros de la hoja de Registros. Las
+ * cifras las calcula el servidor (`worker/lecturas/estadisticas.ts`) con las reglas del iPhone.
  *
  * Aquí viven la barra (pestañas, período, filtros) y el Resumen. Tendencias, Distribución y el detalle de una categoría
  * están en `estadisticas/`, con los tipos y el estado de la pantalla, que va en el historial (`tipos.ts`). Tendencias pide
  * sus cifras aparte (`/api/estadisticas/tendencias`), con el mismo período y los mismos filtros.
  *
  * El Resumen es para decidir: cuatro cifras, «Para decidir hoy» (hasta tres avisos: presupuestos, pagos que faltan y gasto diario,
- * con la lectura de la salud financiera), dónde se fue el gasto, la salud, los gastos hormiga y las observaciones. Las flechas
- * del período y los chips son los de Registros (`RegistrosFiltros.tsx`).
+ * con la lectura de la salud financiera), dónde se fue el gasto, la necesidad, la salud, los gastos hormiga y las observaciones. Lo que
+ * la persona apagó en «Personalizar resumen» del iPhone no sale aquí (`prefs().resumen`, EST-34). Las flechas del período, los chips y
+ * la hoja de filtros son los de Registros (`RegistrosFiltros.tsx`).
  *
  * «Comparado con» elige el período anterior o el mismo del año pasado para las tres pestañas y para Reportes (`contra.ts`).
  *
  * Cada respuesta se guarda con su consulta: la de una que ya no es la elegida no se pinta (`ultimoPedido`, en `Shell.tsx`).
  */
-import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from "react";
-import { ChartLine, ChartNoAxesColumn, ChartPie, ChevronRight, CircleHelp, Gauge, SlidersHorizontal, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { ChartLine, ChartNoAxesColumn, ChartPie, ChevronRight, Gauge, SlidersHorizontal } from "lucide-react";
 import { locale, texts } from "../i18n";
 import { deArea, TEXTOS } from "../i18n/areas/comun";
 import { tEstadisticas as te } from "../i18n/areas/estadisticas";
 import { tFrases as tf } from "../i18n/areas/estadisticas-frases";
+import { tAyudas as ta } from "../i18n/areas/estadisticas-ayudas";
 import { tEstVistas as tv } from "../i18n/areas/estadisticas-vistas";
 import { tRegistros as tr } from "../i18n/areas/registros";
 import { tReportes } from "../i18n/areas/reportes";
 import { tSalud } from "../i18n/areas/salud-financiera";
 import { canonicalMerchant } from "../../../../shared-core/src/logic/merchant";
 import { escribirPeriodo, limites, type Calendario, type Periodo } from "../../worker/lecturas/periodos";
-import { empaquetar, filtroHormiga, getJson, marcar, poner, valores, type Filtros, type Movimiento, type OpcionesRegistros, type Pagos } from "./api";
+import { empaquetar, filtroHormiga, getJson, marcar, montoHasta, poner, sinMontoSuelto, type Filtros, type Movimiento, type OpcionesRegistros, type Pagos } from "./api";
 import { dayLabel, money, todayKey } from "./format";
 import { calendarioDePrefs, periodoInicial, prefs, urlDePresupuestos } from "./preferencias";
 import { tPreferencias as tp } from "../i18n/areas/preferencias";
 import { DetalleCategoria, filtrosDe } from "./estadisticas/DetalleCategoria";
 import { Tendencias } from "./estadisticas/Tendencias";
-import { Cambio, CirculoTrozo, Distribucion, Filas, pct } from "./estadisticas/Distribucion";
+import { Cambio, CirculoTrozo, Distribucion, Filas, necesidadesDelResumen, NecesidadEnResumen, nombreTrozo, pct, pctDe } from "./estadisticas/Distribucion";
 import { textoDelCambio } from "./estadisticas/cambio";
 import { contraElegida, deUnVistazo, eligeContra, nombreDelAnterior, opcionesDeContra, recordarContra, tramoEnFrase, type Contra } from "./estadisticas/contra";
-import { accionesDeHoy } from "./estadisticas/decidir";
-import { OBSERVACIONES, observacionesDe, type Observacion } from "./estadisticas/hallazgos";
-import { Chips, Ir, Tarjeta } from "./estadisticas/Piezas";
+import { accionesDeHoy, loQueFaltaPagar } from "./estadisticas/decidir";
+import { MINIMO_DE_MOVIMIENTOS, OBSERVACIONES, observacionesDe, type Observacion } from "./estadisticas/hallazgos";
+import { Chips, Ir, Tarjeta, useAyuda, type Explica } from "./estadisticas/Piezas";
 import { HormigaIA, InsightsIA, Punto } from "./panel/InsightsIA";
 import { divisaDeUnoNuevo, HojaFormPresupuesto, type BorradorP } from "./PresupuestoDetalle";
 import { AsistenteDePresupuesto } from "./presupuestos/Asistente";
 import { usePermisosIA } from "./yala-ia/permisos";
 import { SIN_PERMISOS, type TonoDeIA } from "../../worker/lecturas/permisosIA";
-import { cuantosFiltros, dimensionDe, guardarEstado, leerEstado, TABS, type Estadisticas as Data, type EstadoEst, type Hormiga, type Tab } from "./estadisticas/tipos";
-import { Hoja } from "./Hoja";
+import { cuantosFiltros, dimensionDe, guardarEstado, leerEstado, soloTipo, TABS, type Estadisticas as Data, type EstadoEst, type Hormiga, type Tab } from "./estadisticas/tipos";
 import { dia as diaCorto, SaludResumen, useLectura, useSalud, type LecturaSalud } from "./SaludFinanciera";
 import { GotaDice } from "./mascota/GotaDice";
 import { Vacio } from "./mascota/Vacio";
 import { Monto } from "./Monto";
 import { capaDe, escribirDireccion, nav, usePaso } from "./navegacion";
 import { recordar, urlRegistros } from "./Registros";
-import { ChipsFiltros, SelectorPeriodo } from "./RegistrosFiltros";
+import { compartir } from "./filtrosCompartidos";
+import { ChipsFiltros, HojaFiltros, SelectorPeriodo } from "./RegistrosFiltros";
 import { Desactualizado, NoCargo, ultimoPedido } from "./Shell";
 import "./registros-filtros.css";
 import "./estadisticas/estadisticas.css";
@@ -87,28 +89,17 @@ function Skeleton() {
 const enMayuscula = (s: string) => s.charAt(0).toLocaleUpperCase(locale()) + s.slice(1);
 
 /** Una de las cuatro cifras de arriba. `explica`: el texto del «?». */
-function Kpi({ rotulo, explica, sub, children }: { rotulo: string; explica?: string[]; sub: ReactNode; children: ReactNode }) {
-  const [ayuda, setAyuda] = useState(false);
-  const id = useId();
+function Kpi({ rotulo, explica, sub, children }: { rotulo: string; explica?: Explica; sub: ReactNode; children: ReactNode }) {
+  const { boton, texto } = useAyuda(explica, t.app.porQueMonto);
   return (
     <section className="cd est-kpi" aria-label={rotulo}>
       <span className="est-kr">
         {rotulo}
-        {explica ? (
-          <button type="button" className="ayuda" aria-expanded={ayuda} aria-controls={id} aria-label={t.app.porQueMonto} title={t.app.porQueMonto} onClick={() => setAyuda(!ayuda)}>
-            <CircleHelp aria-hidden={true} focusable={false} />
-          </button>
-        ) : null}
+        {boton}
       </span>
       <span className="amt">{children}</span>
       <span className="est-ks">{sub}</span>
-      {ayuda && explica ? (
-        <div className="ayuda-t" id={id} role="note">
-          {explica.map((p) => (
-            <p key={p}>{p}</p>
-          ))}
-        </div>
-      ) : null}
+      {texto}
     </section>
   );
 }
@@ -142,10 +133,11 @@ function Comparado({ periodo, cal, contra, anterior, onChange }: { periodo: Peri
 function ParaDecidirHoy({ s, r, onTendencias }: { s: NonNullable<LecturaSalud["d"]>; r: Data["resumen"]; onTendencias: () => void }) {
   // Con «Mi mes», los presupuestos y los pagos van de cobro a cobro.
   const ciclo = s.para_decidir;
-  const c = ciclo ? { importe: ciclo.pendiente, cuantos: ciclo.fechas_pendientes, hasta: ciclo.hasta } : { importe: s.hoja.compromisos.pendiente, cuantos: s.hoja.compromisos.fechas_pendientes, hasta: s.hoja.compromisos.fin_de_mes };
+  const p = ciclo ?? s.hoja.compromisos;
+  const { resumen: ve } = prefs();
   const acciones = accionesDeHoy({
-    presupuestos: (ciclo ?? s.hoja).presupuestos,
-    pagar: c,
+    presupuestos: ve.presupuestos ? (ciclo ?? s.hoja).presupuestos : [],
+    pagar: { ...loQueFaltaPagar(p, ve), hasta: ciclo ? ciclo.hasta : s.hoja.compromisos.fin_de_mes },
     gastoDiario: r.gasto_medio_diario,
     variacionDiaria: prefs().variaciones ? r.variacion.gasto_medio_diario : null,
   });
@@ -328,18 +320,49 @@ function GastosHormiga({ h, d, onCompras, onTope }: { h: Hormiga; d: Data; /** L
 /** Cuántas categorías se comparan en el Resumen; todas, en Distribución. */
 const CATEGORIAS = 8;
 
-function Resumen({ d, periodo, enCurso, contra, onAbrir, onCompras, onTope, onTendencias, query }: { d: Data; periodo: Periodo; enCurso: boolean; contra: string | null; onAbrir: (categoria: string) => void; onCompras: (tope: number, grupos: Hormiga["grupos"]) => void; onTope: () => void; onTendencias: () => void; query: string }) {
+/**
+ * «Lo que más pesa: Hogar 38 %» con la barra de necesidad (EST-32, `weightLine` de la app). La barra pide cinco movimientos; tocar una de
+ * sus partes no hace nada.
+ */
+function LoQuePesa({ d, onDistribucion }: { d: Data; onDistribucion: () => void }) {
+  const { resumen: ve } = prefs();
+  const mayor = ve.cifras ? d.distribucion.categorias.find((c) => c.id !== null && c.importe > 0) : undefined;
+  const { necesidades } = d.distribucion;
+  const conBarra = ve.necesidad && d.resumen.movimientos >= MINIMO_DE_MOVIMIENTOS && necesidadesDelResumen(necesidades).length > 0;
+  if (!mayor && !conBarra) return null;
+  return (
+    <Tarjeta
+      titulo={mayor ? ta.pesa(nombreTrozo(mayor), pctDe(mayor.porcentaje)) : tv.porNecesidad}
+      explica={conBarra ? [ta.necesidad] : undefined}
+      lado={
+        <button type="button" className="est-ir" onClick={onDistribucion}>
+          {t.est.distribucion}
+          <ChevronRight aria-hidden={true} focusable={false} />
+        </button>
+      }
+    >
+      {conBarra ? <NecesidadEnResumen lista={necesidades} /> : null}
+    </Tarjeta>
+  );
+}
+
+function Resumen({ d, periodo, enCurso, contra, tipo, onAbrir, onCompras, onTope, onTendencias, onDistribucion, query }: { d: Data; periodo: Periodo; enCurso: boolean; contra: string | null; /** El único que deja ver el filtro de tipo. */ tipo: "gasto" | "ingreso" | null; onAbrir: (categoria: string) => void; onCompras: (tope: number, grupos: Hormiga["grupos"]) => void; onTope: () => void; onTendencias: () => void; onDistribucion: () => void; query: string }) {
   const r = d.resumen;
   const salud = useSalud(periodo);
-  const { soloGastos, variaciones } = prefs();
+  const { soloGastos, variaciones, resumen: ve } = prefs();
   const aprox = r.aproximado.ingresos || r.aproximado.gastos || r.aproximado.neto;
   const lista = d.distribucion.categorias.slice(0, CATEGORIAS);
   return (
     <>
       <div className="est-kpis">
-        {soloGastos ? (
-          // «Solo gastos» de la app: la cifra es lo gastado y no hay entradas ni «Te queda».
-          <Kpi rotulo={tp.gastosDelPeriodo} explica={r.aproximado.gastos ? [t.est.aproximado] : undefined} sub={variaciones && r.variacion.gastos !== null ? <Cambio valor={r.variacion.gastos} subir="peor" /> : t.est.movimientos(r.movimientos)}>
+        {tipo === "ingreso" && !soloGastos ? (
+          <Kpi rotulo={tr.ingresos} explica={[ta.ingresos, ...(r.aproximado.ingresos ? [t.est.aproximado] : [])]} sub={variaciones && r.variacion.ingresos !== null ? <Cambio valor={r.variacion.ingresos} subir="mejor" /> : t.est.movimientos(r.movimientos)}>
+            {r.aproximado.ingresos ? "≈ " : ""}
+            <Monto importe={r.ingresos} divisa={r.divisa} tam="media" />
+          </Kpi>
+        ) : soloGastos || tipo === "gasto" ? (
+          // «Solo gastos» de la app, o el filtro de tipo: la cifra es lo gastado y no hay entradas ni «Te queda».
+          <Kpi rotulo={tp.gastosDelPeriodo} explica={[ta.gastos, ...(r.aproximado.gastos ? [t.est.aproximado] : [])]} sub={variaciones && r.variacion.gastos !== null ? <Cambio valor={r.variacion.gastos} subir="peor" /> : t.est.movimientos(r.movimientos)}>
             {r.aproximado.gastos ? "≈ " : ""}
             <Monto importe={r.gastos} divisa={r.divisa} tam="media" />
           </Kpi>
@@ -349,42 +372,49 @@ function Resumen({ d, periodo, enCurso, contra, onAbrir, onCompras, onTope, onTe
             <Monto importe={r.neto} divisa={r.divisa} tam="media" />
           </Kpi>
         )}
-        <Kpi
-          rotulo={tv.promedioDiario}
-          sub={
-            <>
-              {t.est.dias(r.dias)} {variaciones ? <Cambio valor={r.variacion.gasto_medio_diario} subir="peor" /> : null}
-            </>
-          }
-        >
-          <Monto importe={r.gasto_medio_diario} divisa={r.divisa} tam="media" />
-        </Kpi>
-        <Kpi rotulo={tv.mayorGasto} sub={r.gasto_mas_alto ? [r.gasto_mas_alto.nota ?? r.gasto_mas_alto.categoria ?? t.app.sinCategoria, dayLabel(r.gasto_mas_alto.dia)].join(" · ") : t.est.sinGastosPeriodo}>
-          <Monto importe={r.gasto_mas_alto?.importe ?? 0} divisa={r.divisa} tam="media" />
-        </Kpi>
-        <KpiSuscripciones />
+        {ve.cifras ? (
+          <>
+            <Kpi
+              rotulo={tv.promedioDiario}
+              sub={
+                <>
+                  {t.est.dias(r.dias)} {variaciones ? <Cambio valor={r.variacion.gasto_medio_diario} subir="peor" /> : null}
+                </>
+              }
+            >
+              <Monto importe={r.gasto_medio_diario} divisa={r.divisa} tam="media" />
+            </Kpi>
+            <Kpi rotulo={tv.mayorGasto} sub={r.gasto_mas_alto ? [r.gasto_mas_alto.nota ?? r.gasto_mas_alto.categoria ?? t.app.sinCategoria, dayLabel(r.gasto_mas_alto.dia)].join(" · ") : t.est.sinGastosPeriodo}>
+              <Monto importe={r.gasto_mas_alto?.importe ?? 0} divisa={r.divisa} tam="media" />
+            </Kpi>
+            {ve.suscripciones ? <KpiSuscripciones /> : null}
+          </>
+        ) : null}
       </div>
 
       {enCurso && salud.d ? <ParaDecidirHoy s={salud.d} r={r} onTendencias={onTendencias} /> : null}
 
       <div className="est-par ancha">
-        <Tarjeta titulo={t.est.topCategorias} lado={variaciones && contra && lista.length > 0 ? <small className="est-nota">{enMayuscula(contra)}</small> : null}>
-          {lista.length === 0 ? (
-            <p className="empty">{t.est.sinGastosPeriodo}</p>
-          ) : (
-            <Filas
-              lista={lista}
-              divisa={r.divisa}
-              dim="categorias"
-              tope={Math.max(1, ...lista.map((x) => x.importe))}
-              aLaDerecha={(s) => (variaciones ? <Cambio valor={s.variacion} subir="peor" /> : null)}
-              onAbrir={(s) => (s.categoria_id ? () => onAbrir(s.categoria_id!) : null)}
-            />
-          )}
-        </Tarjeta>
+        <div className="est-col">
+          <Tarjeta titulo={t.est.topCategorias} explica={[ta.gastos, [ta.noCuentaP, ta.noCuentaR], ta.conFiltros]} lado={variaciones && contra && lista.length > 0 ? <small className="est-nota">{enMayuscula(contra)}</small> : null}>
+            {lista.length === 0 ? (
+              <p className="empty">{t.est.sinGastosPeriodo}</p>
+            ) : (
+              <Filas
+                lista={lista}
+                divisa={r.divisa}
+                dim="categorias"
+                tope={Math.max(1, ...lista.map((x) => x.importe))}
+                aLaDerecha={(s) => (variaciones ? <Cambio valor={s.variacion} subir="peor" /> : null)}
+                onAbrir={(s) => (s.categoria_id ? () => onAbrir(s.categoria_id!) : null)}
+              />
+            )}
+          </Tarjeta>
+          <LoQuePesa d={d} onDistribucion={onDistribucion} />
+        </div>
         <div className="est-col">
           <SaludResumen l={salud} />
-          {r.hormiga ? (
+          {ve.cifras && r.hormiga ? (
             <>
               <GastosHormiga h={r.hormiga} d={d} onCompras={(nombre) => onCompras(r.hormiga!.tope, nombre)} onTope={onTope} />
               {/* Parte 9 de la IA web: qué compras son de la misma tienda y un consejo, bajo demanda. */}
@@ -393,85 +423,9 @@ function Resumen({ d, periodo, enCurso, contra, onAbrir, onCompras, onTope, onTe
           ) : null}
         </div>
       </div>
-      <Observaciones d={d} salud={salud} query={query} />
+      {ve.observaciones ? <Observaciones d={d} salud={salud} query={query} /> : null}
       {r.sin_categoria > 0 ? <p className="note-y">{t.est.sinCategoriaAviso(r.sin_categoria)}</p> : null}
     </>
-  );
-}
-
-/** Los filtros de esta pantalla: cuentas, etiquetas y necesidad, para ver solo eso o para ocultarlo. Se eligen en borrador. */
-function HojaFiltros({ filtros, opciones, fallo, onRetry, onAplicar, onClose }: { filtros: Filtros; opciones: OpcionesRegistros | null; fallo: boolean; onRetry: () => void; onAplicar: (f: Filtros) => void; onClose: () => void }) {
-  const [f, setF] = useState(filtros);
-  const [ocultar, setOcultar] = useState(false);
-  const titulo = useId();
-
-  const seccion = (clave: "cuenta" | "etiqueta" | "necesidad", nombre: string, lista: readonly { id: string; nombre: string }[]) => {
-    const puestas = valores(f, ocultar ? `no_${clave}` : clave);
-    const enElOtro = valores(f, ocultar ? clave : `no_${clave}`);
-    return lista.length === 0 ? null : (
-      <section className="fil-s" role="group" aria-label={nombre}>
-        <h3>{nombre}</h3>
-        <div className="fil-ops">
-          {lista.map((x) => {
-            const marcada = puestas.includes(x.id);
-            const otro = enElOtro.includes(x.id);
-            return (
-              <button key={x.id} type="button" className={`fil-op${otro ? " otro" : ""}`} aria-pressed={marcada} onClick={() => setF(marcar(f, clave, ocultar, [x.id], !marcada))}>
-                <span>{!otro ? x.nombre : ocultar ? tr.solo(x.nombre) : tr.sin(x.nombre)}</span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
-    );
-  };
-  // Dos cuentas con el mismo nombre se distinguen por su divisa.
-  const nombreCuenta = (c: OpcionesRegistros["cuentas"][number], todas: OpcionesRegistros["cuentas"]) =>
-    [c.nombre, ...(c.divisa && todas.filter((x) => x.nombre === c.nombre).length > 1 ? [c.divisa] : []), ...(c.archivada ? [tr.archivada] : [])].join(" · ");
-
-  return (
-    <Hoja className="fil" etiquetadaPor={titulo} onClose={onClose} onSubmit={() => onAplicar(f)}>
-      <div className="det-h">
-        <h2 id={titulo}>{tr.filtros}</h2>
-        <button className="ib cerrar" type="button" onClick={onClose} aria-label={t.app.cerrar}>
-          <X aria-hidden={true} focusable={false} />
-        </button>
-      </div>
-      <div className="seg" role="group" aria-label={tr.filtros}>
-        <button type="button" aria-pressed={!ocultar} onClick={() => setOcultar(false)}>
-          {tr.mostrarSolo}
-        </button>
-        <button type="button" aria-pressed={ocultar} onClick={() => setOcultar(true)}>
-          {tr.ocultar}
-        </button>
-      </div>
-      <p className="fil-nota" aria-live="polite">
-        {ocultar ? tr.ocultarExplica : tr.soloExplica} {tr.combinan}
-      </p>
-      {opciones ? (
-        <div className="fil-cuerpo">
-          {seccion("cuenta", tr.cuentas, opciones.cuentas.map((c) => ({ id: c.id, nombre: nombreCuenta(c, opciones.cuentas) })))}
-          {seccion("etiqueta", tr.etiquetas, opciones.etiquetas)}
-          {seccion("necesidad", tr.necesidad, Object.entries(t.app.necesidades).map(([id, nombre]) => ({ id, nombre })))}
-        </div>
-      ) : fallo ? (
-        <NoCargo onRetry={onRetry} />
-      ) : (
-        <div aria-busy="true">
-          <div className="skel" style={{ width: "40%" }} />
-          <div className="skel" />
-        </div>
-      )}
-      <div className="fil-pie">
-        {/* Las categorías que se ven solas o se ocultan se quitan en sus chips: aquí no están. */}
-        <button className="btn-s" type="button" onClick={() => setF(poner(poner({}, "categoria", filtros.categoria ?? ""), "no_categoria", filtros.no_categoria ?? ""))}>
-          {tr.limpiar}
-        </button>
-        <button className="btn-p" type="submit" disabled={!opciones}>
-          {tr.aplicar}
-        </button>
-      </div>
-    </Hoja>
   );
 }
 
@@ -491,7 +445,8 @@ export function Estadisticas({ refresco }: { refresco: number }) {
     const e = leerEstado(paso.texto);
     // Sin período elegido, el que la app usa por defecto; en «Solo gastos», Distribución reparte solo gastos.
     const conPeriodo = periodoElegido(paso.texto) ? e : { ...e, periodo: periodoInicial() };
-    return prefs().soloGastos ? { ...conPeriodo, lado: "gasto" as const, dim: dimensionDe("gasto", conPeriodo.dim) } : conPeriodo;
+    const lado = prefs().soloGastos ? "gasto" : soloTipo(conPeriodo.filtros);
+    return lado ? { ...conPeriodo, lado, dim: dimensionDe(lado, conPeriodo.dim) } : conPeriodo;
   }, [paso.texto]);
   const { periodo, tab, lado, dim, filtros } = estado;
   const [leido, setLeido] = useState<{ query: string; d: Data } | null>(null);
@@ -519,7 +474,7 @@ export function Estadisticas({ refresco }: { refresco: number }) {
   }, [pedir, query]);
   useEffect(() => load(), [refresco, load]);
 
-  // Los nombres de las cuentas y las etiquetas: para la hoja y para los chips.
+  // Los nombres de las cuentas, las categorías y las etiquetas: para la hoja y para los chips.
   const cargarOpciones = () => {
     setOpcionesFallo(false);
     getJson<OpcionesRegistros>("/api/registros/filtros").then(setOpciones, () => setOpcionesFallo(true));
@@ -534,11 +489,19 @@ export function Estadisticas({ refresco }: { refresco: number }) {
   const estrena = data !== null && data.resumen.movimientos === 0 && Object.keys(filtros).length === 0 && data.tendencias.every((x) => x.ingresos === 0 && x.gastos === 0);
   /** Las compras de esos comercios hormiga: hasta el tope, incluido. */
   const verCompras = (tope: number, grupos: Hormiga["grupos"]) =>
-    irARegistros(escribirPeriodo(periodo), poner(poner(poner(filtros, "tipo", "gasto"), "monto", `menor:${(tope + 0.01).toFixed(2)}`), "hormiga", filtroHormiga(grupos)));
+    irARegistros(escribirPeriodo(periodo), poner(poner(poner(filtros, "tipo", "gasto"), "monto", montoHasta(filtros.monto, tope)), "hormiga", filtroHormiga(grupos)));
 
-  const cambiar = (c: Partial<EstadoEst>) => nav().anotarTexto(guardarEstado({ ...estado, ...c }));
+  /** Lo elegido aquí vale también al entrar en el Panel y en Registros. La pestaña y el reparto son solo de esta pantalla. */
+  const cambiar = (c: Partial<EstadoEst>) => {
+    const e = { ...estado, ...c };
+    if (c.periodo || c.filtros) compartir("estadisticas", e.periodo, c.filtros && e.filtros);
+    nav().anotarTexto(guardarEstado(e));
+  };
   /** Desde una hoja: la pantalla ocupa su paso con el filtro puesto, y Atrás vuelve a lo que se veía antes de abrirla. */
-  const filtrar = (f: Filtros, c: Partial<EstadoEst> = {}) => nav().ir(paso.url, { reemplazar: true, texto: guardarEstado({ ...estado, ...c, filtros: f }) });
+  const filtrar = (f: Filtros, c: Partial<EstadoEst> = {}) => {
+    compartir("estadisticas", periodo, f);
+    nav().ir(paso.url, { reemplazar: true, texto: guardarEstado({ ...estado, ...c, filtros: f }) });
+  };
 
   const capa = capaDe(paso, "est-categoria");
   const deCategoria = (id: string) => data && [...data.distribucion.categorias, ...data.distribucion_ingreso.categorias].find((c) => c.id === id);
@@ -570,7 +533,7 @@ export function Estadisticas({ refresco }: { refresco: number }) {
           </button>
         </div>
       </div>
-      <ChipsFiltros filtros={filtros} opciones={opciones} cuentas={[]} onChange={(f) => cambiar({ filtros: f })} onLimpiar={() => cambiar({ filtros: {} })} />
+      <ChipsFiltros filtros={filtros} opciones={opciones} cuentas={[]} onChange={(f) => cambiar({ filtros: opciones ? sinMontoSuelto(f, opciones.divisas) : f })} onLimpiar={() => cambiar({ filtros: {} })} />
       {estrena ? null : (
         <Comparado
           periodo={periodo}
@@ -606,7 +569,7 @@ export function Estadisticas({ refresco }: { refresco: number }) {
           ) : !data ? (
             <Skeleton />
           ) : tab === "resumen" ? (
-            <Resumen d={data} periodo={periodo} enCurso={enCurso} contra={contra} onAbrir={abrir} onCompras={verCompras} onTope={() => setCreando("asistente")} onTendencias={() => cambiar({ tab: "tendencias" })} query={query} />
+            <Resumen d={data} periodo={periodo} enCurso={enCurso} contra={contra} tipo={soloTipo(filtros)} onDistribucion={() => cambiar({ tab: "distribucion" })} onAbrir={abrir} onCompras={verCompras} onTope={() => setCreando("asistente")} onTendencias={() => cambiar({ tab: "tendencias" })} query={query} />
           ) : (
             <Distribucion
               d={data}
@@ -615,7 +578,9 @@ export function Estadisticas({ refresco }: { refresco: number }) {
               contra={contra}
               vistazo={{ titulo: deUnVistazo(periodo), anterior: data.resumen.anterior && nombreDelAnterior(periodo, data.resumen.anterior, cal) }}
               enCurso={enCurso}
-              soloGastos={prefs().soloGastos}
+              // Con solo gastos no hay entradas que dibujar en el recorrido, venga del modo o del filtro.
+              soloGastos={prefs().soloGastos || soloTipo(filtros) === "gasto"}
+              unLado={prefs().soloGastos || soloTipo(filtros) !== null}
               query={query}
               onLado={(l) => cambiar({ lado: l, dim: dimensionDe(l, dim) })}
               onDim={(x) => cambiar({ dim: x })}
@@ -657,7 +622,7 @@ export function Estadisticas({ refresco }: { refresco: number }) {
         <HojaFormPresupuesto id={null} divisa={divisaDeUnoNuevo(data?.resumen.divisa)} inicial={creando} onCerrar={() => setCreando(null)} onGuardado={(id) => nav().ir(urlDePresupuestos({ id }))} />
       ) : null}
       {capaDe(paso, "est-filtros") ? (
-        <HojaFiltros filtros={filtros} opciones={opciones} fallo={opcionesFallo} onRetry={cargarOpciones} onAplicar={(f) => filtrar(f)} onClose={() => nav().cerrar()} />
+        <HojaFiltros filtros={filtros} opciones={opciones} fallo={opcionesFallo} sinTransferencias onRetry={cargarOpciones} onAplicar={(f) => filtrar(f)} onClose={() => nav().cerrar()} />
       ) : null}
     </>
   );

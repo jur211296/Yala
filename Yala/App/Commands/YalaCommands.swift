@@ -31,7 +31,7 @@ enum RootCommand: Equatable {
 struct RootCommandActions {
     /// ⌘1…⌘6, en el orden de la barra lateral (`KeyboardCommandLogic.sectionTabs`).
     let sections: [ConfigurableTab]
-    /// ⌘F: solo si la pestaña Buscar existe en la barra actual (`RootTabLayoutLogic.showsSearchTab`).
+    /// ⌘K y ⌘F: solo si la pestaña Buscar existe en la barra actual (`RootTabLayoutLogic.showsSearchTab`).
     let canSearch: Bool
     /// Shell de solo grupos: el Panel no es alcanzable, así que lo que abre sobre él no se ofrece.
     let isGroupsOnly: Bool
@@ -93,11 +93,17 @@ struct YalaCommands: Commands {
         }
 
         CommandMenu(L10n.Keyboard.goMenu) {
-            Button(L10n.Common.search) { root?.perform(.search) }
+            // ⌘K busca, como en Yala web y en casi todas las apps (decisión 11 de Jürgen, 29-dic-2026). ⌘F, el atajo de
+            // buscar del sistema, sigue llevando al mismo sitio, y Yala IA pasa a ⇧⌘K. Cada
+            // entrada con su nombre: dos «Buscar» iguales en el menú parecerían un error.
+            Button(L10n.RecordsListSearch.placeholder) { root?.perform(.search) }
                 .keyboardShortcut("f", modifiers: .command)
                 .disabled(root?.canSearch != true)
-            Button(L10n.Chat.assistantName) { root?.perform(.yalaAI) }
+            Button(L10n.Common.search) { root?.perform(.search) }
                 .keyboardShortcut("k", modifiers: .command)
+                .disabled(root?.canSearch != true)
+            Button(L10n.Chat.assistantName) { root?.perform(.yalaAI) }
+                .keyboardShortcut("k", modifiers: [.command, .shift])
                 .disabled(!opensOnPanel)
             Divider()
             ForEach(Array((root?.sections ?? []).enumerated()), id: \.element) { index, tab in
@@ -133,7 +139,7 @@ struct YalaCommands: Commands {
 // MARK: - Ejecutar un atajo global
 
 /// Cada atajo global reusa el camino que ya existe para lo mismo con el dedo, con sus puertas Pro y de
-/// consentimiento: ⌘N el del Centro de Control, ⌘⇧N el del FAB de grupos. ⌘K y ⌘, los atiende el Panel
+/// consentimiento: ⌘N el del Centro de Control, ⌘⇧N el del FAB de grupos. ⇧⌘K y ⌘, los atiende el Panel
 /// (`SceneNavigation.pendingKeyboardPanelRequest`), que es quien tiene Yala IA y Ajustes en una hoja propia.
 @MainActor
 enum RootCommandPerformer {

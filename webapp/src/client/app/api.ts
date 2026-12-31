@@ -2,7 +2,7 @@ import type { Linea, ParaPartir } from "../../worker/recetaDeTuParte";
 import type { OpcionesDeGrupo, YaRegistrado } from "../../worker/lecturas/bandeja";
 import type { Calendario } from "../../worker/lecturas/periodos";
 import type { PresupuestoDeGrupo, ResumenDeGrupo } from "../../worker/lecturas/grupoEstadisticas";
-import type { ColumnasDelArchivo, DetalleRegistro } from "../../worker/lecturas/registros";
+import type { CampoDeBusqueda, ColumnasDelArchivo, DetalleRegistro } from "../../worker/lecturas/registros";
 import { casaImporte, importeBuscado } from "../../worker/lecturas/importe";
 import type { Alerta, DatoDeReporte, DiaDeReporte } from "../../worker/lecturas/alertas";
 import type { CuentaConReglas, ModoDeRegla, Regla, TipoDeRegla } from "../../worker/lecturas/reglasCaptura";
@@ -1425,13 +1425,20 @@ export interface Presupuestos {
 /** Los filtros que se incluyen («Solo …») o se excluyen («Sin …»). La categoría mezcla categorías y subcategorías. */
 export const CON_LADOS = ["cuenta", "categoria", "etiqueta", "necesidad", "divisa"] as const;
 export type ConLados = (typeof CON_LADOS)[number];
-type ClaveFiltro = ConLados | `no_${ConLados}` | "tipo" | "monto" | "nota" | "hormiga";
+export type ClaveFiltro = ConLados | `no_${ConLados}` | "tipo" | "monto" | "nota" | "hormiga";
 
 /**
  * Los filtros puestos, tal como van en la consulta: cada clave con sus valores separados por comas (identificadores, nunca
  * nombres). Una clave sin valores no está. `monto`: «mayor:100», «menor:50» o «entre:10:20».
  */
 export type Filtros = Readonly<Partial<Record<ClaveFiltro, string>>>;
+
+/** ¿Filtran lo mismo? El orden en que se marcaron no cuenta. */
+export function mismosFiltros(a: Filtros, b: Filtros): boolean {
+  const claves = [...new Set([...Object.keys(a), ...Object.keys(b)])] as ClaveFiltro[];
+  const orden = (f: Filtros, k: ClaveFiltro) => (k === "nota" || k === "hormiga" ? (f[k] ?? "") : valores(f, k).sort().join(","));
+  return claves.every((k) => orden(a, k) === orden(b, k));
+}
 
 /** Un comercio de «Gastos hormiga», como lo pide Registros (`condicionHormiga`); el nombre es para su chip. */
 export interface ComercioHormiga {
@@ -1507,6 +1514,16 @@ export function montoDe(op: string, a: string, b: string): string | null {
   return Number(x) <= Number(y) ? `entre:${x}:${y}` : `entre:${y}:${x}`;
 }
 
+/** Hasta `tope` incluido, sin perder el filtro de importe que ya hubiera: «Ver las compras» de los gastos hormiga. */
+export function montoHasta(filtro: string | undefined, tope: number): string {
+  const [op, a, b] = (filtro ?? "").split(":");
+  const techo = tope + 0.01;
+  if (op === "menor") return `menor:${Math.min(Number(a), techo).toFixed(2)}`;
+  if (op === "mayor") return `entre:${(Number(a) + 0.01).toFixed(2)}:${tope.toFixed(2)}`;
+  if (op === "entre") return `entre:${a}:${Math.min(Number(b), tope).toFixed(2)}`;
+  return `menor:${techo.toFixed(2)}`;
+}
+
 /**
  * La dirección solo lleva el período, las cuentas y las categorías (`navegacion.ts`), y hasta 200 letras. Lo escrito, los
  * importes y el resto de filtros van en el historial, en el mismo hueco que el texto buscado: así Atrás los devuelve.
@@ -1514,12 +1531,16 @@ export function montoDe(op: string, a: string, b: string): string | null {
 export interface Estado {
   texto: string;
   filtros: Filtros;
+  /** En qué campo se busca el texto; sin él, en todos. */
+  campo?: CampoDeBusqueda;
 }
 
 const EMPAQUETADO = '{"filtros":';
 
-export function empaquetar({ texto, filtros }: Estado): string {
-  return Object.keys(filtros).length > 0 ? JSON.stringify({ filtros, texto }) : texto;
+export function empaquetar({ texto, filtros, campo }: Estado): string {
+  // Sin texto no hay dónde buscarlo.
+  const suCampo = texto && campo ? { campo } : {};
+  return Object.keys(filtros).length > 0 || texto && campo ? JSON.stringify({ filtros, texto, ...suCampo }) : texto;
 }
 
 /** Lo guardado en el historial; sin nada guardado (un enlace, la búsqueda ⌘K), lo que diga la dirección. */
@@ -1555,14 +1576,18 @@ export function borrarRecientes(): void {
   }
 }
 
+/** De quién es algo guardado en este navegador, sin dejar el correo escrito. */
+export function huellaDe(correo: string | null): number {
+  return [...(correo ?? "")].reduce((h, c) => (h * 31 + c.codePointAt(0)!) >>> 0, 7);
+}
+
 /**
  * Las búsquedas recientes, guardadas solo en este navegador y solo de esta cuenta: con otra, se borran. En un equipo
  * compartido no se guardan.
  */
 export async function recientes(): Promise<{ lista: string[]; guardar: (lista: string[]) => void }> {
   const yo = await getJson<{ correo: string | null; equipoCompartido: boolean }>("/api/me");
-  // De quién son, sin dejar el correo escrito.
-  const de = [...(yo.correo ?? "")].reduce((h, c) => (h * 31 + c.codePointAt(0)!) >>> 0, 7);
+  const de = huellaDe(yo.correo);
   if (yo.equipoCompartido) {
     borrarRecientes();
     return { lista: [], guardar: () => undefined };

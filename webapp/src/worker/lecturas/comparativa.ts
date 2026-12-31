@@ -17,6 +17,8 @@
  * La página enseña además seis meses de historia (`meses` y `Nodo.historia`) y qué categorías movieron el gasto
  * (`categorias`). Nada de eso cambia las cifras de los dos períodos: la historia se lee aparte.
  *
+ * Con «Por línea» (`tarjetas=linea`), una tarjeta con varias divisas se abre en sus líneas, cada una en la suya (EST-25).
+ *
  * Tres diferencias a propósito con la app:
  * - Las filas se agrupan por el identificador, no por el nombre: dos categorías que se llamen igual no se juntan.
  * - Una etiqueta, una divisa o una necesidad debajo de «Ingresos» es de ingresos. En la app esas filas son siempre de
@@ -367,6 +369,8 @@ export interface Comparativa {
   anterior: Limites | null;
   neto: Neto;
   arbol: Nodo[];
+  /** Alguna tarjeta tiene varias divisas: por cuenta, se elige «Por tarjeta» o «Por línea». */
+  hay_tarjetas: boolean;
   /** Los seis meses que terminan en el del período («2027-01»). Los gastos, en positivo. */
   meses: { mes: string; ingresos: number; gastos: number }[];
   /** Los gastos por categoría y subcategoría, por lo que cambiaron, sea cual sea el nivel de la tabla. Vacío sin comparar. */
@@ -419,6 +423,7 @@ export async function comparativa(todo: ToolContext, q: URLSearchParams): Promis
   const niveles = leerNiveles(q.get("niveles"));
   if (!niveles) throw new InvalidInputError("niveles no es válido");
   const soloGastos = q.get("solo_gastos") === "1";
+  const porLinea = q.get("tarjetas") === "linea";
 
   const cal = await calendarioDe(ctx);
   const lim = limites(periodo, cal);
@@ -432,7 +437,7 @@ export async function comparativa(todo: ToolContext, q: URLSearchParams): Promis
   const movs = (l: Limites) =>
     filasDe(filtradas, lookup, l, pctx)
       .filter((f) => !soloGastos || !f.ingreso)
-      .map((f) => movDe(f, lookup, sctx.groups, tarjetas));
+      .map((f) => movDe(f, lookup, sctx.groups, porLinea ? new Map() : tarjetas));
   const ahora = movs(lim);
   const antes = anterior ? movs(anterior) : [];
   const historia = tramos.map(movs);
@@ -449,6 +454,7 @@ export async function comparativa(todo: ToolContext, q: URLSearchParams): Promis
     anterior,
     neto: netoDe(ahora, anterior ? antes : null),
     arbol: construirArbol(ahora, antes, niveles, sctx.preferredCurrency, { porCambio: anterior !== null, meses: historia }),
+    hay_tarjetas: tarjetas.size > 0,
     meses: tramos.map((t, i) => ({ mes: t.desde.slice(0, 7), ingresos: suma(historia[i]!, true), gastos: suma(historia[i]!, false) })),
     categorias: anterior ? construirArbol(deGasto(ahora), deGasto(antes), ["categoria", "subcategoria"], sctx.preferredCurrency, { porCambio: true }) : [],
     sin_convertir: filtradas.filter((t) => {

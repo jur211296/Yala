@@ -286,7 +286,7 @@ struct FilterService {
         // Entity filters (account, category, subcategory, nature, currency): incluidos y excluidos a la vez.
         if !criteria.accountFilter.matches(transaction.account?.persistentModelID) { return false }
         if !criteria.categoryFilter.matches(transaction.category?.persistentModelID) { return false }
-        if !criteria.subcategoryFilter.matches(transaction.subcategory?.persistentModelID) { return false }
+        if !matchesSubcategory(transaction, filter: criteria.subcategoryFilter) { return false }
         // La puesta a mano manda; sin ella, la de la subcategoría, y sin subcategoría `.unclassified` (YAL-567, como
         // el Panel). Lo espeja el filtro de Registros de la web (`webapp/src/worker/lecturas/registros.ts`).
         if !criteria.needFilter.matches(transaction.effectiveNeed) { return false }
@@ -309,9 +309,9 @@ struct FilterService {
         case .all:
             break
         case .income:
-            guard isIncome else { return false }
+            guard isIncome, !isInternalMovement(transaction) else { return false }
         case .expense:
-            guard !isIncome else { return false }
+            guard !isIncome, !isInternalMovement(transaction) else { return false }
         case .transfer:
             // Transfers don't have a category, or have special handling
             break
@@ -321,6 +321,7 @@ struct FilterService {
         // Always "include" semantics — el tipo de movimiento no tiene «ocultar»
         // Empty = all, both selected = all, exactly 1 = filter
         if criteria.selectedTransactionNatures.count == 1 {
+            guard !isInternalMovement(transaction) else { return false }
             if criteria.selectedTransactionNatures.contains(.income) {
                 guard isIncome else { return false }
             } else if criteria.selectedTransactionNatures.contains(.expense) {
@@ -351,6 +352,25 @@ struct FilterService {
         }
 
         return true
+    }
+
+    /// Una transferencia, un ajuste, un saldo inicial o lo que te deben de una venta de grupo: ni gasto ni ingreso. Con «Gastos», «Ingresos» o «Solo gastos» no
+    /// sale en la lista (REG-24, 30-dic-2026); antes salía del lado de su signo, sin sumar. Yala web tiene la misma regla
+    /// (`deSuTipo` en `webapp/src/worker/lecturas/registros.ts`).
+    static func isInternalMovement(_ transaction: TransactionItem) -> Bool {
+        transaction.balanceAdjustmentType != nil || transaction.transferPairID != nil
+    }
+
+    /// La subcategoría pasa el filtro. Un registro con categoría y sin subcategoría pasa un «Solo» cuando están elegidas TODAS
+    /// las de su categoría, ocultas incluidas: eso es la categoría entera, que en la web trae todo lo suyo (REG-05). Así
+    /// queda guardada una categoría entera elegida junto a otra a medias (`RecordsQuickCategorySelectionLogic.committed`).
+    private static func matchesSubcategory(
+        _ transaction: TransactionItem, filter: EntityFilter<PersistentIdentifier>
+    ) -> Bool {
+        if filter.matches(transaction.subcategory?.persistentModelID) { return true }
+        guard transaction.subcategory == nil, !filter.included.isEmpty,
+              let siblings = transaction.category?.subcategories, !siblings.isEmpty else { return false }
+        return siblings.allSatisfy { filter.included.contains($0.persistentModelID) }
     }
 
     /// «Nota contiene…», sin distinguir mayúsculas ni tildes, como Buscar: «cafe» encuentra «Café». Con el texto vacío pasa todo.

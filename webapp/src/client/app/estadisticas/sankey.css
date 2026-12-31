@@ -23,7 +23,8 @@
   fill: var(--ink);
 }
 .snk-n,
-.snk-m {
+.snk-m,
+.snk-p {
   font-family: var(--letra);
   font-size: 13px;
   font-variant-numeric: tabular-nums;
@@ -32,7 +33,7 @@
   fill: var(--ink);
   font-weight: 600;
 }
-.snk-m {
+:is(.snk-m, .snk-p) {
   fill: var(--ink2);
 }
 .hideamt .snk-m {

@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-estadisticas-remates
-status: backlog
+status: done
 priority: low
 area: "web, statistics"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - webapp/src/client/app/Estadisticas.tsx
@@ -86,3 +86,15 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-30, YAL-875)
+
+- **EST-27.** Lo que sobra se llama «Diferencia», se eligen montos o porcentajes y se nombran hasta quince por columna. Los toques sobre el flujo no cambiaron (aplazado por Jürgen, 29-dic).
+- **EST-28.** Sin tartas por ahora: decisión de Jürgen (30-dic). Distribución espera la propuesta que elija entre A, B y D.
+- **EST-29.** Cada fila lleva su cambio contra el período anterior y el porcentaje con un decimal («12.4 %»). Se ven diez.
+- **EST-33.** El botón dice «Ver las compras», como en la app.
+- **EST-37.** Las cuentas siguen el orden guardado; las monedas, la principal y después las que más mueven, con su nombre.
+- **EST-38.** Sin cambio, como dice el ticket: la métrica de la gráfica no filtra lo demás. Quien quiera ver un solo tipo lo tiene ahora en Filtros.
+- **EST-39.** Un «?» en las tarjetas de gráficas de Tendencias y Distribución, en las categorías y la necesidad del Resumen, y en tres cifras y el título de la Comparativa. Son los textos de la app, sin lo que aquí no es cierto (mantener el dedo, los colores del iPhone).
+
+Pruebas: `webapp/test/paridad3-estadisticas-filtros/`.

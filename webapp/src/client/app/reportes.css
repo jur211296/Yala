@@ -19,6 +19,9 @@
 }
 
 /* Con qué se compara y cómo se abre la tabla. */
+.rep-det + .rep-chips {
+  margin-bottom: 12px;
+}
 .rep-chips {
   display: flex;
   flex-wrap: wrap;
@@ -82,11 +85,18 @@
   align-content: start;
   gap: 4px;
 }
+.rep-kpi .rep-rot,
+.rep-tit {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
 .rep-kpi .rep-rot {
+  justify-content: space-between;
   color: var(--ink2);
 }
 /* Si la cifra no deja sitio, las barras pasan a una segunda línea que no se ve. */
-.rep-kpi > div {
+.rep-kpi > div:not(.ayuda-t) {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
@@ -105,7 +115,7 @@
 .rep-kpi-v.larga .monto {
   font-size: 17px;
 }
-.rep-kpi p {
+.rep-kpi > p {
   display: flex;
   flex-wrap: wrap;
   gap: 2px 8px;

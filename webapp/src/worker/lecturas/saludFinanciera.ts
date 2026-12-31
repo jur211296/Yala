@@ -97,6 +97,11 @@ export interface PagoDeLaHoja {
   divisa: string;
 }
 
+export interface Pendiente {
+  importe: number;
+  cuantos: number;
+}
+
 export interface SaludFinanciera {
   hoy: Day;
   periodo: { tipo: TipoPeriodo } & Intervalo;
@@ -123,6 +128,8 @@ export interface SaludFinanciera {
       /** Lo que falta pagar este mes, en la divisa principal, y cuántas fechas son. */
       pendiente: number;
       fechas_pendientes: number;
+      /** De lo anterior, lo de las suscripciones: en Ajustes se apagan por separado (EST-34). */
+      suscripciones: Pendiente;
       fin_de_mes: Day;
       /** «Tu dinero hoy» con lo apuntado a futuro; `diferencia_futura` es lo apuntado con fecha posterior a hoy. */
       saldo: number;
@@ -138,7 +145,7 @@ export interface SaludFinanciera {
    * hasta el próximo cobro, como `InsightsCalculator` en la app. `null` con otro período: valen los de `hoja`. La nota y su
    * hoja siguen por mes de calendario.
    */
-  para_decidir: { presupuestos: PresupuestoDeLaHoja[]; pendiente: number; fechas_pendientes: number; hasta: Day } | null;
+  para_decidir: { presupuestos: PresupuestoDeLaHoja[]; pendiente: number; fechas_pendientes: number; suscripciones: Pendiente; hasta: Day } | null;
   aproximado: boolean;
   incompleto: boolean;
 }
@@ -249,6 +256,10 @@ export function calcularSalud(l: Leido): Omit<SaludFinanciera, "incompleto"> {
     return out;
   };
   const sumar = (l: { p: ScheduleRow }[]) => l.reduce((s, { p }) => s + aPrincipal(Math.abs(num(p.amount ?? null) ?? 0), p.currency_code ?? "USD"), 0);
+  const deSuscripciones = (l: { p: ScheduleRow }[]): Pendiente => {
+    const suyas = l.filter(({ p }) => p.payment_category === "subscription");
+    return { importe: round2(sumar(suyas)), cuantos: suyas.length };
+  };
   // «Tu dinero hoy»: las cuentas que suman y son dinero para usar, con todo lo apuntado (también a futuro).
   const usables = l.cuentas.filter((a) => sumsInBalance(a) && !(l.sinCuentasDeGrupos && a.is_system_account === true) && esDinero(a, l.cuentas, l.elegidas));
   const saldoEn = (dia: Day) => {
@@ -342,6 +353,7 @@ export function calcularSalud(l: Leido): Omit<SaludFinanciera, "incompleto"> {
       presupuestos: enLaHoja(activos.map((b) => ({ b, e: estado(b, hoy, diaDeCobro) }))),
       pendiente: round2(sumar(delCiclo)),
       fechas_pendientes: delCiclo.length,
+      suscripciones: deSuscripciones(delCiclo),
       hasta: ciclo.hasta,
     },
     hoja: {
@@ -352,6 +364,7 @@ export function calcularSalud(l: Leido): Omit<SaludFinanciera, "incompleto"> {
         hay_pagos: deGasto.length > 0,
         pendiente: pendienteMes,
         fechas_pendientes: delMes.length,
+        suscripciones: deSuscripciones(delMes),
         fin_de_mes: mes.hasta,
         saldo: round2(saldoHoy),
         diferencia_futura: round2(saldo - saldoHoy),

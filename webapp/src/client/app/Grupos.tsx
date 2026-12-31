@@ -1122,7 +1122,7 @@ function Detail({ id, tab, url, tarjeta, refresco, onSaved, onBack, onLeft }: {
           {opts ? <small className="gru-opts">{opts}</small> : null}
         </div>
         {data.puedeEscribir ? (
-          <button className="btn-s" type="button" onClick={() => abrir({ tipo: "gasto" })}>
+          <button className="btn-s" type="button" data-atajo="gasto-grupo" aria-keyshortcuts="G" title={`${t.grp.nuevoGasto} (G)`} onClick={() => abrir({ tipo: "gasto" })}>
             <Plus aria-hidden={true} focusable={false} />
             {t.grp.nuevoGasto}
           </button>

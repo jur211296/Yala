@@ -21,7 +21,7 @@ enum ProTryNowAction: String, CaseIterable, Equatable {
 @MainActor
 enum ProTryNow {
     /// Voz y foto van por la misma puerta que el Centro de Control y Siri (`AppBootstrapper.performPanelAction`: el Panel
-    /// delante, el consentimiento si falta). Yala IA, por la de ⌘K (`pendingKeyboardPanelRequest`), que el Panel consume
+    /// delante, el consentimiento si falta). Yala IA, por la de ⇧⌘K (`pendingKeyboardPanelRequest`), que el Panel consume
     /// cuando está delante. Lo encola la ventana que la persona usa.
     static func open(_ action: ProTryNowAction) {
         switch action {
