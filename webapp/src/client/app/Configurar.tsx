@@ -28,6 +28,7 @@ import { deArea, TEXTOS } from "../i18n/areas/comun";
 import { anotarPro, aplicarTema, temaDelIPhone, temaElegido, temaPropio } from "../tema";
 import { getJson, postJson, type Sesion } from "./api";
 import { ago, todayKey } from "./format";
+import { SalirDeTodos } from "./SalirDeTodos";
 import { Avatar, readHidePref, writeHidePref, type Me } from "./Shell";
 import { Ayuda, Organizacion } from "./ajustes/Listas";
 import { FOTO_LADO, ponerFoto, useFoto } from "./ajustes/foto";
@@ -620,6 +621,8 @@ export function Configurar({ me, onToast, refresco, onCambio }: { me: Me; onToas
         </section>
       )}
       {/* El tono, el permiso y los datos de la IA (YAL-861). */}
+      <SalirDeTodos refresco={refresco} onCambio={onCambio} />
+
       <SeccionIA soloGrupos={me.soloGrupos === true} />
       {/* «Moneda y tipo de cambio»: las secundarias pasaron aquí desde Personalización, como en la app. */}
       {me.soloGrupos ? null : <SeccionMonedas onCambio={onCambio} />}

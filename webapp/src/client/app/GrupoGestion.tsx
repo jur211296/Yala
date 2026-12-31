@@ -1,6 +1,7 @@
 /**
- * Gestionar un grupo desde la web (paridad 5/9, YAL-586): crearlo, sus ajustes (nombre, icono, color, moneda, archivar y
- * salir), tu nombre en él, editar y borrar gastos, borrar pagos, aprobar o quitar miembros y revocar enlaces.
+ * Gestionar un grupo desde la web (paridad 5/9, YAL-586): crearlo, sus ajustes (nombre, icono, color, moneda, opciones, archivar y
+ * salir), tu nombre en él, editar y borrar gastos, borrar pagos, aprobar o quitar miembros y revocar enlaces. Las opciones, el
+ * presupuesto, ceder, eliminar, los administradores y los saldos iniciales están en `GrupoAdministrar.tsx` (YAL-934).
  *
  * Como en la app (`GroupFormView`, `GroupSettingsView`, `GroupMembersView`, `GroupExpenseService`): lo destructivo pide
  * confirmación en la misma hoja o fila (molde de «Descartar» de la Bandeja), con el texto de la app. Quién puede qué lo decide
@@ -14,6 +15,7 @@ import { texts } from "../i18n";
 import { tGestion as tx } from "../i18n/areas/grupos";
 import { tAjustes as ta } from "../i18n/areas/ajustes";
 import { tSaldos as ts } from "../i18n/areas/grupos-saldos";
+import { tAdmin } from "../i18n/areas/grupos-administrar";
 import { ApiError, diaDe, getJson, postJson, type GrupoDetalle } from "./api";
 import { instantFor, moneyCompleto, shortDate, todayKey } from "./format";
 import { importeValido } from "./importe";
@@ -26,6 +28,24 @@ import { enviarDesdeHoja, useHojaViva } from "./envioDesdeHoja";
 import { Avatar } from "./Avatar";
 import { tonoDe } from "./saldosDeGrupo";
 import { AmountField, Sheet, useOnceId, who } from "./Grupos";
+import {
+  AccionesDeSaldo,
+  avisoAlQuitar,
+  cambiosDeOpciones,
+  DejarElGrupo,
+  deudaParaSaldar,
+  FilaPresupuesto,
+  gestionaSaldos,
+  MenuDeMiembro,
+  opcionesDe,
+  OpcionesDelGrupo,
+  YaDebia,
+  type AccionDeMiembro,
+  type Dejar,
+  type IrASaldar,
+} from "./GrupoAdministrar";
+import { apuntarTraido, HojaDeTraer, monedaDelTraido, TraerGrupo } from "./TraerGrupo";
+import type { Traido } from "./importarGrupo";
 import { CampoCategoria, cuerpoDelReparto, errorDelReparto, mismoReparto, OpcionesRapidas, pareja, participan, partesDelReparto, rapidaDe, RepartoGasto, repartoGuardado } from "./RepartoGasto";
 import { tReparto as tr } from "../i18n/areas/grupos-reparto";
 import { tYalaIa } from "../i18n/areas/yala-ia";
@@ -63,10 +83,22 @@ export function idDeGrupoNuevo(uuid: string = crypto.randomUUID()): string {
   return `SplitGroup-${uuid.toUpperCase()}`;
 }
 
+/** Por qué el servidor no dejó administrar algo (YAL-934), con las frases de la app. */
+const MOTIVOS: Record<string, string> = {
+  solo_dueno: tAdmin.soloDueno,
+  una_moneda: tAdmin.monedaPideUna,
+  deudas: tAdmin.eliminarBloqueado,
+  saldo_repetido: tAdmin.saldoRepetido,
+  saldo_bloqueado: tAdmin.saldoBloqueado,
+  ultimo_admin: tAdmin.ultimoAdmin,
+  sin_cuenta: tAdmin.sinCuenta,
+};
+
 /** El texto de un error de gestión: el motivo o el campo, y si no, el genérico de la app. */
 export function textoDeError(err: unknown): string {
   const body = err instanceof ApiError ? err.body : {};
   const e = tx.errores;
+  if (body.error === "no_permitido" && typeof body.motivo === "string" && Object.hasOwn(MOTIVOS, body.motivo)) return MOTIVOS[body.motivo]!;
   if (body.error === "no_permitido" && typeof body.motivo === "string" && e[body.motivo]) return e[body.motivo]!;
   if (body.error === "conflicto") return e.conflicto!;
   if (body.error === "no_existe") return e.no_existe!;
@@ -76,11 +108,18 @@ export function textoDeError(err: unknown): string {
   return e.otro!;
 }
 
-/** Una pregunta antes de algo que no se deshace: el texto, «Cancelar» y la acción en rojo. */
-export function Confirmar({ pregunta, detalle, accion, ocupado, onCancel, onConfirm }: {
+/**
+ * Una pregunta antes de algo que no se deshace: el texto, «Cancelar» y la acción en rojo. `otra`: la salida mejor («Saldar
+ * primero»), que va destacada y se lleva el foco. `inocua`: la acción no borra ni cambia nada.
+ */
+export function Confirmar({ pregunta, detalle, accion, otra, inocua, children, ocupado, onCancel, onConfirm }: {
   pregunta: string;
   detalle?: string;
   accion: string;
+  otra?: { texto: string; onClick: () => void };
+  inocua?: boolean;
+  /** Algo que elegir antes de confirmar. */
+  children?: ReactNode;
   ocupado?: boolean;
   onCancel: () => void;
   onConfirm: () => void;
@@ -93,13 +132,19 @@ export function Confirmar({ pregunta, detalle, accion, ocupado, onCancel, onConf
         <b>{pregunta}</b>
         {detalle ? <span>{detalle}</span> : null}
       </p>
+      {children}
       <div className="gm-conf-b">
         <button className="btn-s" type="button" onClick={onCancel} disabled={ocupado}>
           {t.app.cancelar}
         </button>
-        <button ref={boton} className="btn-s danger" type="button" onClick={onConfirm} disabled={ocupado}>
+        <button ref={otra ? undefined : boton} className={inocua ? "btn-s" : "btn-s danger"} type="button" onClick={onConfirm} disabled={ocupado}>
           {accion}
         </button>
+        {otra ? (
+          <button ref={boton} className="btn-p" type="button" onClick={otra.onClick} disabled={ocupado}>
+            {otra.texto}
+          </button>
+        ) : null}
       </div>
     </div>
   );
@@ -142,10 +187,10 @@ function IconoYColor(p: DeIconoYColor) {
   );
 }
 
-function SelectorDeMoneda({ valor, onChange, extra }: { valor: string; onChange: (v: string) => void; extra?: string | null }) {
+function SelectorDeMoneda({ valor, onChange, extra, clase = "fld" }: { valor: string; onChange: (v: string) => void; extra?: string | null; clase?: string }) {
   const lista = extra && !MONEDAS.includes(extra as (typeof MONEDAS)[number]) ? [extra, ...MONEDAS] : [...MONEDAS];
   return (
-    <label className="fld">
+    <label className={clase}>
       <span>{tx.divisa}</span>
       <select value={valor} onChange={(e) => onChange(e.target.value)}>
         {lista.map((c) => (
@@ -204,10 +249,18 @@ export function NuevoGrupoHoja({ miNombre, inicial = "", respuestas, divisaPrinc
   const [ajustes, setAjustes] = useState<AjustesDeGrupo | null>(respuestas ? { reparto: respuestas.reparto, menosPagos: respuestas.menosPagos, unaSolaMoneda: respuestas.unaSolaMoneda } : null);
   /** El id del grupo que se creó sin sus ajustes: cerrar lleva a él. */
   const [aMedias, setAMedias] = useState<string | null>(null);
+  /** Lo que se trae de Splitwise o Tricount (GRU-19): se apunta al crear el grupo. */
+  const [traido, setTraido] = useState<Traido | null>(respuestas?.traido ?? null);
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const primero = useRef<HTMLInputElement>(null);
   const viva = useHojaViva();
+  const traer = (nuevo: Traido) => {
+    setTraido(nuevo);
+    if (!nombre.trim() && nuevo.grupo.nombre) setNombre(nuevo.grupo.nombre);
+    const suya = monedaDelTraido(nuevo);
+    if (suya) setDivisa(suya);
+  };
 
   const send = async () => {
     if (!nombre.trim()) return setError(tx.errores.nombre!);
@@ -221,6 +274,7 @@ export function NuevoGrupoHoja({ miNombre, inicial = "", respuestas, divisaPrinc
       detalle: cuerpo.nombre,
       enviar: async () => {
         const r = await postJson<{ grupo: string }>("/api/grupos/nuevo", cuerpo);
+        if (traido) apuntarTraido(r.grupo || id, traido);
         onCreado?.();
         if (ajustes) await aplicarAjustes(r.grupo || id, ajustes);
         onDone(r.grupo || id, tx.grupoCreado);
@@ -258,31 +312,34 @@ export function NuevoGrupoHoja({ miNombre, inicial = "", respuestas, divisaPrinc
         <input value={yo} onChange={(e) => setYo(e.target.value)} maxLength={80} required autoComplete="nickname" />
       </label>
       <p className="note-y">{tx.tuNombreNota}</p>
+      <TraerGrupo traido={traido} onQuitar={() => setTraido(null)} />
       <SelectorDeMoneda valor={divisa} onChange={setDivisa} extra={divisaPrincipal} />
       {ajustes ? <AjustesRespondidos valor={ajustes} onChange={setAjustes} /> : null}
       <Fallo texto={error} />
       <button className="btn-p" type="submit" disabled={sending}>
         {sending ? t.grp.guardando : tx.crearGrupo}
       </button>
+      <HojaDeTraer onTraer={traer} />
     </Sheet>
   );
 }
 
 // ─── Ajustes del grupo ───────────────────────────────────────────────────────────────────────────────────────────
 
-type Pregunta = "archivar" | "salir" | null;
-
-/** La moneda del grupo la cambia quien lo creó y solo con «una sola moneda» encendida, como en la app (GRU-43). */
-export function puedeCambiarMoneda(data: Pick<GrupoDetalle, "soyDueno" | "unaSolaMoneda">): boolean {
-  return !!data.soyDueno && data.unaSolaMoneda !== null;
+/** La moneda del grupo la cambia quien lo creó y solo con «una sola moneda» encendida (GRU-43), también recién encendida sin guardar. */
+export function puedeCambiarMoneda(data: Pick<GrupoDetalle, "soyDueno" | "unaSolaMoneda">, encendida: boolean = data.unaSolaMoneda !== null): boolean {
+  return !!data.soyDueno && encendida;
 }
 
 /**
- * Los ajustes: nombre, icono y color (un administrador, con el grupo sin archivar), la moneda (`puedeCambiarMoneda`), tu nombre en el grupo, archivar o
- * desarchivar (un administrador) y salir. `onLeft`: saliste; el grupo ya no es tuyo.
+ * Los ajustes: nombre, icono, color, opciones y presupuesto (un administrador, con el grupo sin archivar), la moneda
+ * (`puedeCambiarMoneda`), tu nombre en el grupo, archivar o desarchivar (un administrador), salir, cederlo y eliminarlo.
+ * `onLeft`: el grupo ya no es tuyo.
  */
-export function AjustesHoja({ data, onClose, onDone, onLeft }: {
+export function AjustesHoja({ data, ir, onPresupuesto, onClose, onDone, onLeft }: {
   data: GrupoDetalle;
+  ir: IrASaldar;
+  onPresupuesto: () => void;
   onClose: () => void;
   onDone: (msg: string) => void;
   onLeft: (msg: string) => void;
@@ -295,16 +352,18 @@ export function AjustesHoja({ data, onClose, onDone, onLeft }: {
   const [color, setColor] = useState(data.color ?? COLOR_NUEVO);
   const [divisa, setDivisa] = useState(data.divisa ?? "PEN");
   const [miNombre, setMiNombre] = useState(yo?.nombre ?? "");
-  const [pregunta, setPregunta] = useState<Pregunta>(null);
+  const [opciones, setOpciones] = useState(() => opcionesDe(data));
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  const eligeMoneda = puedeCambiarMoneda(data, opciones.unaMoneda);
 
-  const cambios: Record<string, string> = {};
+  const cambios: Record<string, string | boolean> = {};
   if (editaGrupo) {
     if (nombre.trim() !== data.nombre) cambios.nombre = nombre.trim();
     if (icono !== (data.icono ?? ICONO_NUEVO)) cambios.icono = icono;
     if (color.toUpperCase() !== (data.color ?? COLOR_NUEVO).toUpperCase()) cambios.color = color;
-    if (divisa !== (data.divisa ?? "PEN")) cambios.divisa = divisa;
+    if (eligeMoneda && divisa !== (data.divisa ?? "PEN")) cambios.divisa = divisa;
+    Object.assign(cambios, cambiosDeOpciones(data, opciones));
   }
   const cambiaMiNombre = !data.archivado && miNombre.trim() !== (yo?.nombre ?? "");
   const hayCambios = Object.keys(cambios).length > 0 || cambiaMiNombre;
@@ -326,17 +385,20 @@ export function AjustesHoja({ data, onClose, onDone, onLeft }: {
       onDone(tx.cambiosGuardados);
     }, tx.cambiosGuardados);
 
-  const archivar = () =>
-    correr(async () => {
-      await postJson("/api/grupos/ajustes", { grupo: data.id, archivado: !data.archivado });
-      onDone(data.archivado ? tx.grupoDesarchivado : tx.grupoArchivadoOk);
-    }, data.archivado ? tx.grupoDesarchivado : tx.grupoArchivadoOk);
-
-  const salir = () =>
-    correr(async () => {
-      await postJson("/api/grupos/salir", { grupo: data.id });
-      onLeft(tx.saliste);
-    });
+  const dejar = (d: Dejar) => {
+    if (d.tipo === "archivar") {
+      const hecho = data.archivado ? tx.grupoDesarchivado : tx.grupoArchivadoOk;
+      return correr(async () => {
+        await postJson("/api/grupos/ajustes", { grupo: data.id, archivado: !data.archivado });
+        onDone(hecho);
+      }, hecho);
+    }
+    const hecho = d.tipo === "eliminar" ? tAdmin.grupoEliminado : tx.saliste;
+    return correr(async () => {
+      await postJson(`/api/grupos/${d.tipo}`, { grupo: data.id, ...(d.tipo === "ceder" ? { clave: d.clave } : {}) });
+      onLeft(hecho);
+    }, hecho);
+  };
 
   return (
     <Sheet title={tx.ajustes} onClose={onClose} onSubmit={hayCambios ? () => void guardar() : undefined}>
@@ -347,7 +409,10 @@ export function AjustesHoja({ data, onClose, onDone, onLeft }: {
             <span>{tx.nombre}</span>
             <input value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={120} required />
           </label>
-          {puedeCambiarMoneda(data) ? <SelectorDeMoneda valor={divisa} onChange={setDivisa} extra={data.divisa} /> : null}
+          <OpcionesDelGrupo soyDueno={!!data.soyDueno} valor={opciones} onChange={setOpciones}>
+            {eligeMoneda ? <SelectorDeMoneda clase="fm-campo" valor={divisa} onChange={setDivisa} extra={data.divisa} /> : null}
+          </OpcionesDelGrupo>
+          <FilaPresupuesto data={data} onClick={onPresupuesto} />
         </>
       ) : null}
       {!data.archivado ? (
@@ -366,30 +431,7 @@ export function AjustesHoja({ data, onClose, onDone, onLeft }: {
       ) : null}
       <Fallo texto={error} />
 
-      <div className="gm-salidas">
-        {pregunta === "archivar" ? (
-          <Confirmar pregunta={tx.archivarConfirma} accion={tx.archivar} ocupado={sending} onCancel={() => setPregunta(null)} onConfirm={() => void archivar()} />
-        ) : pregunta === "salir" ? (
-          <Confirmar pregunta={tx.salirConfirma} accion={tx.salir} ocupado={sending} onCancel={() => setPregunta(null)} onConfirm={() => void salir()} />
-        ) : (
-          <>
-            {admin ? (
-              data.archivado ? (
-                <button className="btn-s" type="button" disabled={sending} onClick={() => void archivar()}>
-                  {tx.desarchivar}
-                </button>
-              ) : (
-                <button className="btn-s danger" type="button" disabled={sending} onClick={() => setPregunta("archivar")}>
-                  {tx.archivar}
-                </button>
-              )
-            ) : null}
-            <button className="btn-s danger" type="button" disabled={sending} onClick={() => setPregunta("salir")}>
-              {tx.salir}
-            </button>
-          </>
-        )}
-      </div>
+      <DejarElGrupo data={data} ocupado={sending} onHacer={(d) => void dejar(d)} ir={ir} />
     </Sheet>
   );
 }
@@ -570,18 +612,23 @@ export function EditarGastoHoja({ data, g, onClose, onDone }: { data: GrupoDetal
   );
 }
 
-/** Editar y Eliminar al pie de la hoja de un gasto, también con el grupo archivado (GRU-29). El saldo inicial no: se cambia desde el iPhone. */
-export function AccionesDeGasto({ data, g, onEditar, onEliminado }: {
-  data: Pick<GrupoDetalle, "id" | "puedeCorregir">;
+/**
+ * Editar y Eliminar al pie de la hoja de un gasto, también con el grupo archivado (GRU-29). Un saldo inicial tiene los suyos
+ * (`AccionesDeSaldo`), si quien abre la hoja sabe editarlo.
+ */
+export function AccionesDeGasto({ data, g, onEditar, onEditarSaldo, onEliminado }: {
+  data: Pick<GrupoDetalle, "id" | "puedeCorregir"> & Partial<Pick<GrupoDetalle, "puedeGestionar" | "soyAdmin" | "archivado">>;
   g: Gasto;
   onEditar: () => void;
+  onEditarSaldo?: () => void;
   onEliminado: (msg: string) => void;
 }) {
   const [pregunta, setPregunta] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const viva = useHojaViva();
-  if (!data.puedeCorregir || g.saldoInicial) return null;
+  if (g.saldoInicial) return onEditarSaldo ? <AccionesDeSaldo data={data} id={g.id} onEditar={onEditarSaldo} onEliminado={onEliminado} /> : null;
+  if (!data.puedeCorregir) return null;
   const eliminar = async () => {
     setSending(true);
     setError(null);
@@ -669,13 +716,14 @@ export function BorrarPago({ grupo, id, onEliminado, children }: { grupo: string
 // ─── Miembros y enlaces ─────────────────────────────────────────────────────────────────────────────────────────
 
 type Enlace = { enlace: string; url: string; creado: string; caduca: string | null; usos: number; maxUsos: number | null };
-type Accion = { tipo: "aprobar" | "rechazar" | "quitar"; clave: string; nombre: string } | { tipo: "revocar"; enlace: string } | null;
+type Accion = { tipo: "aprobar" | "rechazar" | Exclude<AccionDeMiembro, "saldo">; clave: string; nombre: string } | { tipo: "revocar"; enlace: string } | null;
 
 /**
- * La sección «Miembros» del grupo: quién está (con «Eliminar miembro» para un administrador, salvo a sí mismo), las
- * solicitudes pendientes con Aprobar y Rechazar, y los enlaces de invitación vivos con Copiar y Revocar.
+ * La sección «Miembros» del grupo: quién está (con su menú para un administrador: saldo inicial, administrador y quitar), las
+ * solicitudes pendientes con Aprobar y Rechazar, y los enlaces de invitación vivos con Copiar y Revocar. `onSaldo`: apuntar el
+ * saldo inicial de esa persona.
  */
-export function MiembrosDelGrupo({ data, onChanged }: { data: GrupoDetalle; onChanged: (msg: string) => void }) {
+export function MiembrosDelGrupo({ data, ir, onSaldo, onChanged }: { data: GrupoDetalle; ir: IrASaldar; onSaldo: (clave: string) => void; onChanged: (msg: string) => void }) {
   const gestiona = !!data.puedeGestionar && !!data.soyAdmin && !data.archivado;
   const [accion, setAccion] = useState<Accion>(null);
   const [error, setError] = useState<string | null>(null);
@@ -684,6 +732,8 @@ export function MiembrosDelGrupo({ data, onChanged }: { data: GrupoDetalle; onCh
   const [copiado, setCopiado] = useState<string | null>(null);
   const [vuelta, setVuelta] = useState(0);
   const pendientes = data.pendientes ?? [];
+  /** Recién aprobada: se pregunta si ya debía algo. */
+  const [aprobada, setAprobada] = useState<{ clave: string; nombre: string } | null>(null);
 
   useEffect(() => {
     if (!gestiona) return;
@@ -697,13 +747,14 @@ export function MiembrosDelGrupo({ data, onChanged }: { data: GrupoDetalle; onCh
     };
   }, [gestiona, data.id, vuelta]);
 
-  const correr = async (ruta: string, cuerpo: Record<string, unknown>, msg: string) => {
+  const correr = async (ruta: string, cuerpo: Record<string, unknown>, msg: string, despues?: () => void) => {
     setSending(true);
     setError(null);
     try {
       await postJson(ruta, { grupo: data.id, ...cuerpo });
       setAccion(null);
       setVuelta((v) => v + 1);
+      despues?.();
       onChanged(msg);
     } catch (err) {
       setError(textoDeError(err));
@@ -719,13 +770,36 @@ export function MiembrosDelGrupo({ data, onChanged }: { data: GrupoDetalle; onCh
       return <Confirmar pregunta={tx.revocarConfirma} accion={tx.revocar} ocupado={sending} onCancel={() => setAccion(null)} onConfirm={() => void correr("/api/grupos/enlace-revocar", { enlace: accion.enlace }, tx.enlaceRevocado)} />;
     }
     const n = who(accion.nombre);
-    if (accion.tipo === "aprobar") {
-      return <Confirmar pregunta={tx.aprobarConfirma(n)} accion={tx.aprobar} ocupado={sending} onCancel={() => setAccion(null)} onConfirm={() => void correr("/api/grupos/miembro-aprobar", { clave: accion.clave }, tx.miembroAprobado(n))} />;
+    const { clave } = accion;
+    const comun = { ocupado: sending, onCancel: () => setAccion(null) };
+    switch (accion.tipo) {
+      case "aprobar":
+        return <Confirmar {...comun} inocua pregunta={tx.aprobarConfirma(n)} accion={tx.aprobar} onConfirm={() => void correr("/api/grupos/miembro-aprobar", { clave }, tx.miembroAprobado(n), () => gestionaSaldos(data) && setAprobada({ clave, nombre: n }))} />;
+      case "rechazar":
+        return <Confirmar {...comun} pregunta={tx.rechazarConfirma(n)} accion={tx.rechazar} onConfirm={() => void correr("/api/grupos/miembro-quitar", { clave }, tx.solicitudRechazada)} />;
+      case "hacerAdmin":
+        return <Confirmar {...comun} inocua pregunta={tAdmin.hacerAdminTitulo(n)} detalle={tAdmin.hacerAdminCuerpo(n)} accion={tAdmin.hacerAdmin} onConfirm={() => void correr("/api/grupos/miembro-rol", { clave, admin: true }, tx.cambiosGuardados)} />;
+      case "quitarAdmin":
+        return <Confirmar {...comun} pregunta={tAdmin.quitarAdminTitulo(n)} detalle={tAdmin.quitarAdminCuerpo(n)} accion={tAdmin.quitarAdmin} onConfirm={() => void correr("/api/grupos/miembro-rol", { clave, admin: false }, tx.cambiosGuardados)} />;
+      case "quitar": {
+        const aviso = avisoAlQuitar(data.deudas, accion);
+        const saldar = () => {
+          const d = deudaParaSaldar(data, clave);
+          if (d) ir.saldar(d);
+          else ir.saldos();
+        };
+        return (
+          <Confirmar
+            {...comun}
+            pregunta={tAdmin.quitarTitulo(n)}
+            detalle={aviso ?? tAdmin.quitarCuerpo(n)}
+            otra={aviso ? { texto: tAdmin.saldarPrimero, onClick: saldar } : undefined}
+            accion={tAdmin.quitar}
+            onConfirm={() => void correr("/api/grupos/miembro-quitar", { clave }, tx.miembroQuitado(n))}
+          />
+        );
+      }
     }
-    if (accion.tipo === "rechazar") {
-      return <Confirmar pregunta={tx.rechazarConfirma(n)} accion={tx.rechazar} ocupado={sending} onCancel={() => setAccion(null)} onConfirm={() => void correr("/api/grupos/miembro-quitar", { clave: accion.clave }, tx.solicitudRechazada)} />;
-    }
-    return <Confirmar pregunta={tx.quitarConfirma(n)} accion={tx.quitar} ocupado={sending} onCancel={() => setAccion(null)} onConfirm={() => void correr("/api/grupos/miembro-quitar", { clave: accion.clave }, tx.miembroQuitado(n))} />;
   };
 
   const copiar = async (url: string) => {
@@ -741,6 +815,16 @@ export function MiembrosDelGrupo({ data, onChanged }: { data: GrupoDetalle; onCh
 
   return (
     <>
+      {aprobada ? (
+        <YaDebia
+          nombre={aprobada.nombre}
+          onNo={() => setAprobada(null)}
+          onSi={() => {
+            setAprobada(null);
+            onSaldo(aprobada.clave);
+          }}
+        />
+      ) : null}
       {gestiona && pendientes.length > 0 ? (
         <section className="cd gm-sec">
           <h2>{tx.solicitudes}</h2>
@@ -776,11 +860,7 @@ export function MiembrosDelGrupo({ data, onChanged }: { data: GrupoDetalle; onCh
                 <b>{m.esTu ? t.grp.tu : who(m.nombre)}</b>
               </span>
               {m.rol === "admin" || m.rol === "owner" ? <span className="src">{t.grp.admin}</span> : null}
-              {gestiona && !m.esTu ? (
-                <button className="ib gm-borrar" type="button" disabled={sending} aria-label={`${tx.quitar}: ${who(m.nombre)}`} title={tx.quitar} onClick={() => setAccion({ tipo: "quitar", clave: m.clave, nombre: m.nombre })}>
-                  <Trash2 size={16} aria-hidden={true} focusable={false} />
-                </button>
-              ) : null}
+              {gestiona ? <MenuDeMiembro m={m} disabled={sending} onElegir={(a) => (a === "saldo" ? onSaldo(m.clave) : setAccion({ tipo: a, clave: m.clave, nombre: m.nombre }))} /> : null}
             </div>
             {aqui(m.clave) ? confirmar() : null}
           </div>

@@ -1363,6 +1363,18 @@ export interface GrupoTarjeta {
   gastos: number;
   banda: Banda;
   personas: { nombre: string; sentido: "debes" | "teDebe"; importe: number; divisa: string }[];
+  /** YAL-878: qué pasa con este en «Salir de todos mis grupos», y a quién se le deja si lo creaste tú. */
+  salida?: "deuda" | "salir" | "eliminar" | "ceder" | "decidir";
+  heredero?: { clave: string; nombre: string } | null;
+}
+
+/** Un grupo al que pediste entrar y aún no te dejan, o que dijo que no. */
+export interface GrupoEnEspera {
+  id: string;
+  nombre: string;
+  icono: string | null;
+  color: string | null;
+  estado: "espera" | "rechazada";
 }
 
 export interface GruposLista {
@@ -1376,6 +1388,7 @@ export interface GruposLista {
     archivados?: { teDeben: Dinero[]; debes: Dinero[] };
   };
   grupos: GrupoTarjeta[];
+  enEspera?: GrupoEnEspera[];
   incompleto: boolean;
   /** Paridad 5/9: el nombre con que te ven en tus grupos, para proponerlo al crear uno. */
   miNombre?: string | null;
@@ -1395,7 +1408,8 @@ export interface GrupoDetalle {
   cambio?: Record<string, number> | null;
   /** El modo en que abre un gasto nuevo. */
   repartoPorDefecto?: string;
-  miembros: { clave: string; nombre: string; rol: string; esTu: boolean }[];
+  /** `dueno`: quien creó el grupo, o a quien se lo dejaron. */
+  miembros: { clave: string; nombre: string; rol: string; esTu: boolean; dueno?: boolean }[];
   /** Las claves de los miembros en el orden en que la app reparte: a los primeros les toca el céntimo que sobra. */
   ordenReparto: string[];
   /** Quienes ya no siguen: un gasto en el que participaron o que pagaron los conserva al editarlo. */
@@ -1416,6 +1430,12 @@ export interface GrupoDetalle {
   puedeInvitar: boolean;
   divisas: string[];
   deudas: { de: string; a: string; deClave: string; aClave: string; deTi: boolean; aTi: boolean; importe: number; divisa: string }[];
+  /** YAL-878: con «Menos pagos», las deudas de cada par sin juntar; sin él son las mismas y no van. */
+  deudasPares?: GrupoDetalle["deudas"] | null;
+  /** Alguien le debe algo a alguien, en cualquier moneda: así no se puede eliminar. */
+  hayDeudas?: boolean;
+  /** A quién se le puede dejar el grupo; primero, a quien se lo daría la app. */
+  herederos?: { clave: string; nombre: string }[];
   saldos: { nombre: string; esTu: boolean; divisa: string; pago: number; leToca: number; neto: number }[];
   gastos: {
     id: string;

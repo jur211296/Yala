@@ -187,6 +187,9 @@ const ES = {
   acepto: "Acepto estos puntos",
   soloEsteNavegador: "Los saldos que faltan se guardan solo en este navegador y se borran si cierras la sesión.",
   saldosPuestos: "Saldos puestos.",
+  monedaPideUna: "Para cambiar la moneda, enciende «Ver las deudas en una sola moneda».",
+  saldoRepetido: "Entre esas dos personas ya hay un saldo inicial en esa moneda. Guarda otra vez para reemplazarlo.",
+  salirDeTodosNota: "Los grupos que creaste pasan a otra persona. Si estás solo en alguno, se elimina.",
 };
 type Textos = typeof ES;
 
@@ -448,6 +451,9 @@ const EN: Textos = {
   acepto: "I accept these points",
   soloEsteNavegador: "The remaining balances are kept only in this browser and are deleted if you sign out.",
   saldosPuestos: "Balances added.",
+  monedaPideUna: "To change the currency, turn on “Show debts in one currency”.",
+  saldoRepetido: "Those two people already have an opening balance in that currency. Save again to replace it.",
+  salirDeTodosNota: "Groups you created go to someone else. If you're the only one in a group, it's deleted.",
 };
 
 const GB: Textos = {
@@ -633,6 +639,9 @@ const BR: Textos = {
   acepto: "Aceito estes pontos",
   soloEsteNavegador: "Os saldos que faltam ficam só neste navegador e são apagados se você sair da conta.",
   saldosPuestos: "Saldos adicionados.",
+  monedaPideUna: "Para mudar a moeda, ative a opção de ver as dívidas em uma só moeda.",
+  saldoRepetido: "Essas duas pessoas já têm um saldo inicial nessa moeda. Salve de novo para substituí-lo.",
+  salirDeTodosNota: "Os grupos que você criou passam para outra pessoa. Se só houver você em algum, ele é excluído.",
 };
 
 const PT: Textos = {
@@ -813,6 +822,9 @@ const PT: Textos = {
   acepto: "Aceito estes pontos",
   soloEsteNavegador: "Os saldos em falta ficam só neste navegador e são apagados se terminares a sessão.",
   saldosPuestos: "Saldos adicionados.",
+  monedaPideUna: "Para mudar a moeda, ativa a opção de ver as dívidas numa só moeda.",
+  saldoRepetido: "Essas duas pessoas já têm um saldo inicial nessa moeda. Guarda outra vez para o substituir.",
+  salirDeTodosNota: "Os grupos que criaste passam para outra pessoa. Se só estiveres tu em algum, é eliminado.",
 };
 
 const DE: Textos = {
@@ -993,6 +1005,9 @@ const DE: Textos = {
   acepto: "Ich akzeptiere diese Punkte",
   soloEsteNavegador: "Die fehlenden Salden bleiben nur in diesem Browser und werden gelöscht, wenn du dich abmeldest.",
   saldosPuestos: "Salden eingetragen.",
+  monedaPideUna: "Um die Währung zu ändern, zeige die Schulden zuerst in einer einzigen Währung an.",
+  saldoRepetido: "Zwischen diesen beiden gibt es in dieser Währung schon einen Anfangssaldo. Speichere noch einmal, um ihn zu ersetzen.",
+  salirDeTodosNota: "Gruppen, die du erstellt hast, gehen an jemand anderen. Bist du allein in einer Gruppe, wird sie gelöscht.",
 };
 
 const FR: Textos = {
@@ -1173,6 +1188,9 @@ const FR: Textos = {
   acepto: "J’accepte ces points",
   soloEsteNavegador: "Les soldes restants sont conservés uniquement dans ce navigateur et sont supprimés si tu te déconnectes.",
   saldosPuestos: "Soldes ajoutés.",
+  monedaPideUna: "Pour changer de devise, active d’abord l’affichage des dettes dans une seule devise.",
+  saldoRepetido: "Ces deux personnes ont déjà un solde initial dans cette devise. Enregistre à nouveau pour le remplacer.",
+  salirDeTodosNota: "Les groupes que tu as créés passent à quelqu’un d’autre. Si tu es seul dans un groupe, il est supprimé.",
 };
 
 const IT: Textos = {
@@ -1353,6 +1371,9 @@ const IT: Textos = {
   acepto: "Accetto questi punti",
   soloEsteNavegador: "I saldi mancanti restano solo in questo browser e si cancellano se esci dall’account.",
   saldosPuestos: "Saldi inseriti.",
+  monedaPideUna: "Per cambiare valuta, attiva prima l’opzione per vedere i debiti in una sola valuta.",
+  saldoRepetido: "Tra queste due persone c’è già un saldo iniziale in questa valuta. Salva di nuovo per sostituirlo.",
+  salirDeTodosNota: "I gruppi che hai creato passano a un’altra persona. Se in un gruppo ci sei solo tu, viene eliminato.",
 };
 
 const JA: Textos = {
@@ -1533,6 +1554,9 @@ const JA: Textos = {
   acepto: "これらの内容に同意します",
   soloEsteNavegador: "残りの残高はこのブラウザにのみ保存され、ログアウトすると削除されます。",
   saldosPuestos: "残高を反映しました。",
+  monedaPideUna: "通貨を変えるには、先に貸し借りを1つの通貨で表示する設定をオンにしてください。",
+  saldoRepetido: "この2人の間には、この通貨の開始残高がすでにあります。もう一度保存すると置き換えます。",
+  salirDeTodosNota: "自分が作成したグループは、ほかの人に引き継がれます。自分しかいないグループは削除されます。",
 };
 
 const NL: Textos = {
@@ -1713,6 +1737,9 @@ const NL: Textos = {
   acepto: "Ik ga akkoord met deze punten",
   soloEsteNavegador: "De resterende saldi staan alleen in deze browser en worden gewist als je uitlogt.",
   saldosPuestos: "Saldi toegevoegd.",
+  monedaPideUna: "Zet eerst de optie aan om schulden in één valuta te tonen als je de valuta wilt wijzigen.",
+  saldoRepetido: "Tussen deze twee personen is er al een beginsaldo in die valuta. Sla opnieuw op om het te vervangen.",
+  salirDeTodosNota: "Groepen die jij hebt gemaakt gaan naar iemand anders. Ben je de enige in een groep, dan wordt die verwijderd.",
 };
 
 const PL: Textos = {
@@ -1893,6 +1920,9 @@ const PL: Textos = {
   acepto: "Akceptuję te punkty",
   soloEsteNavegador: "Brakujące salda są zapisane tylko w tej przeglądarce i znikną po wylogowaniu.",
   saldosPuestos: "Salda dodane.",
+  monedaPideUna: "Aby zmienić walutę, najpierw włącz pokazywanie długów w jednej walucie.",
+  saldoRepetido: "Między tymi osobami jest już saldo początkowe w tej walucie. Zapisz ponownie, aby je zastąpić.",
+  salirDeTodosNota: "Utworzone przez ciebie grupy przejmie ktoś inny. Jeśli w grupie jesteś tylko ty, zostanie usunięta.",
 };
 
 const ZH: Textos = {
@@ -2073,6 +2103,9 @@ const ZH: Textos = {
   acepto: "我接受以上各点",
   soloEsteNavegador: "剩余余额仅保存在此浏览器中，退出登录后会被删除。",
   saldosPuestos: "余额已填入。",
+  monedaPideUna: "要更改货币，请先开启以单一货币显示欠款的选项。",
+  saldoRepetido: "这两个人之间已有该货币的期初余额。再次保存即可替换。",
+  salirDeTodosNota: "你创建的群组会转给其他人。如果群组里只有你一个人，该群组会被删除。",
 };
 
 const PT_BASE: Textos = BR;

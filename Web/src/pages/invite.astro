@@ -106,17 +106,17 @@ const personText = personTexts[lang] || personTexts.es;
 // Rediseño de dic-2026 («Qué te espera», con el QR): quien llega aquí no eligió Yala, así que la página le dice en
 // cinco segundos qué va a encontrar, que no cuesta y qué botón tocar. SIN importes: la web promete que solo los ven
 // quienes comparten. Los textos viven aquí, como los de la invitación a una persona, en los idiomas de esta página.
-const moreTexts: Record<string, { awaits: string; list: string[]; free: string; qrTitle: string; qrText: string; qrAlt: string }> = {
-  es: { awaits: 'Qué te espera', list: ['Cada gasto, con quién lo pagó', 'Yala calcula quién le debe a quién', 'Saldan todo o una parte, cuando quieran'], free: 'Compartir en Yala es gratis. Solo iPhone.', qrTitle: '¿Estás en una computadora?', qrText: 'Escanea el código con tu iPhone y sigue ahí.', qrAlt: 'Código QR de esta invitación' },
-  en: { awaits: 'What to expect', list: ['Every expense, with who paid it', 'Yala works out who owes whom', 'Settle all or part of it, whenever you like'], free: 'Sharing in Yala is free. iPhone only.', qrTitle: 'On a computer?', qrText: 'Scan the code with your iPhone and continue there.', qrAlt: 'QR code for this invitation' },
-  de: { awaits: 'Was dich erwartet', list: ['Jede Ausgabe, mit wer sie bezahlt hat', 'Yala rechnet aus, wer wem etwas schuldet', 'Ihr begleicht alles oder einen Teil, wann ihr wollt'], free: 'Teilen in Yala ist kostenlos. Nur für iPhone.', qrTitle: 'Am Computer?', qrText: 'Scanne den Code mit deinem iPhone und mach dort weiter.', qrAlt: 'QR-Code dieser Einladung' },
-  fr: { awaits: 'Ce qui t’attend', list: ['Chaque dépense, avec qui l’a payée', 'Yala calcule qui doit quoi à qui', 'Vous réglez tout ou une partie, quand vous voulez'], free: 'Partager dans Yala est gratuit. iPhone uniquement.', qrTitle: 'Sur un ordinateur ?', qrText: 'Scanne le code avec ton iPhone et continue là-bas.', qrAlt: 'Code QR de cette invitation' },
-  it: { awaits: 'Cosa ti aspetta', list: ['Ogni spesa, con chi l’ha pagata', 'Yala calcola chi deve cosa a chi', 'Saldate tutto o una parte, quando volete'], free: 'Condividere in Yala è gratis. Solo iPhone.', qrTitle: 'Sei al computer?', qrText: 'Inquadra il codice con il tuo iPhone e continua lì.', qrAlt: 'Codice QR di questo invito' },
-  pt: { awaits: 'O que te espera', list: ['Cada gasto, com quem pagou', 'O Yala calcula quem deve a quem', 'Vocês acertam tudo ou uma parte, quando quiserem'], free: 'Compartilhar no Yala é grátis. Só para iPhone.', qrTitle: 'Está no computador?', qrText: 'Escaneie o código com seu iPhone e continue por lá.', qrAlt: 'Código QR deste convite' },
-  nl: { awaits: 'Wat je kunt verwachten', list: ['Elke uitgave, met wie hem betaalde', 'Yala rekent uit wie wie iets schuldig is', 'Jullie verrekenen alles of een deel, wanneer je wilt'], free: 'Delen in Yala is gratis. Alleen voor iPhone.', qrTitle: 'Op een computer?', qrText: 'Scan de code met je iPhone en ga daar verder.', qrAlt: 'QR-code van deze uitnodiging' },
-  pl: { awaits: 'Co cię czeka', list: ['Każdy wydatek i kto za niego zapłacił', 'Yala liczy, kto komu jest winien', 'Rozliczacie całość albo część, kiedy chcecie'], free: 'Dzielenie wydatków w Yala jest bezpłatne. Tylko iPhone.', qrTitle: 'Jesteś przy komputerze?', qrText: 'Zeskanuj kod iPhone’em i kontynuuj tam.', qrAlt: 'Kod QR tego zaproszenia' },
-  ja: { awaits: 'できること', list: ['支出ごとに、誰が払ったかがわかる', '誰が誰にいくら払うかは Yala が計算', '好きなときに、全額でも一部でも精算'], free: 'Yala での共有は無料です。iPhone 専用。', qrTitle: 'パソコンで開いていますか？', qrText: 'iPhone でコードを読み取って、続きは iPhone で。', qrAlt: 'この招待の QR コード' },
-  'zh-Hans': { awaits: '你会看到', list: ['每一笔开支，以及是谁付的', 'Yala 算清谁该给谁多少', '随时结清全部或一部分'], free: '在 Yala 里共享开支免费。仅限 iPhone。', qrTitle: '正在用电脑？', qrText: '用 iPhone 扫码，在手机上继续。', qrAlt: '此邀请的二维码' },
+const moreTexts: Record<string, { awaits: string; list: string[]; free: string; web: string; qrTitle: string; qrText: string; qrAlt: string }> = {
+  es: { awaits: 'Qué te espera', list: ['Cada gasto, con quién lo pagó', 'Yala calcula quién le debe a quién', 'Saldan todo o una parte, cuando quieran'], free: 'Compartir en Yala es gratis, en tu iPhone o en la web.', web: 'Entrar desde la web', qrTitle: '¿Estás en una computadora?', qrText: 'Escanea el código con tu iPhone y sigue ahí.', qrAlt: 'Código QR de esta invitación' },
+  en: { awaits: 'What to expect', list: ['Every expense, with who paid it', 'Yala works out who owes whom', 'Settle all or part of it, whenever you like'], free: 'Sharing in Yala is free, on your iPhone or on the web.', web: 'Join on the web', qrTitle: 'On a computer?', qrText: 'Scan the code with your iPhone and continue there.', qrAlt: 'QR code for this invitation' },
+  de: { awaits: 'Was dich erwartet', list: ['Jede Ausgabe, mit wer sie bezahlt hat', 'Yala rechnet aus, wer wem etwas schuldet', 'Ihr begleicht alles oder einen Teil, wann ihr wollt'], free: 'Teilen in Yala ist kostenlos, auf deinem iPhone oder im Web.', web: 'Im Web beitreten', qrTitle: 'Am Computer?', qrText: 'Scanne den Code mit deinem iPhone und mach dort weiter.', qrAlt: 'QR-Code dieser Einladung' },
+  fr: { awaits: 'Ce qui t’attend', list: ['Chaque dépense, avec qui l’a payée', 'Yala calcule qui doit quoi à qui', 'Vous réglez tout ou une partie, quand vous voulez'], free: 'Partager dans Yala est gratuit, sur ton iPhone ou sur le web.', web: 'Entrer depuis le web', qrTitle: 'Sur un ordinateur ?', qrText: 'Scanne le code avec ton iPhone et continue là-bas.', qrAlt: 'Code QR de cette invitation' },
+  it: { awaits: 'Cosa ti aspetta', list: ['Ogni spesa, con chi l’ha pagata', 'Yala calcola chi deve cosa a chi', 'Saldate tutto o una parte, quando volete'], free: 'Condividere in Yala è gratis, su iPhone o sul web.', web: 'Entra dal web', qrTitle: 'Sei al computer?', qrText: 'Inquadra il codice con il tuo iPhone e continua lì.', qrAlt: 'Codice QR di questo invito' },
+  pt: { awaits: 'O que te espera', list: ['Cada gasto, com quem pagou', 'O Yala calcula quem deve a quem', 'Vocês acertam tudo ou uma parte, quando quiserem'], free: 'Compartilhar no Yala é grátis, no iPhone ou na web.', web: 'Entrar pela web', qrTitle: 'Está no computador?', qrText: 'Escaneie o código com seu iPhone e continue por lá.', qrAlt: 'Código QR deste convite' },
+  nl: { awaits: 'Wat je kunt verwachten', list: ['Elke uitgave, met wie hem betaalde', 'Yala rekent uit wie wie iets schuldig is', 'Jullie verrekenen alles of een deel, wanneer je wilt'], free: 'Delen in Yala is gratis, op je iPhone of op het web.', web: 'Meedoen via het web', qrTitle: 'Op een computer?', qrText: 'Scan de code met je iPhone en ga daar verder.', qrAlt: 'QR-code van deze uitnodiging' },
+  pl: { awaits: 'Co cię czeka', list: ['Każdy wydatek i kto za niego zapłacił', 'Yala liczy, kto komu jest winien', 'Rozliczacie całość albo część, kiedy chcecie'], free: 'Dzielenie wydatków w Yala jest bezpłatne, na iPhonie i w przeglądarce.', web: 'Dołącz przez internet', qrTitle: 'Jesteś przy komputerze?', qrText: 'Zeskanuj kod iPhone’em i kontynuuj tam.', qrAlt: 'Kod QR tego zaproszenia' },
+  ja: { awaits: 'できること', list: ['支出ごとに、誰が払ったかがわかる', '誰が誰にいくら払うかは Yala が計算', '好きなときに、全額でも一部でも精算'], free: 'Yala での共有は無料。iPhone でもウェブでも使えます。', web: 'ウェブから参加', qrTitle: 'パソコンで開いていますか？', qrText: 'iPhone でコードを読み取って、続きは iPhone で。', qrAlt: 'この招待の QR コード' },
+  'zh-Hans': { awaits: '你会看到', list: ['每一笔开支，以及是谁付的', 'Yala 算清谁该给谁多少', '随时结清全部或一部分'], free: '在 Yala 里共享开支免费，iPhone 和网页均可使用。', web: '通过网页加入', qrTitle: '正在用电脑？', qrText: '用 iPhone 扫码，在手机上继续。', qrAlt: '此邀请的二维码' },
 };
 const more = moreTexts[lang] || moreTexts.es;
 
@@ -156,6 +156,22 @@ const deepLinkQuery = [['s', shareParam], ...['n', 'i', 'c', 'm', 'u', 'k'].map(
   .map(([key, value]) => `${key}=${encodeURIComponent(value)}`)
   .join('&');
 const appDeepLink = shareParam ? `${scheme}://invite?${deepLinkQuery}` : null;
+// Yala web (YAL-934): el código de la invitación va en el enlace, en `t` o dentro de `s` (el enlace entero en base64). Quien no
+// tiene iPhone entra desde ahí. Los nombres son solo texto: a qué grupo se entra lo decide el código.
+const INVITE_CODE = /^[0-9a-f]{32}$/i;
+const codeFromShare = () => {
+  try {
+    return new URL(Buffer.from(shareParam, 'base64url').toString('utf8')).searchParams.get('t') || '';
+  } catch {
+    return '';
+  }
+};
+const inviteCode = [url.searchParams.get('t') || '', codeFromShare()].find((code) => INVITE_CODE.test(code));
+const webQuery = [['invitacion', inviteCode?.toLowerCase() || ''], ['n', isPersonInvite ? '' : url.searchParams.get('n') || ''], ['u', inviterName]]
+  .filter(([, value]) => value)
+  .map(([key, value]) => `${key}=${encodeURIComponent(value)}`)
+  .join('&');
+const webURL = inviteCode ? `https://app.yala-app.pe/?${webQuery}` : null;
 const invitedByLine = inviterName ? t.inviteInvitedBy.replace('{inviter}', inviterName) : null;
 
 // SF Symbol → SVG path mapping (Lucide-inspired, 24x24 viewBox)
@@ -321,6 +337,7 @@ const iconSVG = sfSymbolSVGs[iconParam] || sfSymbolSVGs['person.2.fill'];
         <div class="inv-cta">
           <a href={appStoreURL} target="_blank" rel="noopener" class="y-btn">{t.inviteDownloadAppStore}</a>
           {appDeepLink && <a href={appDeepLink} class="y-btn inv-btn-2">{t.inviteOpenInYala}</a>}
+          {webURL && <a href={webURL} class="y-btn inv-btn-2">{more.web}</a>}
         </div>
         <p class="y-small">{more.free}</p>
       </div>

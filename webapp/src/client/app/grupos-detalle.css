@@ -875,3 +875,227 @@
 .fld.rgs-categoria .nr-cats input {
   text-align: left;
 }
+
+/* ─── Administrar, entrar y traer un grupo (YAL-934) ─────────────────────────────────────────────────────────────
+   `GrupoAdministrar.tsx`, `TraerGrupo.tsx`, `Unirse.tsx` y `SalirDeTodos.tsx`. Los controles son los de siempre; aquí solo lo que
+   no existía: la fila que abre otra hoja, los puntos de Grupos y las listas de dos líneas. */
+.gad-fila {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 14px;
+  border: 1px solid var(--card-borde);
+  border-radius: var(--radio-tarjeta);
+  background: var(--card);
+  box-shadow: var(--sombra);
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.gad-fila > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.gad-fila b {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.gad-fila small {
+  display: block;
+  color: var(--ink2);
+  font-size: 13px;
+}
+.gad-fila svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--ink2);
+}
+.gad-fila:hover {
+  background: var(--suave);
+}
+.gad-fila:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}
+/* La etiqueta del reparto es larga en varios idiomas: puede partirse para no aplastar el menú. */
+.fm-campo.gad-reparto > span:first-child {
+  flex: 1 1 0;
+}
+.fm-campo.gad-reparto select {
+  flex: none;
+  max-width: 60%;
+}
+.gm-conf .who-list {
+  border-top: 0;
+  padding: 4px 0;
+}
+.gad-pregunta {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.gad-vista {
+  display: grid;
+  gap: 8px;
+}
+.gad-vista p {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+  margin: 0;
+  font-size: 15px;
+}
+.gad-vista span {
+  color: var(--ink2);
+}
+.gad-pares {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.gad-pares .gru-nota {
+  flex: 1 1 220px;
+}
+.gad-pie {
+  padding-top: 10px;
+}
+.gad-saldo {
+  width: 100%;
+  border-inline: 0;
+  border-bottom: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.gad-saldo:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: -2px;
+}
+.gad-ya {
+  background: var(--tinte);
+}
+.gaviso .btn-s {
+  align-self: flex-start;
+  margin-top: 6px;
+}
+.gad-mensaje {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--suave);
+  font-size: 15px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.gad-lineas {
+  display: grid;
+  gap: 2px;
+}
+.gad-lineas small {
+  color: var(--ink2);
+  font-size: 13px;
+}
+.gad-pareja select {
+  max-width: 55%;
+  min-height: 36px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: right;
+  text-align-last: right;
+}
+.gad-falta {
+  border-radius: 12px;
+  box-shadow: 0 0 0 1.5px var(--bad);
+  padding: 0 10px;
+}
+.gad-intro {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 12px 0;
+  text-align: center;
+}
+.gad-intro > svg {
+  width: 40px;
+  height: 40px;
+  color: var(--acc);
+}
+.gad-intro.mal > svg,
+.gad-no {
+  color: var(--bad);
+}
+.gad-intro b {
+  font-size: 17px;
+}
+.gad-intro p {
+  margin: 0;
+  color: var(--ink2);
+}
+.gad-puntos {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-inline-start: 20px;
+  font-size: 15px;
+}
+.gad-espera {
+  cursor: default;
+}
+.gad-espera:hover {
+  background: none;
+}
+.gad-espera .fila-t > span {
+  white-space: normal;
+}
+.gru-fila .gad-no {
+  color: var(--bad);
+  font-weight: 600;
+}
+.gad-reloj {
+  flex: none;
+  color: var(--ink2);
+}
+.gad-resultado {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.gad-resultado li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.gad-resultado svg {
+  flex: none;
+  margin-top: 2px;
+}
+.gad-resultado span {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.gad-resultado small {
+  color: var(--ink2);
+  font-size: 13px;
+}
+.btn-s.danger.gad-todos {
+  color: var(--bad);
+}

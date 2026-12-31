@@ -20,6 +20,8 @@ import { enviarDesdeHoja, useHojaViva } from "../envioDesdeHoja";
 import { Campo, Campos, Vista } from "../formulario";
 import { COLOR_NUEVO, ICONO_NUEVO, idDeGrupoNuevo, MONEDAS, NuevoGrupoHoja, SelectoresDeIconoYColor, textoDeError } from "../GrupoGestion";
 import { Hoja } from "../Hoja";
+import { apuntarTraido, HojaDeTraer, monedaDelTraido, TraerGrupo } from "../TraerGrupo";
+import type { Traido } from "../importarGrupo";
 import { AJUSTES_NUEVOS, aplicarAjustes, conIdea, divisaDelGrupo, FaltanAjustes, ICONOS_DEL_ASISTENTE, IDEAS, PASOS, type Paso, type RespuestasDeGrupo } from "./crear";
 import "../formulario.css";
 import "../presupuestos.css";
@@ -76,6 +78,7 @@ function AsistenteDeGrupo({ miNombre, divisaPrincipal, onClose, onCreado, onDone
     setAMano(true);
     poner(c);
   };
+  const traer = (traido: Traido) => poner({ traido, nombre: r.nombre.trim() ? r.nombre : (traido.grupo.nombre ?? ""), divisa: monedaDelTraido(traido) ?? r.divisa });
   const ir = (p: Paso) => {
     setError(null);
     setPaso(p);
@@ -86,7 +89,7 @@ function AsistenteDeGrupo({ miNombre, divisaPrincipal, onClose, onCreado, onDone
   };
   const cerrar = () => {
     if (aMedias) return onDone(aMedias, tx.grupoCreado);
-    if (ocupado || saliendo || (i === 0 && !r.nombre.trim())) return onClose();
+    if (ocupado || saliendo || (i === 0 && !r.nombre.trim() && !r.traido)) return onClose();
     setSaliendo(true);
   };
   const atras = () => {
@@ -106,6 +109,7 @@ function AsistenteDeGrupo({ miNombre, divisaPrincipal, onClose, onCreado, onDone
       enviar: async () => {
         // El mismo id: si ya se creó, el gateway lo dice y no lo duplica.
         const g = (await postJson<{ grupo: string }>("/api/grupos/nuevo", cuerpo)).grupo || id;
+        if (r.traido) apuntarTraido(g, r.traido);
         onCreado?.();
         await aplicarAjustes(g, r);
         onDone(g, tx.grupoCreado);
@@ -163,6 +167,7 @@ function AsistenteDeGrupo({ miNombre, divisaPrincipal, onClose, onCreado, onDone
             </button>
           ))}
         </div>
+        <TraerGrupo traido={r.traido ?? null} onQuitar={() => poner({ traido: null })} />
       </>
     );
   } else if (paso === "icono") {
@@ -319,6 +324,7 @@ function AsistenteDeGrupo({ miNombre, divisaPrincipal, onClose, onCreado, onDone
           </button>
         </div>
       )}
+      <HojaDeTraer onTraer={traer} />
     </Hoja>
   );
 }
