@@ -7202,6 +7202,7 @@
 "category.useWhenRecording" = "記録時に使う";
 "category.useWhenRecording.footer" = "オフにすると記録時に表示されなくなります。記録はそのままです。";
 "category.nameTaken" = "同じ名前のものがすでにあります。";
+"category.sideIsFixed" = "支出か収入かはあとから変更できません。記録の区分が変わってしまうためです。";
 "category.hideAction" = "非表示にする";
 "category.moveRecordsAction" = "記録を移動…";
 "category.cannotDelete.choiceMessage" = "%@ 非表示にすると、記録時に表示されなくなり履歴は残ります。または記録を別のカテゴリに移してから削除できます。";

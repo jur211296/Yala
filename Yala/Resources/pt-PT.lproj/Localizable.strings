@@ -6439,6 +6439,7 @@
 "category.useWhenRecording" = "Usar ao registar";
 "category.useWhenRecording.footer" = "Se a desligares, deixa de aparecer ao registar. Os teus registos não mudam.";
 "category.nameTaken" = "Já existe uma com esse nome.";
+"category.sideIsFixed" = "Despesa ou receita não pode ser alterado depois: os registos mudariam de lado.";
 "category.hideAction" = "Ocultar";
 "category.moveRecordsAction" = "Mover os registos…";
 "category.cannotDelete.choiceMessage" = "%@ Podes ocultá-la: deixa de aparecer ao registar e o histórico mantém-se. Ou mover os registos para outra categoria e eliminá-la.";

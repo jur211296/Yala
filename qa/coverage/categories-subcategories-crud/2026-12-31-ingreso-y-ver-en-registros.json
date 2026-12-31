@@ -1,0 +1,14 @@
+{
+  "scenarioIDs": [
+    "CTA-53",
+    "CTA-61"
+  ],
+  "coverage": "unit:YalaTests/Paridad4CategoriaDeIngresoTests + unit:YalaTests/Paridad4VerEnRegistrosTests + capturas del simulador (2026-12-31, YAL-888): al crear una categoría se elige Gasto o Ingreso y después no se cambia; «Ver en Registros» cierra Ajustes y abre los de esa categoría, de todo el tiempo.",
+  "lastVerified": "2026-12-31",
+  "codeGlobs": [
+    "Yala/App/ViewModels/CategoryDetailViewModel.swift",
+    "Yala/App/Views/Categories/CategoryDetailView.swift",
+    "Yala/App/Views/Profile/ProfileView.swift",
+    "Yala/App/Logic/VerEnRegistros/VerEnRegistros.swift"
+  ]
+}

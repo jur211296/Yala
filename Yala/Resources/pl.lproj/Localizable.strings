@@ -7202,6 +7202,7 @@
 "category.useWhenRecording" = "Używaj przy zapisywaniu";
 "category.useWhenRecording.footer" = "Po wyłączeniu przestaje się pojawiać przy zapisywaniu. Twoje wpisy się nie zmieniają.";
 "category.nameTaken" = "Już istnieje jedna o tej nazwie.";
+"category.sideIsFixed" = "Wydatku ani dochodu nie można później zmienić: wpisy zmieniłyby stronę.";
 "category.hideAction" = "Ukryj";
 "category.moveRecordsAction" = "Przenieś wpisy…";
 "category.cannotDelete.choiceMessage" = "%@ Możesz ją ukryć: przestanie się pojawiać przy zapisywaniu, a historia zostanie. Albo przenieś jej wpisy do innej kategorii i ją usuń.";

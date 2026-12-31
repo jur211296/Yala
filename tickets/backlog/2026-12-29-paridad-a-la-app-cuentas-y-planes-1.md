@@ -4,7 +4,7 @@ status: backlog
 priority: medium
 area: "app, accounts"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-31
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - Yala/App/Logic/Conciliador/ConciliadorModelo.swift
@@ -19,6 +19,18 @@ toca:
 **Qué gana la persona.** Hoy solo en la web: el total de tus presupuestos, el costo de tus suscripciones, abrir los registros de una cuenta.
 
 **Fuente.** `docs/web-app/auditoria-paridad-2026-12-29/index.html#lote-a-la-app-cuentas-y-planes-1`: ahí está cada diferencia con su captura.
+
+## Qué se llevó y qué falta (YAL-888, 31-dic-2026)
+
+| Diferencia | Estado |
+|---|---|
+| CTA-40 | **Hecha.** Tocar un registro de la hoja de la cuenta lo abre; «Ver todos los registros» lleva a Registros con esa cuenta y el período de la hoja. |
+| CTA-42 | **Hecha.** La hoja enseña «TREA» y, en un depósito a plazo, cuándo vence. Se siguen editando en Metas. |
+| CTA-53 | **Hecha.** «Nueva categoría» pregunta Gasto o Ingreso; después no se cambia, como en la web. |
+| CTA-61 | **Hecha.** «Ver en Registros» en el detalle de una categoría y de una etiqueta, de todo el tiempo. |
+| CTA-11 | **Espera la decisión de Jürgen.** Propuesta con dos opciones y la de no llevarla (recomendada): https://claude.ai/artifact/6MM2ofPMtFy7c1UR6rrRuW |
+
+El ticket sigue en `backlog` solo por CTA-11.
 
 ## Arreglos
 

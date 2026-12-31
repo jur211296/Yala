@@ -67,6 +67,12 @@ struct AccountDetailSheet: View {
     @State private var conciliador: ConciliadorModelo?
     @State private var conciliadorAbierto: ConciliadorModelo?
     @State private var muestraProConciliador = false
+    /// El registro tocado, el que espera su editor al cerrarse la ficha y el que se edita (CTA-40): el reemplazo de hoja
+    /// del Panel (`PanelRecordSheetsModifier`).
+    @State private var registroAbierto: PanelRecordPresentation?
+    @State private var registroPorEditar: PanelRecordPresentation?
+    @State private var registroEnEdicion: PanelRecordPresentation?
+    @Environment(\.salirARegistros) private var salirARegistros
     /// El período de la hoja: el del Panel hasta que la persona elige otro aquí (CTA-39).
     @State private var periodo = PeriodoDeLaCuenta()
     /// Lo gastado con cada cuenta de la tarjeta en ese período, para «Solo gastos»: el del Panel solo sabe el suyo.
@@ -106,12 +112,13 @@ struct AccountDetailSheet: View {
         )
     }
 
-    /// Con el formulario abierto encima, una cuenta ARCHIVADA no cierra esta hoja todavía: cerrarla se llevaría el
-    /// formulario y el aviso que pueda estar enseñando. Se cierra al volver. Una cuenta BORRADA cierra siempre: leerla
+    /// Con el formulario o un registro abiertos encima, una cuenta ARCHIVADA no cierra esta hoja todavía: cerrarla se
+    /// llevaría el formulario y el aviso que pueda estar enseñando. Se cierra al volver. Una cuenta BORRADA cierra siempre: leerla
     /// tumbaría la app.
     private var shouldClose: Bool {
         if account.isDeleted || account.modelContext == nil { return true }
-        return isStale && !isEditing
+        let hayRegistroEncima = registroAbierto != nil || registroPorEditar != nil || registroEnEdicion != nil
+        return isStale && !isEditing && !hayRegistroEncima
     }
 
     var body: some View {
@@ -134,6 +141,7 @@ struct AccountDetailSheet: View {
                 VStack(alignment: .leading, spacing: DS.Spacing.lg) {
                     hero
                     statementBlock
+                    interes
                     linePicker
                     SelectorPeriodoDeLaCuenta(vigente: periodoVigente, fechas: viewModel.transactionDateRange) {
                         periodo.elegir($0, rango: $1)
@@ -153,6 +161,7 @@ struct AccountDetailSheet: View {
                     }
                     if let summary {
                         detailSections(summary)
+                        verTodos
                     }
                 }
                 .padding(.horizontal, DS.Spacing.xl)
@@ -194,6 +203,16 @@ struct AccountDetailSheet: View {
         .task(id: refreshKey) { recompute() }
         .sheet(isPresented: $isEditing, onDismiss: onAccountChanged) {
             AccountFormView(existingNames: otherAccountNames, accountToEdit: shown)
+        }
+        .sheet(item: $registroAbierto, onDismiss: abrirEditorSiSePidio) { presentacion in
+            TransactionDetailSheet(transaction: presentacion.record) {
+                registroPorEditar = presentacion
+                registroAbierto = nil
+            }
+        }
+        .sheet(item: $registroEnEdicion, onDismiss: onAccountChanged) { presentacion in
+            NewTransactionView(transactionToEdit: presentacion.record)
+                .presentationDetents([.large])
         }
         .modifier(ConciliadorPresentaciones(conciliador: $conciliador, abierto: $conciliadorAbierto,
                                             muestraPro: $muestraProConciliador, alCerrar: onAccountChanged))
@@ -328,6 +347,17 @@ struct AccountDetailSheet: View {
             }
         case .ninguno:
             EmptyView()
+        }
+    }
+
+    // MARK: - TREA y vencimiento (CTA-42)
+
+    /// Lo que rinde una cuenta de ahorro y cuándo vence. Lo guarda la principal, como el límite y los días de corte.
+    @ViewBuilder
+    private var interes: some View {
+        if let contenido = CuentaInteresLogica.contenido(
+            tasa: account.annualYieldRate, vence: account.termDepositMaturity) {
+            CuentaInteresFila(contenido: contenido)
         }
     }
 
@@ -505,7 +535,7 @@ struct AccountDetailSheet: View {
 
     /// «Tus gastos más grandes» y «Últimos registros» en la tarjeta de «Últimos registros» del Panel (Jürgen, 16-nov):
     /// el título de la sección fuera, como en el Panel, y dentro sus filas con el ícono de la subcategoría, la fecha y la
-    /// necesidad. Las filas no se tocan, como antes.
+    /// necesidad. Tocar una abre el registro, como en el Panel y en la web (CTA-40).
     @ViewBuilder
     private func detailSections(_ summary: AccountDetailCalculator.Summary) -> some View {
         let largest = Self.readable(largestRecords)
@@ -516,7 +546,9 @@ struct AccountDetailSheet: View {
                     .foregroundStyle(theme.primaryText)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("account_analysis_largest_title")
-                RecentRecordsWidget(records: largest, currencyCode: currencyCode, showsTitle: false)
+                RecentRecordsWidget(records: largest, currencyCode: currencyCode, showsTitle: false,
+                                    onOpenRecord: abrirRegistro)
+                    .environment(\.recibeElVueloDelGasto, false)
                     .accessibilityIdentifier("account_analysis_largest_card")
             }
         }
@@ -527,8 +559,44 @@ struct AccountDetailSheet: View {
                 .foregroundStyle(theme.primaryText)
                 .accessibilityAddTraits(.isHeader)
             // Vacío, el mismo estado de la tarjeta del Panel; antes, una línea suelta.
-            RecentRecordsWidget(records: Self.readable(latestRecords), currencyCode: currencyCode, showsTitle: false)
+            RecentRecordsWidget(records: Self.readable(latestRecords), currencyCode: currencyCode, showsTitle: false,
+                                onOpenRecord: abrirRegistro)
+                .environment(\.recibeElVueloDelGasto, false)
                 .accessibilityIdentifier("account_detail_latest_card")
+        }
+    }
+
+    private func abrirRegistro(_ record: TransactionItem) {
+        registroAbierto = PanelRecordPresentation(record: record)
+    }
+
+    /// Al cerrarse la ficha: el editor si se pidió; si no, se recarga, que la ficha también guarda cosas (la nota, la foto).
+    private func abrirEditorSiSePidio() {
+        guard let pendiente = registroPorEditar else {
+            onAccountChanged()
+            return
+        }
+        registroPorEditar = nil
+        registroEnEdicion = pendiente
+    }
+
+    /// Registros con lo que enseña la hoja: su cuenta (o la línea elegida) y su período.
+    @ViewBuilder
+    private var verTodos: some View {
+        if !sessionState.isGroupsFocusedShell, VerEnRegistros.ofreceVerTodos(
+            cuentaExcluida: !shown.keepsHistory, hayRegistros: !Self.readable(latestRecords).isEmpty) {
+            YalaSecondaryButton(L10n.Accessibility.viewAllRecords, icon: "list.bullet.rectangle") {
+                VerEnRegistros.preparar(
+                    .cuenta(shown.persistentModelID), periodo: periodoVigente.periodo, rango: periodoVigente.rango,
+                    en: sessionState)
+                if let salirARegistros {
+                    salirARegistros.salir()
+                } else {
+                    dismiss()
+                    sessionState.navigateToRecordsStandalone()
+                }
+            }
+            .accessibilityIdentifier("account_detail_all_records")
         }
     }
 

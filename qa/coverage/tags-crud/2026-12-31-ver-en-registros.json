@@ -1,0 +1,11 @@
+{
+  "scenarioIDs": [
+    "CTA-61"
+  ],
+  "coverage": "unit:YalaTests/Paridad4VerEnRegistrosTests + capturas del simulador (2026-12-31, YAL-888): «Ver en Registros» en el detalle de una etiqueta cierra Ajustes y abre los suyos, de todo el tiempo; con cambios sin guardar pregunta antes.",
+  "lastVerified": "2026-12-31",
+  "codeGlobs": [
+    "Yala/App/Views/Tags/TagFormView.swift",
+    "Yala/App/Logic/VerEnRegistros/VerEnRegistros.swift"
+  ]
+}

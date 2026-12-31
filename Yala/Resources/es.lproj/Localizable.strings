@@ -7211,6 +7211,7 @@
 "category.useWhenRecording" = "Usar al registrar";
 "category.useWhenRecording.footer" = "Si la apagas, deja de aparecer al registrar. Tus registros no cambian.";
 "category.nameTaken" = "Ya hay una con ese nombre.";
+"category.sideIsFixed" = "Gasto o ingreso no se cambia después: sus registros cambiarían de lado.";
 "category.hideAction" = "Ocultarla";
 "category.moveRecordsAction" = "Mover sus registros…";
 "category.cannotDelete.choiceMessage" = "%@ Puedes ocultarla: deja de aparecer al registrar y el historial se queda. O mover sus registros a otra categoría y eliminarla.";

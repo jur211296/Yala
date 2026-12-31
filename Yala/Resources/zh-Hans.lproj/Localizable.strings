@@ -7202,6 +7202,7 @@
 "category.useWhenRecording" = "记录时使用";
 "category.useWhenRecording.footer" = "关闭后，记录时不再显示。你的记录不会改变。";
 "category.nameTaken" = "已有同名项目。";
+"category.sideIsFixed" = "支出或收入之后无法更改：否则其记录会换到另一边。";
 "category.hideAction" = "隐藏";
 "category.moveRecordsAction" = "移动其记录…";
 "category.cannotDelete.choiceMessage" = "%@ 你可以隐藏它：记录时不再显示，历史记录保留。也可以把它的记录移到其他类别，然后删除它。";

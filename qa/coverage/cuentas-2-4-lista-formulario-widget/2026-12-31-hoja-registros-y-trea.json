@@ -1,0 +1,14 @@
+{
+  "scenarioIDs": [
+    "CTA-40",
+    "CTA-42"
+  ],
+  "coverage": "unit:YalaTests/Paridad4VerEnRegistrosTests + unit:YalaTests/Paridad4InteresTests + capturas del simulador (2026-12-31, YAL-888): en la hoja de una cuenta, tocar un registro lo abre y «Ver todos los registros» lleva a Registros con esa cuenta y su período; con TREA o vencimiento, los enseña sin dejar editarlos.",
+  "lastVerified": "2026-12-31",
+  "codeGlobs": [
+    "Yala/App/Views/Panel/Sheets/AccountDetailSheet.swift",
+    "Yala/App/Views/Panel/Sheets/CuentaInteresFila.swift",
+    "Yala/App/DesignSystem/Movimiento/VueloDelGasto.swift",
+    "Yala/App/Logic/VerEnRegistros/VerEnRegistros.swift"
+  ]
+}

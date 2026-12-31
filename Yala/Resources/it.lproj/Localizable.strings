@@ -7200,6 +7200,7 @@
 "category.useWhenRecording" = "Usa quando registri";
 "category.useWhenRecording.footer" = "Se la disattivi, non compare più quando registri. Le tue registrazioni non cambiano.";
 "category.nameTaken" = "Ce n’è già una con questo nome.";
+"category.sideIsFixed" = "Spesa o entrata non si può cambiare dopo: i registri cambierebbero lato.";
 "category.hideAction" = "Nascondila";
 "category.moveRecordsAction" = "Sposta le registrazioni…";
 "category.cannotDelete.choiceMessage" = "%@ Puoi nasconderla: non compare più quando registri e lo storico resta. Oppure spostare le registrazioni in un'altra categoria ed eliminarla.";

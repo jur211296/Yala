@@ -33,12 +33,15 @@ final class CategoryDetailViewModel {
     var isVisible: Bool
     var iconName: String
     var colorHex: String
+    /// Gasto o ingreso. Solo se elige en una nueva (CTA-53): cambiarlo después movería sus registros de lado.
+    var isIncome: Bool
 
     // Initial values for change detection
     private let initialName: String
     private let initialIsVisible: Bool
     private let initialIconName: String
     private let initialColorHex: String
+    private let initialIsIncome: Bool
 
     // MARK: - Computed Properties
 
@@ -76,6 +79,7 @@ final class CategoryDetailViewModel {
             || isVisible != initialIsVisible
             || iconName != initialIconName
             || colorHex != initialColorHex
+            || isIncome != initialIsIncome
     }
 
     var canSave: Bool {
@@ -119,6 +123,9 @@ final class CategoryDetailViewModel {
         self.initialIsVisible = isVisible
         self.initialIconName = iconName
         self.initialColorHex = colorHex
+        let isIncome = readable ? category.isIncome : false
+        self.initialIsIncome = isIncome
+        self.isIncome = isIncome
         self.name = name
         self.isVisible = isVisible
         self.iconName = iconName
@@ -133,6 +140,18 @@ final class CategoryDetailViewModel {
         deletionService.setContext(context)
         loadSubcategories()
         if readableCategory != nil { otherNames = CategoryNameLogic.names(besides: category, in: context) }
+    }
+
+    /// Pasa el lado elegido al borrador, que es lo que leen sus subcategorías mientras se crean, y vuelve a mirar qué
+    /// nombres están ocupados: en el otro lado son otros.
+    func applySide() {
+        guard isNewCategory, let context = modelContext, readableCategory != nil else { return }
+        category.isIncome = isIncome
+        if isIncome {
+            // Un ingreso no lleva necesidad: la que se eligió antes de cambiar de lado se va.
+            for subcategory in subcategories where subcategory.need != .unclassified { subcategory.need = .unclassified }
+        }
+        otherNames = CategoryNameLogic.names(besides: category, in: context)
     }
 
     // MARK: - Data Loading
