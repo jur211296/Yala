@@ -1,0 +1,11 @@
+{
+  "scenarioIDs": [
+    "YAL-892-RECORDAR-Y-MARCAR-TODO"
+  ],
+  "coverage": "2026-12-31 (card YAL-892, GRU-30): en Saldos de un grupo, «Recordar» en lo que te deben abre la hoja de compartir con el mensaje escrito, y «Marcar todo como pagado» (no debes nada, dos pagos o más, nadie fuera, ninguno por confirmar, sin convertir de moneda) apunta todos o ninguno, con «Deshacer». unit:YalaTests/Paridad4GruposBandeja/RecordarYMarcarTodoTests (cuándo sale, sumas por moneda, guardado en disco, fallo a mitad, saldos cambiados). ui:YalaUITests/Paridad4GruposBandeja/Paridad4GruposUITests#test_saldos_recuerda_yMarcaTodoComoPagado_conDeshacer.",
+  "lastVerified": "2026-12-31",
+  "codeGlobs": [
+    "Yala/App/Logic/SaldosDeGrupo/*",
+    "Yala/App/ViewModels/GroupDetailViewModel+MarcarTodo.swift"
+  ]
+}

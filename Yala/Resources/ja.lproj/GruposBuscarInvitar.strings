@@ -26,3 +26,29 @@
 "gruposInvitarCorreo.notAllowed" = "このグループには招待できません。管理者に頼んでください。";
 "gruposInvitarCorreo.failed" = "招待を送信できませんでした。少し待ってからもう一度試すか、リンクを共有してください。";
 "gruposInvitarCorreo.someFailed" = "次の宛先に送信できませんでした：%@。アドレスを確認するか、少し待ってからもう一度試してください。";
+
+/* Grupos: enlaces de invitación en Miembros (card YAL-892). */
+
+"gruposEnlaces.title" = "招待リンク";
+"gruposEnlaces.empty" = "有効なリンクはありません。";
+"gruposEnlaces.expires" = "有効期限：%@";
+"gruposEnlaces.uses" = "使用回数：%d";
+"gruposEnlaces.usesOfMax" = "使用回数：%1$d/%2$d";
+"gruposEnlaces.copy" = "リンクをコピー";
+"gruposEnlaces.copied" = "リンクをコピーしました。";
+"gruposEnlaces.revoke" = "無効にする";
+"gruposEnlaces.revokeQuestion" = "このリンクを無効にしますか？";
+"gruposEnlaces.revokeDetail" = "リンクを持っている人は、これで参加できなくなります。";
+"gruposEnlaces.revoked" = "リンクを無効にしました。";
+"gruposEnlaces.offline" = "リンクを見るにはインターネット接続が必要です。";
+"gruposEnlaces.actions" = "リンクの操作";
+
+/* Grupos: recordar y marcar todo como pagado en Saldos (card YAL-892). */
+
+"gruposSaldos.remind" = "リマインド";
+"gruposSaldos.remindMessage" = "%1$@さん、「%3$@」で%2$@の支払いがまだ残っています。";
+"gruposSaldos.markAll" = "すべて支払い済みにする";
+"gruposSaldos.markAllQuestion" = "すべて支払い済みにしますか？";
+"gruposSaldos.markAllDetail" = "合計%2$@、%1$d件の支払いを追加します。ほかの人にもすぐに表示されます。";
+"gruposSaldos.markAllDone" = "支払いを追加しました。精算が終わりました。";
+"gruposSaldos.markAllChanged" = "グループの残高が変わりました。確認してからもう一度試してください。";

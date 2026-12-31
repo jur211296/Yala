@@ -329,7 +329,11 @@ final class GroupsMembershipClient {
     ///   groups_consent_state         | SÍ               | lectura pura
     ///   create_person_group          | NUNCA            | como create_group (Compartido lote 3, g38_01): la zona
     ///                                |                  | repetida da yala_group_exists; one-shot user-facing.
-    private static let neverRetryTransient: Set<String> = ["create_group", "create_person_group", "create_group_invite"]
+    ///   list_group_invites           | NUNCA            | lectura pura que solo pinta una sección (YAL-892): un servidor
+    ///                                |                  | que aún no la conoce contesta 404 o 502, y esperar no lo cambia.
+    private static let neverRetryTransient: Set<String> = [
+        "create_group", "create_person_group", "create_group_invite", "list_group_invites",
+    ]
 
     /// Envuelve `call` con retry SOLO de `.transient` ([R5]): delays fijos `[1s, 3s]` (3 intentos máx).
     /// JAMÁS reintenta `sessionExpired`/`permanentRejected`/`channelDisabled`/los `yala_*` mapeados/
@@ -600,6 +604,13 @@ final class GroupsMembershipClient {
     /// no-admin → `yala_invalid_invite`). Solo interesa el éxito → `Void` (200 = revocado).
     func revokeInvite(token: String) async throws {
         _ = try await callWithRetry(fn: "revoke_invite", args: ["p_token": token])
+    }
+
+    /// Los enlaces vivos del grupo (`list_group_invites`), del más nuevo al más viejo. Solo un administrador; sin
+    /// esa función en el servidor, `.transient` (404 o 502).
+    func listInvites(groupID: String) async throws -> [EnlaceDeGrupo] {
+        let data = try await callWithRetry(fn: "list_group_invites", args: ["p_group_id": groupID])
+        return try decode([EnlaceDeGrupo].self, from: data)
     }
 
     func updateMemberDisplayName(groupID: String, displayName: String) async throws -> UpdateDisplayNameResult {

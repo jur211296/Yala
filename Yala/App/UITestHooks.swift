@@ -890,6 +890,10 @@ final class UITestHooks {
     /// por «tope» contesta como el envío 21 del día (`InvitarPorCorreo.enviar`).
     nonisolated static var inviteByEmailFake: Bool { hasArg("-uitest-invite-email") }
 
+    /// `-uitest-invite-links` (YAL-892): Miembros enseña «Enlaces de invitación» con dos enlaces fingidos, sin red; revocar
+    /// sale bien.
+    nonisolated static var groupInviteLinksFake: Bool { hasArg("-uitest-invite-links") }
+
     /// `-uitest-inbox-apple-pair` (lote L09): Apple One (-14,58, vence mañana) e iCloud+ (-12,76, vence hoy) planificados
     /// y dos correos «APPLE.COM/BILL»: -14,80 ayer a las 23:50 y -12,72 hoy a la 1:00. La pareja la decide el emparejador
     /// de producción: por importe, aunque el de -12,72 llegue más cerca de Apple One.

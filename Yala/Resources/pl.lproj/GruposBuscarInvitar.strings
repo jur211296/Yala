@@ -26,3 +26,29 @@
 "gruposInvitarCorreo.notAllowed" = "Nie możesz zapraszać do tej grupy. Poproś osobę, która nią zarządza.";
 "gruposInvitarCorreo.failed" = "Nie udało się wysłać zaproszenia. Spróbuj za chwilę albo udostępnij link.";
 "gruposInvitarCorreo.someFailed" = "Nie udało się wysłać do: %@. Sprawdź adres albo spróbuj za chwilę.";
+
+/* Grupos: enlaces de invitación en Miembros (card YAL-892). */
+
+"gruposEnlaces.title" = "Linki z zaproszeniem";
+"gruposEnlaces.empty" = "Brak aktywnych linków.";
+"gruposEnlaces.expires" = "Wygasa %@";
+"gruposEnlaces.uses" = "Użycia: %d";
+"gruposEnlaces.usesOfMax" = "Użycia: %1$d z %2$d";
+"gruposEnlaces.copy" = "Kopiuj link";
+"gruposEnlaces.copied" = "Link skopiowany.";
+"gruposEnlaces.revoke" = "Unieważnij";
+"gruposEnlaces.revokeQuestion" = "Unieważnić ten link?";
+"gruposEnlaces.revokeDetail" = "Osoby, które go mają, nie dołączą już przez niego.";
+"gruposEnlaces.revoked" = "Link unieważniony.";
+"gruposEnlaces.offline" = "Aby zobaczyć linki, potrzebujesz połączenia z internetem.";
+"gruposEnlaces.actions" = "Działania linku";
+
+/* Grupos: recordar y marcar todo como pagado en Saldos (card YAL-892). */
+
+"gruposSaldos.remind" = "Przypomnij";
+"gruposSaldos.remindMessage" = "Cześć, %1$@! W grupie „%3$@” czeka jeszcze Twoja płatność: %2$@.";
+"gruposSaldos.markAll" = "Oznacz wszystko jako zapłacone";
+"gruposSaldos.markAllQuestion" = "Oznaczyć wszystko jako zapłacone?";
+"gruposSaldos.markAllDetail" = "Liczba dodawanych płatności: %1$d, łącznie %2$@. Inni zobaczą je od razu.";
+"gruposSaldos.markAllDone" = "Płatności dodane. Jesteście rozliczeni.";
+"gruposSaldos.markAllChanged" = "Salda grupy właśnie się zmieniły. Sprawdź je i spróbuj ponownie.";

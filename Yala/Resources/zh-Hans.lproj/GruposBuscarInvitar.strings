@@ -26,3 +26,29 @@
 "gruposInvitarCorreo.notAllowed" = "你无法邀请他人加入此群组。请联系群组管理员。";
 "gruposInvitarCorreo.failed" = "邀请发送失败。请稍后再试，或分享链接。";
 "gruposInvitarCorreo.someFailed" = "无法发送至：%@。请检查地址或稍后再试。";
+
+/* Grupos: enlaces de invitación en Miembros (card YAL-892). */
+
+"gruposEnlaces.title" = "邀请链接";
+"gruposEnlaces.empty" = "没有有效的链接。";
+"gruposEnlaces.expires" = "%@ 到期";
+"gruposEnlaces.uses" = "使用次数：%d";
+"gruposEnlaces.usesOfMax" = "使用次数：%1$d/%2$d";
+"gruposEnlaces.copy" = "复制链接";
+"gruposEnlaces.copied" = "链接已复制。";
+"gruposEnlaces.revoke" = "撤销";
+"gruposEnlaces.revokeQuestion" = "撤销此链接？";
+"gruposEnlaces.revokeDetail" = "持有链接的人将无法再用它加入。";
+"gruposEnlaces.revoked" = "链接已撤销。";
+"gruposEnlaces.offline" = "需要联网才能查看链接。";
+"gruposEnlaces.actions" = "链接操作";
+
+/* Grupos: recordar y marcar todo como pagado en Saldos (card YAL-892). */
+
+"gruposSaldos.remind" = "提醒";
+"gruposSaldos.remindMessage" = "%1$@，你好！“%3$@”里还有你的一笔 %2$@ 未付。";
+"gruposSaldos.markAll" = "全部标记为已付";
+"gruposSaldos.markAllQuestion" = "全部标记为已付？";
+"gruposSaldos.markAllDetail" = "将添加 %1$d 笔付款，共 %2$@。其他人会立即看到。";
+"gruposSaldos.markAllDone" = "付款已添加，已结清。";
+"gruposSaldos.markAllChanged" = "群组余额刚刚发生变化。请查看后重试。";

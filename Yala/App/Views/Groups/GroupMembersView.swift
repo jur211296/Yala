@@ -54,6 +54,11 @@ struct GroupMembersView: View {
     @State private var correosReenviados: Set<String> = []
     @State private var shareErrorMessage: String = ""
 
+    // Enlaces de invitación vivos (YAL-892).
+    @State private var enlacesModel: EnlacesDeGrupoModel?
+    @State private var enlacePorRevocar: EnlaceDeGrupo?
+    @State private var showRevokeConfirm = false
+
     // Remove member. Dos diálogos y no uno con un botón condicional: los botones de una presentación no admiten
     // contenido que dependa del estado (regla medida el 2026-09-06). Con deuda lleva «Saldar primero» (L19-4).
     @State private var showRemoveMemberConfirm = false
@@ -120,6 +125,15 @@ struct GroupMembersView: View {
 
                 membersSection
 
+                if gestionaEnlaces, let enlacesModel {
+                    EnlacesDeGrupoSection(
+                        model: enlacesModel,
+                        onCompartir: compartirEnlace,
+                        onCopiar: copiarEnlace,
+                        onRevocar: { enlacePorRevocar = $0; showRevokeConfirm = true }
+                    )
+                }
+
                 // Saldos iniciales (deuda de apertura) — el dueño o un admin (card yd2w). En un grupo congelado se ven
                 // sin dejar cambiar (card jqgy).
                 if viewModel.openingBalanceSectionMode != .hidden {
@@ -152,6 +166,9 @@ struct GroupMembersView: View {
                 }
             }
             .onAppear { cargarInvitacionesPorCorreo() }
+            .task(id: gestionaEnlaces) { await cargarEnlaces() }
+            .modifier(RevocarEnlacePresentation(
+                enlace: $enlacePorRevocar, isPresented: $showRevokeConfirm, onConfirm: revocarEnlace))
             .sheet(item: $openingBalanceRequest, onDismiss: { viewModel.loadData() }) { request in
                 GroupOpeningBalanceFormView(
                     group: group,
@@ -472,6 +489,68 @@ struct GroupMembersView: View {
         guard ofreceInvitarPorCorreo else { return }
         invitacionesPorCorreo = InvitacionesPorCorreoStore.vigentes(
             cuenta: CloudAuthService.shared.currentUserID ?? "", grupo: group.cloudKitZoneID)
+    }
+
+    // MARK: - Enlaces de invitación (YAL-892)
+
+    /// Quien administra el grupo, sea o no quien lo creó: el servidor decide igual (`list_group_invites`, `revoke_invite`).
+    private var gestionaEnlaces: Bool {
+        guard canActAsAdmin, group.isBackendGroup else { return false }
+        #if DEBUG
+        if UITestHooks.groupInviteLinksFake { return true }
+        if UITestHooks.isActive { return false }
+        #endif
+        return CloudSyncFlags.groupsBackendEnabled
+    }
+
+    private func cargarEnlaces() async {
+        guard gestionaEnlaces else { return }
+        let model = enlacesModel ?? EnlacesDeGrupoModel(grupo: group.cloudKitZoneID)
+        enlacesModel = model
+        await model.cargar()
+    }
+
+    private func url(de enlace: EnlaceDeGrupo) -> URL? {
+        let name = UserDefaults.standard.string(forKey: AppPreferences.Keys.userName) ?? ""
+        return InviteLinkService.buildBackendInviteURL(
+            groupID: group.cloudKitZoneID, token: enlace.token, group: group, members: viewModel.activeMembers,
+            inviterName: name.isEmpty ? L10n.Profile.defaultName : name)
+    }
+
+    private func compartirEnlace(_ enlace: EnlaceDeGrupo) {
+        guard let url = url(de: enlace) else { return }
+        DS.Haptic.light()
+        shareItem = ShareItem(url: url)
+    }
+
+    private func copiarEnlace(_ enlace: EnlaceDeGrupo) {
+        guard let url = url(de: enlace) else { return }
+        UIPasteboard.general.url = url
+        DS.Haptic.success()
+        avisarEnlace(L10n.EnlacesDeGrupo.copiado)
+    }
+
+    private func revocarEnlace(_ enlace: EnlaceDeGrupo) {
+        guard let model = enlacesModel else { return }
+        Task {
+            if let error = await model.revocar(enlace) {
+                DS.Haptic.error()
+                shareErrorMessage = GroupActionErrorLogic.message(for: error)
+                showShareError = true
+                await model.cargar()
+            } else {
+                // «Compartir enlace» guarda el último que pidió: si era este, mandaría uno que ya no sirve.
+                shareURL = nil
+                viewModel.forgetShareURL()
+                DS.Haptic.warning()
+                avisarEnlace(L10n.EnlacesDeGrupo.revocado)
+            }
+        }
+    }
+
+    private func avisarEnlace(_ mensaje: String) {
+        DraftDiscardUndoNotice.show(
+            message: mensaje, systemImage: "checkmark.circle", noticeIdentifier: "group_invite_link_notice", onUndo: nil)
     }
 
     private func reenviarPorCorreo(_ correo: String) {
@@ -796,6 +875,7 @@ struct GroupMembersView: View {
         case .link(let url):
             shareURL = url
             shareItem = ShareItem(url: url)
+            await cargarEnlaces()
         case .failed(let message):
             shareErrorMessage = message
             showShareError = true
