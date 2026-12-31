@@ -47,6 +47,9 @@
 "metas.detail.rhythm %@" = "你的节奏：每月 %@，即最近 3 个月的平均值，含账户利息。";
 "metas.detail.monthly" = "从收入中分得";
 "metas.detail.explain" = "“取出”会把钱放回未分配。“使用”会记录一笔用目标资金支付的支出：目标金额减少，这笔支出不计入本月预算。";
+"metas.detail.movements" = "变动";
+"metas.detail.movement.cameIn" = "来自收入";
+"metas.detail.movement.left" = "从账户流出";
 "metas.detail.doneNotice" = "达成了！在你使用或取出之前，钱会一直留在目标中。";
 "metas.detail.edit" = "编辑";
 "metas.detail.delete" = "删除目标";

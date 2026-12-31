@@ -47,6 +47,9 @@
 "metas.detail.rhythm %@" = "Seu ritmo: %@ por mês, a média dos últimos 3 meses, com o rendimento da conta.";
 "metas.detail.monthly" = "Recebe do que entra";
 "metas.detail.explain" = "Retirar devolve o dinheiro para sem destino. Usar registra uma despesa paga com a meta: a meta diminui e a despesa não conta no orçamento do mês.";
+"metas.detail.movements" = "Movimentações";
+"metas.detail.movement.cameIn" = "Do que entrou";
+"metas.detail.movement.left" = "Saiu da conta";
 "metas.detail.doneNotice" = "Você chegou! O dinheiro continua na meta até você usar ou retirar.";
 "metas.detail.edit" = "Editar";
 "metas.detail.delete" = "Excluir meta";

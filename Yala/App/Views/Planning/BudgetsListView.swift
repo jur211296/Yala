@@ -344,6 +344,11 @@ struct BudgetsListView: View {
 
     private var budgetsList: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.md) {
+            // Lo que queda entre todos, si se pueden sumar (PRE-21, YAL-889).
+            if let total = viewModel.totalDeLaLista {
+                BudgetsTotalCard(total: total, periodo: viewModel.periodLabel)
+                    .padding(.top, DS.Spacing.sm)
+            }
             ForEach(viewModel.groupedBudgets, id: \.status) { section in
                 VStack(alignment: .leading, spacing: DS.Spacing.md) {
                     // Section header. Con período compartido, los días van aquí una vez y no en cada fila. «Te quedan», una

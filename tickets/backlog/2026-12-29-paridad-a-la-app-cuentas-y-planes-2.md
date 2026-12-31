@@ -4,7 +4,7 @@ status: backlog
 priority: medium
 area: "app, budgets"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-31
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - Yala/App/Views/Planning/BudgetChartsView.swift
@@ -20,6 +20,10 @@ toca:
 
 **Fuente.** `docs/web-app/auditoria-paridad-2026-12-29/index.html#lote-a-la-app-cuentas-y-planes-2`: ahí está cada diferencia con su captura.
 
+## Cómo quedó (2026-12-31, YAL-889)
+
+Hechas PRE-20, PRE-21, PRE-34 y PRE-45. Quedan PRE-46 y PRE-50, que son decisiones de producto y tienen propuesta. Capturas en `capturas/2026-12-31-paridad4-presupuestos-metas/`.
+
 ## Arreglos
 
 ### La lista de registros que cuentan en el presupuesto solo está en la web (PRE-20, media)
@@ -29,6 +33,7 @@ toca:
 - **Arreglo:** App: añadir la lista de registros al detalle o a Gráficas.
 - **Código iPhone:** `Yala/App/Views/Planning/BudgetDetailView.swift:305`
 - **Código Web:** `webapp/src/client/app/PresupuestoDetalle.tsx:559`, `webapp/src/worker/lecturas/presupuestos.ts:425`
+- **Hecho el 31-dic-2026 (YAL-889):** «Registros que cuentan» va en Gráficas, debajo de «Por categoría». Suman lo gastado; tocar una categoría o una subcategoría los filtra.
 
 ### El total de todos los presupuestos juntos solo está en la web (PRE-21, media)
 
@@ -38,6 +43,7 @@ toca:
 - **Arreglo:** App: añadir la tarjeta del total con las mismas condiciones.
 - **Código iPhone:** `Yala/App/Views/Planning/BudgetsListView.swift:345`
 - **Código Web:** `webapp/src/client/app/Presupuestos.tsx:196`, `webapp/src/client/app/PresupuestoDetalle.tsx:104`
+- **Hecho el 31-dic-2026 (YAL-889):** la tarjeta sale encima de la lista con las condiciones de la web, y el ejemplo da S/ 1,000.
 
 ### Tocar un mes del historial solo te lleva a él en la web (PRE-34, baja)
 
@@ -46,6 +52,7 @@ toca:
 - **Arreglo:** App: que tocar la barra cambie el período de la gráfica.
 - **Código iPhone:** `Yala/App/Views/Planning/BudgetChartsView.swift:306`
 - **Código Web:** `webapp/src/client/app/PresupuestoDetalle.tsx:215`
+- **Hecho el 31-dic-2026 (YAL-889):** tocar la barra lleva las gráficas y los registros a su período. Las seis barras no se mueven: siguen terminando en el período de la lista.
 
 ### La lista de movimientos de una meta solo está en la web (PRE-45, media)
 
@@ -54,6 +61,7 @@ toca:
 - **Arreglo:** App: añadir la lista al detalle.
 - **Código iPhone:** `Yala/App/Views/Planning/Metas24/MetaDetailView.swift:85`
 - **Código Web:** `webapp/src/client/app/Metas.tsx:313`
+- **Hecho el 31-dic-2026 (YAL-889):** «Movimientos» va al final del detalle, con lo agregado, retirado, usado, los intereses, lo que salió de la cuenta y lo que entró cada mes.
 
 ### El color de la meta solo se elige en la web, y la app no lo enseña (PRE-46, baja)
 
@@ -63,6 +71,7 @@ toca:
 - **Arreglo:** Decidir: que la app también lo ofrezca y lo pinte, o quitarlo de la web.
 - **Código iPhone:** `Yala/App/Views/Planning/Metas24/MetasListView.swift:313`, `Yala/App/Views/Planning/Metas24/MetaEditorView.swift:75`
 - **Código Web:** `webapp/src/client/app/Metas.tsx:703`
+- **Propuesta, espera a Jürgen (31-dic-2026, YAL-889):** https://claude.ai/artifact/37Nyg3Xg5eL5d3z4KTxF1H#color. Medido: el iPhone sí usa el color en el círculo de las iniciales (`MetaFilaView`); falta en la barra y poder elegirlo (toda meta creada en el iPhone nace en `#0E9F8A`). Recomendación: las dos cosas.
 
 ### Aviso de la mascota «te falta poco» y botón Agregar en la tarjeta: solo en la web (PRE-50, baja)
 
@@ -71,6 +80,7 @@ toca:
 - **Arreglo:** App: valorar el botón y el aviso.
 - **Código iPhone:** `Yala/App/Views/Planning/Metas24/MetasListView.swift:313`
 - **Código Web:** `webapp/src/client/app/Metas.tsx:187`, `webapp/src/client/app/Metas.tsx:120`
+- **Propuesta, espera a Jürgen (31-dic-2026, YAL-889):** https://claude.ai/artifact/37Nyg3Xg5eL5d3z4KTxF1H#aviso. Recomendación: el aviso de la Gota con «Agregar» dentro, sin un botón en cada fila.
 
 ## Cómo se sabe que está listo
 

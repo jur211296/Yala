@@ -767,6 +767,15 @@ final class BudgetsViewModel {
         return Self.combinedBreakdown(budget: budget, transactions: allTransactions, interval: interval, adjustment: adjustment)
     }
 
+    /// Los registros que forman lo gastado de un presupuesto en ese período (PRE-20, YAL-889): los de su desglose.
+    func registrosQueCuentan(budget: Budget, in interval: DateInterval) -> [RegistroQueCuenta] {
+        let adjustment = modelContext.map {
+            GroupBridgeStatsAdjustment.build(from: allTransactions, context: $0)
+        } ?? .none
+        return RegistrosQueCuentan.calcular(
+            budget: budget, transactions: allTransactions, interval: interval, adjustment: adjustment)
+    }
+
     /// «Por categoría» de las gráficas de un presupuesto: los MISMOS movimientos que `calculateSpending`, así que cada
     /// lista suma lo gastado. Lo que no tiene categoría va a «Sin categoría» (gris) y lo que tiene categoría sin
     /// subcategoría, a «Sin subcategoría» bajo su categoría (`ingreso-gasto.md`, molde de `TopSubcategoriesCalculator`).

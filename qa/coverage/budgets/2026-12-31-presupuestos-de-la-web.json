@@ -1,0 +1,18 @@
+{
+  "scenarioIDs": [
+    "YAL-889-PRE-20",
+    "YAL-889-PRE-21",
+    "YAL-889-PRE-34"
+  ],
+  "coverage": "xcuitest:YalaUITests/Paridad4PresupuestosMetas/PresupuestosYMetasParidad4UITests.swift#test_presupuestos_total_barraYRegistros + unit:YalaTests/Paridad4PresupuestosMetas/TotalYBarrasPresupuestosTests.swift + unit:YalaTests/Paridad4PresupuestosMetas/RegistrosQueCuentanTests.swift — la lista dice cuánto queda entre todos (con 1,000 y 500 de límite y 400 y 100 gastados, quedan 1,000) solo si se pueden sumar; tocar una barra de «Límite vs. gasto» lleva las gráficas a su período; los registros que cuentan suman lo gastado y se filtran por categoría o subcategoría.",
+  "lastVerified": "2026-12-31",
+  "codeGlobs": [
+    "Yala/App/Logic/Paridad4PresupuestosMetas/TotalDePresupuestos.swift",
+    "Yala/App/Logic/Paridad4PresupuestosMetas/RegistrosQueCuentan.swift",
+    "Yala/App/Logic/Paridad4PresupuestosMetas/BarrasDelHistorial.swift",
+    "Yala/App/Views/Planning/Components/BudgetsTotalCard.swift",
+    "Yala/App/Views/Planning/Components/BudgetCountingRecordsList.swift",
+    "Yala/App/Views/Planning/BudgetChartsView.swift",
+    "Yala/App/Views/Planning/BudgetsListView.swift"
+  ]
+}

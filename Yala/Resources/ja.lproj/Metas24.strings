@@ -47,6 +47,9 @@
 "metas.detail.rhythm %@" = "あなたのペース：月 %@（直近3か月の平均、口座の利息込み）。";
 "metas.detail.monthly" = "入ってくるお金から受け取る額";
 "metas.detail.explain" = "「引き出す」はお金を未割り当てに戻します。「使う」は目標から支払った支出を記録します。目標の額は減り、その支出は今月の予算に含まれません。";
+"metas.detail.movements" = "動き";
+"metas.detail.movement.cameIn" = "入ってきたお金から";
+"metas.detail.movement.left" = "口座から出たお金";
 "metas.detail.doneNotice" = "達成しました！使うか引き出すまで、お金は目標に残ります。";
 "metas.detail.edit" = "編集";
 "metas.detail.delete" = "目標を削除";

@@ -47,6 +47,9 @@
 "metas.detail.rhythm %@" = "Twoje tempo: %@ miesięcznie, średnia z ostatnich 3 miesięcy, z odsetkami konta.";
 "metas.detail.monthly" = "Dostaje z tego, co wpływa";
 "metas.detail.explain" = "Wypłać przywraca pieniądze do nieprzypisanych. Użyj zapisuje wydatek opłacony z celu: cel spada, a wydatek nie liczy się do budżetu miesiąca.";
+"metas.detail.movements" = "Ruchy";
+"metas.detail.movement.cameIn" = "Z tego, co wpłynęło";
+"metas.detail.movement.left" = "Wyszło z konta";
 "metas.detail.doneNotice" = "Udało się! Pieniądze zostają w celu, dopóki ich nie użyjesz lub nie wypłacisz.";
 "metas.detail.edit" = "Edytuj";
 "metas.detail.delete" = "Usuń cel";

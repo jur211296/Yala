@@ -47,6 +47,9 @@
 "metas.detail.rhythm %@" = "Tu ritmo: %@ por mes, el promedio de los últimos 3 meses, con el interés de la cuenta.";
 "metas.detail.monthly" = "Recibe de lo que entra";
 "metas.detail.explain" = "Retirar devuelve el dinero a «sin asignar». Usar registra un gasto pagado desde la meta: la meta baja y el gasto no cuenta en tu presupuesto del mes.";
+"metas.detail.movements" = "Movimientos";
+"metas.detail.movement.cameIn" = "De lo que entró";
+"metas.detail.movement.left" = "Salió de la cuenta";
 "metas.detail.doneNotice" = "¡Llegaste! La plata sigue en la meta hasta que la uses o la retires.";
 "metas.detail.edit" = "Editar";
 "metas.detail.delete" = "Eliminar meta";
