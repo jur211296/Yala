@@ -8,5 +8,7 @@ export default defineConfig({
     include: ["test/**/*.test.ts"],
     exclude: ["test/e2e/**"],
     environment: "node",
+    // La sesión falsa vence con su reloj y no con el de la máquina.
+    setupFiles: ["test/reloj-de-la-sesion.ts"],
   },
 });

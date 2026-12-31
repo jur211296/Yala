@@ -229,10 +229,15 @@ export class FakeSupabase {
   readonly deniedColumns = new Map<string, Set<string>>();
   now = () => Math.floor(Date.now() / 1000);
 
+  /** Las claves públicas, con el reloj de este Supabase: quien verifique con ellas mide el vencimiento con él (`reloj-de-la-sesion.ts`). */
+  readonly jwks: JWTVerifyGetKey & { reloj: () => number };
+
   private constructor(
     private readonly privateKey: CryptoKey,
-    readonly jwks: JWTVerifyGetKey,
-  ) {}
+    claves: JWTVerifyGetKey,
+  ) {
+    this.jwks = Object.assign((...a: Parameters<JWTVerifyGetKey>) => claves(...a), { reloj: () => this.now() });
+  }
 
   static async create(): Promise<FakeSupabase> {
     const { privateKey, publicKey } = await generateKeyPair("ES256");

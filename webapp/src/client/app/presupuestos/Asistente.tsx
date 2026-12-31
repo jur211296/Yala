@@ -21,6 +21,7 @@ import { limiteAlGuardar, LimiteDelPlan, useLimite } from "../PlanGratis/LimiteD
 import { LIMITE_PRESUPUESTOS } from "../planGratis";
 import { mensajeAlCrear, MONEDAS, rango, type BorradorP } from "../PresupuestoDetalle";
 import { ALERTAS_AL_CREAR } from "./Alertas";
+import { useLimiteEnMoneda } from "./moneda";
 
 const t = texts();
 const ta = tPres.asistente;
@@ -162,6 +163,22 @@ export function AsistenteDePresupuesto({ hoy, divisa, periodo, onCerrar, onFormu
   const esteMes = useGastado(paso === "categorias" ? "monthly" : null, 0, r.divisa);
   const anterior = useGastado(paso === "tope" && r.periodo !== "unique" ? r.periodo : null, -1, r.divisa);
 
+  /** La persona eligió la moneda: el formulario ya no la cambia por la de una cuenta. */
+  const [divisaElegida, setDivisaElegida] = useState(false);
+  const enMoneda = useLimiteEnMoneda();
+  /** El tope puesto pasa a la moneda nueva al cambio de hoy. Sin la tasa, la moneda se queda como estaba. */
+  const elegirDivisa = async (divisa: string) => {
+    setError(null);
+    try {
+      const limite = await enMoneda.convertir(r.limite, r.divisa, divisa);
+      if (limite === null) return;
+      setDivisaElegida(true);
+      poner({ divisa, limite });
+    } catch {
+      setError(t.app.noCargo);
+    }
+  };
+
   const pasos = pasosDe(r);
   const i = pasos.indexOf(paso);
   const tocado = JSON.stringify(r) !== JSON.stringify(inicial);
@@ -207,6 +224,7 @@ export function AsistenteDePresupuesto({ hoy, divisa, periodo, onCerrar, onFormu
     }
   };
   const seguir = () => {
+    if (enMoneda.convirtiendo) return;
     const que = falta(paso);
     if (que) return setError(que);
     if (paso === "resumen") {
@@ -235,7 +253,7 @@ export function AsistenteDePresupuesto({ hoy, divisa, periodo, onCerrar, onFormu
     onFormulario({
       nombre: r.nombre ?? (i > pasos.indexOf("tope") ? sugerido : ""),
       limite: r.limite,
-      divisa: r.divisa,
+      ...(divisaElegida ? { divisa: r.divisa } : {}),
       periodo: r.periodo,
       ...(r.periodo === "unique" ? { desde: r.desde, hasta: r.hasta } : {}),
       subcategorias: r.alcance === "algunas" ? r.subcategorias : [],
@@ -318,10 +336,10 @@ export function AsistenteDePresupuesto({ hoy, divisa, periodo, onCerrar, onFormu
       <>
         <Campos>
           <Campo etiqueta={tb.limite} htmlFor={`${uid}-l`}>
-            <input id={`${uid}-l`} inputMode="decimal" value={r.limite} placeholder="0.00" autoComplete="off" onChange={(e) => poner({ limite: e.target.value })} />
+            <input id={`${uid}-l`} inputMode="decimal" value={r.limite} placeholder="0.00" autoComplete="off" disabled={enMoneda.convirtiendo} onChange={(e) => { enMoneda.escribio(); poner({ limite: e.target.value }); }} />
           </Campo>
           <Campo etiqueta={tcf.moneda} htmlFor={`${uid}-m`}>
-            <select id={`${uid}-m`} value={r.divisa} onChange={(e) => poner({ divisa: e.target.value })}>
+            <select id={`${uid}-m`} value={r.divisa} disabled={enMoneda.convirtiendo} onChange={(e) => void elegirDivisa(e.target.value)}>
               {MONEDAS.map((x) => (
                 <option key={x} value={x}>
                   {x}
@@ -338,7 +356,7 @@ export function AsistenteDePresupuesto({ hoy, divisa, periodo, onCerrar, onFormu
             </p>
             <div className="fm-chips">
               {atajosDelTope(gastado).map((a) => (
-                <button key={a.como} type="button" aria-pressed={monto === a.monto} onClick={() => poner({ limite: String(a.monto) })}>
+                <button key={a.como} type="button" aria-pressed={monto === a.monto} disabled={enMoneda.convirtiendo} onClick={() => { enMoneda.escribio(); poner({ limite: String(a.monto) }); }}>
                   {ta[a.como]} · {money(a.monto, r.divisa)}
                 </button>
               ))}

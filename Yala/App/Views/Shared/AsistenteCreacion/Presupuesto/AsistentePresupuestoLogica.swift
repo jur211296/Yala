@@ -228,10 +228,12 @@ nonisolated enum AsistentePresupuestoLogica {
 
     /// Lo respondido, tal cual lo recibe el formulario. Las subcategorías son las de las categorías elegidas (vacío con
     /// «Todos mis gastos»); el aviso, sus umbrales (vacío = apagado). Un tope o un nombre aún sin contestar no se pasan.
+    /// `moneda`: solo la elegida a mano; sin ella, el formulario propone la suya.
     static func alFormulario(
         _ r: Respuestas,
         subcategorias: [UUID],
         aviso: Aviso,
+        moneda: String? = nil,
         calendar: Calendar = .current
     ) -> BudgetEditorPrefill {
         let nombre = nombreLimpio(r.nombre)
@@ -242,7 +244,8 @@ nonisolated enum AsistentePresupuestoLogica {
             startDate: calendar.startOfDay(for: r.inicio),
             endDate: calendar.startOfDay(for: r.fin),
             subcategoryIDs: r.alcance == .categories ? subcategorias : [],
-            alertThresholds: aviso.thresholds
+            alertThresholds: aviso.thresholds,
+            currencyCode: moneda
         )
     }
 }
