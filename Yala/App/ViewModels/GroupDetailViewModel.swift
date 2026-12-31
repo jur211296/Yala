@@ -634,6 +634,9 @@ final class GroupDetailViewModel {
     private(set) var shareURL: URL?
     var isCreatingShare = false
 
+    /// Se revocó un enlace desde Miembros (YAL-892): el guardado puede ser ese, así que el siguiente «Compartir» pide otro.
+    func forgetShareURL() { shareURL = nil }
+
     // MARK: - Error feedback
 
     /// Mensaje de error de una acción del usuario (eliminar gasto, liquidar, invitar). La vista lo

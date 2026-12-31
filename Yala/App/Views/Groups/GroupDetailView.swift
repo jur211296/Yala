@@ -619,6 +619,20 @@ struct GroupDetailView: View {
         )
     }
 
+    /// YAL-892 (GRU-30): apunta los pagos de quienes te deben y lo dice, con «Deshacer» para todos a la vez.
+    private func markAllPaid(_ debts: [Debt]) {
+        let model = viewModel
+        guard let saved = model.marcarTodoComoPagado(debts) else { return }
+        DraftDiscardUndoNotice.show(
+            message: L10n.SaldosDeGrupo.todoPagado,
+            systemImage: "checkmark.circle",
+            undoTitle: L10n.UXL19.undo,
+            noticeIdentifier: "group_mark_all_notice",
+            undoIdentifier: "group_mark_all_undo",
+            onUndo: { model.deshacerMarcarTodo(saved) }
+        )
+    }
+
     // MARK: - Members Button
 
     /// Miembros y Ajustes del grupo, en la barra. Fuera del `body` para pintarlos solo con el grupo vivo (`isGroupReadable`).
@@ -799,7 +813,9 @@ struct GroupDetailView: View {
                 hasExpenses: !viewModel.expenses.isEmpty,
                 hasSettlements: !viewModel.settlements.isEmpty,
                 // Mascota Yala IA, punto 22: «Cuentas claras» una vez por saldo, con el nombre del grupo.
-                cuentasClarasGrupo: .init(id: group.cloudKitZoneID, nombre: group.name)
+                cuentasClarasGrupo: .init(id: group.cloudKitZoneID, nombre: group.name),
+                groupName: group.name,
+                onMarkAllPaid: viewModel.canRecordNewEntries ? { markAllPaid($0) } : nil
             )
 
         case .stats:

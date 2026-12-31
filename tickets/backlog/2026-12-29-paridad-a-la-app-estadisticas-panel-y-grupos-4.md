@@ -4,7 +4,7 @@ status: backlog
 priority: medium
 area: "web, app, groups, inbox, settings"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-31
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - Yala/App/Views/Groups/GroupBalancesView.swift
@@ -22,6 +22,16 @@ toca:
 **Antes de empezar, Jürgen decide:**
 
 - ¿Qué de la web quieres también en el iPhone? Recomendación: empezar por importar eligiendo columnas y por el gasto por comercio, que son las que más resuelven.
+
+## Estado al 31-dic-2026 (YAL-892)
+
+- **Hecho:** GRU-30 («Recordar» y «Marcar todo como pagado» en Saldos) y GRU-23 (enlaces activos en Miembros, con compartir,
+  copiar y revocar). GRU-23 se ve cuando Dan aplique `web9_33` y despliegue el gateway; sin eso la sección no sale.
+- **Propuesto, falta que Jürgen elija:** GRU-31 (lo que pagó y lo que le tocaba) y GRU-42 (un nombre por grupo). Opciones y
+  recomendación: https://claude.ai/artifact/3THsVtUHAWpFTEgXFpCB1j
+- **No se lleva:** BAN-34 y AJU-54, propias de la web.
+- **Para GRU-42:** `reconcileCurrentUserDisplayNameIfNeeded` pone en cada arranque el nombre del perfil en todos tus grupos, en
+  local. Un nombre puesto desde la web en un solo grupo lo pisa tu propio iPhone (leído en el código, sin probar con dos aparatos).
 
 ## Arreglos
 

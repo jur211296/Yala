@@ -1,0 +1,12 @@
+{
+  "scenarioIDs": [
+    "YAL-892-ENLACES-DE-INVITACION"
+  ],
+  "coverage": "2026-12-31 (card YAL-892, GRU-23): quien administra un grupo de la nube ve en Miembros los enlaces activos, con cuándo caducan y sus usos, y puede compartirlos, copiarlos o revocarlos; sin el SQL web9_33 o el gateway desplegados la sección no sale. unit:YalaTests/Paridad4GruposBandeja/EnlacesDeGrupoTests (contrato, 404/502 sin reintentos, sin red, revocar, 16 idiomas). ui:YalaUITests/Paridad4GruposBandeja/Paridad4GruposUITests#test_miembros_enlaces_revocaUno. sql: webapp/test/paridad4-enlaces-grupo/sql/correr.sh.",
+  "lastVerified": "2026-12-31",
+  "codeGlobs": [
+    "Yala/App/Logic/EnlacesDeGrupo/*",
+    "Yala/App/Views/Groups/EnlacesDeGrupo/*",
+    "webapp/supabase/web9_33_paridad_enlaces_de_grupo.sql"
+  ]
+}

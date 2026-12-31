@@ -513,6 +513,11 @@ final class GroupBackendMembershipService {
         try await client.revokeInvite(token: token)
     }
 
+    func listInvites(groupID: String) async throws -> [EnlaceDeGrupo] {
+        try ensureEligible()
+        return try await client.listInvites(groupID: groupID)
+    }
+
     func updateDisplayName(groupID: String, displayName: String) async throws -> UpdateDisplayNameResult {
         try ensureEligible()
         return try await client.updateMemberDisplayName(groupID: groupID, displayName: displayName)

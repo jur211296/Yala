@@ -26,3 +26,29 @@
 "gruposInvitarCorreo.notAllowed" = "Tu ne peux pas inviter dans ce groupe. Demande à la personne qui l’administre.";
 "gruposInvitarCorreo.failed" = "Nous n’avons pas pu envoyer l’invitation. Réessaie dans un instant ou partage le lien.";
 "gruposInvitarCorreo.someFailed" = "Envoi impossible à : %@. Vérifie l’adresse ou réessaie dans un instant.";
+
+/* Grupos: enlaces de invitación en Miembros (card YAL-892). */
+
+"gruposEnlaces.title" = "Liens d’invitation";
+"gruposEnlaces.empty" = "Aucun lien actif.";
+"gruposEnlaces.expires" = "Expire le %@";
+"gruposEnlaces.uses" = "Utilisations : %d";
+"gruposEnlaces.usesOfMax" = "Utilisations : %1$d sur %2$d";
+"gruposEnlaces.copy" = "Copier le lien";
+"gruposEnlaces.copied" = "Lien copié.";
+"gruposEnlaces.revoke" = "Révoquer";
+"gruposEnlaces.revokeQuestion" = "Révoquer ce lien ?";
+"gruposEnlaces.revokeDetail" = "Les personnes qui l’ont ne pourront plus rejoindre le groupe avec.";
+"gruposEnlaces.revoked" = "Lien révoqué.";
+"gruposEnlaces.offline" = "Tu as besoin d’une connexion internet pour voir les liens.";
+"gruposEnlaces.actions" = "Actions du lien";
+
+/* Grupos: recordar y marcar todo como pagado en Saldos (card YAL-892). */
+
+"gruposSaldos.remind" = "Relancer";
+"gruposSaldos.remindMessage" = "Bonjour %1$@, il manque ton paiement de %2$@ dans « %3$@ ».";
+"gruposSaldos.markAll" = "Tout marquer comme payé";
+"gruposSaldos.markAllQuestion" = "Tout marquer comme payé ?";
+"gruposSaldos.markAllDetail" = "%1$d paiements sont ajoutés, pour %2$@ au total. Les autres les voient tout de suite.";
+"gruposSaldos.markAllDone" = "Paiements ajoutés. Vous êtes quittes.";
+"gruposSaldos.markAllChanged" = "Les soldes du groupe viennent de changer. Vérifie-les et réessaie.";

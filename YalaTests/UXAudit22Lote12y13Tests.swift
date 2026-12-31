@@ -279,11 +279,13 @@ struct UXAudit22Lote12y13WiringTests {
         let gate = [
             "let settleable = card.debts.compactMap { GroupPendingSettlementLogic.debtToSettle($0, payments: payments) }",
             // `!showsPairs`: las deudas de cada par son solo para mirar (decisión 36 de 2.3, A1).
-            "if !showsPairs, onSettleDebt != nil, !settleable.isEmpty, SettlementSaldar23Logic.offersSettle(",
-            "    involvesMe: card.involvesMe, currentUserMemberID: currentUserMemberID,",
-            "    receiverCanConfirm: activeMemberIDs.contains(card.toMemberID)) {",
-            "    settleButton(card, debts: settleable)",
-        ].map { "                " + $0 }.joined(separator: "\n")
+            "let offersSettle = !showsPairs && onSettleDebt != nil && !settleable.isEmpty",
+            "    && SettlementSaldar23Logic.offersSettle(",
+            "        involvesMe: card.involvesMe, currentUserMemberID: currentUserMemberID,",
+            "        receiverCanConfirm: activeMemberIDs.contains(card.toMemberID))",
+            // El botón nace una sola vez y se coloca con o sin «Recordar» al lado (YAL-892).
+            "let settle = offersSettle ? settleButton(card, debts: settleable) : nil",
+        ].map { "            " + $0 }.joined(separator: "\n")
         #expect(view.contains(gate))
         #expect(view.components(separatedBy: "settleButton(card").count == 2, "«Saldar» se pinta en otro sitio")
     }

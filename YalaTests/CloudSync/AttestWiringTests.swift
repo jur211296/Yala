@@ -63,7 +63,8 @@ struct AttestWiringTests {
         // que el formulario, con `AttestSessionProvider.live`.
         // 11 desde Compartido lote 3 (26-nov): `CompartidoPersonaAlta.crear` da de alta a una persona
         // (`create_person_group`, la misma guard estricta).
-        ("GroupsMembershipClient", 11),
+        // 12 desde los enlaces de invitación en Miembros (YAL-892, 31-dic): `EnlacesDeGrupoRed.servicio` lista y revoca.
+        ("GroupsMembershipClient", 12),
         ("GroupsSyncClient", 1),
         ("GroupsMerkleClient", 1),
         ("PushTokenRegistrationClient", 2),
@@ -278,7 +279,8 @@ struct AttestWiringTests {
         }
         // 9 desde los guiados de Grupos (17-nov): `ChatGuidedGroupCreator` hereda el testigo vivo, como las demás.
         // 10 desde el asistente de «Nuevo grupo» (encargo del 17-nov): `AsistenteGrupoView.crear`, igual.
-        #expect(total == 11, "Se esperaban 11 construcciones de `GroupsMembershipClient` y se encontraron \(total).")
+        // 12 desde los enlaces de invitación en Miembros (YAL-892, 31-dic): `EnlacesDeGrupoRed.servicio`, igual.
+        #expect(total == 12, "Se esperaban 12 construcciones de `GroupsMembershipClient` y se encontraron \(total).")
 
         // Y el default de la firma, ENTERA y en orden: un `contains` de la línea suelta pasaría con el parámetro fuera
         // del init.

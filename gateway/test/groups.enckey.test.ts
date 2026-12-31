@@ -64,6 +64,8 @@ const NO_KEY = [
   "reject_member",
   "leave_group",
   "revoke_invite",
+  // YAL-892 (web9_33): lista los enlaces vivos; texto plano.
+  "list_group_invites",
   "transfer_group_ownership",
   // L19-3 (g22_01): el rol es texto plano, no una columna †.
   "set_member_role",

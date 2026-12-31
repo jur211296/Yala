@@ -15,6 +15,8 @@
 //  - Pago por confirmar, opción B (Jürgen, 2026-11-13): una deuda con un pago esperando lo dice en su tarjeta, «Saldar»
 //    ofrece solo lo que queda fuera de ese pago, y «Sí, lo recibí» avisa si el pago ya no cabe en la deuda
 //    (`GroupPendingSettlementLogic`).
+//  - YAL-892 (GRU-30), como en Yala web: «Recordar» en lo que te deben y, si no debes nada, «Marcar todo como pagado»
+//    (`RecordarYMarcarTodoLogic`).
 //
 
 import SwiftUI
@@ -61,6 +63,10 @@ struct GroupBalancesView: View {
     /// Mascota Yala IA, punto 22: el grupo cuyos saldos se ven, para decir «Cuentas claras» una vez por saldo. `nil`
     /// (detalle de persona de Compartido): no se dice.
     var cuentasClarasGrupo: CuentasClarasGrupo?
+    /// YAL-892: el nombre del grupo que dice el mensaje de «Recordar». `nil` (detalle de persona de Compartido): sin botón.
+    var groupName: String?
+    /// YAL-892: «Marcar todo como pagado». `nil`: no se ofrece.
+    var onMarkAllPaid: (([Debt]) -> Void)?
 
     struct CuentasClarasGrupo: Equatable {
         let id: String
@@ -84,6 +90,17 @@ struct GroupBalancesView: View {
     /// Opción B: un «Sí, lo recibí» cuyo pago ya no cabe en la deuda espera aquí la respuesta del aviso.
     @State private var settlementToConfirmOver: SplitSettlement?
     @State private var showConfirmOver = false
+    /// YAL-892: el mensaje de «Recordar» que se está compartiendo.
+    @State private var reminder: Reminder?
+    /// YAL-892: los pagos que apuntaría «Marcar todo como pagado», a la espera de la confirmación.
+    @State private var debtsToMark: [Debt]?
+    @State private var showMarkAllConfirm = false
+
+    private struct Reminder: Identifiable {
+        let id = UUID()
+        let text: String
+    }
+
     /// La huella del saldo para la que se dijo «Cuentas claras» en esta visita: sigue a la vista mientras se está aquí,
     /// aunque ya conste como dicha.
     @State private var cuentasClarasDichaEnEstaVisita: String?
@@ -244,6 +261,22 @@ struct GroupBalancesView: View {
                     .accessibilityIdentifier("group_pending_over_cancel")
             } message: { settlement in
                 Text(confirmOverMessage(settlement))
+            }
+            .alert(L10n.SaldosDeGrupo.marcarTodoPregunta, isPresented: $showMarkAllConfirm,
+                   presenting: debtsToMark) { debts in
+                Button(L10n.SaldosDeGrupo.marcarTodo) {
+                    onMarkAllPaid?(debts)
+                    debtsToMark = nil
+                }
+                .accessibilityIdentifier("group_mark_all_confirm")
+                Button(L10n.Common.cancel, role: .cancel) { debtsToMark = nil }
+                    .accessibilityIdentifier("group_mark_all_cancel")
+            } message: { debts in
+                Text(L10n.SaldosDeGrupo.marcarTodoDetalle(
+                    debts.count, joined(RecordarYMarcarTodoLogic.totales(debts), isEstimate: false)))
+            }
+            .sheet(item: $reminder) { reminder in
+                ActivityView(activityItems: [reminder.text])
             }
         }
     }
@@ -414,6 +447,11 @@ struct GroupBalancesView: View {
                 ForEach(cards) { debtCard($0) }
             }
 
+            let markable = debtsMarkable
+            if !markable.isEmpty {
+                markAllButton(markable)
+            }
+
             if showsMenosPagosNote {
                 menosPagosNote
             }
@@ -463,20 +501,42 @@ struct GroupBalancesView: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(debtA11yLabel(card, from: fromName, to: toName, amounts: amountsText))
 
-            HStack(alignment: .firstTextBaseline) {
-                Text(amountsText)
-                    .font(DS.Typography.headline)
-                    .foregroundStyle(amountColor(card))
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityHidden(true)
-                Spacer(minLength: DS.Spacing.sm)
-                // Las de cada par son para mirar: se salda sobre las del grupo (A1).
-                // Opción B: lo que ya cubre un pago por confirmar no se ofrece saldar otra vez.
-                let settleable = card.debts.compactMap { GroupPendingSettlementLogic.debtToSettle($0, payments: payments) }
-                if !showsPairs, onSettleDebt != nil, !settleable.isEmpty, SettlementSaldar23Logic.offersSettle(
+            // Las de cada par son para mirar: se salda sobre las del grupo (A1).
+            // Opción B: lo que ya cubre un pago por confirmar no se ofrece saldar otra vez.
+            let settleable = card.debts.compactMap { GroupPendingSettlementLogic.debtToSettle($0, payments: payments) }
+            let offersSettle = !showsPairs && onSettleDebt != nil && !settleable.isEmpty
+                && SettlementSaldar23Logic.offersSettle(
                     involvesMe: card.involvesMe, currentUserMemberID: currentUserMemberID,
-                    receiverCanConfirm: activeMemberIDs.contains(card.toMemberID)) {
-                    settleButton(card, debts: settleable)
+                    receiverCanConfirm: activeMemberIDs.contains(card.toMemberID))
+            let settle = offersSettle ? settleButton(card, debts: settleable) : nil
+            if let groupName, !showsPairs, card.isOwedToMe, !settleable.isEmpty {
+                // Con «Recordar» al lado, un importe en dos monedas puede no caber: baja a su línea.
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.sm) {
+                        debtAmount(amountsText, card)
+                        Spacer(minLength: DS.Spacing.sm)
+                        remindButton(settleable, name: fromName, groupName: groupName)
+                        settle
+                    }
+                    VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+                        debtAmount(amountsText, card)
+                        HStack(spacing: DS.Spacing.sm) {
+                            remindButton(settleable, name: fromName, groupName: groupName)
+                            settle
+                        }
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                    }
+                    VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+                        debtAmount(amountsText, card)
+                        remindButton(settleable, name: fromName, groupName: groupName)
+                        settle
+                    }
+                }
+            } else {
+                HStack(alignment: .firstTextBaseline) {
+                    debtAmount(amountsText, card)
+                    Spacer(minLength: DS.Spacing.sm)
+                    settle
                 }
             }
 
@@ -490,6 +550,67 @@ struct GroupBalancesView: View {
         // Tarjeta de la app, como un presupuesto (lienzo «Una sola Yala»): antes, cristal teñido de índigo.
         .panelCard()
         // Sin identificador en la tarjeta: en un contenedor pisa el de su botón «Saldar» (regla de `testing.md`).
+    }
+
+    private func debtAmount(_ text: String, _ card: GroupBalancesPresentationLogic.DebtCard) -> some View {
+        Text(text)
+            .font(DS.Typography.headline)
+            .foregroundStyle(amountColor(card))
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityHidden(true)
+    }
+
+    // MARK: - YAL-892 · Recordar y Marcar todo como pagado
+
+    /// El segundo botón de la tarjeta, en el tono suave de «No me llegó»: el principal sigue siendo «Saldar».
+    /// `debts`: lo que falta, sin lo que ya cubre un pago por confirmar.
+    private func remindButton(_ debts: [Debt], name: String, groupName: String) -> some View {
+        Button {
+            DS.Haptic.light()
+            reminder = Reminder(text: reminderText(debts, name: name, groupName: groupName))
+        } label: {
+            Text(L10n.SaldosDeGrupo.recordar)
+                .font(DS.Typography.subheadlineEmphasized)
+                .foregroundStyle(.thAccentText)
+                .padding(.horizontal, DS.Spacing.lg)
+                .frame(minHeight: 44)
+                .background(Capsule().fill(.thAccent.opacity(0.14)))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(L10n.SaldosDeGrupo.recordar + ", " + name)
+        .accessibilityIdentifier("group_debt_remind")
+    }
+
+    /// Lo lee otra persona: el importe va siempre a la vista, aunque el ojo tape los tuyos.
+    private func reminderText(_ debts: [Debt], name: String, groupName: String) -> String {
+        let amount = debts
+            .map { appPreferences.currencySinTapar($0.amount, currencyCode: $0.currencyCode, isEstimate: debtsWereConverted) }
+            .joined(separator: " + ")
+        return L10n.SaldosDeGrupo.mensaje(nombre: name, importe: amount, grupo: groupName)
+    }
+
+    private var debtsMarkable: [Debt] {
+        guard onMarkAllPaid != nil, !showsPairs else { return [] }
+        return RecordarYMarcarTodoLogic.pagosPorMarcar(
+            debts: debts, currentUserMemberID: currentUserMemberID, activeMemberIDs: activeMemberIDs,
+            payments: payments, debtsWereConverted: debtsWereConverted)
+    }
+
+    private func markAllButton(_ debts: [Debt]) -> some View {
+        Button {
+            debtsToMark = debts
+            showMarkAllConfirm = true
+        } label: {
+            Label(L10n.SaldosDeGrupo.marcarTodo, systemImage: "checkmark.circle.fill")
+                .font(DS.Typography.label)
+                .foregroundStyle(theme.accentText)
+                .frame(maxWidth: .infinity, minHeight: DS.Button.actionSize, alignment: .leading)
+                .padding(.horizontal, DS.Spacing.sm)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("group_mark_all_paid")
     }
 
     /// «Tú pagas a Ana» / «Beto te paga» / «Beto paga a Ana»: lo tuyo va en segunda persona (con «Tú» + «paga a» salía

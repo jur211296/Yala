@@ -3,7 +3,7 @@
  * sync (`/groups/push|pull|merkle`); convive con `/sync/*` y `/account/*` sin tocarlos.
  *
  * Invariantes de seguridad (espejo del canal de sync de grupos):
- * - `fn` DEBE estar en la ALLOWLIST estática (14 RPCs: 12 de membresía + los 2 del consent C1) —
+ * - `fn` DEBE estar en la ALLOWLIST estática (15 RPCs: 13 de membresía + los 2 del consent C1) —
  *   cualquier otra ruta (p.ej.
  *   apply_group_delta, que solo va por /groups/push) → 404. Evita que el gateway sea un proxy RPC
  *   genérico contra PostgREST.
@@ -73,6 +73,9 @@ export const PARAM_ALLOWLIST: Record<string, Set<string>> = {
   reject_member: new Set(["p_group_id", "p_member_key"]),
   leave_group: new Set(["p_group_id"]),
   revoke_invite: new Set(["p_token"]),
+  // YAL-892 (web9_33): los enlaces de invitación vivos de un grupo, para que quien lo administra los vea y los revoque
+  // desde el iPhone. Solo lee; NO escribe columnas † → fuera de RPC_NEEDS_ENC_KEY.
+  list_group_invites: new Set(["p_group_id"]),
   update_member_display_name: new Set(["p_group_id", "p_display_name"]),
   groups_forget_user: new Set<string>(),
   // D10 (batch "salir de todos mis grupos"): transfiere el ownership de UN grupo backend al co-member
