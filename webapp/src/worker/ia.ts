@@ -160,6 +160,8 @@ export const RUTAS_DE_IA: MapaDeIA = new Map<string, RutaDeIA>([
   // Paridad 4/9 (YAL-585): dividir una boleta ítem por ítem. Basta una sesión viva: Grupos también la usa.
   ["/api/ia/boleta/foto", { alcance: "viva", permiso: "captura", cuerpo: "json", maxBytes: Math.ceil((FOTO_MAX_BYTES * 4) / 3) + 4 * 1024, manejar: (p) => manejarBoletaDeFoto(p) }],
   ["/api/ia/boleta/voz", { alcance: "viva", permiso: "captura", cuerpo: "audio", maxBytes: VOZ_MAX_BYTES + 16 * 1024, manejar: (p) => manejarBoletaDeVoz(p) }],
+  // YAL-936: la misma boleta, escrita («Pagué 60 del taxi con Ana y Bruno»).
+  ["/api/ia/boleta/texto", { alcance: "viva", permiso: "captura", cuerpo: "json", maxBytes: 8 * 1024, manejar: (p) => manejarBoletaDeTexto(p) }],
   ["/api/ia/presupuestos-sugeridos", { alcance: "completa", permiso: "estadisticas", cuerpo: "json", maxBytes: 1024, manejar: (p) => manejarPresupuestosSugeridos(p) }],
 ]);
 
@@ -2168,14 +2170,16 @@ async function manejarPresupuestosSugeridos(p: PeticionDeIA): Promise<RespuestaD
 // ─── Dividir una boleta (paridad 4/9, YAL-585) ────────────────────────────────────────────────────────────────────
 
 /**
- * `POST /api/ia/boleta/foto` y `POST /api/ia/boleta/voz`: leen una boleta para dividirla ítem por ítem, como
- * `ReceiptSplitService` de la app. Las dos devuelven las LÍNEAS (descripción, importe, tipo) y, por línea, los NOMBRES tal
+ * `POST /api/ia/boleta/foto`, `/voz` y `/texto`: leen una boleta para dividirla ítem por ítem, como
+ * `ReceiptSplitService` de la app. Las tres devuelven las LÍNEAS (descripción, importe, tipo) y, por línea, los NOMBRES tal
  * como se escribieron o dijeron en la frase (`@me` quien habla, `@all` todos). Nada se guarda aquí, y la lista de personas
  * no viaja: quién es quién lo decide la página (`personasDeLinea` en `DividirBoleta.tsx`), como `ReceiptPeopleMatcher`.
  *
  * - La foto va a `receipt.photo` con la frase opcional de quién comió qué (gasta foto).
  * - La voz gasta UN uso: `receipt.transcribe` abre la nota (`notePairing: "grant"`) y `receipt.voice` la lee dentro de los
  *   10 minutos siguientes sin gastar otra (`"consume"`), con el mismo cubo de la cuenta. Siempre en ese orden.
+ * - Lo escrito va directo a `receipt.voice`, como una nota ya transcrita (`readNote` de la app). Sin una nota abierta, el
+ *   gateway cuenta un uso normal (`applyCheck` en `gateway/src/rate_limiter.ts`): gasta uno, igual que la foto o la voz.
  * - Una cuenta «solo Grupos» también divide boletas: la ruta pide una sesión viva, no la nube completa, y no lee catálogo.
  *   La divisa principal llega de la página (la del grupo o la de la persona) solo para decidir qué es un «$» suelto.
  */
@@ -2196,7 +2200,7 @@ export interface LineaLeida {
 }
 
 export interface RespuestaDeBoleta {
-  origen: "foto" | "voz";
+  origen: "foto" | "voz" | "texto";
   comercio: string | null;
   divisa: string | null;
   totalImpreso: number | null;
@@ -2283,7 +2287,7 @@ const TIPOS_IA: readonly string[] = ["item", "tip", "tax", "service", "discount"
  * fuera las líneas sin importe; un consumo en negativo es un descuento; un tipo desconocido, consumo. Sin ningún consumo no
  * hay boleta (lista vacía).
  */
-export function boletaDeRespuesta(json: unknown, origen: "foto" | "voz"): RespuestaDeBoleta {
+export function boletaDeRespuesta(json: unknown, origen: RespuestaDeBoleta["origen"]): RespuestaDeBoleta {
   const o = (json ?? {}) as Record<string, unknown>;
   const comercio = typeof o.merchant === "string" && o.merchant.trim() ? o.merchant.trim().slice(0, 80) : null;
   const divisa = divisaDeBoleta(o.currency);
@@ -2379,6 +2383,19 @@ async function manejarBoletaDeVoz(p: PeticionDeIA): Promise<RespuestaDeIA> {
       ok: true,
       body: { ...boletaDeRespuesta(null, "voz"), transcripcion: "" },
     };
+  return leerNotaDeBoleta(p, texto, divisa, zona, "voz");
+}
+
+/** `{ texto, divisa?, zona? }`: la frase escrita, con el tope de la captura. */
+async function manejarBoletaDeTexto(p: PeticionDeIA): Promise<RespuestaDeIA> {
+  if (p.cuerpo.tipo !== "json") return { ok: false, error: "invalid" };
+  const pet = leerCapturaDeTexto(p.cuerpo.valor);
+  if (!pet) return { ok: false, error: "invalid", detail: "boleta_texto" };
+  return leerNotaDeBoleta(p, pet.texto, divisaDeBoleta((p.cuerpo.valor as Record<string, unknown>).divisa), pet.zona, "texto");
+}
+
+/** Una nota ya en palabras, dictada o escrita, leída como boleta (`ReceiptSplitService.readNote`). */
+async function leerNotaDeBoleta(p: PeticionDeIA, texto: string, divisa: string | null, zona: string | null, origen: "voz" | "texto"): Promise<RespuestaDeIA> {
   const r = await p.chat({
     task: "receipt.voice",
     body: {
@@ -2394,6 +2411,6 @@ async function manejarBoletaDeVoz(p: PeticionDeIA): Promise<RespuestaDeIA> {
   if (json === null) return { ok: false, error: "upstream", detail: "sin_json" };
   return {
     ok: true,
-    body: { ...boletaDeRespuesta(json, "voz"), transcripcion: texto },
+    body: { ...boletaDeRespuesta(json, origen), ...(origen === "voz" ? { transcripcion: texto } : {}) },
   };
 }

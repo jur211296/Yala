@@ -46,6 +46,8 @@ export interface Dicho {
   nombres?: string[];
   tipoDeFavorito?: "gasto" | "ingreso" | "transferencia";
   grupo?: string;
+  /** Con quiénes fue el gasto de grupo, como se dijeron; `@me` es quien escribe (YAL-936). */
+  personas?: string[];
 }
 
 export type Intencion = { tipo: "crear"; que: CosaQueCrear; dicho: Dicho } | { tipo: "registrar" } | { tipo: "preguntar" } | { tipo: "ambiguo" } | { tipo: "duda" };
@@ -476,9 +478,54 @@ export function loDicho(que: CosaQueCrear, texto: string, c: Catalogo): Dicho {
       if (grupo) d.grupo = grupo;
       const nombre = que === "gasto_de_grupo" ? descripcionDelGasto(texto, c.grupos.find((g) => g.id === grupo)?.nombre ?? null) : null;
       if (nombre) d.nombre = nombre;
+      const personas = que === "gasto_de_grupo" ? personasDelGasto(texto, c, grupo) : [];
+      if (personas.length) d.personas = personas;
       return d;
     }
   }
+}
+
+const YO_DICHO = new Set(["yo", "mi", "me", "i", "eu", "mim", "moi", "ich", "mir", "io", "ik", "mij", "ja", "mna"]);
+/** «Entre» reparte solo entre los nombrados; «con» suma a quien escribe. */
+const ENTRE = new Set(["entre", "between", "zwischen", "tra", "fra"]);
+/** Con lo que se paga, no con quién. */
+const MEDIOS = new Set(["yape", "plin", "visa", "mastercard", "amex", "tarjeta", "efectivo", "paypal", "bizum", "nequi", "daviplata", "pix", "twint", "blik", "apple", "google", "bcp", "bbva", "interbank", "scotiabank", "nubank", "revolut"]);
+
+/**
+ * «Con Ana y Bruno» → `@me`, «Ana», «Bruno»; «entre Ana y Bruno» → los dos. Un nombre es una palabra con mayúscula, o en minúscula si así
+ * se llama alguien del grupo. Vacío si no se nombró a nadie.
+ */
+export function personasDelGasto(texto: string, c: Catalogo, grupo: string | null | undefined): string[] {
+  const crudas = palabrasDe(texto.replace(/[,;&]/g, " , "));
+  const pleg = crudas.map((w) => sinPuntos(plegar(w)));
+  const delGrupo = new Set((c.grupos.find((g) => g.id === grupo)?.personas ?? []).map((p) => plegar(p.nombre).split(/\s+/)[0]!));
+  // «en» une nombres en neerlandés; en los demás idiomas dice dónde («con Ana en Starbucks»).
+  const une = (i: number) => crudas[i] === "," || (P.groupJoinWords.has(pleg[i]!) && (pleg[i] !== "en" || c.idioma.startsWith("nl")));
+  const esNombre = (i: number) => {
+    const w = pleg[i];
+    return !!w && !MEDIOS.has(w) && !conCifra(w) && (delGrupo.has(w) || /^\p{Lu}/u.test(sinPuntos(crudas[i]!)));
+  };
+  const salen: string[] = [];
+  const pon = (n: string) => (salen.includes(n) ? null : salen.push(n));
+  for (let i = 0; i < pleg.length; i++) {
+    if (!P.groupCompanyWords.has(pleg[i]!)) continue;
+    const dichos: string[] = [];
+    for (let j = i + 1; j < pleg.length; j++) {
+      if (une(j)) continue;
+      if (YO_DICHO.has(pleg[j]!)) dichos.push("@me");
+      else if (P.groupArticles.has(pleg[j]!) && j + 1 < pleg.length && esNombre(j + 1)) continue;
+      else if (esNombre(j)) {
+        // «Ana Torres»: nombre y apellido seguidos son una persona.
+        let nombre = sinPuntos(crudas[j]!);
+        while (j + 1 < pleg.length && /^\p{Lu}/u.test(crudas[j + 1]!) && esNombre(j + 1) && !delGrupo.has(pleg[j + 1]!)) nombre += ` ${sinPuntos(crudas[++j]!)}`;
+        dichos.push(nombre);
+      } else break;
+    }
+    if (!dichos.some((n) => n !== "@me")) continue;
+    if (!ENTRE.has(pleg[i]!)) pon("@me");
+    dichos.forEach(pon);
+  }
+  return salen;
 }
 
 // ─── Anotar o preguntar ───────────────────────────────────────────────────────────────────────────────────────

@@ -17,7 +17,10 @@ import { tSaldos as ts } from "../i18n/areas/grupos-saldos";
 import { ApiError, diaDe, getJson, postJson, type GrupoDetalle } from "./api";
 import { instantFor, moneyCompleto, shortDate, todayKey } from "./format";
 import { importeValido } from "./importe";
-import { SelectorColor, SelectorIcono, Vista } from "./formulario";
+import { Interruptor, SelectorColor, SelectorIcono, Vista } from "./formulario";
+import { aplicarAjustes, FaltanAjustes, type AjustesDeGrupo, type RespuestasDeGrupo } from "./grupos/crear";
+import { esModoDeReparto, MODOS_DE_REPARTO } from "../../../../shared-core/src/logic/groupSplitModes";
+import { tAyuda } from "../i18n/areas/grupos-ayuda";
 import { GRUPOS_DE_ICONOS } from "./simbolos";
 import { enviarDesdeHoja, useHojaViva } from "./envioDesdeHoja";
 import { Avatar } from "./Avatar";
@@ -25,6 +28,8 @@ import { tonoDe } from "./saldosDeGrupo";
 import { AmountField, Sheet, useOnceId, who } from "./Grupos";
 import { CampoCategoria, cuerpoDelReparto, errorDelReparto, mismoReparto, OpcionesRapidas, pareja, participan, partesDelReparto, rapidaDe, RepartoGasto, repartoGuardado } from "./RepartoGasto";
 import { tReparto as tr } from "../i18n/areas/grupos-reparto";
+import { tYalaIa } from "../i18n/areas/yala-ia";
+import "./formulario.css";
 import "./grupos-detalle.css";
 
 const t = texts();
@@ -111,13 +116,28 @@ function Fallo({ texto }: { texto: string | null }) {
 /** Los íconos de la app por temas, con sus títulos: los mismos que al elegir el de una categoría. */
 const ICONOS = GRUPOS_DE_ICONOS.map((g) => ({ titulo: ta.edicion.gruposDeIconos[g.grupo], iconos: g.iconos }));
 
-/** Icono y color, como la hoja de la app: una vista previa y debajo los dos selectores. */
-function IconoYColor({ icono, color, setIcono, setColor }: { icono: string; color: string; setIcono: (v: string) => void; setColor: (v: string) => void }) {
+interface DeIconoYColor {
+  icono: string;
+  color: string;
+  setIcono: (v: string) => void;
+  setColor: (v: string) => void;
+}
+
+export function SelectoresDeIconoYColor({ icono, color, setIcono, setColor }: DeIconoYColor) {
   return (
-    <div className="gm-ic">
-      <Vista icono={icono} color={color} tam={56} />
+    <>
       <SelectorIcono etiqueta={tx.icono} valor={icono} grupos={ICONOS} color={color} onChange={setIcono} />
       <SelectorColor etiqueta={tx.color} valor={color} colores={COLORES_DE_GRUPO} onChange={setColor} />
+    </>
+  );
+}
+
+/** Icono y color, como la hoja de la app: una vista previa y debajo los dos selectores. */
+function IconoYColor(p: DeIconoYColor) {
+  return (
+    <div className="gm-ic">
+      <Vista icono={p.icono} color={p.color} tam={56} />
+      <SelectoresDeIconoYColor {...p} />
     </div>
   );
 }
@@ -140,13 +160,50 @@ function SelectorDeMoneda({ valor, onChange, extra }: { valor: string; onChange:
 
 // ─── Nuevo grupo ─────────────────────────────────────────────────────────────────────────────────────────────────
 
-export function NuevoGrupoHoja({ miNombre, inicial = "", divisaPrincipal, onClose, onDone }: { miNombre: string | null; /** El nombre que llega escrito. */ inicial?: string; /** La moneda principal de la persona, que es la que se propone. */ divisaPrincipal?: string | null; onClose: () => void; onDone: (id: string, msg: string) => void }) {
+/** Cómo dividen, si se juntan las deudas y si todo se ve en una moneda: lo que el formulario trae del asistente. */
+function AjustesRespondidos({ valor, onChange }: { valor: AjustesDeGrupo; onChange: (v: AjustesDeGrupo) => void }) {
+  return (
+    <>
+      <label className="fld">
+        <span>{tAyuda.resumen.reparto}</span>
+        <select value={valor.reparto} onChange={(e) => esModoDeReparto(e.target.value) && onChange({ ...valor, reparto: e.target.value })}>
+          {MODOS_DE_REPARTO.map((m) => (
+            <option key={m} value={m}>
+              {tr[m]}
+            </option>
+          ))}
+        </select>
+      </label>
+      <div className="fm-campos">
+        <Interruptor etiqueta={tAyuda.menosPagos} nota={tAyuda.deudas.siNota} valor={valor.menosPagos} onChange={(menosPagos) => onChange({ ...valor, menosPagos })} />
+        <Interruptor etiqueta={tAyuda.moneda.una} nota={tAyuda.moneda.unaNota} valor={valor.unaSolaMoneda} onChange={(unaSolaMoneda) => onChange({ ...valor, unaSolaMoneda })} />
+      </div>
+    </>
+  );
+}
+
+export function NuevoGrupoHoja({ miNombre, inicial = "", respuestas, divisaPrincipal, onClose, onCreado, onDone }: {
+  miNombre: string | null;
+  /** El nombre que llega escrito. */
+  inicial?: string;
+  /** Lo respondido en el asistente antes de «Usar formulario». Sin esto, el grupo nace con los ajustes de siempre. */
+  respuestas?: RespuestasDeGrupo;
+  /** La moneda principal de la persona, que es la que se propone. */
+  divisaPrincipal?: string | null;
+  onClose: () => void;
+  /** El grupo ya existe, aunque falten sus ajustes. */
+  onCreado?: () => void;
+  onDone: (id: string, msg: string) => void;
+}) {
   const [id] = useState(() => idDeGrupoNuevo());
-  const [nombre, setNombre] = useState(inicial);
-  const [yo, setYo] = useState(miNombre ?? "");
-  const [divisa, setDivisa] = useState(divisaPrincipal || "PEN");
-  const [icono, setIcono] = useState<string>(ICONO_NUEVO);
-  const [color, setColor] = useState<string>(COLOR_NUEVO);
+  const [nombre, setNombre] = useState(respuestas?.nombre ?? inicial);
+  const [yo, setYo] = useState(respuestas?.yo ?? miNombre ?? "");
+  const [divisa, setDivisa] = useState(respuestas?.divisa || divisaPrincipal || "PEN");
+  const [icono, setIcono] = useState<string>(respuestas?.icono ?? ICONO_NUEVO);
+  const [color, setColor] = useState<string>(respuestas?.color ?? COLOR_NUEVO);
+  const [ajustes, setAjustes] = useState<AjustesDeGrupo | null>(respuestas ? { reparto: respuestas.reparto, menosPagos: respuestas.menosPagos, unaSolaMoneda: respuestas.unaSolaMoneda } : null);
+  /** El id del grupo que se creó sin sus ajustes: cerrar lleva a él. */
+  const [aMedias, setAMedias] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const primero = useRef<HTMLInputElement>(null);
@@ -164,15 +221,31 @@ export function NuevoGrupoHoja({ miNombre, inicial = "", divisaPrincipal, onClos
       detalle: cuerpo.nombre,
       enviar: async () => {
         const r = await postJson<{ grupo: string }>("/api/grupos/nuevo", cuerpo);
+        onCreado?.();
+        if (ajustes) await aplicarAjustes(r.grupo || id, ajustes);
         onDone(r.grupo || id, tx.grupoCreado);
       },
-      alFallar: (err) => setError(textoDeError(err)),
-      textoDe: textoDeError,
+      alFallar: (err) => (err instanceof FaltanAjustes ? setAMedias(err.grupo) : setError(textoDeError(err))),
+      textoDe: (err) => (err instanceof FaltanAjustes ? tAyuda.sinAjustes : textoDeError(err)),
       hecho: tx.grupoCreado,
     });
     setSending(false);
   };
 
+  if (aMedias) {
+    const verlo = () => onDone(aMedias, tx.grupoCreado);
+    return (
+      <Sheet title={nombre.trim()} onClose={verlo} onSubmit={() => void send()}>
+        <Fallo texto={tAyuda.sinAjustes} />
+        <button className="btn-p" type="submit" disabled={sending}>
+          {sending ? t.grp.guardando : t.app.reintentar}
+        </button>
+        <button className="btn-s" type="button" disabled={sending} onClick={verlo}>
+          {tYalaIa.verGrupo}
+        </button>
+      </Sheet>
+    );
+  }
   return (
     <Sheet title={tx.nuevoGrupo} onClose={onClose} onSubmit={() => void send()} inicial={primero}>
       <IconoYColor icono={icono} color={color} setIcono={setIcono} setColor={setColor} />
@@ -186,6 +259,7 @@ export function NuevoGrupoHoja({ miNombre, inicial = "", divisaPrincipal, onClos
       </label>
       <p className="note-y">{tx.tuNombreNota}</p>
       <SelectorDeMoneda valor={divisa} onChange={setDivisa} extra={divisaPrincipal} />
+      {ajustes ? <AjustesRespondidos valor={ajustes} onChange={setAjustes} /> : null}
       <Fallo texto={error} />
       <button className="btn-p" type="submit" disabled={sending}>
         {sending ? t.grp.guardando : tx.crearGrupo}

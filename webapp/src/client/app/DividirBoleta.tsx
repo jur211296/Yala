@@ -2,7 +2,8 @@
  * Dividir una boleta ítem por ítem (paridad 4/9, YAL-585): el flujo «Dividir una boleta» de la app
  * (`Yala/App/Views/DividirBoleta/`) y el «Desde un recibo» de Grupos, en una sola hoja de tres pasos.
  *
- * 1. **Origen**: una foto de la boleta (con la frase opcional de quién comió qué), una nota de voz, o a mano. Y entre
+ * 1. **Origen**: una foto de la boleta (con la frase opcional de quién comió qué), una nota de voz, o a mano; en un grupo, también
+ *    escribiéndolo («Apuntar con Yala IA», YAL-936). Lo dictado o escrito en un grupo que no deja dudas va directo al paso 3. Y entre
  *    quiénes: en un grupo, sus miembros; desde Personas, «Yo» y los nombres que se escriban (tengan Yala o no).
  * 2. **Revisar**: cada línea con quién la consumió (sin nadie, «entre todos») y los extras (propina, servicio, impuestos,
  *    descuentos) con cómo entran. Las cifras las calcula `repartoDeBoleta` (`worker/groupsWrite.ts`) en céntimos.
@@ -16,7 +17,7 @@
  */
 import "./grupos-detalle.css";
 import "./dividir-boleta.css";
-import { Camera, Check, ChevronDown, Mic, PencilLine, Plus, Share2, Square, Trash2, X } from "lucide-react";
+import { Camera, Check, ChevronDown, Mic, MessageSquareText, PencilLine, Plus, Share2, Square, Trash2, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { STATIC_RATES_PER_USD } from "../../../../shared-core/src/logic/fx-static";
 import {
@@ -37,9 +38,10 @@ import {
 } from "../../worker/groupsWrite";
 import { lang, locale, texts } from "../i18n";
 import { tBoleta as tb } from "../i18n/areas/grupos";
+import { tAyuda } from "../i18n/areas/grupos-ayuda";
 import { enviarDesdeHoja, useHojaViva } from "./envioDesdeHoja";
 import { usePermiso } from "./yala-ia/Permiso";
-import { ApiError, boletaDeFoto, boletaDeVoz, estadoDeCaptura, postJson, type GrupoDetalle, type RespuestaDeBoleta } from "./api";
+import { ApiError, boletaDeFoto, boletaDeTexto, boletaDeVoz, estadoDeCaptura, postJson, type GrupoDetalle, type RespuestaDeBoleta } from "./api";
 import { nombreDeAudio, textoDeEstadoCaptura, VOZ_MAX_SEGUNDOS, zonaDelNavegador } from "./apuntar/CapturaIA";
 import { fotoReducida } from "./apuntar/imagen";
 import type { InicialDeRegistro } from "./Apuntar";
@@ -47,6 +49,7 @@ import { Avatar } from "./Avatar";
 import { CompartirBoleta } from "./boleta/CompartirBoleta";
 import { contenidoDeBoleta, renglonesDeBoleta, type ContenidoDeBoleta } from "./boleta/contenido";
 import { EditorDeLinea } from "./boleta/EditorDeLinea";
+import { contigo, descripcionLeida, quedaClaro } from "./boleta/leido";
 import { alDia, GENTE_MAX, NOMBRE_MAX, porcentajeEscrito } from "./boleta/lineas";
 import { instantFor, moneyCompleto, todayKey } from "./format";
 import { Hoja } from "./Hoja";
@@ -60,10 +63,12 @@ export type Destino = { tipo: "grupo"; grupo: GrupoDetalle } | { tipo: "personas
 
 /** `texto`: el monto como se escribe; `pct`, el % de una propina o un servicio. */
 type Linea = LineaDeBoleta & { id: number; texto: string; pct?: string };
-type Fuente = "foto" | "voz" | "mano";
+type Fuente = "foto" | "voz" | "texto" | "mano";
 type Paso = "origen" | "revisar" | "resultado";
 
 const YO = "yo";
+/** `CAPTURA_TEXTO_MAX` del Worker. */
+const ESCRITO_MAX = 1000;
 const DIVISAS: readonly string[] = Object.keys(STATIC_RATES_PER_USD).sort();
 
 // ─── La hoja ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -88,6 +93,7 @@ const reloj = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2,
 export function DividirBoleta({
   destino,
   miNombre = "",
+  conIA = false,
   onRegistrar,
   onClose,
   onDone,
@@ -95,6 +101,8 @@ export function DividirBoleta({
   destino: Destino;
   /** Cómo sales en la imagen para compartir. Vacío: se escribe allí. */
   miNombre?: string;
+  /** Desde «Apuntar con Yala IA» de un grupo: empieza por escribirlo. */
+  conIA?: boolean;
   /** Abre «Nuevo registro» con tu parte puesta; `alGuardar`, cuando se guardó. Sin él (cuenta solo de Grupos), no se registra. */
   onRegistrar?: (inicial: InicialDeRegistro, alGuardar: () => void) => void;
   onClose: () => void;
@@ -106,9 +114,12 @@ export function DividirBoleta({
   const id = useRef(crypto.randomUUID()).current;
   const viva = useHojaViva();
   const [paso, setPaso] = useState<Paso>("origen");
-  const [fuente, setFuente] = useState<Fuente>("foto");
+  const [fuente, setFuente] = useState<Fuente>(conIA && enGrupo ? "texto" : "foto");
   const [foto, setFoto] = useState<string | null>(null);
   const [frase, setFrase] = useState("");
+  const [escrito, setEscrito] = useState("");
+  /** Se llegó al reparto sin pasar por la revisión: no había nada que revisar. */
+  const [directo, setDirecto] = useState(false);
   const [audio, setAudio] = useState<Blob | null>(null);
   const [grabando, setGrabando] = useState(false);
   const [segundos, setSegundos] = useState(0);
@@ -142,17 +153,18 @@ export function DividirBoleta({
   useEffect(() => () => (urlAudio ? URL.revokeObjectURL(urlAudio) : undefined), [urlAudio]);
 
   // Las personas, en orden: en un grupo, sus miembros (menos los quitados); si no, «Yo» y los nombres escritos.
+  // Al escribirlo, quiénes van lo dice la frase: cuentan todos.
   const personas: PersonaDeBoleta[] = useMemo(() => {
     if (grupo)
       return grupo.miembros
-        .filter((m) => !fuera.includes(m.clave))
+        .filter((m) => fuente === "texto" || !fuera.includes(m.clave))
         .map((m) => ({
           clave: m.clave,
           nombre: m.esTu ? t.grp.tu : m.nombre || t.grp.sinNombre,
           esTu: m.esTu,
         }));
     return [{ clave: YO, nombre: tb.yo, esTu: true }, ...invitados.map((x) => ({ ...x, esTu: false }))];
-  }, [grupo, fuera.join("|"), invitados]);
+  }, [grupo, fuera.join("|"), invitados, fuente === "texto"]);
   const claves = personas.map((p) => p.clave);
   const yo = personas.find((p) => p.esTu);
   const nombreDe = (clave: string) => personas.find((p) => p.clave === clave)?.nombre ?? "";
@@ -233,14 +245,20 @@ export function DividirBoleta({
       texto: l.importe ? l.importe.toFixed(2) : "",
     }));
 
-  const empezar = (r: RespuestaDeBoleta | null) => {
-    if (r) {
+  const empezar = (leida: RespuestaDeBoleta | null) => {
+    let listo = false;
+    if (leida) {
+      const dicho = !enGrupo ? "" : fuente === "texto" ? escrito : fuente === "voz" ? (leida.transcripcion ?? "") : "";
+      const r = dicho ? contigo(leida, dicho) : leida;
       const { lineas: ls, sinCasar: sc } = lineasDeBoleta(r.lineas, personas, !enGrupo);
       setLineas(conId(ls));
       setSinCasar(sc);
       setComercio(r.comercio);
       setImpreso(r.totalImpreso);
-      if (r.divisa && (!grupo || grupo.divisas.includes(r.divisa))) setDivisa(r.divisa);
+      // Un gasto de grupo puede ir en cualquier moneda de la app (GRU-09): 60 dólares no son 60 soles.
+      if (r.divisa && (DIVISAS.includes(r.divisa) || grupo?.divisas.includes(r.divisa))) setDivisa(r.divisa);
+      listo = dicho !== "" && quedaClaro({ lineas: ls, sinCasar: sc, impreso: r.totalImpreso, personas: enTurno, entre });
+      setDescripcion(listo ? descripcionLeida(r.comercio, ls) : "");
     } else {
       setLineas(conId([lineaVacia()]));
       setSinCasar([]);
@@ -249,7 +267,8 @@ export function DividirBoleta({
     }
     setPagadoPor(yo?.clave ?? claves[0] ?? "");
     setRegistrada(false);
-    setPaso("revisar");
+    setDirecto(listo);
+    setPaso(listo ? "resultado" : "revisar");
   };
 
   const { hoja: hojaPermiso, ...permiso } = usePermiso("captura");
@@ -269,6 +288,9 @@ export function DividirBoleta({
     if (fuente === "foto") {
       if (!foto) return;
       pedido = () => boletaDeFoto(foto, frase.trim(), divisa, idioma, zona);
+    } else if (fuente === "texto") {
+      if (!escrito.trim()) return;
+      pedido = () => boletaDeTexto(escrito.trim(), divisa, idioma, zona);
     } else {
       if (!audio) return;
       pedido = () => boletaDeVoz(audio, nombreDeAudio(audio.type), divisa, idioma, zona);
@@ -276,7 +298,7 @@ export function DividirBoleta({
     setOcupado(true);
     try {
       const r = await pedido();
-      if (r.lineas.length === 0) setAviso(`${tb.sinLineasTitulo}. ${tb.sinLineas}`);
+      if (r.lineas.length === 0) setAviso(`${tb.sinLineasTitulo}. ${fuente === "texto" ? tAyuda.sinLineas : tb.sinLineas}`);
       else empezar(r);
     } catch (err) {
       if (permiso.falta(err, () => void leer())) return;
@@ -332,8 +354,9 @@ export function DividirBoleta({
   const partidasBien = lineas.every((l) => faltaEnDivision(l) === 0);
   const verReparto = () => {
     if (!importesBien || !partidasBien || !reparto) return;
-    setDescripcion((d) => d || comercio || tb.boleta);
+    setDescripcion((d) => d || descripcionLeida(comercio, lineas) || tb.boleta);
     setAviso(null);
+    setDirecto(false);
     setPaso("resultado");
   };
 
@@ -430,7 +453,7 @@ export function DividirBoleta({
 
   // ─── Pintar ────────────────────────────────────────────────────────────────────────────────────────────────
 
-  const titulo = paso === "origen" ? tb.titulo : paso === "revisar" ? tb.revisa : tb.reparto;
+  const titulo = paso === "origen" ? (conIA ? tAyuda.apuntar : tb.titulo) : paso === "revisar" ? tb.revisa : tb.reparto;
   const alEnviar =
     paso === "origen" ? () => repartir() : paso === "revisar" ? verReparto : enGrupo ? () => void guardarEnGrupo() : registrarMiParte;
   const error = aviso ? (
@@ -503,18 +526,20 @@ export function DividirBoleta({
           type="button"
           onClick={paso === "origen" ? onClose : () => (setAviso(null), setPaso(paso === "resultado" ? "revisar" : "origen"))}
         >
-          {paso === "origen" ? t.app.cancelar : tb.volver}
+          {paso === "origen" ? t.app.cancelar : paso === "resultado" && directo ? tAyuda.ajustar : tb.volver}
         </button>
       </h2>
 
       {paso === "origen" ? (
         <>
-          <p className="note-y bol-pista">{enGrupo ? tb.pistaGrupo : tb.pista}</p>
-          <div className="psegs bol-fuentes" role="radiogroup" aria-label={tb.titulo}>
+          <p className="note-y bol-pista">{fuente === "texto" ? tAyuda.saludo : enGrupo ? tb.pistaGrupo : tb.pista}</p>
+          <div className={`psegs bol-fuentes${enGrupo ? " cuatro" : ""}`} role="radiogroup" aria-label={tb.titulo}>
             {(
               [
+                ...(enGrupo && conIA ? ([["texto", tAyuda.escribirlo, MessageSquareText]] as const) : []),
                 ["foto", tb.foto, Camera],
                 ["voz", tb.dictar, Mic],
+                ...(enGrupo && !conIA ? ([["texto", tAyuda.escribirlo, MessageSquareText]] as const) : []),
                 ["mano", tb.aMano, PencilLine],
               ] as const
             ).map(([f, texto, Icono]) => (
@@ -535,6 +560,30 @@ export function DividirBoleta({
               </button>
             ))}
           </div>
+
+          {fuente === "texto" ? (
+            <div className="bol-escrito">
+              <textarea
+                rows={3}
+                value={escrito}
+                maxLength={ESCRITO_MAX}
+                placeholder={tAyuda.escribe}
+                aria-label={tAyuda.escribe}
+                enterKeyHint="done"
+                autoFocus
+                onChange={(e) => {
+                  setEscrito(e.target.value);
+                  setAviso(null);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+                  e.preventDefault();
+                  if (escrito.trim()) repartir();
+                }}
+              />
+              <small>«{tAyuda.ejemplo}»</small>
+            </div>
+          ) : null}
 
           {fuente === "foto" ? (
             <>
@@ -572,6 +621,7 @@ export function DividirBoleta({
             </div>
           ) : null}
 
+          {fuente === "texto" ? null : (
           <fieldset className="fld who-list">
             <legend>{tb.entreQuienes}</legend>
             {grupo
@@ -623,6 +673,7 @@ export function DividirBoleta({
               </div>
             )}
           </fieldset>
+          )}
           {grupo ? null : (
             <>
               <p className="note-y">{tb.personasPie}</p>
@@ -639,7 +690,7 @@ export function DividirBoleta({
             </>
           )}
           {error}
-          <button className="btn-p" type="submit" disabled={ocupado || grabando || (fuente === "foto" && !foto) || (fuente === "voz" && !audio)}>
+          <button className="btn-p" type="submit" disabled={ocupado || grabando || (fuente === "foto" && !foto) || (fuente === "voz" && !audio) || (fuente === "texto" && !escrito.trim())}>
             {ocupado ? tb.leyendo : tb.repartir}
           </button>
         </>
@@ -757,6 +808,7 @@ export function DividirBoleta({
 
       {paso === "resultado" && reparto ? (
         <>
+          {directo ? <p className="note-y bol-pista">{tAyuda.asi}</p> : null}
           <section className="gg-card bol-reparto" aria-label={tb.aCadaUno}>
             {personas.map((p, i) => {
               const suyos = renglones?.get(p.clave) ?? [];
