@@ -5,36 +5,39 @@
  *
  * Las cifras las arma el servidor (`worker/lecturas/comparativa.ts`) con las reglas de Estadísticas: el total de
  * «Ingresos» y «Gastos» es el de Estadísticas en el mismo período. Aquí se elige el período, con qué se compara y los
- * niveles, que van en la dirección (Atrás y recargar los conservan), y se pliega, se pinta y se descarga en CSV.
+ * niveles, que van en la dirección (Atrás y recargar los conservan), y se pliega, se pinta y se descarga en CSV. Los filtros son
+ * los de Estadísticas, con su hoja y sus chips (EST-49): van en la dirección, menos el importe y la nota, que van en el historial.
  *
  * Como en la app, un gasto se lee sin signo y el cambio es lo que subió o bajó en dinero. Turquesa: entra o mejora. Ámbar:
  * un gasto que subió. Siempre con su flecha o su signo. En el celular la tabla deja el nombre, el importe y el cambio.
  */
 import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { ArrowDown, ArrowDownRight, ArrowLeftRight, ArrowUp, ArrowUpRight, ChevronRight, Download, Table2, X } from "lucide-react";
+import { ArrowDown, ArrowDownRight, ArrowLeftRight, ArrowUp, ArrowUpRight, ChevronRight, Download, SlidersHorizontal, Table2, X } from "lucide-react";
 import { locale, localeNumeros, texts } from "../i18n";
 import { deArea, TEXTOS } from "../i18n/areas/comun";
 import { tAyudas as ta } from "../i18n/areas/estadisticas-ayudas";
 import { tFlujo } from "../i18n/areas/flujo";
+import { tRegistros } from "../i18n/areas/registros";
 import { tReportes as tr } from "../i18n/areas/reportes";
 import type { Comparativa, Contra, Dimension, Nodo } from "../../worker/lecturas/comparativa";
 import { round2 } from "../../../../shared-core/src/logic/types";
 import { escribirPeriodo, formaDelRango, leerPeriodo, limites, type Calendario, type Limites, type Periodo } from "../../worker/lecturas/periodos";
-import { empaquetar, getJson } from "./api";
+import { desempaquetar, empaquetar, filtrosDeDireccion, getJson, poner, sinMontoSuelto, valores, type Categoria, type Filtros, type OpcionesRegistros } from "./api";
 import { csvEscaped } from "./csv";
 import { magnitudDelCambio, textoDelCambio } from "./estadisticas/cambio";
-import { contraElegida, eligeContra, recordarContra, unAnioAntes } from "./estadisticas/contra";
+import { contraElegida, eligeContra, recordarContra, tramoEnFrase, unAnioAntes } from "./estadisticas/contra";
 import { useAyuda, type Explica } from "./estadisticas/Piezas";
+import { cuantosFiltros, filtrosDeEst, soloTipo } from "./estadisticas/tipos";
 import { COLOR_NECESIDAD } from "./FilaRegistro";
 import { compartir } from "./filtrosCompartidos";
 import { FlujoDeCaja } from "./FlujoDeCaja";
-import { moneyParts, todayKey } from "./format";
+import { money, moneyParts, todayKey } from "./format";
 import { GotaDice } from "./mascota/GotaDice";
 import { Vacio } from "./mascota/Vacio";
 import { Monto } from "./Monto";
-import { escribirDireccion, nav, type Direccion, type Sec } from "./navegacion";
-import { calendarioDePrefs, periodoInicial, prefs } from "./preferencias";
-import { SelectorPeriodo } from "./RegistrosFiltros";
+import { capaDe, escribirDireccion, nav, usePaso, type Direccion, type Sec } from "./navegacion";
+import { calendarioDePrefs, mesEnFrase, periodoInicial, prefs } from "./preferencias";
+import { ChipsFiltros, HojaFiltros, SelectorPeriodo } from "./RegistrosFiltros";
 import { Desactualizado, NoCargo, ultimoPedido } from "./Shell";
 import { colorSeguro, iconoLucide } from "./simbolos";
 import "./registros-filtros.css";
@@ -100,15 +103,19 @@ interface Estado {
   niveles: Dimension[];
   /** Por cuenta, cada línea de una tarjeta con varias divisas por su lado (EST-25). */
   porLinea: boolean;
+  filtros: Filtros;
 }
 
-function estadoDe(q: Readonly<Record<string, string>>): Estado {
+/** `guardado`: los filtros del historial, que mandan; sin ellos (un enlace), los de la dirección. */
+export function estadoDe(q: Readonly<Record<string, string>>, guardado = ""): Estado {
+  const enHistorial = desempaquetar(guardado, {}).filtros;
   return {
     periodo: leerPeriodo(q.periodo) ?? periodoInicial(),
     // Sin nada en la dirección, lo último que se eligió aquí o en Estadísticas.
     contra: q.contra === "anio" || q.contra === "anterior" ? q.contra : contraElegida(),
     niveles: (q.niveles ? leerNiveles(q.niveles) : null) ?? [...ACCESOS.categoria],
     porLinea: q.tarjetas === "linea",
+    filtros: filtrosDeEst(Object.keys(enHistorial).length > 0 ? enHistorial : filtrosDeDireccion(q)),
   };
 }
 
@@ -180,7 +187,8 @@ export function csvComparativa(d: Comparativa, hoy: string): string {
     dos(visto(nodo, nodo.importe)),
     ...(anterior ? [dos(nodo.anterior === null ? null : visto(nodo, nodo.anterior)), dos(nodo.anterior === null ? null : cambioMostrado(nodo)), nodo.variacion === null ? "" : nodo.variacion.toFixed(2)] : []),
   ]);
-  const neto = ["", tr.flujoNeto, d.divisa, dos(d.neto.actual), ...(anterior ? [dos(d.neto.anterior), dos(d.neto.anterior === null ? null : d.neto.actual - d.neto.anterior), d.neto.variacion === null ? "" : d.neto.variacion.toFixed(2)] : [])];
+  // El mismo nombre que en la pantalla, y con su signo: «Te faltó −100» se leería como dos negaciones (EST-55).
+  const neto = ["", tr.teQuedo, d.divisa, dos(d.neto.actual), ...(anterior ? [dos(d.neto.anterior), dos(d.neto.anterior === null ? null : d.neto.actual - d.neto.anterior), d.neto.variacion === null ? "" : d.neto.variacion.toFixed(2)] : [])];
   return "\uFEFF" + [cabecera, ...filas, neto].map((f) => f.map(csvEscaped).join(",")).join("\n") + "\n";
 }
 
@@ -242,26 +250,49 @@ export function loQueMasCambio(categorias: readonly Nodo[]): { nodo: Nodo; categ
     .slice(0, 3);
 }
 
+type Paso = Pick<Nodo, "dimension" | "clave"> & Partial<Pick<Nodo, "divisa">>;
+
 /**
- * La dirección de Registros con lo de una fila, o `null` si no cabe en ella: allí van el período, una cuenta y una
- * categoría (o subcategoría). `camino`: la fila y las de encima.
+ * Los filtros de Registros que dan lo de una fila, o `null` si no se abre: se abre la de una cuenta o una categoría (o subcategoría),
+ * sola o combinadas. Parten de los que hay puestos, para que la lista sume lo mismo que la fila. `camino`: la fila y las de encima.
+ * `porLinea`: la principal de una tarjeta es solo su divisa, y Registros, que abre la tarjeta entera, lo necesita dicho.
  */
-export function enRegistros(camino: readonly Pick<Nodo, "dimension" | "clave">[], periodo: Periodo, home: Sec): string | null {
-  const q: Record<string, string> = {};
-  for (const { dimension, clave } of camino) {
+export function filtrosDeFila(camino: readonly Paso[], filtros: Filtros, categorias: readonly Categoria[] = [], porLinea = false): Filtros | null {
+  let f = filtros;
+  let algo = false;
+  for (const { dimension, clave, divisa } of camino) {
     if (dimension === "tipo") continue;
     if (clave === null || (dimension !== "categoria" && dimension !== "subcategoria" && dimension !== "cuenta")) return null;
-    q[dimension === "cuenta" ? "cuenta" : "categoria"] = clave;
+    algo = true;
+    if (dimension === "cuenta") {
+      f = poner(f, "cuenta", clave);
+      if (porLinea && divisa) f = poner(f, "divisa", divisa);
+    } else {
+      // Con solo algunas subcategorías filtradas, la fila de su categoría es la suma de esas y no la categoría entera.
+      const suyas = categorias.find((c) => c.id === clave)?.subcategorias.map((x) => x.id) ?? [];
+      const puestas = valores(f, "categoria");
+      const algunas = dimension === "categoria" && !puestas.includes(clave) ? puestas.filter((x) => suyas.includes(x)) : [];
+      f = poner(f, "categoria", algunas.length > 0 ? algunas : clave);
+    }
   }
-  return Object.keys(q).length === 0 ? null : escribirDireccion({ sec: "registros", q: { periodo: escribirPeriodo(periodo), ...q } }, home);
+  return algo ? f : null;
 }
 
-/** Por línea, la principal de una tarjeta es solo su divisa: Registros, que abre la tarjeta entera, lo necesita dicho. */
-function soloSuLinea(camino: readonly Nodo[]): string | undefined {
-  const cuenta = camino.find((n) => n.dimension === "cuenta");
-  const categoria = [...camino].reverse().find((n) => n.dimension === "subcategoria" || n.dimension === "categoria");
-  if (!cuenta?.clave || !cuenta.divisa) return undefined;
-  return empaquetar({ texto: "", filtros: { cuenta: cuenta.clave, ...(categoria?.clave ? { categoria: categoria.clave } : {}), divisa: cuenta.divisa } });
+/** La dirección de Registros con esos filtros en ese período; los que no caben en ella van en `texto`. */
+export function enRegistros(filtros: Filtros | null, periodo: Periodo, home: Sec): { url: string; texto: string } | null {
+  return filtros && { url: escribirDireccion({ sec: "registros", q: { periodo: escribirPeriodo(periodo), cuenta: filtros.cuenta, categoria: filtros.categoria } }, home), texto: empaquetar({ texto: "", filtros }) };
+}
+
+/** «Ingresos menos gastos. En noviembre te quedaron S/ 300.» (`NetFlowSummaryView`): un mes o un año enteros van sin artículo. */
+export function fraseDelNeto(d: Pick<Comparativa, "anterior" | "neto" | "divisa">, hoy: string): string {
+  if (!d.anterior || d.neto.anterior === null) return tr.neto.resta;
+  const { desde, hasta } = d.anterior;
+  const anio = desde.endsWith("-01-01") && hasta === `${desde.slice(0, 4)}-12-31`;
+  const mes = !anio && desde.slice(0, 7) === hasta.slice(0, 7) && desde.endsWith("-01") && Number(hasta.slice(8)) === finDeMes(hasta);
+  const cuando = anio ? desde.slice(0, 4) : mes ? mesEnFrase(fecha(desde), { month: "long", ...(desde.slice(0, 4) !== hoy.slice(0, 4) ? { year: "numeric" } : {}) }) : tramoEnFrase(d.anterior, hoy);
+  const queda = d.neto.anterior >= 0;
+  const frase = anio || mes ? (queda ? tr.neto.quedo : tr.neto.falto) : queda ? tr.neto.quedoDias : tr.neto.faltoDias;
+  return frase(cuando, `${d.neto.anteriorAproximado ? "≈ " : ""}${money(Math.abs(d.neto.anterior), d.divisa)}`);
 }
 
 // ─── Piezas ────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -421,8 +452,8 @@ function Kpi({ rotulo, explica, children }: { rotulo: string; explica?: Explica;
   );
 }
 
-/** Las cuatro cifras. Con «Solo gastos» en Ajustes, solo la de Gastos. */
-function Cifras({ d, enCurso, soloGastos }: { d: Comparativa; enCurso: boolean; soloGastos: boolean }) {
+/** Las cuatro cifras. Con un solo lado a la vista («Solo gastos» en Ajustes, o el filtro de tipo), solo la suya. */
+function Cifras({ d, enCurso, unLado }: { d: Comparativa; enCurso: boolean; unLado: "gasto" | "ingreso" | null }) {
   const c = cifrasDe(d);
   const una = (rotulo: string, x: Cifra, ingreso: boolean, alturas: number[], explica: string, falta = false) => (
     <Kpi rotulo={rotulo} explica={[explica, [ta.noCuentaP, ta.noCuentaR]]}>
@@ -442,11 +473,12 @@ function Cifras({ d, enCurso, soloGastos }: { d: Comparativa; enCurso: boolean; 
     </Kpi>
   );
   const gastos = una(tr.gastos, c.gastos, false, d.meses.map((m) => m.gastos), ta.gastos);
-  if (soloGastos) return <div className="rep-kpis una">{gastos}</div>;
+  const ingresos = una(tr.ingresos, c.ingresos, true, d.meses.map((m) => m.ingresos), ta.ingresos);
+  if (unLado) return <div className="rep-kpis una">{unLado === "gasto" ? gastos : ingresos}</div>;
   const { ahora, antes } = c.guardaste;
   return (
     <div className="rep-kpis">
-      {una(tr.ingresos, c.ingresos, true, d.meses.map((m) => m.ingresos), ta.ingresos)}
+      {ingresos}
       {gastos}
       {una(c.neto.ahora >= 0 ? tr.teQuedo : tr.teFalto, c.neto, true, d.meses.map((m) => m.ingresos - m.gastos), ta.queda, c.neto.ahora < 0)}
       <section className="cd rep-kpi" aria-label={tr.guardaste}>
@@ -471,10 +503,10 @@ function Cifras({ d, enCurso, soloGastos }: { d: Comparativa; enCurso: boolean; 
   );
 }
 
-/** Una fila que lleva a Registros si su filtro cabe en la dirección; si no, solo se lee. */
-function Fila({ a, texto, className, children }: { a: string | null; /** Los filtros que no caben en la dirección. */ texto?: string; className: string; children: ReactNode }) {
+/** Una fila que lleva a Registros si se puede (`filtrosDeFila`); si no, solo se lee. */
+function Fila({ a, className, children }: { a: { url: string; texto: string } | null; className: string; children: ReactNode }) {
   return a ? (
-    <button type="button" className={className} title={tr.verRegistros} onClick={() => nav().ir(a, texto ? { texto } : undefined)}>
+    <button type="button" className={className} title={tr.verRegistros} onClick={() => nav().ir(a.url, { texto: a.texto })}>
       {children}
     </button>
   ) : (
@@ -483,7 +515,7 @@ function Fila({ a, texto, className, children }: { a: string | null; /** Los fil
 }
 
 /** «Qué movió tu gasto», lo que dice la Gota y lo que más cambió. */
-function Movio({ d, periodo, lapso, home }: { d: Comparativa; periodo: Periodo; lapso: string; home: Sec }) {
+function Movio({ d, lapso, home, abre }: { d: Comparativa; lapso: string; home: Sec; abre: Abre }) {
   const lista = loQueMovio(d.categorias);
   const { gastos } = cifrasDe(d);
   if (gastos.antes === null || lista.length === 0) return null;
@@ -497,7 +529,7 @@ function Movio({ d, periodo, lapso, home }: { d: Comparativa; periodo: Periodo; 
         <h2>{tr.queMovio}</h2>
         <div className="rep-mueve">
           {lista.map(({ nodo, cambio }) => (
-            <Fila key={nodo.id} a={enRegistros([nodo], periodo, home)} className="rep-mv">
+            <Fila key={nodo.id} a={abre([nodo])} className="rep-mv">
               <Disco nodo={nodo} />
               <span className="rep-mv-n">{nombreFila(nodo)}</span>
               <span className="rep-dv" aria-hidden="true">
@@ -529,7 +561,7 @@ function Movio({ d, periodo, lapso, home }: { d: Comparativa; periodo: Periodo; 
           <h2>{tr.masCambio}</h2>
           <div className="rep-lista">
             {loQueMasCambio(d.categorias).map(({ nodo, categoria, cambio }) => (
-              <Fila key={nodo.id} a={enRegistros(nodo.clave === null ? [categoria] : [categoria, nodo], periodo, home)} className="rep-fila">
+              <Fila key={nodo.id} a={abre(nodo.clave === null ? [categoria] : [categoria, nodo])} className="rep-fila">
                 <Disco nodo={nodo} de={categoria} />
                 <span className="rep-fila-t">
                   <b>{nombreFila(nodo.clave === null ? categoria : nodo)}</b>
@@ -547,12 +579,15 @@ function Movio({ d, periodo, lapso, home }: { d: Comparativa; periodo: Periodo; 
   );
 }
 
+/** Registros con lo de una fila, y con los filtros puestos; `null` si esa fila no se abre. */
+type Abre = (camino: readonly Nodo[]) => ReturnType<typeof enRegistros>;
+
 interface Columnas {
   actual: string;
   anterior: string;
 }
 
-function Tabla({ d, abiertas, onAlternar, columnas, enCurso, periodo, home, conNeto, porLinea }: { d: Comparativa; abiertas: ReadonlySet<string>; onAlternar: (id: string) => void; columnas: Columnas; enCurso: boolean; periodo: Periodo; home: Sec; conNeto: boolean; porLinea: boolean }) {
+function Tabla({ d, abiertas, onAlternar, columnas, enCurso, hoy, conNeto, abre: aRegistros }: { d: Comparativa; abiertas: ReadonlySet<string>; onAlternar: (id: string) => void; columnas: Columnas; enCurso: boolean; hoy: string; conNeto: boolean; abre: Abre }) {
   const compara = d.anterior !== null;
   const importe = (v: number, divisa: string, aprox: boolean) => (
     <>
@@ -569,7 +604,6 @@ function Tabla({ d, abiertas, onAlternar, columnas, enCurso, periodo, home, conN
       const hijos = hijosQueSeAbren(nodo);
       const abre = hijos.length > 0;
       const abierta = abiertas.has(nodo.id);
-      const a = abre ? null : enRegistros(ruta, periodo, home);
       const nombre = (
         <>
           <span className="rep-flecha">{abre ? <ChevronRight aria-hidden={true} focusable={false} /> : null}</span>
@@ -586,7 +620,7 @@ function Tabla({ d, abiertas, onAlternar, columnas, enCurso, periodo, home, conN
                 {nombre}
               </button>
             ) : (
-              <Fila a={a} texto={a && porLinea ? soloSuLinea(ruta) : undefined} className="rep-fijo">
+              <Fila a={aRegistros(ruta)} className="rep-fijo">
                 {nombre}
               </Fila>
             )}
@@ -638,7 +672,10 @@ function Tabla({ d, abiertas, onAlternar, columnas, enCurso, periodo, home, conN
             <th scope="row">
               <div className="rep-fijo">
                 <span className="rep-flecha" />
-                <span className="rep-nom">{n.actual >= 0 ? tr.teQuedo : tr.teFalto}</span>
+                <span className="rep-nom">
+                  {n.actual >= 0 ? tr.teQuedo : tr.teFalto}
+                  <small>{fraseDelNeto(d, hoy)}</small>
+                </span>
               </div>
             </th>
             <td className="rep-c-s" />
@@ -668,7 +705,8 @@ function Tabla({ d, abiertas, onAlternar, columnas, enCurso, periodo, home, conN
 export function Reportes({ dir, home, refresco }: { dir: Direccion; home: Sec; refresco: number }) {
   if (prefs().soloGastos) return <VistaComparativa dir={dir} home={home} refresco={refresco} />;
   const flujo = dir.q.vista === "flujo";
-  const ver = (vista?: "flujo") => nav().ir(escribirDireccion({ sec: "reportes", q: { vista } }, home), { reemplazar: true });
+  // Al ir y volver, la Comparativa sigue con su período, sus niveles y sus filtros.
+  const ver = (vista?: "flujo") => nav().ir(escribirDireccion({ sec: "reportes", q: { ...dir.q, vista, mes: undefined } }, home), { reemplazar: true, texto: nav().paso().texto });
   return (
     <>
       <div className="psegs" role="tablist" aria-label={tr.reportes}>
@@ -687,19 +725,30 @@ export function Reportes({ dir, home, refresco }: { dir: Direccion; home: Sec; r
 }
 
 function VistaComparativa({ dir, home, refresco }: { dir: Direccion; home: Sec; refresco: number }) {
-  const estado = useMemo(() => estadoDe(dir.q), [dir.q]);
-  const { periodo, contra, niveles, porLinea } = estado;
+  const paso = usePaso();
+  const estado = useMemo(() => estadoDe(dir.q, paso.texto), [dir.q, paso.texto]);
+  const { periodo, contra, niveles, porLinea, filtros } = estado;
   const [leido, setLeido] = useState<{ query: string; base: string; d: Comparativa } | null>(null);
   const [cal, setCal] = useState<Calendario>(() => calendarioDePrefs(todayKey()));
   const [error, setError] = useState(false);
   const [pedir] = useState(ultimoPedido);
+  const [opciones, setOpciones] = useState<OpcionesRegistros | null>(null);
+  const [opcionesFallo, setOpcionesFallo] = useState(false);
   /** «Desglosar», abierto a mano. */
   const [aMedida, setAMedida] = useState(false);
   /** Lo plegado o desplegado a mano, por id de fila: `true` abierta. Lo demás, solo «Ingresos» y «Gastos». */
   const [tocadas, setTocadas] = useState<ReadonlyMap<string, boolean>>(new Map());
 
+  // Los nombres de las cuentas, las categorías y las etiquetas: para la hoja y para los chips.
+  const cargarOpciones = () => {
+    setOpcionesFallo(false);
+    getJson<OpcionesRegistros>("/api/registros/filtros").then(setOpciones, () => setOpcionesFallo(true));
+  };
+  useEffect(cargarOpciones, []);
+
   const { soloGastos } = prefs();
-  const base = new URLSearchParams({ periodo: escribirPeriodo(periodo), contra, ...(soloGastos ? { solo_gastos: "1" } : {}) }).toString();
+  const unLado = soloGastos ? "gasto" : soloTipo(filtros);
+  const base = new URLSearchParams({ periodo: escribirPeriodo(periodo), contra, ...filtros, ...(soloGastos ? { solo_gastos: "1" } : {}) }).toString();
   const query = `${base}&niveles=${niveles.join(",")}${porLinea ? "&tarjetas=linea" : ""}`;
   const load = useCallback(() => {
     setError(false);
@@ -719,10 +768,11 @@ function VistaComparativa({ dir, home, refresco }: { dir: Direccion; home: Sec; 
   const alDia = leido?.query === query;
   const cambiar = (c: Partial<Estado>) => {
     const e = { ...estado, ...c };
-    const q = { periodo: escribirPeriodo(e.periodo), contra: e.contra === "anio" || contraElegida() === "anio" ? e.contra : undefined, niveles: e.niveles.join(",") === ACCESOS.categoria.join(",") ? undefined : e.niveles.join(","), tarjetas: e.porLinea ? "linea" : undefined };
+    if (c.filtros && opciones) e.filtros = sinMontoSuelto(e.filtros, opciones.divisas);
+    const q = { ...e.filtros, periodo: escribirPeriodo(e.periodo), contra: e.contra === "anio" || contraElegida() === "anio" ? e.contra : undefined, niveles: e.niveles.join(",") === ACCESOS.categoria.join(",") ? undefined : e.niveles.join(","), tarjetas: e.porLinea ? "linea" : undefined };
     recordarContra(e.contra);
-    if (c.periodo) compartir("reportes", c.periodo);
-    nav().ir(escribirDireccion({ sec: "reportes", q }, home), { reemplazar: true });
+    if (c.periodo || c.filtros) compartir("reportes", e.periodo, c.filtros && e.filtros);
+    nav().ir(escribirDireccion({ sec: "reportes", q }, home), { reemplazar: true, texto: empaquetar({ texto: "", filtros: e.filtros }) });
   };
 
   const plegables = useMemo(() => aplanar(data?.arbol ?? []).filter(({ nodo }) => hijosQueSeAbren(nodo).length > 0), [data]);
@@ -743,6 +793,8 @@ function VistaComparativa({ dir, home, refresco }: { dir: Direccion; home: Sec; 
   const enCurso = data?.meses[data.meses.length - 1]?.mes === data?.actual.desde.slice(0, 7);
 
   const ayuda = useAyuda([ta.comparar], ta.queVes);
+  const abre: Abre = (camino) => enRegistros(filtrosDeFila(camino, filtros, opciones?.categorias, porLinea), periodo, home);
+  const puestos = cuantosFiltros(filtros);
 
   const exportar = () => {
     if (!data || !alDia) return;
@@ -753,11 +805,17 @@ function VistaComparativa({ dir, home, refresco }: { dir: Direccion; home: Sec; 
     <>
       <div className="filtros rep-barra" role="group" aria-label={tr.comparativa}>
         <SelectorPeriodo periodo={periodo} cal={cal} onChange={(p: Periodo) => cambiar({ periodo: p })} />
+        <button className={`cap-btn${puestos ? " on" : ""}`} type="button" onClick={() => nav().abrir({ tipo: "rep-filtros" })}>
+          <SlidersHorizontal aria-hidden={true} focusable={false} />
+          {tRegistros.filtros}
+          {puestos ? <span className="fil-n">{puestos}</span> : null}
+        </button>
         <button className="cap-btn exp" type="button" onClick={exportar} disabled={!data || !alDia || data.arbol.length === 0}>
           <Download aria-hidden={true} focusable={false} />
           {tr.exportar}
         </button>
       </div>
+      <ChipsFiltros filtros={filtros} opciones={opciones} cuentas={[]} onChange={(f) => cambiar({ filtros: f })} onLimpiar={() => cambiar({ filtros: {} })} />
       <div className="rep-frase">
         <div className="rep-tit">
           <h2>
@@ -775,6 +833,17 @@ function VistaComparativa({ dir, home, refresco }: { dir: Direccion; home: Sec; 
             valor={contra}
             onChange={(c: Contra) => cambiar({ contra: c })}
           />
+        ) : periodo.tipo === "todo" ? (
+          // «Todo el tiempo» no se compara con nada: de un toque, a un mes que sí (EST-53).
+          <Chips
+            rotulo={tr.todoTitulo}
+            ops={[
+              ["mes", t.app.esteMes],
+              ["pasado", t.app.mesPasado],
+            ]}
+            valor={null}
+            onChange={(tipo: "mes" | "pasado") => cambiar({ periodo: { tipo } })}
+          />
         ) : null}
       </div>
 
@@ -786,12 +855,12 @@ function VistaComparativa({ dir, home, refresco }: { dir: Direccion; home: Sec; 
         <Skeleton />
       ) : data.arbol.length === 0 ? (
         <section className="cd">
-          {periodo.tipo === "mes" && data.meses.every((m) => m.ingresos === 0 && m.gastos === 0) ? <Vacio de="reportes" /> : <Vacio estado="ayuda" titulo={tr.sinDatos} texto={tr.sinDatosExplica} />}
+          {periodo.tipo === "mes" && puestos === 0 && data.meses.every((m) => m.ingresos === 0 && m.gastos === 0) ? <Vacio de="reportes" /> : <Vacio estado="ayuda" titulo={tr.sinDatos} texto={tr.sinDatosExplica} />}
         </section>
       ) : (
         <>
-          <Cifras d={data} enCurso={enCurso} soloGastos={soloGastos} />
-          {data.anterior ? <Movio d={data} periodo={periodo} lapso={mes ? tr.enMes(nombreMes(data.anterior.desde, cal.hoy)) : tr.otroPeriodo} home={home} /> : null}
+          <Cifras d={data} enCurso={enCurso} unLado={unLado} />
+          {data.anterior ? <Movio d={data} abre={abre} lapso={mes ? tr.enMes(nombreMes(data.anterior.desde, cal.hoy)) : tr.otroPeriodo} home={home} /> : null}
           <section className="cd rep-cd" aria-busy={!alDia}>
             <header className="rep-det">
               <h2>{tr.detalle}</h2>
@@ -833,10 +902,9 @@ function VistaComparativa({ dir, home, refresco }: { dir: Direccion; home: Sec; 
                 onAlternar={alternar}
                 columnas={{ actual: columna(data.actual), anterior: data.anterior ? columna(data.anterior) : "" }}
                 enCurso={enCurso}
-                periodo={periodo}
-                home={home}
-                conNeto={!soloGastos}
-                porLinea={porLinea}
+                hoy={cal.hoy}
+                conNeto={unLado === null}
+                abre={abre}
               />
             </div>
           </section>
@@ -845,6 +913,9 @@ function VistaComparativa({ dir, home, refresco }: { dir: Direccion; home: Sec; 
       {data && aplanar(data.arbol).some(({ nodo }) => nodo.aproximado) ? <p className="note-y">{t.est.aproximado}</p> : null}
       {data && data.sin_convertir > 0 ? <p className="note-y">{tc.movSinConvertir(data.sin_convertir)}</p> : null}
       {data?.incompleto ? <p className="note-y">{t.est.incompleto}</p> : null}
+      {capaDe(paso, "rep-filtros") ? (
+        <HojaFiltros filtros={filtros} opciones={opciones} fallo={opcionesFallo} sinTransferencias onRetry={cargarOpciones} onAplicar={(f) => cambiar({ filtros: f })} onClose={() => nav().cerrar()} />
+      ) : null}
     </>
   );
 }

@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "2026-12-30-dos-filas-con-el-mismo-nombre"
+  ],
+  "coverage": "unit:YalaTests/Paridad3EstadisticasReportes/ComparativaPorIdentificadorTests + webapp/test/paridad3-estadisticas-reportes — 2026-12-30 (YAL-876, EST-51 y EST-49): dos cuentas, categorías, subcategorías o etiquetas que se llaman igual son dos filas en la Comparativa, cada una comparada con lo suyo; lo que no tiene categoría o cuenta sigue junto. En la web, la Comparativa filtra como Estadísticas y una fila abre en Registros lo mismo que suma.",
+  "lastVerified": "2026-12-30",
+  "codeGlobs": [
+    "Yala/App/Logic/Calculators/PivotTableCalculator.swift"
+  ]
+}

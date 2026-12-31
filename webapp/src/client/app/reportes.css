@@ -3,6 +3,18 @@
    mejora. Ámbar: un gasto que subió. Siempre con flecha o signo. La barra de período es la de Registros
    (`registros-filtros.css`). */
 
+/* «Filtros», al lado del período; «Exportar», al final. */
+.rep-barra :is(.per, .exp) {
+  order: 0;
+}
+.rep-barra .per {
+  flex: 0 1 auto;
+}
+@media (min-width: 761px) {
+  .rep-barra .exp {
+    margin-left: auto;
+  }
+}
 .rep-frase {
   display: flex;
   flex-wrap: wrap;
@@ -478,6 +490,17 @@ button.rep-mv:hover {
   white-space: normal;
   /* `break-word` y no `anywhere`: la columna guarda el ancho de su palabra más larga y, si no cabe, la tabla se desliza. */
   overflow-wrap: break-word;
+}
+.rep-tabla tfoot .rep-nom {
+  max-width: 340px;
+}
+.rep-nom small {
+  display: block;
+  margin-top: 2px;
+  color: var(--ink2);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.35;
 }
 .rep-flecha {
   flex: none;

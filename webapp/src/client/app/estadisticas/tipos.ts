@@ -2,12 +2,12 @@
  * Lo que contesta `/api/estadisticas` (`worker/lecturas/estadisticas.ts`) y el estado de la pantalla. Solo tipos y
  * funciones puras: lo usan el Worker, la página y las pruebas.
  *
- * Lo elegido en la pantalla (período, pestaña, filtros…) va en el historial, en el hueco del texto buscado, como los
- * filtros de Registros: Atrás y recargar lo conservan, y en la dirección no aparece nada.
+ * Lo elegido en la pantalla (período, pestaña, filtros…) va en la dirección, para que un enlace abra lo mismo (EST-41), y entero en
+ * el historial, en el hueco del texto buscado: el importe y la nota solo van ahí, porque en la dirección no se escriben nunca.
  */
 import { escribirPeriodo, leerPeriodo, type Calendario, type Periodo } from "../../../worker/lecturas/periodos";
 import type { Contra } from "../../../worker/lecturas/estadisticas";
-import { CON_LADOS, poner, valores, type Filtros } from "../api";
+import { CON_LADOS, filtrosDeDireccion, poner, valores, type Filtros } from "../api";
 
 /** Qué lado del dinero reparte Distribución. */
 export const LADOS = ["gasto", "ingreso", "ambos"] as const;
@@ -160,23 +160,34 @@ export function guardarEstado(e: EstadoEst): string {
   return JSON.stringify({ ...e, periodo: escribirPeriodo(e.periodo) });
 }
 
-/** Lo contrario. Lo que no se entienda (un texto de otra sección, una versión vieja) queda como al entrar. */
-export function leerEstado(guardado: string): EstadoEst {
-  let g: Partial<Record<keyof EstadoEst, unknown>> = {};
+/** ¿Es un estado guardado y no el texto de otra sección? */
+function guardadoComo(texto: string): Partial<Record<keyof EstadoEst, unknown>> | null {
   try {
-    g = (JSON.parse(guardado) ?? {}) as typeof g;
+    const g: unknown = JSON.parse(texto);
+    return typeof g === "object" && g !== null ? g : null;
   } catch {
-    // No es un estado.
+    return null;
   }
-  const uno = <T extends string>(de: readonly T[], v: unknown, si: T): T => (de.includes(v as T) ? (v as T) : si);
-  const f = (typeof g.filtros === "object" && g.filtros !== null ? g.filtros : {}) as Record<string, unknown>;
+}
+
+/** De lo que venga, los filtros que tienen Estadísticas y la Comparativa. */
+export function filtrosDeEst(f: Readonly<Record<string, unknown>>): Filtros {
   let filtros: Filtros = {};
   for (const clave of CON_LADOS.filter((c) => (FILTROS_EST as readonly string[]).includes(c))) {
     for (const k of [clave, `no_${clave}`] as const) if (typeof f[k] === "string") filtros = poner(filtros, k, f[k] as string);
   }
   for (const k of FILTROS_EST_SUELTOS) if (typeof f[k] === "string") filtros = poner(filtros, k, f[k] as string);
   // Una transferencia no cuenta en Estadísticas: ese tipo, traído de Registros, la dejaría vacía.
-  filtros = poner(filtros, "tipo", valores(filtros, "tipo").filter((x) => x === "gasto" || x === "ingreso"));
+  return poner(filtros, "tipo", valores(filtros, "tipo").filter((x) => x === "gasto" || x === "ingreso"));
+}
+
+/** Lo contrario. Lo que no se entienda (un texto de otra sección, una versión vieja) queda como al entrar. */
+export function leerEstado(guardado: string): EstadoEst {
+  return entender(guardadoComo(guardado) ?? {});
+}
+
+function entender(g: Partial<Record<keyof EstadoEst, unknown>>): EstadoEst {
+  const uno = <T extends string>(de: readonly T[], v: unknown, si: T): T => (de.includes(v as T) ? (v as T) : si);
   const lado = uno(LADOS, g.lado, INICIAL.lado);
   const dim = uno(DIMENSIONES, g.dim, INICIAL.dim);
   return {
@@ -184,8 +195,34 @@ export function leerEstado(guardado: string): EstadoEst {
     tab: uno(TABS, g.tab, INICIAL.tab),
     lado,
     dim: dimensionDe(lado, dim),
-    filtros,
+    filtros: filtrosDeEst((typeof g.filtros === "object" && g.filtros !== null ? g.filtros : {}) as Record<string, unknown>),
     ...(g.contra === "anterior" || g.contra === "anio" ? { contra: g.contra } : {}),
+  };
+}
+
+/**
+ * El estado al entrar: lo guardado en el historial o, si se llega por un enlace, lo que dice la dirección. Sin período en ninguno de
+ * los dos, el de la app (`porDefecto`).
+ */
+export function estadoAlEntrar(guardado: string, q: Readonly<Record<string, string>>, porDefecto: Periodo): EstadoEst {
+  const enHistorial = guardadoComo(guardado);
+  // Con qué se compara puede venir de otra pantalla y no estar en el historial: al recargar, lo dice la dirección.
+  const g = enHistorial ? { contra: q.contra, ...enHistorial } : { periodo: q.periodo, tab: q.pestana, lado: q.lado, dim: q.dim, contra: q.contra, filtros: filtrosDeDireccion(q) };
+  const e = entender(g);
+  return leerPeriodo(typeof g.periodo === "string" ? g.periodo : null) ? e : { ...e, periodo: porDefecto };
+}
+
+/** Lo que va en la dirección. Lo de siempre no se escribe; `contraDeSiempre`: con qué se compara si no se dice nada. */
+export function direccionDeEst(e: EstadoEst, porDefecto: Periodo, contraDeSiempre: Contra = "anterior"): Record<string, string | undefined> {
+  const periodo = escribirPeriodo(e.periodo);
+  const contra = e.contra ?? contraDeSiempre;
+  return {
+    pestana: e.tab === INICIAL.tab ? undefined : e.tab,
+    periodo: periodo === escribirPeriodo(porDefecto) ? undefined : periodo,
+    contra: contra === "anterior" && contraDeSiempre === "anterior" ? undefined : contra,
+    lado: e.lado === INICIAL.lado ? undefined : e.lado,
+    dim: e.dim === INICIAL.dim ? undefined : e.dim,
+    ...e.filtros,
   };
 }
 

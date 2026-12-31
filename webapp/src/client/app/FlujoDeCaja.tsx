@@ -384,7 +384,7 @@ export function FlujoDeCaja({ dir, home, refresco }: { dir: Direccion; home: Sec
   }
 
   const { meses, divisa } = data;
-  const elegir = (m: MesDelFlujo) => nav().ir(escribirDireccion({ sec: "reportes", q: { ...dir.q, mes: m.tipo === "hoy" ? undefined : m.mes.slice(0, 7) } }, home), { reemplazar: true });
+  const elegir = (m: MesDelFlujo) => nav().ir(escribirDireccion({ sec: "reportes", q: { ...dir.q, mes: m.tipo === "hoy" ? undefined : m.mes.slice(0, 7) } }, home), { reemplazar: true, texto: nav().paso().texto });
   const abrir = (l: FilaLinea) => nav().abrir({ tipo: "flujo-linea", id: l.id, mes: elegido.mes });
   const agregar = (lado: "ingresos" | "gastos") => (
     <button type="button" className="flu-mas" onClick={() => nav().abrir({ tipo: "flujo-agregar", lado })}>

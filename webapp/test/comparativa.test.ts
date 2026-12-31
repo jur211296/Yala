@@ -7,6 +7,7 @@
  */
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { statsPeriods } from "../../shared-core/src/logic/stats";
+import type { Filtros } from "../src/client/app/api";
 import type { Estadisticas } from "../src/client/app/estadisticas/tipos";
 import { aplanar, cambioMostrado, conQueSeCompara, construirArbol, DIMENSIONES, eligeContra, leerNiveles, mesesDeHistoria, netoDe, type Comparativa, type Mov, type Nodo, type Ref } from "../src/worker/lecturas/comparativa";
 import { anteriorA } from "../src/worker/lecturas/estadisticas";
@@ -33,7 +34,8 @@ const pantalla = (await import(/* @vite-ignore */ new URL("../src/client/app/Rep
   cifrasDe: (d: Pick<Comparativa, "arbol" | "neto">) => Record<"ingresos" | "gastos" | "neto" | "guardaste", { ahora: number | null; antes: number | null }>;
   loQueMovio: (c: readonly Nodo[], tope?: number) => { nodo: Nodo; cambio: number }[];
   loQueMasCambio: (c: readonly Nodo[]) => { nodo: Nodo; categoria: Nodo; cambio: number }[];
-  enRegistros: (camino: readonly Pick<Nodo, "dimension" | "clave">[], p: Periodo, home: string) => string | null;
+  filtrosDeFila: (camino: readonly Pick<Nodo, "dimension" | "clave">[], filtros: Filtros) => Filtros | null;
+  enRegistros: (filtros: Filtros | null, p: Periodo, home: string) => { url: string; texto: string } | null;
 };
 
 // ─── Las piezas de los tests de Swift ──────────────────────────────────────────────────────────────────────────
@@ -467,7 +469,7 @@ describe("la pantalla", () => {
     expect(filas[0]).toContain(tr.cambio);
     const gastos = filas.find((f) => f.startsWith(`1,${tr.gastos},`))!;
     expect(gastos).toBe(`1,${tr.gastos},PEN,220.00,80.00,140.00,175.00`);
-    expect(filas.at(-1)).toBe(`,${tr.flujoNeto},PEN,4780.00,-80.00,4860.00,6075.00`);
+    expect(filas.at(-1)).toBe(`,${tr.teQuedo},PEN,4780.00,-80.00,4860.00,6075.00`);
     // Sin período anterior, sin sus columnas.
     const todo = await leer("periodo=todo");
     expect(pantalla.csvComparativa(todo, "2027-01-15").split("\n")[0]!.split(",")).toHaveLength(4);
@@ -515,7 +517,7 @@ describe("lo que dice la pantalla de los datos", () => {
   });
 
   it("una fila lleva a Registros solo si su filtro cabe en la dirección", () => {
-    const ir = (...c: [Nodo["dimension"], string | null][]) => pantalla.enRegistros(c.map(([dimension, clave]) => ({ dimension, clave })), { tipo: "mes" }, "panel");
+    const ir = (...c: [Nodo["dimension"], string | null][]) => pantalla.enRegistros(pantalla.filtrosDeFila(c.map(([dimension, clave]) => ({ dimension, clave })), {}), { tipo: "mes" }, "panel")?.url ?? null;
     const q = (u: string | null) => Object.fromEntries(new URL(u!, "https://x").searchParams);
     expect(q(ir(["tipo", "gasto"], ["categoria", "c1"], ["subcategoria", "s1"]))).toEqual({ periodo: "mes", categoria: "s1" });
     expect(q(ir(["tipo", "gasto"], ["cuenta", "k1"], ["categoria", "c1"]))).toEqual({ periodo: "mes", cuenta: "k1", categoria: "c1" });

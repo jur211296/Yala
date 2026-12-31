@@ -2,11 +2,12 @@
 
 <!-- INDICE:inicio — generado por scripts/indexar_doc.py, no editar a mano -->
 
-## Índice (179 entradas)
+## Índice (180 entradas)
 
-> **No hace falta leer este fichero entero** — son 403 KB. Localiza la entrada
+> **No hace falta leer este fichero entero** — son 404 KB. Localiza la entrada
 > aquí y salta a ella.
 
+- `2026-12-30` [Paridad app y web: invitar a un grupo, el Resumen, la Bandeja web y cuatro atajos del iPhone](#2026-12-30-paridad-app-y-web-invitar-a-un-grupo-el-resumen-la-bandeja-web-y-cuatro-atajos-del-iphone)
 - `2026-12-30` [Devoluciones de un gasto: se ligan desde el ingreso (propuesta E)](#2026-12-30-devoluciones-de-un-gasto-se-ligan-desde-el-ingreso-propuesta-e)
 - `2026-12-30` [Los seis arreglos de fluidez del iPhone 14 van en dos sesiones](#2026-12-30-los-seis-arreglos-de-fluidez-del-iphone-14-van-en-dos-sesiones)
 - `2026-12-30` [Dividir una boleta: la IA interpreta el dictado completo, y un descuento a toda la cuenta](#2026-12-30-dividir-una-boleta-la-ia-interpreta-el-dictado-completo-y-un-descuento-a-toda-la-cuenta)
@@ -205,6 +206,21 @@ Cada decisión sigue esta estructura:
 ---
 
 ## Decisiones Activas
+
+### [2026-12-30] Paridad app y web: invitar a un grupo, el Resumen, la Bandeja web y cuatro atajos del iPhone
+
+**Contexto:** cuatro respuestas de Jürgen del 30-dic (17:58, 17:59 y 19:25) a dudas de la paridad, capturadas en el chat. Las registra la sesión
+de YAL-876, que no las construye.
+**Decisión:**
+1. **Grupos:** cualquier administrador puede invitar, en el iPhone y en la web. Hasta ahora el iPhone solo dejaba al creador.
+2. **Resumen:** la app sube a la cuenta los interruptores de Ajustes › Resumen y la web los respeta. Lo construye YAL-875 (PR #1821).
+3. **Bandeja web:** solo la franja «Por vencer» con pagos planificados, y los avisos más adelante; la app sube la marca «Sugerido por Yala IA» y la
+web la enseña; se llama «Bandeja» en los dos lados; y con la Bandeja web vacía sale ya la tarjeta «Conecta tu IA», con pasos para Claude, ChatGPT
+o Grok.
+4. **En el iPhone (YAL-885), por encolar:** sumar y restar en el monto con una fila «+» y «−» sobre el teclado (A); usar un favorito en un toque
+deslizando la fila (B); un audio ya grabado, con «Elegir un audio» en la hoja de voz y recibiendo notas de voz desde Compartir (C); y dividir una
+boleta sin foto eligiendo al entrar foto, dictar o escribir (A).
+**Estado:** Activa
 
 ### [2026-12-30] Devoluciones de un gasto: se ligan desde el ingreso (propuesta E)
 

@@ -44,9 +44,9 @@ describe("REG-23 · el filtro te sigue", () => {
     // En el Panel no se veía ninguno: lo de Registros sigue.
     expect(combinar({ periodo: MES, filtros: { categoria: "comida" } }, "panel", MES, {}).filtros).toEqual({ categoria: "comida" });
   });
-  it("Reportes recibe solo el período; sin nada elegido, y en las demás secciones, la dirección de siempre", () => {
+  it("Reportes recibe el período y los filtros (EST-49); sin nada elegido, y en las demás secciones, la dirección de siempre", () => {
     const c = combinar(null, "registros", PASADO, { cuenta: "bcp" });
-    expect(destinoCompartido("reportes", "panel", c)).toEqual({ url: "/reportes?periodo=pasado", texto: "" });
+    expect(destinoCompartido("reportes", "panel", c)).toEqual({ url: "/reportes?periodo=pasado&cuenta=bcp", texto: empaquetar({ texto: "", filtros: { cuenta: "bcp" } }) });
     expect(destinoCompartido("cuentas", "panel", c)).toEqual({ url: "/cuentas", texto: "" });
     expect(destinoCompartido("registros", "panel", null)).toEqual({ url: "/registros", texto: "" });
     expect(destinoCompartido("panel", "panel", { periodo: MES, filtros: {} })).toEqual({ url: "/", texto: "" });

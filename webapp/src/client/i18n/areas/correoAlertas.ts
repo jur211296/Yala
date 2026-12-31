@@ -141,6 +141,20 @@ const T_ES = {
     vacio: "Sin notificaciones",
     vacioNota: "Configura recordatorios para mantener tus finanzas al día",
     nota: "Los avisos los programa tu iPhone: un cambio hecho aquí llega cuando Yala se sincroniza allí.",
+    proximo: {
+      semana: {
+        expenses: fmt("El %1$@ a las %2$@, con lo que gastaste del %3$@ al %4$@"),
+        income: fmt("El %1$@ a las %2$@, con lo que recibiste del %3$@ al %4$@"),
+        topCategory: fmt("El %1$@ a las %2$@, con tu mayor gasto del %3$@ al %4$@"),
+        balance: fmt("El %1$@ a las %2$@, con tu saldo al %3$@"),
+      },
+      mes: {
+        expenses: fmt("El %1$@ a las %2$@, con lo que gastaste en %3$@"),
+        income: fmt("El %1$@ a las %2$@, con lo que recibiste en %3$@"),
+        topCategory: fmt("El %1$@ a las %2$@, con tu mayor gasto de %3$@"),
+        balance: fmt("El %1$@ a las %2$@, con tu saldo al cierre de %3$@"),
+      },
+    },
   },
   errores: {
     nombre: "Escribe un nombre de hasta 30 caracteres.",
@@ -277,6 +291,20 @@ const T_ES_419: Textos = {
     vacio: "Sin notificaciones",
     vacioNota: "Configura recordatorios para mantener tus finanzas al día",
     nota: "Los avisos los programa tu iPhone: un cambio hecho aquí llega cuando Yala se sincroniza allí.",
+    proximo: {
+      semana: {
+        expenses: fmt("El %1$@ a las %2$@, con lo que gastaste del %3$@ al %4$@"),
+        income: fmt("El %1$@ a las %2$@, con lo que recibiste del %3$@ al %4$@"),
+        topCategory: fmt("El %1$@ a las %2$@, con tu mayor gasto del %3$@ al %4$@"),
+        balance: fmt("El %1$@ a las %2$@, con tu saldo al %3$@"),
+      },
+      mes: {
+        expenses: fmt("El %1$@ a las %2$@, con lo que gastaste en %3$@"),
+        income: fmt("El %1$@ a las %2$@, con lo que recibiste en %3$@"),
+        topCategory: fmt("El %1$@ a las %2$@, con tu mayor gasto de %3$@"),
+        balance: fmt("El %1$@ a las %2$@, con tu saldo al cierre de %3$@"),
+      },
+    },
   },
   errores: {
     nombre: "Escribe un nombre de hasta 30 caracteres.",
@@ -411,6 +439,20 @@ const T_ES_AR: Textos = {
     vacio: "Sin notificaciones",
     vacioNota: "Configurá recordatorios para mantener tus finanzas al día",
     nota: "Los avisos los programa tu iPhone: un cambio hecho aquí llega cuando Yala se sincroniza allí.",
+    proximo: {
+      semana: {
+        expenses: fmt("El %1$@ a las %2$@, con lo que gastaste del %3$@ al %4$@"),
+        income: fmt("El %1$@ a las %2$@, con lo que recibiste del %3$@ al %4$@"),
+        topCategory: fmt("El %1$@ a las %2$@, con tu mayor gasto del %3$@ al %4$@"),
+        balance: fmt("El %1$@ a las %2$@, con tu saldo al %3$@"),
+      },
+      mes: {
+        expenses: fmt("El %1$@ a las %2$@, con lo que gastaste en %3$@"),
+        income: fmt("El %1$@ a las %2$@, con lo que recibiste en %3$@"),
+        topCategory: fmt("El %1$@ a las %2$@, con tu mayor gasto de %3$@"),
+        balance: fmt("El %1$@ a las %2$@, con tu saldo al cierre de %3$@"),
+      },
+    },
   },
   errores: {
     nombre: "Escribí un nombre de hasta 30 caracteres.",
@@ -545,6 +587,20 @@ const T_ES_ES: Textos = {
     vacio: "Sin notificaciones",
     vacioNota: "Configura recordatorios para mantener tus finanzas al día",
     nota: "Los avisos los programa tu iPhone: un cambio hecho aquí llega cuando Yala se sincroniza allí.",
+    proximo: {
+      semana: {
+        expenses: fmt("El %1$@ a las %2$@, con lo que gastaste del %3$@ al %4$@"),
+        income: fmt("El %1$@ a las %2$@, con lo que recibiste del %3$@ al %4$@"),
+        topCategory: fmt("El %1$@ a las %2$@, con tu mayor gasto del %3$@ al %4$@"),
+        balance: fmt("El %1$@ a las %2$@, con tu saldo al %3$@"),
+      },
+      mes: {
+        expenses: fmt("El %1$@ a las %2$@, con lo que gastaste en %3$@"),
+        income: fmt("El %1$@ a las %2$@, con lo que recibiste en %3$@"),
+        topCategory: fmt("El %1$@ a las %2$@, con tu mayor gasto de %3$@"),
+        balance: fmt("El %1$@ a las %2$@, con tu saldo al cierre de %3$@"),
+      },
+    },
   },
   errores: {
     nombre: "Escribe un nombre de hasta 30 caracteres.",
@@ -679,6 +735,20 @@ const T_EN: Textos = {
     vacio: "No notifications",
     vacioNota: "Set up reminders to keep your finances on track",
     nota: "Your iPhone schedules the alerts: a change made here arrives when Yala syncs there.",
+    proximo: {
+      semana: {
+        expenses: fmt("On %1$@ at %2$@, with what you spent from %3$@ to %4$@"),
+        income: fmt("On %1$@ at %2$@, with what you received from %3$@ to %4$@"),
+        topCategory: fmt("On %1$@ at %2$@, with your biggest expense from %3$@ to %4$@"),
+        balance: fmt("On %1$@ at %2$@, with your balance as of %3$@"),
+      },
+      mes: {
+        expenses: fmt("On %1$@ at %2$@, with what you spent in %3$@"),
+        income: fmt("On %1$@ at %2$@, with what you received in %3$@"),
+        topCategory: fmt("On %1$@ at %2$@, with your biggest expense in %3$@"),
+        balance: fmt("On %1$@ at %2$@, with your balance at the close of %3$@"),
+      },
+    },
   },
   errores: {
     nombre: "Enter a name of up to 30 characters.",
@@ -813,6 +883,20 @@ const T_EN_GB: Textos = {
     vacio: "No notifications",
     vacioNota: "Set up reminders to keep your finances on track",
     nota: "Your iPhone schedules the alerts: a change made here arrives when Yala syncs there.",
+    proximo: {
+      semana: {
+        expenses: fmt("On %1$@ at %2$@, with what you spent from %3$@ to %4$@"),
+        income: fmt("On %1$@ at %2$@, with what you received from %3$@ to %4$@"),
+        topCategory: fmt("On %1$@ at %2$@, with your biggest expense from %3$@ to %4$@"),
+        balance: fmt("On %1$@ at %2$@, with your balance as of %3$@"),
+      },
+      mes: {
+        expenses: fmt("On %1$@ at %2$@, with what you spent in %3$@"),
+        income: fmt("On %1$@ at %2$@, with what you received in %3$@"),
+        topCategory: fmt("On %1$@ at %2$@, with your biggest expense in %3$@"),
+        balance: fmt("On %1$@ at %2$@, with your balance at the close of %3$@"),
+      },
+    },
   },
   errores: {
     nombre: "Enter a name of up to 30 characters.",
@@ -947,6 +1031,20 @@ const T_PT: Textos = {
     vacio: "Sem notificações",
     vacioNota: "Crie notificações para receber lembretes",
     nota: "Quem agenda os avisos é o seu iPhone: uma mudança feita aqui chega quando o Yala sincroniza lá.",
+    proximo: {
+      semana: {
+        expenses: fmt("Na %1$@ às %2$@, com o que você gastou de %3$@ a %4$@"),
+        income: fmt("Na %1$@ às %2$@, com o que você recebeu de %3$@ a %4$@"),
+        topCategory: fmt("Na %1$@ às %2$@, com seu maior gasto de %3$@ a %4$@"),
+        balance: fmt("Na %1$@ às %2$@, com seu saldo em %3$@"),
+      },
+      mes: {
+        expenses: fmt("Em %1$@ às %2$@, com o que você gastou em %3$@"),
+        income: fmt("Em %1$@ às %2$@, com o que você recebeu em %3$@"),
+        topCategory: fmt("Em %1$@ às %2$@, com seu maior gasto de %3$@"),
+        balance: fmt("Em %1$@ às %2$@, com seu saldo no fechamento de %3$@"),
+      },
+    },
   },
   errores: {
     nombre: "Escreva um nome de até 30 caracteres.",
@@ -1081,6 +1179,20 @@ const T_PT_BR: Textos = {
     vacio: "Sem notificações",
     vacioNota: "Crie notificações para receber lembretes",
     nota: "Quem agenda os avisos é o seu iPhone: uma mudança feita aqui chega quando o Yala sincroniza lá.",
+    proximo: {
+      semana: {
+        expenses: fmt("Na %1$@ às %2$@, com o que você gastou de %3$@ a %4$@"),
+        income: fmt("Na %1$@ às %2$@, com o que você recebeu de %3$@ a %4$@"),
+        topCategory: fmt("Na %1$@ às %2$@, com seu maior gasto de %3$@ a %4$@"),
+        balance: fmt("Na %1$@ às %2$@, com seu saldo em %3$@"),
+      },
+      mes: {
+        expenses: fmt("Em %1$@ às %2$@, com o que você gastou em %3$@"),
+        income: fmt("Em %1$@ às %2$@, com o que você recebeu em %3$@"),
+        topCategory: fmt("Em %1$@ às %2$@, com seu maior gasto de %3$@"),
+        balance: fmt("Em %1$@ às %2$@, com seu saldo no fechamento de %3$@"),
+      },
+    },
   },
   errores: {
     nombre: "Escreva um nome de até 30 caracteres.",
@@ -1215,6 +1327,20 @@ const T_PT_PT: Textos = {
     vacio: "Sem notificações",
     vacioNota: "Configura lembretes para manteres as tuas finanças em dia",
     nota: "Quem agenda os avisos é o teu iPhone: uma alteração feita aqui chega quando o Yala sincroniza lá.",
+    proximo: {
+      semana: {
+        expenses: fmt("Na %1$@ às %2$@, com o que gastaste de %3$@ a %4$@"),
+        income: fmt("Na %1$@ às %2$@, com o que recebeste de %3$@ a %4$@"),
+        topCategory: fmt("Na %1$@ às %2$@, com o teu maior gasto de %3$@ a %4$@"),
+        balance: fmt("Na %1$@ às %2$@, com o teu saldo em %3$@"),
+      },
+      mes: {
+        expenses: fmt("A %1$@ às %2$@, com o que gastaste em %3$@"),
+        income: fmt("A %1$@ às %2$@, com o que recebeste em %3$@"),
+        topCategory: fmt("A %1$@ às %2$@, com o teu maior gasto de %3$@"),
+        balance: fmt("A %1$@ às %2$@, com o teu saldo no fecho de %3$@"),
+      },
+    },
   },
   errores: {
     nombre: "Escreve um nome com até 30 caracteres.",
@@ -1349,6 +1475,20 @@ const T_FR: Textos = {
     vacio: "Aucune notification",
     vacioNota: "Crée des notifications pour recevoir des rappels",
     nota: "C'est ton iPhone qui programme les rappels : une modification faite ici arrive quand Yala s'y synchronise.",
+    proximo: {
+      semana: {
+        expenses: fmt("Le %1$@ à %2$@, avec ce que tu as dépensé du %3$@ au %4$@"),
+        income: fmt("Le %1$@ à %2$@, avec ce que tu as reçu du %3$@ au %4$@"),
+        topCategory: fmt("Le %1$@ à %2$@, avec ta plus grosse dépense du %3$@ au %4$@"),
+        balance: fmt("Le %1$@ à %2$@, avec ton solde au %3$@"),
+      },
+      mes: {
+        expenses: fmt("Le %1$@ à %2$@, avec ce que tu as dépensé en %3$@"),
+        income: fmt("Le %1$@ à %2$@, avec ce que tu as reçu en %3$@"),
+        topCategory: fmt("Le %1$@ à %2$@, avec ta plus grosse dépense en %3$@"),
+        balance: fmt("Le %1$@ à %2$@, avec ton solde à la fin de %3$@"),
+      },
+    },
   },
   errores: {
     nombre: "Saisis un nom de 30 caractères maximum.",
@@ -1483,6 +1623,20 @@ const T_DE: Textos = {
     vacio: "Keine Benachrichtigungen",
     vacioNota: "Richte Erinnerungen ein, um deine Finanzen im Blick zu behalten",
     nota: "Die Erinnerungen plant dein iPhone: Eine Änderung hier kommt an, wenn Yala dort synchronisiert.",
+    proximo: {
+      semana: {
+        expenses: fmt("Am %1$@ um %2$@, mit deinen Ausgaben von %3$@ bis %4$@"),
+        income: fmt("Am %1$@ um %2$@, mit deinen Einnahmen von %3$@ bis %4$@"),
+        topCategory: fmt("Am %1$@ um %2$@, mit deiner größten Ausgabe von %3$@ bis %4$@"),
+        balance: fmt("Am %1$@ um %2$@, mit deinem Kontostand zum %3$@"),
+      },
+      mes: {
+        expenses: fmt("Am %1$@ um %2$@, mit deinen Ausgaben im %3$@"),
+        income: fmt("Am %1$@ um %2$@, mit deinen Einnahmen im %3$@"),
+        topCategory: fmt("Am %1$@ um %2$@, mit deiner größten Ausgabe im %3$@"),
+        balance: fmt("Am %1$@ um %2$@, mit deinem Kontostand Ende %3$@"),
+      },
+    },
   },
   errores: {
     nombre: "Gib einen Namen mit höchstens 30 Zeichen ein.",
@@ -1617,6 +1771,20 @@ const T_IT: Textos = {
     vacio: "Nessuna notifica",
     vacioNota: "Crea notifiche per ricevere promemoria",
     nota: "I promemoria li programma il tuo iPhone: una modifica fatta qui arriva quando Yala si sincronizza lì.",
+    proximo: {
+      semana: {
+        expenses: fmt("Il %1$@ alle %2$@, con quanto hai speso da %3$@ a %4$@"),
+        income: fmt("Il %1$@ alle %2$@, con quanto hai ricevuto da %3$@ a %4$@"),
+        topCategory: fmt("Il %1$@ alle %2$@, con la tua spesa più alta da %3$@ a %4$@"),
+        balance: fmt("Il %1$@ alle %2$@, con il tuo saldo a %3$@"),
+      },
+      mes: {
+        expenses: fmt("Il %1$@ alle %2$@, con quanto hai speso a %3$@"),
+        income: fmt("Il %1$@ alle %2$@, con quanto hai ricevuto a %3$@"),
+        topCategory: fmt("Il %1$@ alle %2$@, con la tua spesa più alta di %3$@"),
+        balance: fmt("Il %1$@ alle %2$@, con il tuo saldo alla fine di %3$@"),
+      },
+    },
   },
   errores: {
     nombre: "Scrivi un nome di massimo 30 caratteri.",
@@ -1751,6 +1919,20 @@ const T_NL: Textos = {
     vacio: "Geen notificaties",
     vacioNota: "Stel herinneringen in om je financiën op koers te houden",
     nota: "Je iPhone plant de meldingen: een wijziging hier komt aan wanneer Yala daar synchroniseert.",
+    proximo: {
+      semana: {
+        expenses: fmt("Op %1$@ om %2$@, met wat je uitgaf van %3$@ tot %4$@"),
+        income: fmt("Op %1$@ om %2$@, met wat je ontving van %3$@ tot %4$@"),
+        topCategory: fmt("Op %1$@ om %2$@, met je grootste uitgave van %3$@ tot %4$@"),
+        balance: fmt("Op %1$@ om %2$@, met je saldo op %3$@"),
+      },
+      mes: {
+        expenses: fmt("Op %1$@ om %2$@, met wat je uitgaf in %3$@"),
+        income: fmt("Op %1$@ om %2$@, met wat je ontving in %3$@"),
+        topCategory: fmt("Op %1$@ om %2$@, met je grootste uitgave in %3$@"),
+        balance: fmt("Op %1$@ om %2$@, met je saldo aan het eind van %3$@"),
+      },
+    },
   },
   errores: {
     nombre: "Vul een naam in van maximaal 30 tekens.",
@@ -1885,6 +2067,20 @@ const T_PL: Textos = {
     vacio: "Brak powiadomień",
     vacioNota: "Skonfiguruj przypomnienia, aby trzymać finanse w ryzach",
     nota: "Powiadomienia planuje twój iPhone: zmiana wprowadzona tutaj dotrze, gdy Yala się tam zsynchronizuje.",
+    proximo: {
+      semana: {
+        expenses: fmt("%1$@, %2$@: wydatki od %3$@ do %4$@"),
+        income: fmt("%1$@, %2$@: wpływy od %3$@ do %4$@"),
+        topCategory: fmt("%1$@, %2$@: największy wydatek od %3$@ do %4$@"),
+        balance: fmt("%1$@, %2$@: saldo na %3$@"),
+      },
+      mes: {
+        expenses: fmt("%1$@, %2$@: wydatki (%3$@)"),
+        income: fmt("%1$@, %2$@: wpływy (%3$@)"),
+        topCategory: fmt("%1$@, %2$@: największy wydatek (%3$@)"),
+        balance: fmt("%1$@, %2$@: saldo na koniec okresu (%3$@)"),
+      },
+    },
   },
   errores: {
     nombre: "Wpisz nazwę do 30 znaków.",
@@ -2019,6 +2215,20 @@ const T_JA: Textos = {
     vacio: "通知はありません",
     vacioNota: "リマインダーを設定して資産管理を続けましょう",
     nota: "通知のスケジュールは iPhone が管理します。ここでの変更は、Yala が iPhone で同期したときに反映されます。",
+    proximo: {
+      semana: {
+        expenses: fmt("%1$@ %2$@に、%3$@〜%4$@の支出をお知らせします"),
+        income: fmt("%1$@ %2$@に、%3$@〜%4$@の収入をお知らせします"),
+        topCategory: fmt("%1$@ %2$@に、%3$@〜%4$@でいちばん使ったものをお知らせします"),
+        balance: fmt("%1$@ %2$@に、%3$@時点の残高をお知らせします"),
+      },
+      mes: {
+        expenses: fmt("%1$@ %2$@に、%3$@の支出をお知らせします"),
+        income: fmt("%1$@ %2$@に、%3$@の収入をお知らせします"),
+        topCategory: fmt("%1$@ %2$@に、%3$@でいちばん使ったものをお知らせします"),
+        balance: fmt("%1$@ %2$@に、%3$@末の残高をお知らせします"),
+      },
+    },
   },
   errores: {
     nombre: "30文字以内で名前を入力してください。",
@@ -2153,6 +2363,20 @@ const T_ZH_HANS: Textos = {
     vacio: "无通知",
     vacioNota: "设置提醒以保持你的财务正轨",
     nota: "提醒由你的 iPhone 安排：在这里所做的更改会在 Yala 于 iPhone 上同步后生效。",
+    proximo: {
+      semana: {
+        expenses: fmt("%1$@ %2$@，告诉你 %3$@ 至 %4$@ 的支出"),
+        income: fmt("%1$@ %2$@，告诉你 %3$@ 至 %4$@ 的收入"),
+        topCategory: fmt("%1$@ %2$@，告诉你 %3$@ 至 %4$@ 最大的支出"),
+        balance: fmt("%1$@ %2$@，告诉你截至 %3$@ 的余额"),
+      },
+      mes: {
+        expenses: fmt("%1$@ %2$@，告诉你%3$@的支出"),
+        income: fmt("%1$@ %2$@，告诉你%3$@的收入"),
+        topCategory: fmt("%1$@ %2$@，告诉你%3$@最大的支出"),
+        balance: fmt("%1$@ %2$@，告诉你%3$@底的余额"),
+      },
+    },
   },
   errores: {
     nombre: "请输入不超过 30 个字符的名称。",

@@ -225,6 +225,9 @@ struct PivotTableCalculator {
         let iconName: String?
         let colorHex: String?
         let isIncome: Bool
+        /// La categoría, subcategoría, etiqueta o cuenta de la fila. Dos que se llamen igual son dos filas, como en la web: sin
+        /// esto, dos cuentas «Ahorros» con el mismo ícono y color salían sumadas en una (EST-51).
+        var entity: AnyHashable?
         /// La fila es una tarjeta con varias divisas entera («Por tarjeta»): se suma en la divisa preferida.
         var isAccountCard: Bool = false
     }
@@ -276,13 +279,15 @@ struct PivotTableCalculator {
             let label = tx.category?.name ?? L10n.Report.uncategorized
             let icon = tx.category?.iconName
             let color = tx.category?.colorHex
-            return [GroupKey(label: label, iconName: icon, colorHex: color, isIncome: isIncome)]
+            return [GroupKey(
+                label: label, iconName: icon, colorHex: color, isIncome: isIncome, entity: tx.category?.persistentModelID)]
 
         case .subcategoria:
             let label = tx.subcategory?.name ?? L10n.Report.noSubcategory
             let icon = tx.subcategory?.iconName
             let color = tx.subcategory?.colorHex ?? tx.category?.colorHex
-            return [GroupKey(label: label, iconName: icon, colorHex: color, isIncome: isIncome)]
+            return [GroupKey(
+                label: label, iconName: icon, colorHex: color, isIncome: isIncome, entity: tx.subcategory?.persistentModelID)]
 
         case .etiqueta:
             // CSV-mirror SSOT: resuelve UUIDs via `tagsByID` (catalog del caller).
@@ -296,7 +301,8 @@ struct PivotTableCalculator {
                     label: tag.name,
                     iconName: tag.iconName,
                     colorHex: tag.colorHex,
-                    isIncome: inheritedIsIncome
+                    isIncome: inheritedIsIncome,
+                    entity: tag.persistentModelID
                 )
             }
 
@@ -304,12 +310,13 @@ struct PivotTableCalculator {
             if let card = cards.card(of: tx.account) {
                 return [GroupKey(
                     label: card.name, iconName: card.iconName, colorHex: card.colorHex,
-                    isIncome: isIncome, isAccountCard: true)]
+                    isIncome: isIncome, entity: card.persistentModelID, isAccountCard: true)]
             }
             let label = tx.account?.name ?? L10n.Report.noAccount
             let icon = tx.account?.iconName
             let color = tx.account?.colorHex
-            return [GroupKey(label: label, iconName: icon, colorHex: color, isIncome: isIncome)]
+            return [GroupKey(
+                label: label, iconName: icon, colorHex: color, isIncome: isIncome, entity: tx.account?.persistentModelID)]
 
         case .divisa:
             let currency = tx.currencyCode

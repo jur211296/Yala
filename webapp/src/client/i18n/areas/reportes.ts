@@ -12,7 +12,6 @@ interface Base {
   comparativa: string;
   ingresos: string;
   gastos: string;
-  flujoNeto: string;
   sinDatos: string;
   sinDatosExplica: string;
   sinCategoria: string;
@@ -35,6 +34,8 @@ interface Base {
   nuevo: string;
   teQuedo: string;
   teFalto: string;
+  /** Qué es el neto y cuánto fue antes: %1$@ el período y %2$@ el dinero. `…Dias`: un tramo de días, con su artículo. */
+  neto: { resta: string; quedo: string; falto: string; quedoDias: string; faltoDias: string };
   nombre: string;
   exportar: string;
   /** «Qué movió tu gasto»: el título y la leyenda. */
@@ -72,10 +73,12 @@ interface Base {
 
 const fmt = (s: string, ...v: string[]) => v.reduce((out, x, i) => out.replace(`%${i + 1}$@`, x), s).replace("%@", v[0] ?? "");
 
-function textos({ punto, puntos, ...b }: Base) {
+function textos({ punto, puntos, neto, ...b }: Base) {
+  const conNeto = (plantilla: string) => (cuando: string, dinero: string) => fmt(plantilla, cuando, dinero);
   return {
     ...b,
     conAnio: (x: string) => fmt(b.conAnio, x),
+    neto: { resta: neto.resta, quedo: conNeto(neto.quedo), falto: conNeto(neto.falto), quedoDias: conNeto(neto.quedoDias), faltoDias: conNeto(neto.faltoDias) },
     comparado: (a: string, x: string) => fmt(b.comparado, a, x),
     enMes: (mes: string) => fmt(b.enMes, mes),
     /** Un cambio en puntos; `n` ya escrito en el idioma de la página. */
@@ -89,7 +92,6 @@ const ES_BASE: Base = {
   comparativa: "Comparativa",
   ingresos: "Ingresos",
   gastos: "Gastos",
-  flujoNeto: "Flujo neto",
   sinDatos: "Sin datos",
   sinDatosExplica: "No hay registros en este período",
   sinCategoria: "Sin categoría",
@@ -110,6 +112,7 @@ const ES_BASE: Base = {
   nuevo: "nuevo",
   teQuedo: "Te quedó",
   teFalto: "Te faltó",
+  neto: { resta: "Ingresos menos gastos.", quedo: "Ingresos menos gastos. En %1$@ te quedaron %2$@.", falto: "Ingresos menos gastos. En %1$@ te faltaron %2$@.", quedoDias: "Ingresos menos gastos. El %1$@ te quedaron %2$@.", faltoDias: "Ingresos menos gastos. El %1$@ te faltaron %2$@." },
   nombre: "Nombre",
   exportar: "Exportar a CSV",
   queMovio: "Qué movió tu gasto",
@@ -143,7 +146,6 @@ const EN_BASE: Base = {
   comparativa: "Comparative",
   ingresos: "Income",
   gastos: "Expenses",
-  flujoNeto: "Net flow",
   sinDatos: "No data",
   sinDatosExplica: "No records in this period",
   sinCategoria: "Uncategorized",
@@ -164,6 +166,7 @@ const EN_BASE: Base = {
   nuevo: "new",
   teQuedo: "Left over",
   teFalto: "Short by",
+  neto: { resta: "Income minus expenses.", quedo: "Income minus expenses. In %1$@ you had %2$@ left over.", falto: "Income minus expenses. In %1$@ you were short by %2$@.", quedoDias: "Income minus expenses. Over %1$@ you had %2$@ left over.", faltoDias: "Income minus expenses. Over %1$@ you were short by %2$@." },
   nombre: "Name",
   exportar: "Export to CSV",
   queMovio: "What moved your spending",
@@ -197,7 +200,6 @@ const PT_BR_BASE: Base = {
   comparativa: "Comparativo",
   ingresos: "Receitas",
   gastos: "Despesas",
-  flujoNeto: "Fluxo líquido",
   sinDatos: "Sem dados",
   sinDatosExplica: "Nenhum registro neste período",
   sinCategoria: "Sem categoria",
@@ -218,6 +220,7 @@ const PT_BR_BASE: Base = {
   nuevo: "novo",
   teQuedo: "Sobrou",
   teFalto: "Faltou",
+  neto: { resta: "Receitas menos despesas.", quedo: "Receitas menos despesas. Em %1$@ sobraram %2$@.", falto: "Receitas menos despesas. Em %1$@ faltaram %2$@.", quedoDias: "Receitas menos despesas. No período de %1$@ sobraram %2$@.", faltoDias: "Receitas menos despesas. No período de %1$@ faltaram %2$@." },
   nombre: "Nome",
   exportar: "Exportar para CSV",
   queMovio: "O que mudou nos seus gastos",
@@ -257,7 +260,6 @@ export const TEXTOS: PorIdioma<Reportes> = {
     comparativa: "Vergleich",
     ingresos: "Einnahmen",
     gastos: "Ausgaben",
-    flujoNeto: "Netto-Cashflow",
     sinDatos: "Keine Daten",
     sinDatosExplica: "Keine Einträge in diesem Zeitraum",
     sinCategoria: "Ohne Kategorie",
@@ -278,6 +280,7 @@ export const TEXTOS: PorIdioma<Reportes> = {
     nuevo: "neu",
     teQuedo: "Übrig geblieben",
     teFalto: "Gefehlt",
+    neto: { resta: "Einnahmen minus Ausgaben.", quedo: "Einnahmen minus Ausgaben. In %1$@ blieben dir %2$@.", falto: "Einnahmen minus Ausgaben. In %1$@ fehlten dir %2$@.", quedoDias: "Einnahmen minus Ausgaben. Im Zeitraum %1$@ blieben dir %2$@.", faltoDias: "Einnahmen minus Ausgaben. Im Zeitraum %1$@ fehlten dir %2$@." },
     nombre: "Name",
     exportar: "Als CSV exportieren",
     queMovio: "Was deine Ausgaben verändert hat",
@@ -309,7 +312,6 @@ export const TEXTOS: PorIdioma<Reportes> = {
     comparativa: "Comparatif",
     ingresos: "Revenus",
     gastos: "Dépenses",
-    flujoNeto: "Flux net",
     sinDatos: "Aucune donnée",
     sinDatosExplica: "Aucun enregistrement pour cette période",
     sinCategoria: "Non catégorisé",
@@ -330,6 +332,7 @@ export const TEXTOS: PorIdioma<Reportes> = {
     nuevo: "nouveau",
     teQuedo: "Il t'est resté",
     teFalto: "Il t'a manqué",
+    neto: { resta: "Revenus moins dépenses.", quedo: "Revenus moins dépenses. En %1$@, il t'est resté %2$@.", falto: "Revenus moins dépenses. En %1$@, il t'a manqué %2$@.", quedoDias: "Revenus moins dépenses. Sur la période du %1$@, il t'est resté %2$@.", faltoDias: "Revenus moins dépenses. Sur la période du %1$@, il t'a manqué %2$@." },
     nombre: "Nom",
     exportar: "Exporter en CSV",
     queMovio: "Ce qui a fait bouger tes dépenses",
@@ -361,7 +364,6 @@ export const TEXTOS: PorIdioma<Reportes> = {
     comparativa: "Comparativo",
     ingresos: "Entrate",
     gastos: "Spese",
-    flujoNeto: "Flusso netto",
     sinDatos: "Nessun dato",
     sinDatosExplica: "Nessun record in questo periodo",
     sinCategoria: "Senza categoria",
@@ -382,6 +384,7 @@ export const TEXTOS: PorIdioma<Reportes> = {
     nuevo: "nuovo",
     teQuedo: "Ti è rimasto",
     teFalto: "Ti è mancato",
+    neto: { resta: "Entrate meno uscite.", quedo: "Entrate meno uscite. A %1$@ ti sono rimasti %2$@.", falto: "Entrate meno uscite. A %1$@ ti sono mancati %2$@.", quedoDias: "Entrate meno uscite. Nel periodo %1$@ ti sono rimasti %2$@.", faltoDias: "Entrate meno uscite. Nel periodo %1$@ ti sono mancati %2$@." },
     nombre: "Nome",
     exportar: "Esporta in CSV",
     queMovio: "Cosa ha mosso le tue spese",
@@ -413,7 +416,6 @@ export const TEXTOS: PorIdioma<Reportes> = {
     comparativa: "比較",
     ingresos: "収入",
     gastos: "支出",
-    flujoNeto: "純フロー",
     sinDatos: "データなし",
     sinDatosExplica: "この期間に記録はありません",
     sinCategoria: "未分類",
@@ -434,6 +436,7 @@ export const TEXTOS: PorIdioma<Reportes> = {
     nuevo: "新規",
     teQuedo: "残った額",
     teFalto: "足りなかった額",
+    neto: { resta: "収入から支出を引いた額です。", quedo: "収入から支出を引いた額です。%1$@は%2$@残りました。", falto: "収入から支出を引いた額です。%1$@は%2$@足りませんでした。", quedoDias: "収入から支出を引いた額です。%1$@は%2$@残りました。", faltoDias: "収入から支出を引いた額です。%1$@は%2$@足りませんでした。" },
     nombre: "名前",
     exportar: "CSVにエクスポート",
     queMovio: "支出が動いた理由",
@@ -465,7 +468,6 @@ export const TEXTOS: PorIdioma<Reportes> = {
     comparativa: "Vergelijking",
     ingresos: "Inkomsten",
     gastos: "Uitgaven",
-    flujoNeto: "Nettostroom",
     sinDatos: "Geen gegevens",
     sinDatosExplica: "Geen boekingen in deze periode",
     sinCategoria: "Zonder categorie",
@@ -486,6 +488,7 @@ export const TEXTOS: PorIdioma<Reportes> = {
     nuevo: "nieuw",
     teQuedo: "Overgebleven",
     teFalto: "Tekort",
+    neto: { resta: "Inkomsten min uitgaven.", quedo: "Inkomsten min uitgaven. In %1$@ hield je %2$@ over.", falto: "Inkomsten min uitgaven. In %1$@ kwam je %2$@ tekort.", quedoDias: "Inkomsten min uitgaven. In de periode %1$@ hield je %2$@ over.", faltoDias: "Inkomsten min uitgaven. In de periode %1$@ kwam je %2$@ tekort." },
     nombre: "Naam",
     exportar: "Exporteren naar CSV",
     queMovio: "Wat je uitgaven veranderde",
@@ -517,7 +520,6 @@ export const TEXTOS: PorIdioma<Reportes> = {
     comparativa: "Porównawczy",
     ingresos: "Dochody",
     gastos: "Wydatki",
-    flujoNeto: "Przepływ netto",
     sinDatos: "Brak danych",
     sinDatosExplica: "Brak wpisów w tym okresie",
     sinCategoria: "Bez kategorii",
@@ -538,6 +540,7 @@ export const TEXTOS: PorIdioma<Reportes> = {
     nuevo: "nowe",
     teQuedo: "Zostało ci",
     teFalto: "Zabrakło ci",
+    neto: { resta: "Dochody minus wydatki.", quedo: "Dochody minus wydatki. W okresie %1$@ zostało ci %2$@.", falto: "Dochody minus wydatki. W okresie %1$@ zabrakło ci %2$@.", quedoDias: "Dochody minus wydatki. W okresie %1$@ zostało ci %2$@.", faltoDias: "Dochody minus wydatki. W okresie %1$@ zabrakło ci %2$@." },
     nombre: "Nazwa",
     exportar: "Eksportuj do CSV",
     queMovio: "Co zmieniło twoje wydatki",
@@ -585,7 +588,6 @@ export const TEXTOS: PorIdioma<Reportes> = {
     comparativa: "对比",
     ingresos: "收入",
     gastos: "支出",
-    flujoNeto: "净流量",
     sinDatos: "无数据",
     sinDatosExplica: "本时间段无记录",
     sinCategoria: "未分类",
@@ -606,6 +608,7 @@ export const TEXTOS: PorIdioma<Reportes> = {
     nuevo: "新增",
     teQuedo: "结余",
     teFalto: "缺口",
+    neto: { resta: "收入减去支出。", quedo: "收入减去支出。%1$@结余%2$@。", falto: "收入减去支出。%1$@缺口%2$@。", quedoDias: "收入减去支出。%1$@结余%2$@。", faltoDias: "收入减去支出。%1$@缺口%2$@。" },
     nombre: "名称",
     exportar: "导出为 CSV",
     queMovio: "是什么影响了你的支出",

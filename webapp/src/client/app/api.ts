@@ -1535,6 +1535,25 @@ export interface Estado {
   campo?: CampoDeBusqueda;
 }
 
+/** Cómo es un valor de cada filtro que cabe en la dirección. El importe y la nota no están: ahí no se escriben nunca. */
+const EN_DIRECCION: Readonly<Record<ConLados | "tipo", RegExp>> = {
+  cuenta: /^[0-9a-f-]{36}$/i,
+  categoria: /^[0-9a-f-]{36}$/i,
+  etiqueta: /^[0-9a-f-]{36}$/i,
+  necesidad: /^(esencial|prioritaria|opcional|sin_clasificacion)$/,
+  divisa: /^[A-Z]{3}$/,
+  tipo: /^(gasto|ingreso|transferencia)$/,
+};
+
+/** Los filtros de un enlace. Un valor que no vale se quita: el servidor rechazaría la consulta entera. */
+export function filtrosDeDireccion(q: Readonly<Record<string, string>>): Filtros {
+  let f: Filtros = {};
+  for (const [clave, forma] of Object.entries(EN_DIRECCION) as [ConLados | "tipo", RegExp][]) {
+    for (const k of clave === "tipo" ? ([clave] as const) : ([clave, `no_${clave}`] as const)) f = poner(f, k, (q[k] ?? "").split(",").filter((x) => forma.test(x)));
+  }
+  return f;
+}
+
 const EMPAQUETADO = '{"filtros":';
 
 export function empaquetar({ texto, filtros, campo }: Estado): string {

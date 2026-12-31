@@ -1,7 +1,7 @@
 /**
  * El filtro te sigue entre pantallas (REG-23, YAL-864), como en la app (`SessionState`): el período y los filtros que se eligen en
- * el Panel, en Registros o en Estadísticas valen al entrar en las otras dos. Reportes comparte solo el período, porque su
- * Comparativa no filtra. Viven en la pestaña del navegador y se van al cerrar sesión.
+ * el Panel, en Registros, en Estadísticas o en la Comparativa de Reportes valen al entrar en las demás. Viven en la pestaña del
+ * navegador y se van al cerrar sesión.
  *
  * - Se comparte lo que la persona ELIGE con el período, la hoja de filtros o los chips. Lo que trae una gráfica, un enlace o la
  *   búsqueda, no: ir a ver los gastos de un día no deja el Panel en ese día.
@@ -12,7 +12,7 @@
  */
 import { escribirPeriodo, leerPeriodo, type Periodo } from "../../worker/lecturas/periodos";
 import { empaquetar, poner, valores, type ClaveFiltro, type Filtros } from "./api";
-import { FILTROS_EST, FILTROS_EST_SUELTOS, guardarEstado } from "./estadisticas/tipos";
+import { direccionDeEst, FILTROS_EST, FILTROS_EST_SUELTOS, filtrosDeEst, guardarEstado, type EstadoEst } from "./estadisticas/tipos";
 import { escribirDireccion, pathOf, type Sec } from "./navegacion";
 import { periodoInicial } from "./preferencias";
 
@@ -22,12 +22,14 @@ const CLAVE = "yala.filtros.compartidos";
 export const FILTROS_PANEL = ["cuenta", "necesidad", "etiqueta", "divisa"] as const;
 
 const conSuSin = (claves: readonly string[]) => claves.flatMap((c) => [c, `no_${c}`]) as ClaveFiltro[];
+const DE_EST = [...conSuSin(FILTROS_EST), ...FILTROS_EST_SUELTOS];
 /** Qué filtros tiene cada pantalla. «Hormiga» no está: son las compras de una tarjeta, no algo que se elija. */
 const SUYOS = {
   panel: conSuSin(FILTROS_PANEL),
-  estadisticas: [...conSuSin(FILTROS_EST), ...FILTROS_EST_SUELTOS],
+  estadisticas: DE_EST,
   registros: [...conSuSin(["cuenta", "categoria", "etiqueta", "necesidad", "divisa"]), "tipo", "monto", "nota"],
-  reportes: [],
+  // La Comparativa filtra con la hoja de Estadísticas (EST-49).
+  reportes: DE_EST,
 } as const satisfies Partial<Record<Sec, readonly ClaveFiltro[]>>;
 export type PantallaConFiltros = keyof typeof SUYOS;
 
@@ -45,8 +47,8 @@ export function combinar(antes: Compartido | null, pantalla: PantallaConFiltros,
   const claves: readonly ClaveFiltro[] = SUYOS[pantalla];
   const suyos = solo(filtros, claves);
   const losQuito = Object.keys(suyos).length === 0 && Object.keys(solo(previos, claves)).length > 0;
-  // «Transferencia» no se ve en Estadísticas: si allí no se tocó el tipo, se guarda para las demás como cualquier otro que no tiene.
-  const sinTocar = pantalla === "estadisticas" && previos.tipo && poner({}, "tipo", valores(previos, "tipo").filter((x) => x !== "transferencia")).tipo === filtros.tipo;
+  // «Transferencia» no se ve en Estadísticas ni en la Comparativa: si allí no se tocó el tipo, se guarda para las demás como cualquier otro que no tiene.
+  const sinTocar = (pantalla === "estadisticas" || pantalla === "reportes") && previos.tipo && poner({}, "tipo", valores(previos, "tipo").filter((x) => x !== "transferencia")).tipo === filtros.tipo;
   const tipo = sinTocar ? { tipo: previos.tipo } : {};
   return { periodo, filtros: losQuito ? {} : { ...solo(previos, (Object.keys(previos) as ClaveFiltro[]).filter((k) => !claves.includes(k))), ...suyos, ...tipo } };
 }
@@ -97,6 +99,11 @@ export function guardarEstadoPanel(e: Compartido): string {
   return JSON.stringify({ panel: 1, periodo: escribirPeriodo(e.periodo), filtros: e.filtros });
 }
 
+/** Estadísticas en ese estado: su dirección, para compartirla, y todo lo elegido para el historial. */
+export function haciaEstadisticas(e: EstadoEst, contraDeSiempre?: EstadoEst["contra"]): { url: string; texto: string } {
+  return { url: escribirDireccion({ sec: "estadisticas", q: direccionDeEst(e, periodoInicial(), contraDeSiempre) }, "panel"), texto: guardarEstado(e) };
+}
+
 /** A dónde lleva el menú: la sección con lo compartido puesto o, si no hay nada elegido, la de siempre. */
 export function destinoCompartido(sec: Sec, home: Sec, de: Compartido | null = memoria): { url: string; texto: string } {
   const plana = { url: pathOf(sec, home), texto: "" };
@@ -110,10 +117,12 @@ export function destinoCompartido(sec: Sec, home: Sec, de: Compartido | null = m
     case "panel":
       return { ...plana, texto: guardarEstadoPanel({ periodo: de.periodo, filtros }) };
     case "estadisticas":
-      return { ...plana, texto: guardarEstado({ tab: "resumen", lado: "gasto", dim: "categorias", periodo: de.periodo, filtros }) };
+      return haciaEstadisticas({ tab: "resumen", lado: "gasto", dim: "categorias", periodo: de.periodo, filtros: filtrosDeEst(filtros) });
     case "registros":
       return { url: escribirDireccion({ sec, q: { periodo: deSiempre ? undefined : periodo, cuenta: filtros.cuenta, categoria: filtros.categoria } }, home), texto: empaquetar({ texto: "", filtros }) };
-    case "reportes":
-      return { ...plana, url: escribirDireccion({ sec, q: { periodo: deSiempre ? undefined : periodo } }, home) };
+    case "reportes": {
+      const suyos = filtrosDeEst(filtros);
+      return { url: escribirDireccion({ sec, q: { periodo: deSiempre ? undefined : periodo, ...suyos } }, home), texto: empaquetar({ texto: "", filtros: suyos }) };
+    }
   }
 }
