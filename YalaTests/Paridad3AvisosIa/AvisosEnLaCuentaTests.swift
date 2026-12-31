@@ -134,4 +134,13 @@ struct AvisosQueLleganTests {
         }())
         #expect(grupo.bool(forKey: Ajustes24Almacen.claveMigrado))
     }
+
+    @Test("Cerrar sesión, empezar de cero y entrar por un grupo vacían también el App Group", arguments: [
+        "Yala/Utils/DataWipeService.swift", "Yala/Services/Groups/GroupsOnlySignUpPreferenceReset.swift",
+    ])
+    func quienCambiaDePersonaLoVacia(_ ruta: String) throws {
+        let raiz = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let codigo = try String(contentsOf: raiz.appendingPathComponent(ruta), encoding: .utf8)
+        #expect(codigo.contains("AvisosEnLaCuenta.borrarDelGrupo("))
+    }
 }
