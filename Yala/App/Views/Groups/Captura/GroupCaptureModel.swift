@@ -133,7 +133,8 @@ final class GroupCaptureModel {
                 }
                 heard = text
                 processingStep = 1
-                let response = try await ReceiptSplitService.shared.readNote(text: text, currency: currencyContext)
+                let response = try await ReceiptSplitService.shared.readNote(
+                    text: text, currency: currencyContext, people: travellingPeople)
                 apply(response)
             } catch {
                 handle(error)
@@ -168,7 +169,8 @@ final class GroupCaptureModel {
                 let response = try await ReceiptSplitService.shared.readPhoto(
                     image: image,
                     phrase: currentPhrase,
-                    currency: currencyContext
+                    currency: currencyContext,
+                    people: travellingPeople
                 )
                 apply(response)
             } catch {
@@ -206,7 +208,8 @@ final class GroupCaptureModel {
             }
             #endif
             do {
-                let response = try await ReceiptSplitService.shared.readNote(text: note, currency: currencyContext)
+                let response = try await ReceiptSplitService.shared.readNote(text: note, currency: currencyContext,
+                                                                              people: travellingPeople)
                 apply(response)
             } catch {
                 handle(error)
@@ -242,7 +245,8 @@ final class GroupCaptureModel {
                 heard = text
                 onHeard(text)
                 processingStep = 1
-                let response = try await ReceiptSplitService.shared.readNote(text: text, currency: currencyContext)
+                let response = try await ReceiptSplitService.shared.readNote(
+                    text: text, currency: currencyContext, people: travellingPeople)
                 apply(response)
             } catch {
                 handle(error)
@@ -293,6 +297,9 @@ final class GroupCaptureModel {
             ReceiptPeopleMatcher.Member(id: $0.id.uuidString, name: $0.displayName, isCurrentUser: $0.id.uuidString == currentMemberID)
         }
     }
+
+    /// Los miembros que viajan con la frase para que la IA diga quién es quién: todos, o ninguno sin el permiso que lo dice.
+    private var travellingPeople: [ReceiptPeopleMatcher.Member] { ReceiptNamesConsent.travelling(matcherMembers) }
 
     private func apply(_ response: ReceiptSplitResponse) {
         guard !Task.isCancelled else { return }

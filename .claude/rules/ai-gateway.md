@@ -69,6 +69,10 @@ clave `aiDataConsentVersion`; decisión 1 de Jürgen): el texto dice que con la 
 cuentas y las reglas de captura, nunca saldos ni números. Quien aceptó el anterior sigue con la foto de siempre (sin
 nombres en iCloud privado) y la hoja de la foto le vuelve a pedir el permiso UNA vez (`CuentaSolaReglasHoja`,
 `aiDataConsentAskedVersion`; «Ahora no» cuenta). Los demás permisos de IA no tienen versión todavía.
+**Y `AIConsentRevision.receiptNames = 2` es el mismo permiso con una frase más (YAL-908, 31-dic-2026)**: al dividir una boleta
+viajan los nombres de las personas. Aceptar escribe 2, pero lo de siempre (voz, foto, Bandeja con IA, Apple Pay) sigue
+mirando `processing = 1`: subirlo lo apagaría a quien no volviera a aceptar. Solo los nombres de la boleta miran el 2
+(`ReceiptNamesConsent`). ⇒ algo nuevo que añada una frase a ese texto usa su propia constante, no sube `processing`.
 
 ## El contrato de la tarea
 

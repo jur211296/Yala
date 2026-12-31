@@ -1666,7 +1666,7 @@ final class AppBootstrapper {
         // alert de consentimiento (no graba/transcribe; solo abre la vista).
         if UITestHooks.aiConsent {
             appPreferences.aiDataConsentAccepted = true
-            appPreferences.aiDataConsentVersion = AIConsentRevision.processing
+            appPreferences.aiDataConsentVersion = AIConsentRevision.receiptNames
         }
         if UITestHooks.insightsAIConsent {
             appPreferences.aiInsightsConsentAccepted = true

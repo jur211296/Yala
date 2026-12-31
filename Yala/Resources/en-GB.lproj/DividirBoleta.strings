@@ -102,6 +102,10 @@
 "dividirBoleta.extra.share" = "How it's split";
 "dividirBoleta.extra.value" = "Value";
 "dividirBoleta.extra.editHint" = "Tap to change the name, amount or split.";
+"dividirBoleta.discount.add" = "Add a discount";
+"dividirBoleta.discount.percentName" = "Discount %d %%";
+"dividirBoleta.discount.tooBig" = "The discount is more than what was ordered.";
+"dividirBoleta.review.extrasSection" = "Tip, charges and discounts";
 "dividirBoleta.review.whoPaysMenu" = "Who pays for it";
 "dividirBoleta.review.extrasFooter" = "Tap one to edit it. What's printed on the receipt isn't added until you choose how to split it.";
 "dividirBoleta.line.chipCount" = "%1$d of %2$d · %3$@";

@@ -38,6 +38,8 @@ struct DividirBoletaFlowView: View {
     @State private var showDictation = false
     @State private var showAIConsentAlert = false
     @State private var pendingAIInput: PendingAIInput = .image
+    /// El aviso es el de los nombres de la boleta (el permiso de foto ya está): al cancelar se lee sin mandarlos.
+    @State private var isAskingForNames = false
 
     @State private var shareItem: DividirBoletaShareItem?
 
@@ -85,7 +87,7 @@ struct DividirBoletaFlowView: View {
             ImageCameraPicker(onFinish: cameraFinished)
                 .ignoresSafeArea()
         }
-        .aiConsentAlert(isPresented: $showAIConsentAlert, pendingInput: $pendingAIInput) { _ in
+        .aiConsentAlert(isPresented: $showAIConsentAlert, pendingInput: $pendingAIInput, onDeclined: declinedConsent) { _ in
             model.split()
         }
         .proUpgradeSheet(isPresented: $showUpgrade, feature: .imageInput, context: .proFeature)
@@ -203,10 +205,25 @@ struct DividirBoletaFlowView: View {
     /// El permiso de datos de IA es el de foto y voz: sin él, se pide antes de la primera lectura.
     private func requestRead() {
         guard appPreferences.hasCurrentAIDataConsent || model.readPhase == .read else {
+            isAskingForNames = false
             pendingAIInput = .image
             showAIConsentAlert = true
             return
         }
+        // Los nombres de las personas viajan con la frase: a quien aceptó el texto anterior se le pide una vez más.
+        guard !model.hasPhraseToRead || model.readPhase == .read || !appPreferences.asksForReceiptNames else {
+            isAskingForNames = true
+            pendingAIInput = .image
+            showAIConsentAlert = true
+            return
+        }
+        model.split()
+    }
+
+    private func declinedConsent() {
+        guard isAskingForNames else { return }
+        isAskingForNames = false
+        appPreferences.declineReceiptNames()
         model.split()
     }
 

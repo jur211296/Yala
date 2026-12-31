@@ -57,6 +57,8 @@ struct GroupAIChatView: View {
     @State private var showsReview = false
     @State private var showUpgrade = false
     @State private var showAIConsentAlert = false
+    /// El aviso es el de los nombres de la boleta (`ReceiptNamesConsent`): al cancelar se sigue sin mandarlos.
+    @State private var isAskingForNames = false
     @State private var pendingAIInput: PendingAIInput = .voice
     /// Lo que se manda en cuanto se acepte el consentimiento: un texto, o `nil` para abrir el micro.
     @State private var awaitingConsentText: String?
@@ -99,13 +101,8 @@ struct GroupAIChatView: View {
         .presentationDragIndicator(.visible)
         .interactiveDismissDisabled(model.isBusy || isRecording)
         .announcesEntryPhase(isThinking ? EntryPhaseFeedbackLogic.announcement(title: L10n.Voice.understanding) : "")
-        .aiConsentAlert(isPresented: $showAIConsentAlert, pendingInput: $pendingAIInput) { _ in
-            if let text = awaitingConsentText {
-                awaitingConsentText = nil
-                send(text)
-            } else {
-                Task { await startRecording() }
-            }
+        .aiConsentAlert(isPresented: $showAIConsentAlert, pendingInput: $pendingAIInput, onDeclined: declinedConsent) { _ in
+            resumeAfterConsent()
         }
         .proUpgradeSheet(
             isPresented: $showUpgrade, feature: .voiceInput, context: .proFeature,
@@ -402,13 +399,32 @@ struct GroupAIChatView: View {
     // MARK: - Acciones
 
     private func requestSend(_ text: String) {
-        guard appPreferences.hasCurrentAIDataConsent else {
+        let asksForNames = appPreferences.asksForReceiptNames
+        guard appPreferences.hasCurrentAIDataConsent, !asksForNames else {
+            isAskingForNames = asksForNames
             awaitingConsentText = text
             pendingAIInput = .voice
             showAIConsentAlert = true
             return
         }
         send(text)
+    }
+
+    /// Con el permiso contestado, sigue con lo que se iba a hacer: mandar el texto o abrir el micro.
+    private func resumeAfterConsent() {
+        if let text = awaitingConsentText {
+            awaitingConsentText = nil
+            send(text)
+        } else {
+            Task { await startRecording() }
+        }
+    }
+
+    private func declinedConsent() {
+        guard isAskingForNames else { return }
+        isAskingForNames = false
+        appPreferences.declineReceiptNames()
+        resumeAfterConsent()
     }
 
     private func send(_ text: String) {
@@ -420,7 +436,9 @@ struct GroupAIChatView: View {
     }
 
     private func requestRecording() {
-        guard appPreferences.hasCurrentAIDataConsent else {
+        let asksForNames = appPreferences.asksForReceiptNames
+        guard appPreferences.hasCurrentAIDataConsent, !asksForNames else {
+            isAskingForNames = asksForNames
             awaitingConsentText = nil
             pendingAIInput = .voice
             showAIConsentAlert = true

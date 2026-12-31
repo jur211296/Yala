@@ -102,6 +102,10 @@
 "dividirBoleta.extra.share" = "Cómo se reparte";
 "dividirBoleta.extra.value" = "Valor";
 "dividirBoleta.extra.editHint" = "Toca para cambiar el nombre, el monto o el reparto.";
+"dividirBoleta.discount.add" = "Añadir descuento";
+"dividirBoleta.discount.percentName" = "Descuento %d %%";
+"dividirBoleta.discount.tooBig" = "El descuento es mayor que lo consumido.";
+"dividirBoleta.review.extrasSection" = "Propina, cargos y descuentos";
 "dividirBoleta.review.whoPaysMenu" = "Quién lo paga";
 "dividirBoleta.review.extrasFooter" = "Toca uno para editarlo. Lo impreso en la boleta no se suma hasta que elijas cómo se reparte.";
 "dividirBoleta.line.chipCount" = "%1$d de %2$d · %3$@";

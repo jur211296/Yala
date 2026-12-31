@@ -131,7 +131,8 @@ struct CuentaSolaReglasHoja: ViewModifier {
 
     private func answerConsent(accepted: Bool) {
         appPreferences.aiDataConsentAskedVersion = AIConsentRevision.processing
-        if accepted { appPreferences.aiDataConsentVersion = AIConsentRevision.processing }
+        // El aviso enseña el texto de hoy, que incluye los nombres de una boleta.
+        if accepted { appPreferences.aiDataConsentVersion = AIConsentRevision.receiptNames }
     }
 }
 

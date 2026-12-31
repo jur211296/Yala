@@ -273,10 +273,40 @@ describe("receipt · cómo se reparte un cargo (chargeSplit)", () => {
     expect(swift).toContain("- chargeSplit:");
     expect(swift).toContain('"equal"');
     expect(swift).toContain('"proportional"');
-    expect(swift).toMatch(/"people": \[\], "chargeSplit": null\}/);
+    expect(swift).toMatch(/"people": \[\], "chargeSplit": null, "assigned": null\}/);
   });
 
   it("la app lo decodifica opcional: el gateway desplegado hoy no lo manda", () => {
     expect(swift).toMatch(/var chargeSplit: String\? = nil/);
+  });
+});
+
+/**
+ * YAL-908 (Jürgen, 30-dic-2026): dictó «Llano» y «Raquel» en una boleta con Gianno y Raqs y nadie los reconoció. La app
+ * manda los nombres de la boleta y la IA contesta en `assigned` a quién corresponde cada línea. Golden del contrato entre
+ * el esquema, el prompt y el decodificador de la app.
+ */
+describe("receipt · a quién corresponde cada línea (assigned)", () => {
+  const swift = readFileSync(new URL("../../Yala/App/Services/ReceiptSplitService.swift", import.meta.url) as unknown as string, "utf8");
+
+  it("el esquema estricto lo exige en cada línea y admite null: sin lista de personas no hay a quién elegir", async () => {
+    for (const [body, task] of [[RECEIPT_PHOTO, "receipt.photo"], [RECEIPT_TEXT, "receipt.voice"]] as const) {
+      sent.length = 0;
+      await chat(body, { "X-Yala-Task": task }, "pro");
+      const line = (sent[0]?.json as Record<string, any>).response_format.json_schema.schema.properties.lines.items;
+      expect(line.required).toContain("assigned");
+      expect(line.properties.assigned).toEqual({ type: ["array", "null"], items: { type: "string" } });
+      // El modo estricto de OpenAI exige que toda propiedad esté en `required`.
+      expect([...line.required].sort()).toEqual(Object.keys(line.properties).sort());
+    }
+  });
+
+  it("el prompt de la app lo pide, y sin lista de personas es null", () => {
+    expect(swift).toContain("- assigned:");
+    expect(swift).toContain("People on this bill");
+  });
+
+  it("la app lo decodifica opcional: el gateway desplegado hoy no lo manda", () => {
+    expect(swift).toMatch(/var assigned: \[String\]\? = nil/);
   });
 });

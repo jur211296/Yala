@@ -102,6 +102,10 @@
 "dividirBoleta.extra.share" = "Comment c'est partagé";
 "dividirBoleta.extra.value" = "Valeur";
 "dividirBoleta.extra.editHint" = "Touchez pour changer le nom, le montant ou le partage.";
+"dividirBoleta.discount.add" = "Ajouter une remise";
+"dividirBoleta.discount.percentName" = "Remise %d %%";
+"dividirBoleta.discount.tooBig" = "La remise dépasse ce qui a été consommé.";
+"dividirBoleta.review.extrasSection" = "Pourboire, frais et remises";
 "dividirBoleta.review.whoPaysMenu" = "Qui le paie";
 "dividirBoleta.review.extrasFooter" = "Touchez-en un pour le modifier. Ce qui est imprimé sur le ticket ne compte qu'une fois le partage choisi.";
 "dividirBoleta.line.chipCount" = "%1$d sur %2$d · %3$@";

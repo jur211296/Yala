@@ -35,6 +35,8 @@ struct GroupVoiceCaptureView: View {
     @State private var selectedDetent: PresentationDetent = .medium
     @State private var showUpgrade = false
     @State private var showAIConsentAlert = false
+    /// El aviso es el de los nombres de la boleta (`ReceiptNamesConsent`): al cancelar se escucha y se lee sin mandarlos.
+    @State private var isAskingForNames = false
     @State private var pendingAIInput: PendingAIInput = .voice
     @State private var showRecordAgainConfirmation = false
 
@@ -81,7 +83,7 @@ struct GroupVoiceCaptureView: View {
             isPresented: $showRecordAgainConfirmation,
             onDiscard: recordAgain
         )
-        .aiConsentAlert(isPresented: $showAIConsentAlert, pendingInput: $pendingAIInput) { _ in
+        .aiConsentAlert(isPresented: $showAIConsentAlert, pendingInput: $pendingAIInput, onDeclined: declinedConsent) { _ in
             Task { await startListening() }
         }
         .proUpgradeSheet(
@@ -244,12 +246,21 @@ struct GroupVoiceCaptureView: View {
 
     /// El consentimiento de datos de IA es el mismo de foto y voz: sin él, se pide antes de abrir el micrófono.
     private func requestListening() async {
-        guard appPreferences.hasCurrentAIDataConsent else {
+        let asksForNames = appPreferences.asksForReceiptNames
+        guard appPreferences.hasCurrentAIDataConsent, !asksForNames else {
+            isAskingForNames = asksForNames
             pendingAIInput = .voice
             showAIConsentAlert = true
             return
         }
         await startListening()
+    }
+
+    private func declinedConsent() {
+        guard isAskingForNames else { return }
+        isAskingForNames = false
+        appPreferences.declineReceiptNames()
+        Task { await startListening() }
     }
 
     private func startListening() async {

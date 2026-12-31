@@ -102,6 +102,10 @@
 "dividirBoleta.extra.share" = "Jak dzielimy";
 "dividirBoleta.extra.value" = "Wartość";
 "dividirBoleta.extra.editHint" = "Dotknij, aby zmienić nazwę, kwotę lub podział.";
+"dividirBoleta.discount.add" = "Dodaj rabat";
+"dividirBoleta.discount.percentName" = "Rabat %d %%";
+"dividirBoleta.discount.tooBig" = "Rabat jest większy niż wartość zamówienia.";
+"dividirBoleta.review.extrasSection" = "Napiwek, opłaty i rabaty";
 "dividirBoleta.review.whoPaysMenu" = "Kto za to płaci";
 "dividirBoleta.review.extrasFooter" = "Dotknij, aby edytować. To, co jest na paragonie, liczy się dopiero po wybraniu podziału.";
 "dividirBoleta.line.chipCount" = "%1$d z %2$d · %3$@";

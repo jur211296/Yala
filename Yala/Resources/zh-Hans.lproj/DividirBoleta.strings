@@ -102,6 +102,10 @@
 "dividirBoleta.extra.share" = "分摊方式";
 "dividirBoleta.extra.value" = "数值";
 "dividirBoleta.extra.editHint" = "点按可更改名称、金额或分摊方式。";
+"dividirBoleta.discount.add" = "添加折扣";
+"dividirBoleta.discount.percentName" = "折扣 %d %%";
+"dividirBoleta.discount.tooBig" = "折扣超过了消费金额。";
+"dividirBoleta.review.extrasSection" = "小费、费用和折扣";
 "dividirBoleta.review.whoPaysMenu" = "谁来付";
 "dividirBoleta.review.extrasFooter" = "点按即可编辑。小票上印的费用要选择分摊方式后才会计入。";
 "dividirBoleta.line.chipCount" = "%1$d/%2$d 人 · %3$@";
