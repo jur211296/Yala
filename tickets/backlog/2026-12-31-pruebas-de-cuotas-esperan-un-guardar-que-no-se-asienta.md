@@ -21,6 +21,8 @@ Para quien usa la app no cambia nada: el formulario guarda bien. Lo que falla es
 
 **Sospecha, sin medir.** `waitForSettledLayout` pide que el teclado acabe dentro de la ventana (`keyboard.frame.maxY <= windowMaxY + 0.5`). Si el teclado numérico mide más en iOS 27.2, la espera no se cumple nunca.
 
+**Pista del mismo día.** En el PR #1830, `Metas24UITests` cayó dos veces porque este simulador compartido no pintaba el teclado, y pasó en uno recién creado. Puede ser la misma causa: lo primero es repetir estas dos en un simulador nuevo.
+
 ## Cómo se sabe que está listo
 
 Las dos pruebas pasan tres veces seguidas en el simulador de la Mini y en el CI, y la espera sigue detectando un botón que se mueve.
