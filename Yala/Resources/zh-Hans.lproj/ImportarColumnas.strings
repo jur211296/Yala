@@ -1,0 +1,28 @@
+/*
+  ImportarColumnas.strings
+  Yala
+
+  Importar registros: elegir qué columna del archivo es cada dato (REG-58, paridad con Yala web, 30-dic-2026).
+  Tabla propia, fuera de Localizable.strings. Los textos son los de `webapp/src/client/i18n/areas/importar.ts`.
+*/
+
+"importColumns.title" = "每项数据在哪一列？";
+"importColumns.hint" = "我们根据第一行的名称选好了。如果不对，请修改。";
+"importColumns.notInFile" = "文件中没有";
+"importColumns.missing" = "请选择日期列和金额列以继续。";
+"importColumns.signHint" = "没有类型列时，支出带负号：-50.00。";
+"importColumns.continue" = "继续";
+"importColumns.field.date" = "日期";
+"importColumns.field.amount" = "金额";
+"importColumns.field.note" = "备注";
+"importColumns.field.currency" = "货币";
+"importColumns.field.kind" = "类型";
+"importColumns.field.account" = "账户";
+"importColumns.field.category" = "类别";
+"importColumns.field.subcategory" = "子类别";
+"importColumns.field.tags" = "标签";
+"importColumns.field.time" = "时间";
+"importColumns.field.exchange_rate" = "汇率";
+"importColumns.field.rate_currency" = "汇率的货币";
+"importColumns.field.need" = "需求";
+"importColumns.field.transfer_id" = "转账配对";
