@@ -138,6 +138,8 @@ enum FlujoProyeccionInteligente {
         var fijosAFuturo: [Fijo] = []
         /// Los aislados de la ventana: no entran en lo variable.
         let aisladosVentana: [Aislado]
+        /// Las devoluciones que salieron con un aislado, en negativo: quien quite los aislados las quita también.
+        var devolucionesDeAislados: [Aislado] = []
         /// Lo que se proyecta cada mes por lo variable: la mediana mensual sin fijos ni aislados. 0 en ingresos.
         let variable: Double
         /// Lo que mide un mes típico del lado, sin aislados (la mediana de los meses con algo), para reconocer un aislado
@@ -342,6 +344,7 @@ enum FlujoProyeccionInteligente {
             mesTipico: mesTipico(totalesPorMes(sinAislados, ventana: ventana)),
             mayorPorGrupo: mayorPorGrupo
         )
+        lado.devolucionesDeAislados = fuera.sorted().map { movs[$0] }.filter { $0.importe < 0 }.map { aislado($0) }
         lado.fijosAFuturo = fijosAFuturo.sorted { ($0.monto, nombreOrden($0)) > ($1.monto, nombreOrden($1)) }
         return lado
     }

@@ -114,7 +114,7 @@ enum LimiteDelPresupuestoEntrada {
                 let checked = BudgetsViewModel.budgetAmountChecked(
                     of: tx, in: budget.currencyCode, adjustment: adjustment, converter: converter
                 )
-                let importe = abs(checked.value)
+                let importe = BudgetsViewModel.spentContribution(checked.value)
                 total += importe
                 gastos.append(.init(importe: importe, grupo: grupo(de: tx), aproximado: checked.approximateMagnitude))
             }

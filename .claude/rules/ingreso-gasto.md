@@ -69,8 +69,8 @@ primera (van por magnitud), con ancho mínimo 0, y una tarta solo pinta lo posit
 
 **Los widgets de inicio, igual (YAL-740, 23-dic-2026)**: `WidgetInsightsLogic.netExpenseSlices` va con signo, el centro es el gasto
 del período y el porcentaje se mide contra `breakdownBase`, la copia de `BreakdownSide.base` para la extensión. Pin:
-`WidgetsConSignoTests`. Los desgloses que suman magnitudes (día de la semana, etiquetas y presupuestos) no son totales
-del período y no se tocaron: si alguno pasa a pintarse como el total del mes, alinéalo antes.
+`WidgetsConSignoTests`. Los desgloses que suman magnitudes (día de la semana y etiquetas) no son totales del período y no se
+tocaron: si alguno pasa a pintarse como el total del mes, alinéalo antes. Los presupuestos van con signo desde YAL-915 (abajo).
 
 **El flujo de dinero y las necesidades, también con signo (YAL-830, 29-dic-2026; sustituye «el Sankey suma magnitudes» del
 23-dic).** En `SankeyFlowCalculator` lo que queda en cero o negativo no se dibuja ni cuenta en su total, como en la web, y una
@@ -99,6 +99,16 @@ Planificación, la vista previa de Perfil, las alertas y la tarjeta del Panel ll
 saldo, con «Contar mi parte de los gastos de grupo», con la parte neta de los gastos de grupo). El Panel le pasa su
 `statsAdjustment`. El filtro de sesión NO entra: Planificación no lo mira. «Presupuestos en riesgo» de Observaciones
 usa la misma función (`BudgetsViewModel.calculateSpendingChecked`). Lo fija `PanelBudgetPlanningParityTests`.
+
+**Con signo, como todo total (YAL-915, 31-dic-2026).** Un importe positivo en una categoría de gasto es una devolución y resta:
+276 + 100 gastados y 85 devueltos son 291. Antes se sumaba el valor absoluto y decía 461. Si devolvieron más de lo gastado, lo
+gastado sale negativo y se enseña tal cual, con la barra vacía. ⇒ **lo que un movimiento suma en un presupuesto sale de
+`BudgetsViewModel.spentContribution`**, nunca de un `abs`: así van también el desglose, «Registros que cuentan», la gráfica por
+día, la historia, la propuesta de límite, la predicción y «dónde más pesa» de la nota. La marca «≈» sigue sumando magnitudes. **Quien
+quita un gasto aislado quita también su devolución** (límite según lo que gastas y predicción): si no, su mes sale negativo. En
+`shared-core` es `budgetExpenses` (`logic/budgets.ts`), que leen la web y el conector; el detalle de la web tiene su par en
+`valorEnElPresupuesto`. Pin: `YalaTests/DevolucionesEPresupuesto/`, `webapp/test/devoluciones-e-presupuesto/` y
+`mcp/test/devoluciones-e-presupuesto/`.
 
 **El mes de un presupuesto mensual: calendario, o el ciclo de «Mi mes» (YAL-27, 28-dic-2026).** El intervalo sale de
 `BudgetPeriodInterval.monthly(payCycle:)`. Van por ciclo solo Presupuestos con «Mi mes» puesto y los avisos de Estadísticas

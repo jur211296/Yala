@@ -302,8 +302,8 @@ final class SaludFinancieraDetalleCargador {
         var sumas: [Recorte.Filtro: (nombre: String, monto: Double)] = [:]
         for tx in BudgetsViewModel.filterTransactions(transactions, forBudget: budget, in: interval,
                                                       adjustment: adjustment) {
-            let monto = abs(BudgetsViewModel.budgetAmount(of: tx, in: budget.currencyCode, adjustment: adjustment,
-                                                          converter: converter))
+            let monto = BudgetsViewModel.spentContribution(BudgetsViewModel.budgetAmount(
+                of: tx, in: budget.currencyCode, adjustment: adjustment, converter: converter))
             let clave: Recorte.Filtro
             let nombre: String
             if let sub = tx.subcategory, tx.category != nil {

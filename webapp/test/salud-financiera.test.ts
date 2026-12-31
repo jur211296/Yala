@@ -47,9 +47,10 @@ const categoria = (s: string, is_income: boolean) => ({ sync_id: id(s), name: s,
 const CATEGORIAS = [categoria("Food", false), categoria("Comida", false), categoria("Sueldo", true)];
 
 let n = 0;
-/** Un movimiento a las 12:00 del día. Sin `cat`, «Food» (gasto), como `makeTx`. */
-function tx(amount: number, dia: string, o: Partial<TxRow> & { cat?: string } = {}): TxRow {
+/** Un movimiento a las 12:00 del día. Sin `cat`, un gasto de `monto` en «Food» (con signo: en positivo sería una devolución). */
+function tx(monto: number, dia: string, o: Partial<TxRow> & { cat?: string } = {}): TxRow {
   const { cat = "Food", ...resto } = o;
+  const amount = o.cat ? monto : -monto;
   n += 1;
   return {
     sync_id: `tx-${n}`,

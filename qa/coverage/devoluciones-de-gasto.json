@@ -1,0 +1,15 @@
+{
+  "area": "devoluciones-de-gasto",
+  "codeGlobs": [
+    "Yala/Seed/DevSeedBudgetRefund.swift",
+    "YalaUITests/DevolucionesEPresupuesto/**",
+    "YalaTests/DevolucionesEPresupuesto/**",
+    "mcp/test/devoluciones-e-presupuesto/**",
+    "webapp/test/devoluciones-e-presupuesto/**"
+  ],
+  "scenarioIDs": [],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/DevolucionesEPresupuesto/PresupuestoRestaDevolucionesUITests (el detalle dice S/ 291) | 2026-12-31 — devoluciones de un gasto (propuesta E, tickets/backlog/implementar-devoluciones-de-gasto.md). Cada sesión de la cadena suma su fragmento en qa/coverage/devoluciones-de-gasto/.",
+  "owner": "",
+  "lastVerified": "2026-12-31"
+}

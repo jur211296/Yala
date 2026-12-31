@@ -198,7 +198,7 @@ enum PresupuestosIADatos {
                 // pata real de un gasto de grupo cuenta solo «mi parte» (`ajuste`).
                 let resuelto = CashFlowCalculator.resolvedAmount(
                     tx, currencyCode: moneda, adjustment: ajuste, converter: converter)
-                let monto = abs(resuelto.value)
+                let monto = BudgetsViewModel.spentContribution(resuelto.value)
                 totalDelMes[i] += monto
                 guard let sub = tx.subcategory, !cubiertas.contains(sub.shortcutID) else { continue }
                 var entrada = porSub[sub.shortcutID] ?? (sub.name, Array(repeating: 0, count: meses.count), [:], 0)
@@ -219,7 +219,8 @@ enum PresupuestosIADatos {
             porSub.map { id, v in
                 PresupuestosIACandidatas.GastoSinPresupuesto(
                     subcategoryID: id, nombre: v.nombre, totalesPorMes: v.totales,
-                    comercios: v.comercios.sorted { $0.value > $1.value }.prefix(3).map(\.key), dudoso: v.dudoso)
+                    comercios: v.comercios.filter { $0.value > 0 }.sorted { $0.value > $1.value }.prefix(3).map(\.key),
+                    dudoso: v.dudoso)
             }
         }
     }

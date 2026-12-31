@@ -598,7 +598,7 @@ describe("presupuestos (port de BudgetsViewModel.calculateSpending)", () => {
     e({ amount: -10, currency_code: "USD" }), // 34 PEN con la tasa de hoy
   ];
 
-  it("sin filtros suma el valor absoluto de todos los gastos del periodo", () => {
+  it("sin filtros suma todos los gastos del periodo", () => {
     const r = budgetStatuses([budget({ sync_id: uuid(), limit_amount: 200 })], txs, lookup, ctx);
     const b = r.presupuestos[0]!;
     expect(b.gastado).toBeCloseTo(40 + 60 + 25 + 10 + 34);

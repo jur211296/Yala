@@ -63,6 +63,7 @@ struct FinancialScoreCalculatorTests {
         return budget
     }
 
+    /// Sin `category`, un gasto de `amount` en «Food» (con su signo: en positivo sería una devolución).
     private func makeTx(
         amount: Double,
         date: Date,
@@ -70,14 +71,15 @@ struct FinancialScoreCalculatorTests {
         balanceAdjustmentType: String? = nil
     ) -> TransactionItem {
         let cat = category ?? YalaCategory(name: "Food", colorHex: "#FF0000", isIncome: false)
+        let signed = category == nil ? -amount : amount
         let tx = TransactionItem(
             date: date,
-            amount: amount,
+            amount: signed,
             currencyCode: "USD",
             note: nil,
             category: cat,
             tags: [],
-            amountInPreferredCurrency: amount,
+            amountInPreferredCurrency: signed,
             preferredCurrencyCode: "USD"
         )
         tx.balanceAdjustmentType = balanceAdjustmentType

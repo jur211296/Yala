@@ -68,7 +68,7 @@ enum HistoriaDelPresupuesto {
                 let dia = calendar.component(.day, from: tx.date)
                 guard dia >= 1, dia <= dias else { continue }
                 let valor = BudgetsViewModel.budgetAmountChecked(of: tx, in: budget.currencyCode, adjustment: ajuste)
-                porDia[dia - 1] += abs(valor.value)
+                porDia[dia - 1] += BudgetsViewModel.spentContribution(valor.value)
                 dudoso += valor.approximateMagnitude
             }
             var acumulado = 0.0

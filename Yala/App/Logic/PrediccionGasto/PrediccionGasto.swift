@@ -223,14 +223,18 @@ enum PrediccionGasto {
     private static func quitarAislados(
         de gastos: inout [FlujoMotorMes.Movimiento], primerMes: Date, mesEnCurso: Date, calendar: Calendar
     ) -> [Aislado] {
-        var detectados = FlujoProyeccionInteligente.detectar(
+        let reciente = FlujoProyeccionInteligente.detectar(
             esIngreso: false, historia: gastos, primerMes: primerMes, mesEnCurso: mesEnCurso, calendar: calendar
-        ).aisladosVentana
+        )
+        var detectados = reciente.aisladosVentana
+        var devoluciones = reciente.devolucionesDeAislados
         let ventanaDetector = FlujoProyeccionInteligente.Umbrales.mesesVentana
         if let antes = calendar.date(byAdding: .month, value: -ventanaDetector, to: mesEnCurso), antes > primerMes {
-            detectados += FlujoProyeccionInteligente.detectar(
+            let anterior = FlujoProyeccionInteligente.detectar(
                 esIngreso: false, historia: gastos, primerMes: primerMes, mesEnCurso: antes, calendar: calendar
-            ).aisladosVentana
+            )
+            detectados += anterior.aisladosVentana
+            devoluciones += anterior.devolucionesDeAislados
         }
         var fuera: [Aislado] = []
         for aislado in detectados {
@@ -238,6 +242,13 @@ enum PrediccionGasto {
                 $0.mes == aislado.mes && abs($0.importe - aislado.importe) < 0.005
             }) else { continue }
             fuera.append(Aislado(mes: gastos[i].mes, dia: gastos[i].dia, importe: gastos[i].importe))
+            gastos.remove(at: i)
+        }
+        // La devolución de un aislado sale con él: si no, dejaría en cero el tramo de su mes y bajaría el cierre.
+        for devolucion in devoluciones {
+            guard let i = gastos.firstIndex(where: {
+                $0.mes == devolucion.mes && abs($0.importe - devolucion.importe) < 0.005
+            }) else { continue }
             gastos.remove(at: i)
         }
         return fuera.sorted { ($0.mes, $0.dia) > ($1.mes, $1.dia) }

@@ -296,6 +296,8 @@ class Deteccion {
   mesTipico = 0;
   /** Los que se salieron de lo normal en la ventana: no entran en lo de siempre. */
   aislados: Movimiento[] = [];
+  /** Las devoluciones que salieron con un aislado: quien quite los aislados las quita también. */
+  devolucionesDeAislados: Movimiento[] = [];
   mayorPorGrupo = new Map<Base, number>();
   constructor(readonly esIngreso: boolean) {}
 
@@ -443,6 +445,7 @@ export function detectar(esIngreso: boolean, historia: readonly Movimiento[], pr
   }
 
   out.aislados = [...fuera].filter((m) => m.importe > 0);
+  out.devolucionesDeAislados = [...fuera].filter((m) => m.importe < 0);
   const variables = restantes.filter((m) => !fuera.has(m));
   out.fijos.sort(porMonto);
   out.fijosAFuturo = esIngreso ? out.fijos : gastosFijos(variables.filter((m) => m.importe > 0), ventana, enCurso).sort(porMonto);

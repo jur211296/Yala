@@ -141,7 +141,7 @@ struct BudgetBalanceAdjustmentExclusionTests {
         // End-to-end through the SSOT consumer: spending must equal only the
         // real expense, NOT the inflated total including the initial balance.
         let budget = makeUnfilteredBudget()
-        let expense = makeTransaction(amount: 80)
+        let expense = makeTransaction(amount: -80)
         let initial = makeTransaction(amount: 5000, balanceAdjustmentType: "initial_balance")
 
         let spending = BudgetsViewModel.calculateSpending(

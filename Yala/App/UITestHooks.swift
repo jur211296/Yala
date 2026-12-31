@@ -177,6 +177,10 @@ final class UITestHooks {
     /// de `-uitest-seed`.
     nonisolated static var seedBudgetStates: Bool { hasArg("-uitest-seed-budget-states") }
 
+    /// `-uitest-seed-budget-refund`: añade un presupuesto de 1.000 con 376 gastados y 85 devueltos, que lleva 291
+    /// (`DevSeedBudgetRefund`). Aditivo al perfil de `-uitest-seed`.
+    nonisolated static var seedBudgetRefund: Bool { hasArg("-uitest-seed-budget-refund") }
+
     /// `-uitest-seed-budget-over-history`: añade un presupuesto pasado este mes y en 3 de los 4 meses anteriores, para que
     /// la hoja de Salud financiera proponga «Ajusta el límite a lo real» (`DevSeedBudgetOverLimitHistory`). Aditivo al
     /// perfil de `-uitest-seed`.
