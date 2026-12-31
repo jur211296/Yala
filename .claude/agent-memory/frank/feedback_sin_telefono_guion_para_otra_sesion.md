@@ -17,3 +17,8 @@ el teléfono, deja el guion en la card»; luego añadió que la lista vaya tambi
 
 **How to apply:** pide el teléfono una vez; si no está, cierra igual. La lista se escribe para que la entienda una sesión
 que no vio esta: montaje, escenario por letra, qué tocar y qué debe verse. Ver [[iphone-14-libre-para-pruebas]].
+
+**Si lo que pide el teléfono son criterios medidos (31-dic, fluidez, YAL-912 y YAL-913):** código y pruebas ahora, PR
+parcial, tickets en backlog con nota y la medición en su propia card, una por encargo y sin mezclarlas. Las cifras del
+simulador orientan y no cierran nada: «no cierres como terminado lo que no se midió en el iPhone 14». Deja compiladas la
+versión de antes y la de después, para que la sesión que mide no gaste una hora en eso.
