@@ -1681,6 +1681,7 @@ final class DataWipeService {
         defaults.removeObject(forKey: AppPreferences.Keys.insightsShowWeekday)
         defaults.removeObject(forKey: AppPreferences.Keys.insightsShowNature)
         defaults.removeObject(forKey: AppPreferences.Keys.insightsShowTexts)
+        defaults.removeObject(forKey: InsightsVisibilityUpload.resolvedKey) // Cuáles ya subieron. Default: ninguno
 
         // --- Onboarding ---
         defaults.removeObject(forKey: "hasCompletedOnboarding") // Default: false (triggers onboarding)

@@ -1,0 +1,11 @@
+{
+  "scenarioIDs": [
+    "2026-12-30-resumen-en-la-cuenta"
+  ],
+  "coverage": "unit:YalaTests/Paridad3EstadisticasFiltros/ResumenEnLaCuentaTests + webapp/test/paridad3-estadisticas-filtros — 2026-12-30 (YAL-875, EST-34): los siete interruptores de «Personalizar resumen» viajan en la cuenta y lo que ya estaba cambiado en el teléfono sube una vez, cada uno por su lado; con «Presupuestos en riesgo» apagado, Yala web tampoco lo avisa.",
+  "lastVerified": "2026-12-30",
+  "codeGlobs": [
+    "Yala/App/Logic/Helpers/InsightsVisibilityUpload.swift",
+    "Yala/App/Views/Settings/SmartInsightsSettingsView.swift"
+  ]
+}

@@ -255,6 +255,13 @@ struct AppPreferencesSyncedMirrorResetTests {
         .includeGroupTransactionsInStats: { $0.includeGroupTransactionsInStats },
         .bridgeGroupExpensesToPersonalAccounts: { $0.bridgeGroupExpensesToPersonalAccounts },
         .groupSettlementRemindersEnabled: { $0.groupSettlementRemindersEnabled },
+        .insightsShowQuickStats: { $0.insightsShowQuickStats },
+        .insightsShowPendingPayments: { $0.insightsShowPendingPayments },
+        .insightsShowSubscriptions: { $0.insightsShowSubscriptions },
+        .insightsShowBudgetsAtRisk: { $0.insightsShowBudgetsAtRisk },
+        .insightsShowWeekday: { $0.insightsShowWeekday },
+        .insightsShowNature: { $0.insightsShowNature },
+        .insightsShowTexts: { $0.insightsShowTexts },
         .firstWeekday: { $0.firstWeekday },
         .decimalPlaces: { $0.decimalPlaces },
         .averageLineMode: { $0.averageLineMode },
@@ -310,6 +317,7 @@ struct AppPreferencesSyncedMirrorResetTests {
         d.set(FirstWeekday.sunday.rawValue, forKey: AppPreferences.Keys.firstWeekday)
         d.set(0, forKey: AppPreferences.Keys.decimalPlaces)
         d.set(0, forKey: AppPreferences.Keys.averageLineMode)
+        for key in InsightsVisibilityUpload.keys { d.set(false, forKey: key.rawValue) }
     }
 
     @Test("la tabla cubre todas: cada key sincronizada tiene su copia aquí o declara dónde vive")

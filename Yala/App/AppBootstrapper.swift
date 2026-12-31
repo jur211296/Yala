@@ -429,6 +429,10 @@ final class AppBootstrapper {
             TagOrderUpload.uploadOnce(order: appPreferences.tagsSortOrderNames, canPublish: preferenceSync.canPublish) {
                 preferenceSync.set(string: $0, forKey: PrefSyncKey.tagsSortOrderNames.rawValue)
             }
+            // Y qué enseña el Resumen de Estadísticas (YAL-875).
+            InsightsVisibilityUpload.uploadOnce(canPublish: preferenceSync.canPublish) {
+                preferenceSync.set(bool: $1, forKey: $0.rawValue)
+            }
         }
 
         // 9. Update widget cache

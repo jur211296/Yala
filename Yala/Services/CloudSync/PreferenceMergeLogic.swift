@@ -71,13 +71,14 @@ nonisolated enum PrefSideSignal {
 /// Las keys sincronizadas cross-device (SSOT único: el service itera `allCases`). `rawValue` = la key
 /// EXACTA de UserDefaults / iKV / backend (no renombrar: rompería la persistencia y el matching).
 ///
-/// El orden de los cases NO importa para el merge (cada key es independiente). El conteo actual es **46**
+/// El orden de los cases NO importa para el merge (cada key es independiente). El conteo actual es **53**
 /// (+1 el 2026-11-05: `timeZoneIdentifier`, la zona del teléfono para el conector de Claude; +1 el 2026-11-16:
 /// `panelMoneyAccountOverrides`, qué cuentas suman en «Tu dinero hoy»; +1 el 2026-11-16: `accountCardDesigns`, el diseño
 /// de la tarjeta de cada cuenta; +1 el 2026-11-18: `userProfileStyle`, la personalización del perfil; +1 el 2026-11-19:
 /// `cashFlowFutureExcludedFixed`, lo apagado en «Considerar a futuro» del flujo de caja; +3 el 2026-12-30: las de «Mi mes»,
 /// que también se cambian en la web; +1 el 2026-12-30: `tagsSortOrderNames`, el orden de las etiquetas;
-/// +1 el 2026-12-30: `bandejaSugeridosIA`, la marca «Sugerido por Yala IA» de la Bandeja)
+/// +1 el 2026-12-30: `bandejaSugeridosIA`, la marca «Sugerido por Yala IA» de la Bandeja; +7 el 2026-12-30:
+/// los `insightsShow…`, qué enseña el Resumen de Estadísticas)
 /// (34 hasta I13; I14 P5 añadió `cloudConsentAcceptedAt` + `cloudConsentTextVersion`; C1 SACÓ las dos del
 /// consent de Grupos — ver el bloque de abajo; y el barrido del 2026-09-13 se llevó las dos del modelo
 /// viejo de sesiones, que describían el dispositivo y no a la persona).
@@ -131,7 +132,7 @@ nonisolated enum PrefSyncKey: String, CaseIterable {
     // La cuenta y la categoría que propuso Yala IA en los últimos 50 pendientes de la Bandeja (YAL-877): «instante:cuenta:
     // subcategoría» separadas por coma (`AvisoBancoSugeridos`). La lee la web para enseñar «Sugerido por Yala IA».
     case bandejaSugeridosIA
-    // Bools por presencia (10)
+    // Bools por presencia (18)
     case budgetAlertsEnabled
     case expensesOnlyMode
     case colorfulIcons
@@ -144,6 +145,14 @@ nonisolated enum PrefSyncKey: String, CaseIterable {
     case groupSettlementRemindersEnabled
     // Presupuestos enseña los mensuales por «Mi mes» (YAL-858).
     case payCycleBudgets = "cicloDeCobro.presupuestos"
+    // Qué enseña el Resumen de Estadísticas, de «Personalizar resumen» (YAL-875). La web lo respeta y no lo cambia.
+    case insightsShowQuickStats
+    case insightsShowPendingPayments
+    case insightsShowSubscriptions
+    case insightsShowBudgetsAtRisk
+    case insightsShowWeekday
+    case insightsShowNature
+    case insightsShowTexts
     // Ints por presencia (5 — +2 en I14 P5)
     case firstWeekday
     case decimalPlaces
@@ -184,7 +193,9 @@ nonisolated enum PrefSyncKey: String, CaseIterable {
         case .budgetAlertsEnabled, .expensesOnlyMode, .colorfulIcons, .showVariations,
              .panelAccountsCollapsed, .includeGroupTransactionsInFeed, .includeGroupsInPanelTotal,
              .includeGroupTransactionsInStats, .bridgeGroupExpensesToPersonalAccounts,
-             .groupSettlementRemindersEnabled, .payCycleBudgets:
+             .groupSettlementRemindersEnabled, .payCycleBudgets,
+             .insightsShowQuickStats, .insightsShowPendingPayments, .insightsShowSubscriptions, .insightsShowBudgetsAtRisk,
+             .insightsShowWeekday, .insightsShowNature, .insightsShowTexts:
             return .boolPresence
         case .firstWeekday, .decimalPlaces, .averageLineMode, .payCycleDay,
              .cloudConsentAcceptedAt, .cloudConsentTextVersion:

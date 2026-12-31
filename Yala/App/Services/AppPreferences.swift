@@ -682,52 +682,61 @@ final class AppPreferences {
 
     // MARK: - Insights Section Visibility
 
+    /// Qué enseña el Resumen de Estadísticas. Viaja en la cuenta desde YAL-875: los otros teléfonos y la web hacen caso.
+    private func persistInsightsToggle(_ value: Bool, _ key: PrefSyncKey) {
+        persistBool(value, forKey: key.rawValue, synced: true)
+        // Cambiarlo ya lo sube. Sin sesión en la nube no salió nada y le toca a `InsightsVisibilityUpload`.
+        if publishesToSync, !isLoadingFromDefaults {
+            InsightsVisibilityUpload.note(key, defaults: defaults, resolved: PreferenceSyncService.shared.canPublish)
+        }
+    }
+
     var insightsShowQuickStats: Bool = true {
         didSet {
             guard oldValue != insightsShowQuickStats else { return }
-            persistBool(insightsShowQuickStats, forKey: Keys.insightsShowQuickStats, synced: false)
+            persistInsightsToggle(insightsShowQuickStats, .insightsShowQuickStats)
         }
     }
 
     var insightsShowPendingPayments: Bool = true {
         didSet {
             guard oldValue != insightsShowPendingPayments else { return }
-            persistBool(insightsShowPendingPayments, forKey: Keys.insightsShowPendingPayments, synced: false)
+            persistInsightsToggle(insightsShowPendingPayments, .insightsShowPendingPayments)
         }
     }
 
     var insightsShowSubscriptions: Bool = true {
         didSet {
             guard oldValue != insightsShowSubscriptions else { return }
-            persistBool(insightsShowSubscriptions, forKey: Keys.insightsShowSubscriptions, synced: false)
+            persistInsightsToggle(insightsShowSubscriptions, .insightsShowSubscriptions)
         }
     }
 
     var insightsShowBudgetsAtRisk: Bool = true {
         didSet {
             guard oldValue != insightsShowBudgetsAtRisk else { return }
-            persistBool(insightsShowBudgetsAtRisk, forKey: Keys.insightsShowBudgetsAtRisk, synced: false)
+            persistInsightsToggle(insightsShowBudgetsAtRisk, .insightsShowBudgetsAtRisk)
         }
     }
 
     var insightsShowWeekday: Bool = true {
         didSet {
             guard oldValue != insightsShowWeekday else { return }
-            persistBool(insightsShowWeekday, forKey: Keys.insightsShowWeekday, synced: false)
+            persistInsightsToggle(insightsShowWeekday, .insightsShowWeekday)
         }
     }
 
     var insightsShowNature: Bool = true {
         didSet {
             guard oldValue != insightsShowNature else { return }
-            persistBool(insightsShowNature, forKey: Keys.insightsShowNature, synced: false)
+            persistInsightsToggle(insightsShowNature, .insightsShowNature)
         }
     }
 
     var insightsShowTexts: Bool = true {
         didSet {
             guard oldValue != insightsShowTexts else { return }
-            persistBool(insightsShowTexts, forKey: Keys.insightsShowTexts, synced: false)
+            persistInsightsToggle(insightsShowTexts, .insightsShowTexts)
         }
     }
 
@@ -1553,6 +1562,15 @@ final class AppPreferences {
 
         // UI
         expensesOnlyMode = false
+
+        // Lo que enseña el Resumen
+        insightsShowQuickStats = true
+        insightsShowPendingPayments = true
+        insightsShowSubscriptions = true
+        insightsShowBudgetsAtRisk = true
+        insightsShowWeekday = true
+        insightsShowNature = true
+        insightsShowTexts = true
 
         // Panel: las 8 sincronizadas, su centinela per-device y el colapso de Cuentas.
         panelTendenciasOrder = []
