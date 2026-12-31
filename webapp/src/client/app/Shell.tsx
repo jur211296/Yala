@@ -953,7 +953,7 @@ export function Shell({ me }: { me: Me }) {
               )}
             </>
           ) : null}
-          {full && vista === "estadisticas" ? <Estadisticas refresco={refresco} /> : null}
+          {full && vista === "estadisticas" ? <Estadisticas dir={dir} refresco={refresco} /> : null}
           {full && vista === "reportes" ? <Reportes dir={dir} home={home} refresco={refresco} /> : null}
           {full && vista === "ia" ? <ChatIA datos={hoja} pedirDatos={loadHoja} onCambio={trasEscribir} onToast={setToast} /> : null}
           {vista === "configurar" ? <Configurar me={me} onToast={setToast} refresco={refresco} onCambio={trasEscribir} /> : null}

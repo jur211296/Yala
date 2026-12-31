@@ -3,7 +3,7 @@
  * cifras las calcula el servidor (`worker/lecturas/estadisticas.ts`) con las reglas del iPhone.
  *
  * Aquí viven la barra (pestañas, período, filtros) y el Resumen. Tendencias, Distribución y el detalle de una categoría
- * están en `estadisticas/`, con los tipos y el estado de la pantalla, que va en el historial (`tipos.ts`). Tendencias pide
+ * están en `estadisticas/`, con los tipos y el estado de la pantalla, que va en la dirección y en el historial (`tipos.ts`). Tendencias pide
  * sus cifras aparte (`/api/estadisticas/tendencias`), con el mismo período y los mismos filtros.
  *
  * El Resumen es para decidir: cuatro cifras, «Para decidir hoy» (hasta tres avisos: presupuestos, pagos que faltan y gasto diario,
@@ -45,14 +45,14 @@ import { divisaDeUnoNuevo, HojaFormPresupuesto, type BorradorP } from "./Presupu
 import { AsistenteDePresupuesto } from "./presupuestos/Asistente";
 import { usePermisosIA } from "./yala-ia/permisos";
 import { SIN_PERMISOS, type TonoDeIA } from "../../worker/lecturas/permisosIA";
-import { cuantosFiltros, dimensionDe, guardarEstado, leerEstado, soloTipo, TABS, type Estadisticas as Data, type EstadoEst, type Hormiga, type Tab } from "./estadisticas/tipos";
+import { cuantosFiltros, dimensionDe, estadoAlEntrar, soloTipo, TABS, type Estadisticas as Data, type EstadoEst, type Hormiga, type Tab } from "./estadisticas/tipos";
 import { dia as diaCorto, SaludResumen, useLectura, useSalud, type LecturaSalud } from "./SaludFinanciera";
 import { GotaDice } from "./mascota/GotaDice";
 import { Vacio } from "./mascota/Vacio";
 import { Monto } from "./Monto";
-import { capaDe, escribirDireccion, nav, usePaso } from "./navegacion";
+import { capaDe, escribirDireccion, nav, usePaso, type Direccion } from "./navegacion";
 import { recordar, urlRegistros } from "./Registros";
-import { compartir } from "./filtrosCompartidos";
+import { compartir, haciaEstadisticas } from "./filtrosCompartidos";
 import { ChipsFiltros, HojaFiltros, SelectorPeriodo } from "./RegistrosFiltros";
 import { Desactualizado, NoCargo, ultimoPedido } from "./Shell";
 import "./registros-filtros.css";
@@ -429,25 +429,15 @@ function Resumen({ d, periodo, enCurso, contra, tipo, onAbrir, onCompras, onTope
   );
 }
 
-/** ¿El estado guardado en el historial trae un período? Si no, se entra con el de la app. */
-function periodoElegido(texto: string): boolean {
-  try {
-    const g: unknown = JSON.parse(texto);
-    return typeof g === "object" && g !== null && typeof (g as { periodo?: unknown }).periodo === "string";
-  } catch {
-    return false;
-  }
-}
-
-export function Estadisticas({ refresco }: { refresco: number }) {
+export function Estadisticas({ dir, refresco }: { dir: Direccion; refresco: number }) {
   const paso = usePaso();
+  const enDireccion = new URLSearchParams(dir.q).toString();
   const estado = useMemo(() => {
-    const e = leerEstado(paso.texto);
-    // Sin período elegido, el que la app usa por defecto; en «Solo gastos», Distribución reparte solo gastos.
-    const conPeriodo = periodoElegido(paso.texto) ? e : { ...e, periodo: periodoInicial() };
-    const lado = prefs().soloGastos ? "gasto" : soloTipo(conPeriodo.filtros);
-    return lado ? { ...conPeriodo, lado, dim: dimensionDe(lado, conPeriodo.dim) } : conPeriodo;
-  }, [paso.texto]);
+    const e = estadoAlEntrar(paso.texto, dir.q, periodoInicial());
+    // En «Solo gastos», Distribución reparte solo gastos.
+    const lado = prefs().soloGastos ? "gasto" : soloTipo(e.filtros);
+    return lado ? { ...e, lado, dim: dimensionDe(lado, e.dim) } : e;
+  }, [paso.texto, enDireccion]);
   const { periodo, tab, lado, dim, filtros } = estado;
   const [leido, setLeido] = useState<{ query: string; d: Data } | null>(null);
   const [cal, setCal] = useState<Calendario>(() => calendarioDePrefs(todayKey()));
@@ -491,16 +481,21 @@ export function Estadisticas({ refresco }: { refresco: number }) {
   const verCompras = (tope: number, grupos: Hormiga["grupos"]) =>
     irARegistros(escribirPeriodo(periodo), poner(poner(poner(filtros, "tipo", "gasto"), "monto", montoHasta(filtros.monto, tope)), "hormiga", filtroHormiga(grupos)));
 
-  /** Lo elegido aquí vale también al entrar en el Panel y en Registros. La pestaña y el reparto son solo de esta pantalla. */
+  /** Lo elegido queda en la dirección y en el historial, sin paso nuevo. */
+  const escribir = (e: EstadoEst) => {
+    const { url, texto } = haciaEstadisticas(e, contraElegida());
+    nav().ir(url, { reemplazar: true, texto });
+  };
+  /** Lo elegido aquí vale también al entrar en el Panel, en Registros y en Reportes. La pestaña y el reparto son solo de esta pantalla. */
   const cambiar = (c: Partial<EstadoEst>) => {
     const e = { ...estado, ...c };
     if (c.periodo || c.filtros) compartir("estadisticas", e.periodo, c.filtros && e.filtros);
-    nav().anotarTexto(guardarEstado(e));
+    escribir(e);
   };
   /** Desde una hoja: la pantalla ocupa su paso con el filtro puesto, y Atrás vuelve a lo que se veía antes de abrirla. */
   const filtrar = (f: Filtros, c: Partial<EstadoEst> = {}) => {
     compartir("estadisticas", periodo, f);
-    nav().ir(paso.url, { reemplazar: true, texto: guardarEstado({ ...estado, ...c, filtros: f }) });
+    escribir({ ...estado, ...c, filtros: f });
   };
 
   const capa = capaDe(paso, "est-categoria");

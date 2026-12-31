@@ -103,8 +103,8 @@ Worker puede pedir fuera (`src/worker/egress.ts`). Si la configuración está ma
   y presupuestos se filtran en la página; los registros, con `/api/registros?texto=` y, si se elige un campo, `campo=`
   (`buscarEnCampo.ts`). Un resultado se edita, se duplica y se borra ahí mismo, con las acciones de Registros.
 - **El filtro te sigue** (`src/client/app/filtrosCompartidos.ts`, YAL-864): el período y los filtros que se eligen en el Panel, en
-  Registros o en Estadísticas se aplican al entrar en las otras por el menú; Reportes comparte solo el período. Lo que trae una
-  gráfica, un enlace o la búsqueda no se comparte. Una pantalla nueva con filtros entra en `SUYOS`.
+  Registros, en Estadísticas o en la Comparativa de Reportes se aplican al entrar en las otras por el menú. Lo que trae una gráfica,
+  un enlace o la búsqueda no se comparte. Una pantalla nueva con filtros entra en `SUYOS`.
 - **Atajos** (`src/client/app/atajos.ts`): ⌘K busca, ⌘Z deshace mientras se ve su aviso y, con la tecla sola, N nuevo registro, G
   gasto de grupo, I Yala IA, E editar, 1 a 9 secciones y «,» Ajustes. Editar, deshacer y el gasto del grupo abierto pulsan el
   botón con ese `data-atajo`: un aviso nuevo con «Deshacer» lo lleva.
@@ -333,6 +333,15 @@ primero sus líneas: si algo falla a medias, repetirlo lo termina.
 - **Lo que se apagó en el iPhone** (`insightsShow…`, «Personalizar resumen») llega en `Preferencias.resumen` y solo se lee. La app los sube
   desde la 2.4 (`InsightsVisibilityUpload`); con una versión anterior la web lo enseña todo.
 - **Los «?»** son `Tarjeta explica={…}` y `useAyuda` (`estadisticas/Piezas.tsx`), con los textos de la app en `i18n/areas/estadisticas-ayudas.ts`.
+
+## Enlaces de Estadísticas y filtros de la Comparativa (YAL-876)
+
+- **La dirección de Estadísticas** lleva pestaña, período, con qué se compara, lado, reparto y filtros (`direccionDeEst` y
+  `estadoAlEntrar`, en `estadisticas/tipos.ts`; se llega con `haciaEstadisticas`). El importe y la nota van solo en el historial, que
+  manda sobre la dirección. Un filtro admite 1 500 letras en ella (`navegacion.ts`): cortarlo daría otras cifras a quien abre el enlace.
+- **La Comparativa** usa la hoja, los chips y el estado compartido de Estadísticas. Una fila abre Registros con los filtros puestos más lo
+  suyo (`filtrosDeFila`); con un solo tipo a la vista no hay «Te quedó».
+- **El próximo resumen** (`ajustes/proximoEnvio.ts`) es el port de `ReportUpcomingLogic`: si cambia uno, cambia el otro.
 
 ## Núcleo compartido
 

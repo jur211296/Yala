@@ -34,7 +34,7 @@ import { Circulo, importeDe, nombreDeOrigen, simboloDe, textoFalta } from "../Ba
 import { useCategorias } from "../categorias";
 import { CirculoTrozo, colorTrozo, nombreTrozo, pct } from "../estadisticas/Distribucion";
 import { Barras, Lineas, type Serie } from "../estadisticas/Grafica";
-import { guardarEstado, repartoDe, type Dimension, type EstadoEst, type Estadisticas, type Trozo } from "../estadisticas/tipos";
+import { repartoDe, type Dimension, type EstadoEst, type Estadisticas, type Trozo } from "../estadisticas/tipos";
 import { money, named } from "../format";
 import { Hoja } from "../Hoja";
 import { Monto, MontoCompleto } from "../Monto";
@@ -42,7 +42,7 @@ import { escribirDireccion, nav } from "../navegacion";
 import { Avance, conSigno, cuando, freq, rotuloMes } from "../Pagos";
 import { textoEstado } from "../PagosCalendario";
 import { calendarioDePrefs, prefs, urlDePresupuestos, type WidgetPlanificacion, type WidgetTendencias } from "../preferencias";
-import { FILTROS_PANEL, guardarEstadoPanel } from "../filtrosCompartidos";
+import { FILTROS_PANEL, guardarEstadoPanel, haciaEstadisticas } from "../filtrosCompartidos";
 import { PieDeFiltros, useCierre } from "../RegistrosFiltros";
 import { urlRegistros } from "../Registros";
 import { NoCargo } from "../Shell";
@@ -286,8 +286,8 @@ export function Segun<T>({ l, alto, children }: { l: Lectura<T>; alto?: number; 
 
 /** Ir a Estadísticas con el período y los filtros del Panel. */
 export function aEstadisticas(e: Partial<EstadoEst> & Pick<EstadoEst, "periodo" | "filtros">): { href: string; ir: () => void } {
-  const href = escribirDireccion({ sec: "estadisticas" }, "panel");
-  return { href, ir: () => nav().ir(href, { texto: guardarEstado({ tab: "resumen", lado: "gasto", dim: "categorias", ...e }) }) };
+  const { url, texto } = haciaEstadisticas({ tab: "resumen", lado: "gasto", dim: "categorias", ...e });
+  return { href: url, ir: () => nav().ir(url, { texto }) };
 }
 
 /** Ir a Registros con un período y los filtros (la moneda incluida: Registros sí filtra por ella). */

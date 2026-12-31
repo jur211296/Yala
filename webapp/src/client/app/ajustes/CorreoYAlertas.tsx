@@ -42,6 +42,7 @@ import { ago } from "../format";
 import { DATOS_DE_REPORTE, diasDeReporte, NOMBRE_MAX, PUEDE, TEXTO_MAX } from "../../../worker/lecturas/alertas";
 import { mismaCondicion, REGLAS_MAX, valorLimpio, VALOR_MAX } from "../../../worker/lecturas/reglasCaptura";
 import { cambiosDeAlerta } from "./cambiosDeAlerta";
+import { fraseDelEnvio } from "./proximoEnvio";
 import "./ajustes.css";
 import "./correo.css";
 
@@ -741,6 +742,8 @@ function EditorAlerta({ alerta, dias, onCerrar, onGuardado }: { alerta: Alerta |
     }
   };
 
+  const [h, m] = hora.split(":").map(Number);
+  const proximo = PUEDE.reporte(tipo) && Number.isInteger(h) && Number.isInteger(m) ? fraseDelEnvio(tipo, { dato, dia }, h!, m!) : null;
   const titulo = alerta ? nombreDe(alerta) : tc.alertas.nueva;
   return (
     <Hoja className="det-sheet fm-hoja" etiquetadaPor={`${uid}-t`} onClose={onCerrar} onSubmit={() => void enviar()} inicial={ref}>
@@ -796,6 +799,11 @@ function EditorAlerta({ alerta, dias, onCerrar, onGuardado }: { alerta: Alerta |
               </Campo>
             ) : null}
           </Campos>
+        ) : null}
+        {proximo ? (
+          <p className="aj-pie" aria-live="polite">
+            {proximo}
+          </p>
         ) : null}
         {PUEDE.dias(tipo) ? (
           <Campos>

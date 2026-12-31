@@ -77,6 +77,11 @@ export type Segmento = "presupuestos" | "pagos" | "cuotas" | "metas";
 const CON_DETALLE: readonly Sec[] = ["registros", "cuentas", "grupos", "personas", "presupuestos", "pagos", "cuotas", "metas"];
 const ID = /^[\w.-]{1,80}$/;
 
+/** Los filtros que llevan en la dirección Estadísticas y la Comparativa. El importe y la nota van solo en el historial. */
+const FILTROS = ["cuenta", "no_cuenta", "categoria", "no_categoria", "etiqueta", "no_etiqueta", "necesidad", "no_necesidad", "divisa", "no_divisa", "tipo"] as const;
+/** Un filtro es una lista de identificadores: caben unos cuarenta. Cortarlo enseñaría otras cifras al abrir el enlace. */
+const LARGO_DE_FILTRO = 1500;
+
 /** Los datos que cada sección lleva en su dirección, detrás de «?». */
 const EN_LA_DIRECCION: Partial<Record<Sec, readonly string[]>> = {
   registros: ["periodo", "cuenta", "categoria"],
@@ -88,9 +93,11 @@ const EN_LA_DIRECCION: Partial<Record<Sec, readonly string[]>> = {
   presupuestos: ["mensual"],
   // `linea`: la divisa que se mira de una tarjeta con varias, por el identificador de su cuenta.
   cuentas: ["periodo", "linea"],
+  // La pestaña, el período, con qué se compara (`anio`), en Distribución qué lado se reparte y cómo, y los filtros.
+  estadisticas: ["pestana", "periodo", "contra", "lado", "dim", ...FILTROS],
   // La Comparativa: el período, con qué se compara (`anio`), los niveles en su orden y las tarjetas por línea (`linea`).
   // El Flujo de caja (`vista=flujo`): el mes que se mira.
-  reportes: ["vista", "mes", "periodo", "contra", "niveles", "tarjetas"],
+  reportes: ["vista", "mes", "periodo", "contra", "niveles", "tarjetas", ...FILTROS],
 };
 
 export interface Direccion {
@@ -116,7 +123,7 @@ function permitidos(sec: Sec, q: Readonly<Record<string, string | undefined>>): 
   const out: Record<string, string> = {};
   for (const k of EN_LA_DIRECCION[sec] ?? []) {
     const v = q[k];
-    if (v && v.length <= 200) out[k] = v;
+    if (v && v.length <= ((FILTROS as readonly string[]).includes(k) ? LARGO_DE_FILTRO : 200)) out[k] = v;
   }
   return out;
 }
