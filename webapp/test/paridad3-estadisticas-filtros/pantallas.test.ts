@@ -16,6 +16,8 @@ const APP = new URL("../../src/client/app/", import.meta.url);
 const cargar = (f: string) => import(/* @vite-ignore */ new URL(f, APP).href);
 const texto = (html: string) => html.replace(/<[^>]+>/g, "|").replace(/\|+/g, "|").replace(/[\u00a0\u202f]/g, " ");
 const nada = () => undefined;
+// Cada pieza se importa dentro de su prueba: la primera compila media página y en una máquina ocupada pasa de los 5 s.
+vi.setConfig({ testTimeout: 30_000 });
 
 const trozo = (nombre: string, importe: number, porcentaje = 0, over: Partial<Trozo> = {}): Trozo => ({ id: nombre, nombre, categoria: nombre, categoria_id: nombre, importe, porcentaje, movimientos: 2, aproximado: false, anterior: null, variacion: null, icono: null, color: null, ...over });
 const cat = (t: Trozo): TrozoCategoria => ({ ...t, ingreso: false, subcategorias: [] });

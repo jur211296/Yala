@@ -90,13 +90,13 @@ Deja el PR abierto y cierra la sesión tú mismo. En el resumen de cierre incluy
 
 ## Paso 0 — decisiones
 
-> Resueltas en autónomo (bypass, modo semi): las recomendaciones se dan por buenas y se discuten en el PR. D2 y D3 se consultaron.
+> Resueltas en autónomo (bypass, modo semi): las recomendaciones se dan por buenas y se discuten en el PR. D2 y D3 las contestó Jürgen.
 
 **D1 · ¿Cabe en un PR?** → Sí, uno solo, como pide el encargo. Por qué: catorce diferencias sobre las mismas tres pantallas; partirlo obligaría a rebasar dos veces.
 
-**D2 · EST-34, ¿de dónde lee la web lo que se apagó en el iPhone?** → Consultado. Medido: los interruptores `insightsShow…` se guardan solo en el teléfono (`synced: false`), así que no hay nada que leer en la nube. El ticket daba por hecho que sí. La web queda lista para leerlos; subirlos es un cambio de la app.
+**D2 · EST-34, ¿de dónde lee la web lo que se apagó en el iPhone?** → De la cuenta: la app los sube, en este mismo PR. Contestó Jürgen (30-dic, 17:58): 1A. Medido: los interruptores `insightsShow…` se guardaban solo en el teléfono y el ticket daba por hecho que no. Viajan los siete, por el canal de preferencias de siempre, y lo ya cambiado sube una vez. No hace falta SQL ni gateway: la web solo los lee.
 
-**D3 · EST-28, ¿tartas en Distribución?** → Consultado. El ticket no las pide «salvo que las quieras», y Distribución espera la propuesta A, B o D.
+**D3 · EST-28, ¿tartas en Distribución?** → No por ahora. Contestó Jürgen (30-dic, 17:58): 2A. Distribución espera la propuesta A, B o D.
 
 **D4 · El PR 1804 (filtros de Registros) seguía sin entrar y chocaba con 2.4.** → Se trae entero a esta rama con sus choques resueltos. Por qué: cambia la misma hoja de filtros que aquí se reutiliza; hacerlo aparte dejaba el mismo cruce para otra sesión. Alternativa descartada: partir de 2.4 y rehacer el cruce después.
 

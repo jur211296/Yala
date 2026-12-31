@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-estadisticas-filtros-y-toques-1
-status: backlog
+status: done
 priority: medium
 area: "web, statistics"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - webapp/src/client/app/Estadisticas.tsx
@@ -54,3 +54,11 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-30, YAL-875)
+
+- **EST-21.** La hoja de filtros de Estadísticas es la de Registros: cuentas, categorías y subcategorías con buscador, etiquetas, tipo, necesidad, moneda, importe y nota, con «Mostrar solo» y «Ocultar». «Solo USD», o Alimentación y Transporte juntas, recortan las tres pestañas y dan lo mismo que Registros. Las transferencias no se ofrecen: aquí nunca suman.
+- **EST-22. Aplazado por Jürgen (29-dic, 19:50).** No se cambió sobre qué total va el porcentaje al ver una sola categoría. Va con la propuesta que elija entre A, B y D.
+- **EST-25.** «Por tarjeta · Por línea» en Tendencias (por cuenta) y en la Comparativa, solo si hay una tarjeta con varias divisas. Visa: ≈ S/ 875 entera; por línea, S/ 500 y US$ 100.
+
+Pruebas: `webapp/test/paridad3-estadisticas-filtros/`.

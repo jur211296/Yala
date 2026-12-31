@@ -324,7 +324,8 @@ primero sus líneas: si algo falla a medias, repetirlo lo termina.
   `test/paridad3-estadisticas-filtros/` compara sus cifras. Con un filtro puesto la proyección no usa el plan: su clave va en `proyeccion.ts`.
 - **«Por tarjeta · Por línea»:** Tendencias trae las dos listas (`por_cuenta` y `por_linea`, `null` sin tarjetas con líneas); la Comparativa
   lo pide con `tarjetas=linea`.
-- **Lo que se apagó en el iPhone** (`insightsShow…`, Ajustes › Resumen) llega en `Preferencias.resumen` y solo se lee.
+- **Lo que se apagó en el iPhone** (`insightsShow…`, «Personalizar resumen») llega en `Preferencias.resumen` y solo se lee. La app los sube
+  desde la 2.4 (`InsightsVisibilityUpload`); con una versión anterior la web lo enseña todo.
 - **Los «?»** son `Tarjeta explica={…}` y `useAyuda` (`estadisticas/Piezas.tsx`), con los textos de la app en `i18n/areas/estadisticas-ayudas.ts`.
 
 ## Núcleo compartido

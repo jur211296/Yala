@@ -23,6 +23,11 @@ El iPhone baja las preferencias desde la última que vio. La versión vieja reci
 **El mismo hueco, al subir.** Un iPhone con una 2.4 de prueba anterior a YAL-858 que ya tenía el día 15 lo sube al actualizar aunque en
 la web hayas puesto el 25, porque no ve lo de la web (`CicloDeCobroStore.uploadLocalValuesOnce`). Solo en teléfonos de prueba.
 
+**También los interruptores del Resumen (YAL-875).** Con dos iPhone en la misma cuenta y uno sin actualizar: el nuevo apaga «Presupuestos
+en riesgo», el viejo avanza sin entenderlo y, al actualizar, lo sigue enseñando. Si ahí se había apagado y vuelto a encender, además sube
+ese «encendido» y lo devuelve al otro iPhone y a la web (`InsightsVisibilityUpload.uploadOnce`; el orden de las etiquetas, igual). Este
+caso sí le puede pasar a cualquiera con dos teléfonos en la nube al salir la 2.4.
+
 ## Arreglo posible
 
 Guardar junto al cursor qué claves conocía la versión que lo escribió y, si cambian, bajar una vez desde cero. Cuidado con
