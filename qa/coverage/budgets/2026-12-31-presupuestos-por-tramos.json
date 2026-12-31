@@ -1,0 +1,13 @@
+{
+  "scenarioIDs": [
+    "YAL-912-PRESUPUESTOS-POR-TRAMOS"
+  ],
+  "coverage": "2026-12-31 (YAL-912, lote 1): la lista de Presupuestos se pinta sin esperar la predicción ni «Presupuestos para ti»; mientras carga, esqueleto; «Cierras en ~» llega después en su línea reservada y la burbuja sale una vez, con su texto definitivo. unit:YalaTests/RendimientoArreglosAlta/PresupuestosPorTramosTests (montos previstos y propuesta iguales que de una vez, una sola lectura compartida, la fila reserva y luego enseña). Vídeo antes/después en simulador. Pendiente: el peor congelamiento en el iPhone 14.",
+  "lastVerified": "2026-12-31",
+  "codeGlobs": [
+    "Yala/App/Logic/PrediccionGasto/*",
+    "Yala/App/Logic/PresupuestosIA/*",
+    "Yala/App/Views/Planning/BudgetsListView.swift",
+    "Yala/App/Views/Planning/PresupuestosIA/PresupuestosParaTiView.swift"
+  ]
+}

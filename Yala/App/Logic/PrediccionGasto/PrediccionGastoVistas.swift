@@ -374,9 +374,10 @@ struct PrediccionGastoAvisoSinHistoria: View {
 
 // MARK: - Presupuestos
 
-/// La predicción en la fila de un presupuesto (una línea bajo la barra). Se calcula al pintar, con los movimientos leídos
-/// una vez para todas las filas y el resultado guardado por presupuesto y versión de datos (`PrediccionPresupuestoMemoria`).
-/// Sin `.task` a propósito: colgado de una vista que sin predicción no pinta nada, no correría nunca (`swiftui-ds.md`).
+/// La predicción en la fila de un presupuesto (una línea bajo la barra). La lista se pinta sin esperarla (YAL-912): mientras
+/// `PrediccionPresupuestoMemoria` la calcula por tramos, la fila guarda su sitio con la misma frase invisible, así que al
+/// llegar nada se mueve. El `.task` cuelga de esa frase, que siempre pinta algo cuando falta calcular: colgado de una vista
+/// vacía no correría nunca (`swiftui-ds.md`).
 struct PrediccionPresupuestoFila: View {
     let summary: BudgetSummary
     let currencyCode: String
@@ -390,8 +391,11 @@ struct PrediccionPresupuestoFila: View {
     @Environment(AppPreferences.self) private var appPreferences
 
     var body: some View {
-        if let resultado = calcular() {
-            contenido(resultado)
+        if let estado = estado() {
+            contenido(estado.resultado)
+                .opacity(estado.lista ? 1 : 0)
+                .accessibilityHidden(!estado.lista)
+                .task(id: estado.falta) { pedir(estado.falta) }
         }
         #if DEBUG
         // Solo XCUITest con `-uitest-prediccion`: un marcador que existe hasta sembrar.
@@ -444,12 +448,18 @@ struct PrediccionPresupuestoFila: View {
     }
 
     /// Mira antes de leer: la fila puede repintarse con el presupuesto ya borrado (card f8rj).
-    private func calcular() -> PrediccionGasto.Resultado? {
+    private func estado() -> PrediccionPresupuestoMemoria.Estado? {
         guard !summary.budget.isDeleted, summary.budget.modelContext != nil else { return nil }
-        return PrediccionPresupuestoMemoria.shared.resultado(
+        return PrediccionPresupuestoMemoria.shared.estado(
             budget: summary.budget, gastado: summary.spent, daysRemaining: summary.daysRemaining,
             dataVersion: SessionState.shared.dataVersion, context: modelContext
         )
+    }
+
+    private func pedir(_ pedido: PrediccionPresupuestoMemoria.Pedido?) {
+        guard let pedido, !summary.budget.isDeleted, summary.budget.modelContext != nil else { return }
+        PrediccionPresupuestoMemoria.shared.pedir(
+            pedido, budget: summary.budget, gastado: summary.spent, context: modelContext)
     }
 }
 

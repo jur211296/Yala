@@ -23,18 +23,38 @@ struct PresupuestosParaTiEntrada: View {
     @Environment(SessionState.self) private var sessionState
 
     @State private var propuesta: CandidataPresupuesto?
+    /// Ya se sabe si hay propuesta. Hasta entonces la burbuja guarda su sitio sin verse (YAL-912): salía con el texto
+    /// genérico y ~0,2 s después lo cambiaba por la propuesta.
+    @State private var decidida = false
+
+    /// Lo que dice la burbuja se conoce sin calcular: no hay propuesta que buscar o ya se buscó con estos datos.
+    private var textoDefinitivo: Bool {
+        decidida || !FeatureGateService.shared.canAccess(.budgetSuggestionsAI)
+            || MascotaParaTiPropuesta.guardada(dataVersion: sessionState.dataVersion) != nil
+    }
 
     private var conMascota: Bool { appPreferences.muestraMascota(en: .presupuestosHitos) }
 
     private var subtitulo: String {
-        guard conMascota, let propuesta else { return PresupuestosIAAvisosText.ParaTi.entrada }
-        return MascotaParaTiPropuesta.frase(propuesta, montosOcultos: appPreferences.panelAmountsHidden)
+        guard conMascota, let vigente else { return PresupuestosIAAvisosText.ParaTi.entrada }
+        return MascotaParaTiPropuesta.frase(vigente, montosOcultos: appPreferences.panelAmountsHidden)
+    }
+
+    /// La propuesta que se enseña: la buscada o, en el primer pintado, la guardada con estos datos.
+    private var vigente: CandidataPresupuesto? {
+        guard !decidida, FeatureGateService.shared.canAccess(.budgetSuggestionsAI) else { return propuesta }
+        return MascotaParaTiPropuesta.guardada(dataVersion: sessionState.dataVersion)?.propuesta
     }
 
     var body: some View {
         Group {
             if conMascota {
+                // Con su identidad: la Gota saluda al aparecer, y tiene que ser cuando se ve.
                 conLaGota
+                    .opacity(textoDefinitivo ? 1 : 0)
+                    .allowsHitTesting(textoDefinitivo)
+                    .accessibilityHidden(!textoDefinitivo)
+                    .id(textoDefinitivo)
             } else {
                 tarjeta
             }
@@ -59,16 +79,16 @@ struct PresupuestosParaTiEntrada: View {
             estado: .propone,
             partes: [.destacado(PresupuestosIAAvisosText.ParaTi.titulo), .texto("\n" + subtitulo)],
             acciones: [.init(id: "abrir",
-                             texto: propuesta == nil ? MascotaBandejaText.Pestanas.verSugerencias
+                             texto: vigente == nil ? MascotaBandejaText.Pestanas.verSugerencias
                                                      : MascotaBandejaText.Pestanas.verPropuesta,
                              identificador: "presupuestosIA_paraTi_entrada", hacer: onTap)],
             identificador: "presupuestosIA_paraTi_entrada_texto")) {
             // Aparta el texto de la ×, que va encima en la esquina con su zona de 44 pt.
-            if propuesta != nil { Color.clear.frame(width: DS.Spacing.lg, height: 1) }
+            if vigente != nil { Color.clear.frame(width: DS.Spacing.lg, height: 1) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .overlay(alignment: .topTrailing) {
-            if let propuesta { botonDescartar(propuesta) }
+            if let vigente { botonDescartar(vigente) }
         }
     }
 
@@ -127,23 +147,48 @@ struct PresupuestosParaTiEntrada: View {
     }
 
     /// La primera propuesta local, solo con Pro y la mascota encendida (sin Pro el asistente pide Pro: no se le promete
-    /// lo que no abre). Un cuadro después de pintar y guardada por `dataVersion`: lee meses de movimientos.
+    /// lo que no abre). Un cuadro después de pintar, por tramos y guardada por `dataVersion`: lee meses de movimientos,
+    /// los mismos que la predicción de las filas (`MovimientosDePresupuestos`).
     private func buscarPropuesta() async {
         guard conMascota, FeatureGateService.shared.canAccess(.budgetSuggestionsAI) else {
-            propuesta = nil
+            decidir(nil)
             return
         }
-        if let guardada = MascotaParaTiPropuesta.guardada(dataVersion: sessionState.dataVersion) {
-            propuesta = guardada.propuesta
+        let version = sessionState.dataVersion
+        if let guardada = MascotaParaTiPropuesta.guardada(dataVersion: version) {
+            decidir(guardada.propuesta)
             return
         }
-        await Task.yield()
-        guard !Task.isCancelled, let lectura = PresupuestosIADatos.leer(context: modelContext) else { return }
-        let r = PresupuestosIADatos.paraTi(lectura, moneda: appPreferences.defaultCurrencyCode.rawValue, enLaNube: false,
-                                          incluirGrupos: appPreferences.includeGroupTransactionsInStats)
-        let primera = MascotaParaTiPropuesta.primera(r.lista)
-        MascotaParaTiPropuesta.guardar(primera, dataVersion: sessionState.dataVersion)
-        propuesta = primera
+        var atado = BoundStoreContext()
+        atado.bind(modelContext)
+        do {
+            try await Task.sleep(for: RefrescoTrasPintar.espera)
+            guard let context = atado.liveContext else { return }
+            let cesion = CesionDelHilo { [atado] in !atado.isDetached && SessionState.shared.dataVersion == version }
+            guard let lectura = try await PresupuestosIADatos.leerPorTramos(
+                context: context, dataVersion: version, cesion: cesion) else {
+                decidir(nil)
+                return
+            }
+            let r = try await PresupuestosIADatos.paraTiPorTramos(
+                lectura, moneda: appPreferences.defaultCurrencyCode.rawValue, enLaNube: false,
+                incluirGrupos: appPreferences.includeGroupTransactionsInStats, cesion: cesion)
+            let primera = MascotaParaTiPropuesta.primera(r.lista)
+            MascotaParaTiPropuesta.guardar(primera, dataVersion: version)
+            decidir(primera)
+        } catch is CancellationError {
+            // Cambiaron los datos o la página se fue: el `.task(id:)` vuelve a buscar con la versión nueva.
+        } catch {
+            #if DEBUG
+            print("PresupuestosParaTiEntrada: Error: \(error)")
+            #endif
+            decidir(nil)
+        }
+    }
+
+    private func decidir(_ nueva: CandidataPresupuesto?) {
+        propuesta = nueva
+        decidida = true
     }
 }
 

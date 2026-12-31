@@ -1,0 +1,12 @@
+{
+  "scenarioIDs": [
+    "YAL-912-ESTADISTICAS-UN-FILTRADO"
+  ],
+  "coverage": "2026-12-31 (YAL-912, lote 2): el título de Estadísticas está desde el primer cuadro y el esqueleto se va sin fundido; Tendencias y Distribución comparten un filtrado por juego de filtros, preparado por tramos, y «Tu dinero hoy» se suma por tramos. unit:YalaTests/RendimientoArreglosAlta/EstadisticasUnFiltradoTests (mismos movimientos que FilterService, un recorrido por juego, datos nuevos y preparación cortada, «Tu dinero hoy» igual, cableado). Capturas antes/después iguales en Tendencias y Distribución (simulador). Pendiente: los congelamientos en el iPhone 14.",
+  "lastVerified": "2026-12-31",
+  "codeGlobs": [
+    "Yala/App/Views/Statistics/*",
+    "Yala/App/ViewModels/StatisticsRecalculation.swift",
+    "Yala/Services/FilterService.swift"
+  ]
+}

@@ -16,6 +16,8 @@ struct CategoriesTabView: View {
     // MARK: - Environment
 
     @Environment(\.modelContext) private var modelContext
+    /// El filtrado que comparten las tarjetas (YAL-912).
+    @Environment(\.filtradoDeEstadisticas) private var filtradoDelContenedor
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(SessionState.self) private var sessionState
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -75,6 +77,8 @@ struct CategoriesTabView: View {
     /// La página ya tiene su primer cálculo; hasta entonces, esqueleto (G1 de la decisión 28).
     @State private var pageCalculated = false
     @State private var firstCalculationTask: Task<Void, Never>?
+    @State private var filtradoPropio = FiltradoDeEstadisticas()
+    @State private var preparacion = PreparacionDeDistribucion()
     @State private var subcategorySpending: [SubcategorySpendingSummary] = []
     @State private var tagSpending: [TagSpendingSummary] = []
     /// El gasto por comercio y por cuenta (EST-43).
@@ -284,7 +288,10 @@ struct CategoriesTabView: View {
             // chip no cambiaba hasta terminarlo; ahora la página se enseña en el acto con el esqueleto y las cifras
             // llegan una vuelta después.
             .onAppear { scheduleFirstCalculation() }
-            .onDisappear { firstCalculationTask?.cancel() }
+            .onDisappear {
+                firstCalculationTask?.cancel()
+                preparacion.tarea?.cancel()
+            }
             .onChange(of: viewModel.sankeyInputKey) { recomputeSankey() }
             // Datos nuevos: cualquier mutador (alta, borrado, edición del importe, sync) acaba en una recarga del
             // contenedor, detrás de su debounce, y esa recarga avanza `dataGeneration`. Antes se miraba
@@ -783,7 +790,13 @@ struct CategoriesTabView: View {
         firstCalculationTask = Task { @MainActor in
             do { try await Task.sleep(for: .milliseconds(30)) } catch { return }
             guard !Task.isCancelled else { return }
+            if !restored {
+                guard await prepararFiltrados() else { return }
+                preparacion.lista = true
+            }
             if !restored { calculateData() }
+            // El flujo de dinero, en su propio tramo: junto a las tartas alargaba el mismo bloqueo.
+            do { try await Task.sleep(for: .milliseconds(1)) } catch { return }
             if !sankeyIsCurrent { recomputeSankey() }
             if !pageCalculated { pageCalculated = true }
         }
@@ -794,12 +807,12 @@ struct CategoriesTabView: View {
         let key = sankeyKey
         defer { viewModel.sankeyComputedFor = key }
         viewModel.calculateSankeyData(
-            allTransactions: allTransactions,
+            allTransactions: fuente.vivas,
             accounts: accounts,
             scheduledPayments: scheduledPayments,
             allTags: allTags,
             defaultCurrencyCode: defaultCurrencyCode,
-            adjustment: GroupBridgeStatsAdjustment.build(from: allTransactions, context: modelContext)
+            adjustment: filtrado.ajuste(fuente, context: modelContext)
         )
     }
 
@@ -1494,77 +1507,34 @@ struct CategoriesTabView: View {
     }
 
     private func calculateData() {
+        // Lo que recorre toda la historia va antes, cediendo el hilo (YAL-912); esta pasada corre cuando ya está hecho.
+        guard filtradosAlDia() else { return }
         // La firma se toma ANTES de calcular: es lo que el cálculo lee. Lo calculado se recuerda al terminar
         // (`StatisticsPageMemory`); uno sin movimientos no, para no saltarse la carga al volver.
         let memoryKey = distributionKey
         defer {
             if !allTransactions.isEmpty { viewModel.distributionMemory.remember(distributionSnapshot, for: memoryKey) }
+            terminarPrimeraPasadaCortada()
         }
         let interval = viewModel.panelDateInterval
 
         // Proyección "mi parte" (neto) de gastos de grupo bridgeados, desde el set AMPLIO
         // (`allTransactions`, con AMBAS hermanas) — cierra el edge account-filter.
-        let adjustment = GroupBridgeStatsAdjustment.build(from: allTransactions, context: modelContext)
+        let adjustment = filtrado.ajuste(fuente, context: modelContext)
 
         // Build filter criteria for pie charts
         // Lo INCLUIDO de categoría/subcategoría no recorta: se ven todas y se atenúa el resto.
         // Lo OCULTO sí sale de los datos (`excludedCategories`/`excludedSubcategories`).
-        var pieChartCriteria = FilterCriteria(
-            selectedAccounts: viewModel.selectedAccounts,
-            selectedCategories: [],
-            selectedSubcategories: [],
-            selectedTags: viewModel.selectedTags,
-            selectedNeeds: viewModel.selectedNeeds,
-            selectedTransactionNatures: viewModel.selectedTransactionNatures,
-            selectedCurrencies: viewModel.selectedCurrencies,
-            excludedAccounts: viewModel.excludedAccounts,
-            excludedCategories: viewModel.excludedCategories,
-            excludedSubcategories: viewModel.excludedSubcategories,
-            excludedTags: viewModel.excludedTags,
-            excludedNeeds: viewModel.excludedNeeds,
-            excludedCurrencies: viewModel.excludedCurrencies,
-            transactionTypeFilter: .all,
-            amountCondition: viewModel.amountCondition,
-            searchText: viewModel.searchText,
-            dateInterval: interval
-        )
-        pieChartCriteria.populateTagUUIDs(fromCatalog: allTags)
+        let pieChartCriteria = criterio(.categorias, interval: interval)
 
         // Filter transactions for pie charts (show all categories/subcategories)
-        let pieFiltered = FilterService.filterForTrends(
-            transactions: allTransactions,
-            accounts: accounts,
-            criteria: pieChartCriteria
-        )
+        let pieFiltered = filtrado.filtrar(fuente, criteria: pieChartCriteria)
 
         // Create criteria for need widget (respects cat/subcat filters, but NOT need filter - show all with dim)
-        var needCriteria = FilterCriteria(
-            selectedAccounts: viewModel.selectedAccounts,
-            selectedCategories: viewModel.selectedCategories,
-            selectedSubcategories: viewModel.selectedSubcategories,
-            selectedTags: viewModel.selectedTags,
-            selectedNeeds: [],  // Don't filter by need - show all with dim
-            selectedTransactionNatures: viewModel.selectedTransactionNatures,
-            selectedCurrencies: viewModel.selectedCurrencies,
-            excludedAccounts: viewModel.excludedAccounts,
-            excludedCategories: viewModel.excludedCategories,
-            excludedSubcategories: viewModel.excludedSubcategories,
-            excludedTags: viewModel.excludedTags,
-            excludedNeeds: viewModel.excludedNeeds,
-            excludedCurrencies: viewModel.excludedCurrencies,
-            transactionTypeFilter: .all,
-            amountCondition: viewModel.amountCondition,
-            searchText: viewModel.searchText,
-            dateInterval: interval
-        )
-        needCriteria.populateTagUUIDs(fromCatalog: allTags)
+        let needCriteria = criterio(.necesidades, interval: interval)
 
         // Filter transactions for need widget
-        let needFiltered = FilterService.filterForTrends(
-            transactions: allTransactions,
-            accounts: accounts,
-            criteria: needCriteria
-        )
+        let needFiltered = filtrado.filtrar(fuente, criteria: needCriteria)
 
         // Calculate category spending (show ALL categories, dim applied in widget)
         // Pass transactionNatures filter - empty means show expenses only (default)
@@ -1620,31 +1590,9 @@ struct CategoriesTabView: View {
 
         // Calculate tag spending — respects category/subcategory filters but shows ALL tags
         // selectedTags=[] intentional → tagCriteria.selectedTagUUIDs stays empty (no tag filter applied).
-        var tagCriteria = FilterCriteria(
-            selectedAccounts: viewModel.selectedAccounts,
-            selectedCategories: viewModel.selectedCategories,
-            selectedSubcategories: viewModel.selectedSubcategories,
-            selectedTags: [],  // Don't filter by tag — show all with dim
-            selectedNeeds: viewModel.selectedNeeds,
-            selectedTransactionNatures: viewModel.selectedTransactionNatures,
-            selectedCurrencies: viewModel.selectedCurrencies,
-            excludedAccounts: viewModel.excludedAccounts,
-            excludedCategories: viewModel.excludedCategories,
-            excludedSubcategories: viewModel.excludedSubcategories,
-            excludedTags: viewModel.excludedTags,
-            excludedNeeds: viewModel.excludedNeeds,
-            excludedCurrencies: viewModel.excludedCurrencies,
-            transactionTypeFilter: .all,
-            amountCondition: viewModel.amountCondition,
-            searchText: viewModel.searchText,
-            dateInterval: interval
-        )
-        // Las etiquetas OCULTAS salen de la tarta de Etiquetas (las incluidas solo atenúan): sin el espejo de UUIDs el
-        // filtro de etiquetas no recortaría nada.
-        tagCriteria.populateTagUUIDs(fromCatalog: allTags)
-        let tagFiltered = FilterService.filterForTrends(
-            transactions: allTransactions, accounts: accounts, criteria: tagCriteria
-        )
+        // Las etiquetas OCULTAS salen de la tarta de Etiquetas (las incluidas solo atenúan).
+        let tagCriteria = criterio(.etiquetas, interval: interval)
+        let tagFiltered = filtrado.filtrar(fuente, criteria: tagCriteria)
         let newTagSpending = TagSpendingCalculator.calculateTopSpending(
             transactions: tagFiltered,
             interval: interval,
@@ -1663,8 +1611,7 @@ struct CategoriesTabView: View {
         // Por comercio y por cuenta: TODOS los filtros recortan, también la categoría elegida (como Yala web). Sin una
         // categoría elegida es lo mismo que ya filtraron las tartas.
         let repartoFiltered = filtersByCategory
-            ? FilterService.filterForTrends(
-                transactions: allTransactions, accounts: accounts, criteria: repartoCriteria(interval: interval))
+            ? filtrado.filtrar(fuente, criteria: repartoCriteria(interval: interval))
             : pieFiltered
         var newReparto = RepartoPorComercioYCuenta.calcular(
             transactions: repartoFiltered,
@@ -1705,14 +1652,30 @@ struct CategoriesTabView: View {
         !viewModel.selectedCategories.isEmpty || !viewModel.selectedSubcategories.isEmpty
     }
 
-    /// Todos los filtros de la pantalla, para el reparto por comercio y por cuenta.
-    private func repartoCriteria(interval: DateInterval) -> FilterCriteria {
+    // MARK: - Un filtrado para todas las tarjetas (YAL-912)
+
+    private var filtrado: FiltradoDeEstadisticas { filtradoDelContenedor ?? filtradoPropio }
+
+    private var fuente: FiltradoDeEstadisticas.Fuente {
+        FiltradoDeEstadisticas.Fuente(transacciones: allTransactions, cuentas: accounts, generacion: dataGeneration)
+    }
+
+    /// Qué filtro no recorta cada tarjeta, porque lo enseña atenuando.
+    private enum Tarjeta {
+        case categorias, necesidades, etiquetas, todos
+        /// Las necesidades del período anterior tampoco siguen a la categoría elegida.
+        case necesidadesAntes
+    }
+
+    private func criterio(_ tarjeta: Tarjeta, interval: DateInterval) -> FilterCriteria {
+        let sinCategoria = tarjeta == .categorias || tarjeta == .necesidadesAntes
+        let sinNecesidad = tarjeta == .necesidades || tarjeta == .necesidadesAntes
         var criteria = FilterCriteria(
             selectedAccounts: viewModel.selectedAccounts,
-            selectedCategories: viewModel.selectedCategories,
-            selectedSubcategories: viewModel.selectedSubcategories,
-            selectedTags: viewModel.selectedTags,
-            selectedNeeds: viewModel.selectedNeeds,
+            selectedCategories: sinCategoria ? [] : viewModel.selectedCategories,
+            selectedSubcategories: sinCategoria ? [] : viewModel.selectedSubcategories,
+            selectedTags: tarjeta == .etiquetas ? [] : viewModel.selectedTags,
+            selectedNeeds: sinNecesidad ? [] : viewModel.selectedNeeds,
             selectedTransactionNatures: viewModel.selectedTransactionNatures,
             selectedCurrencies: viewModel.selectedCurrencies,
             excludedAccounts: viewModel.excludedAccounts,
@@ -1728,6 +1691,62 @@ struct CategoriesTabView: View {
         )
         criteria.populateTagUUIDs(fromCatalog: allTags)
         return criteria
+    }
+
+    /// Los filtrados que lee `calculateData`: sin filtros puestos, los del período son uno solo, y los del anterior otro.
+    private var criteriosDeLaPagina: [FilterCriteria] {
+        let actual = viewModel.panelDateInterval
+        var criterios: [FilterCriteria] = [.categorias, .necesidades, .etiquetas].map { criterio($0, interval: actual) }
+        if filtersByCategory { criterios.append(repartoCriteria(interval: actual)) }
+        guard viewModel.detailPeriod != .allTime else { return criterios }
+        let anterior = PreviousPeriodHelper.previousInterval(
+            for: viewModel.detailPeriod, mode: sessionState.comparisonMode, customRange: sessionState.customDateRange)
+        criterios += [.categorias, .etiquetas, .necesidadesAntes].map { criterio($0, interval: anterior) }
+        if filtersByCategory { criterios.append(repartoCriteria(interval: anterior)) }
+        return criterios
+    }
+
+    /// `true` si `calculateData` puede calcular ya. Si falta filtrar, lo pide por tramos y vuelve a llamarla al terminar;
+    /// otra petición sustituye a la que estuviera a medias.
+    private func filtradosAlDia() -> Bool {
+        preparacion.tarea?.cancel()
+        if preparacion.lista {
+            preparacion.lista = false
+            return true
+        }
+        // La primera pasada, si sigue a medias, trae los datos y los filtros de cuando se abrió la página.
+        firstCalculationTask?.cancel()
+        if allTransactions.isEmpty || filtrado.tieneListos(criteriosDeLaPagina, fuente) { return true }
+        preparacion.tarea = Task { @MainActor in
+            guard await prepararFiltrados() else { return }
+            preparacion.lista = true
+            calculateData()
+        }
+        return false
+    }
+
+    /// Lo que la primera pasada deja hecho al final, cuando otra petición la sustituyó: el flujo de dinero y la página.
+    private func terminarPrimeraPasadaCortada() {
+        guard firstCalculationTask?.isCancelled == true else { return }
+        if viewModel.sankeyComputedFor != sankeyKey { recomputeSankey() }
+        if !pageCalculated { pageCalculated = true }
+    }
+
+    /// `false` si llegó otra petición. Un guardado a mitad también corta: entonces las tarjetas filtran en el acto.
+    private func prepararFiltrados() async -> Bool {
+        do {
+            try await filtrado.preparar(
+                criteriosDeLaPagina, fuente, context: modelContext,
+                cesion: CesionDelHilo(sigue: { !Task.isCancelled }))
+        } catch {
+            return !Task.isCancelled
+        }
+        return !Task.isCancelled
+    }
+
+    /// Todos los filtros de la pantalla, para el reparto por comercio y por cuenta.
+    private func repartoCriteria(interval: DateInterval) -> FilterCriteria {
+        criterio(.todos, interval: interval)
     }
 
     // MARK: - Lo calculado, entre cambios de chip (`StatisticsPageMemory`)
@@ -1825,7 +1844,7 @@ struct CategoriesTabView: View {
         reparto: inout RepartoPorComercioYCuenta
     ) {
         // Proyección "mi parte" (neto) desde el set AMPLIO (con AMBAS hermanas del bridge).
-        let adjustment = GroupBridgeStatsAdjustment.build(from: allTransactions, context: modelContext)
+        let adjustment = filtrado.ajuste(fuente, context: modelContext)
 
         // Skip previous period calculation for "All Time" (no meaningful comparison)
         guard viewModel.detailPeriod != .allTime else {
@@ -1872,34 +1891,11 @@ struct CategoriesTabView: View {
         // Build filter criteria for previous period
         // Include mode: show all (no filter) for comparison
         // Lo oculto («Sin X») también sale del período anterior, para comparar lo mismo con lo mismo
-        var criteria = FilterCriteria(
-            selectedAccounts: viewModel.selectedAccounts,
-            selectedCategories: [],
-            selectedSubcategories: [],
-            selectedTags: viewModel.selectedTags,
-            selectedNeeds: viewModel.selectedNeeds,
-            selectedTransactionNatures: viewModel.selectedTransactionNatures,
-            selectedCurrencies: viewModel.selectedCurrencies,
-            excludedAccounts: viewModel.excludedAccounts,
-            excludedCategories: viewModel.excludedCategories,
-            excludedSubcategories: viewModel.excludedSubcategories,
-            excludedTags: viewModel.excludedTags,
-            excludedNeeds: viewModel.excludedNeeds,
-            excludedCurrencies: viewModel.excludedCurrencies,
-            transactionTypeFilter: .all,
-            amountCondition: viewModel.amountCondition,
-            searchText: viewModel.searchText,
-            dateInterval: previousInterval
-        )
-        criteria.populateTagUUIDs(fromCatalog: allTags)
+        let criteria = criterio(.categorias, interval: previousInterval)
 
         // Filter transactions for previous period, then WTD/MTD al weekday/día equivalente
         let previousFiltered = alignedPrevious(
-            FilterService.filterForTrends(
-                transactions: allTransactions,
-                accounts: accounts,
-                criteria: criteria
-            ),
+            filtrado.filtrar(fuente, criteria: criteria),
             currentSource: currentCategorySource,
             natures: naturesFilter
         )
@@ -1960,10 +1956,7 @@ struct CategoriesTabView: View {
         // Lo mismo por comercio y por cuenta, con todos los filtros.
         let previousRepartoFiltered = filtersByCategory
             ? alignedPrevious(
-                FilterService.filterForTrends(
-                    transactions: allTransactions, accounts: accounts,
-                    criteria: repartoCriteria(interval: previousInterval)
-                ),
+                filtrado.filtrar(fuente, criteria: repartoCriteria(interval: previousInterval)),
                 currentSource: currentCategorySource,
                 natures: naturesFilter
             )
@@ -1980,30 +1973,9 @@ struct CategoriesTabView: View {
         // Calculate previous period tag spending — respects category/subcategory filters
         // El mismo criterio que la tarta actual (`tagCriteria`), con lo oculto incluido: si no, la variación compara un
         // período sin lo oculto contra otro con él.
-        var prevTagCriteria = FilterCriteria(
-            selectedAccounts: viewModel.selectedAccounts,
-            selectedCategories: viewModel.selectedCategories,
-            selectedSubcategories: viewModel.selectedSubcategories,
-            selectedTags: [],  // Don't filter by tag — show all
-            selectedNeeds: viewModel.selectedNeeds,
-            selectedTransactionNatures: viewModel.selectedTransactionNatures,
-            selectedCurrencies: viewModel.selectedCurrencies,
-            excludedAccounts: viewModel.excludedAccounts,
-            excludedCategories: viewModel.excludedCategories,
-            excludedSubcategories: viewModel.excludedSubcategories,
-            excludedTags: viewModel.excludedTags,
-            excludedNeeds: viewModel.excludedNeeds,
-            excludedCurrencies: viewModel.excludedCurrencies,
-            transactionTypeFilter: .all,
-            amountCondition: viewModel.amountCondition,
-            searchText: viewModel.searchText,
-            dateInterval: previousInterval
-        )
-        prevTagCriteria.populateTagUUIDs(fromCatalog: allTags)
+        let prevTagCriteria = criterio(.etiquetas, interval: previousInterval)
         let prevTagFiltered = alignedPrevious(
-            FilterService.filterForTrends(
-                transactions: allTransactions, accounts: accounts, criteria: prevTagCriteria
-            ),
+            filtrado.filtrar(fuente, criteria: prevTagCriteria),
             currentSource: currentTagSource,
             natures: naturesFilter
         )
@@ -2027,33 +1999,10 @@ struct CategoriesTabView: View {
 
         // Calculate previous period need trend data
         // Use separate criteria WITHOUT nature filter for consistent comparison
-        var prevNeedCriteria = FilterCriteria(
-            selectedAccounts: viewModel.selectedAccounts,
-            selectedCategories: [],
-            selectedSubcategories: [],
-            selectedTags: viewModel.selectedTags,
-            selectedNeeds: [],  // Don't filter by nature
-            selectedTransactionNatures: viewModel.selectedTransactionNatures,
-            selectedCurrencies: viewModel.selectedCurrencies,
-            excludedAccounts: viewModel.excludedAccounts,
-            excludedCategories: viewModel.excludedCategories,
-            excludedSubcategories: viewModel.excludedSubcategories,
-            excludedTags: viewModel.excludedTags,
-            excludedNeeds: viewModel.excludedNeeds,
-            excludedCurrencies: viewModel.excludedCurrencies,
-            transactionTypeFilter: .all,
-            amountCondition: viewModel.amountCondition,
-            searchText: viewModel.searchText,
-            dateInterval: previousInterval
-        )
-        prevNeedCriteria.populateTagUUIDs(fromCatalog: allTags)
+        let prevNeedCriteria = criterio(.necesidadesAntes, interval: previousInterval)
         // NeedTrendHelper cuenta solo gasto → corte gasto-only (igual que el Panel).
         let prevNeedFiltered = alignedPrevious(
-            FilterService.filterForTrends(
-                transactions: allTransactions,
-                accounts: accounts,
-                criteria: prevNeedCriteria
-            ),
+            filtrado.filtrar(fuente, criteria: prevNeedCriteria),
             currentSource: currentNeedSource,
             natures: [.expense]
         )
@@ -2085,6 +2034,16 @@ struct CategoriesTabView: View {
         if previousSubcategoryTotal == 0 { previousSubcategoryTotal = nil }
         if previousTagTotal == 0 { previousTagTotal = nil }
     }
+}
+
+// MARK: - La espera de los filtrados
+
+/// La tarea que deja hechos los filtrados de Distribución. Una clase para que cambiarla no repinte la página.
+@MainActor
+private final class PreparacionDeDistribucion {
+    var tarea: Task<Void, Never>?
+    /// Los filtrados acaban de terminar: la próxima pasada calcula sin volver a pedirlos.
+    var lista = false
 }
 
 // MARK: - DistributionContentMode

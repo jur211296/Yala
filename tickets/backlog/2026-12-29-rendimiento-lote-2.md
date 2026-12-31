@@ -4,7 +4,7 @@ status: backlog
 priority: high
 area: "statistics, performance"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-31
 source: Análisis de rendimiento en el iPhone 14 (YAL-845).
 toca: Yala/App/Views/Statistics/DetailContainerView.swift, Yala/App/Views/Statistics/Components/StatisticsLoadingSkeleton.swift, Yala/App/Views/Statistics/StatsHeroView.swift, Yala/App/Views/Statistics/CategoriesTabView.swift, Yala/App/Views/Statistics/TrendsTabView.swift, Yala/App/ViewModels/StatisticsRecalculation.swift, Yala/Services/FilterService.swift, YalaTests/, qa/coverage/
 ---
@@ -35,3 +35,13 @@ Con y sin las animaciones da parecido (una muestra por lado): lo que congela es 
 **Propuesta.** El título queda fuera del fundido (visible desde el primer cuadro). Un solo filtrado por pasada, compartido por las tarjetas. «Tu dinero hoy» y lo que quede, por tramos con `CesionDelHilo`.
 
 **Listo cuando**, en el iPhone 14 con la misma semilla y mediana de 3: ningún cambio de período pasa de 400 ms, Tendencias entra en ≤ 300 ms, y en el vídeo de la primera entrada el título está en todos los cuadros. Las cifras no cambian (tests actuales en verde).
+
+## Estado al 31-dic-2026 (YAL-912): código hecho, falta medir en el iPhone 14
+
+El arreglo está en la app, pero **el criterio no está cumplido**: el iPhone 14 de QA estuvo sin conexión en la Max y en la Mini toda la sesión, y las cifras del simulador no lo sustituyen. Por eso el ticket sigue en backlog.
+
+**Hecho.** El esqueleto se va sin fundido, así que el título está desde el primer cuadro; Tendencias y Distribución comparten un filtrado por juego de filtros, preparado por tramos; «Tu dinero hoy» se suma por tramos en un solo recorrido. Las cifras son las de antes (`YalaTests/RendimientoArreglosAlta/EstadisticasUnFiltradoTests`). Lo que pasa al tocar una gráfica no se tocó.
+
+**Visto en vídeo de simulador (no cuenta como medición).** Antes, «Estadísticas» se apaga unos cuadros en la primera entrada; ahora está en todos. Tendencias y Distribución salen iguales antes y después.
+
+**Falta.** En el iPhone 14, mediana de 3: ningún cambio de período en Distribución pasa de 400 ms, Tendencias entra en ≤ 300 ms, y el vídeo de la primera entrada. Todo listo para correrlo: `docs/rendimiento/2026-12-30-arreglos-alta/scripts/medir.sh`, con las dos builds en `~/Claude/entregas/2026-12-31-rendimiento-arreglos-alta/` de la Max (`antes/` y `despues/`).

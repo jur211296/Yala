@@ -153,6 +153,8 @@ struct StatsHeroView<Period: View>: View {
     @State private var moneyFigure: StatsMoneyTodayLogic.Figure?
     /// La última petición de recalcular «Tu dinero hoy» tras un cambio: las anteriores, aún en espera, no calculan.
     @State private var moneyRequest = 0
+    /// «Tu dinero hoy» calculado por tramos, a la espera de enseñarse.
+    @State private var dinero = DineroPorTramos()
 
     var body: some View {
         let figure = displayedFigure
@@ -313,6 +315,11 @@ struct StatsHeroView<Period: View>: View {
 
     private func recalculateMoney(_ inputs: StatsHeroMoneyInputs) {
         guard inputs.needed else { return }
+        // Ya se está calculando por tramos con lo mismo: esa tarea la enseña al terminar.
+        if dinero.enCurso == inputs {
+            dinero.seEspera = true
+            return
+        }
         // Dentro de Estadísticas, la cifra ya calculada por otra página del mismo contenedor con las mismas entradas se
         // reutiliza: cada página que se montaba al cambiar de chip la volvía a calcular (`StatsMoneyTodayMemory`).
         guard let memory = moneyMemory else {
@@ -339,12 +346,42 @@ struct StatsHeroView<Period: View>: View {
             }
             // La última, y si espera a su período no calcula: lo hace al llegar sus cifras (`onChange(of: enEspera)`).
             guard request == moneyRequest else { return }
+            // Recorre el historial cediendo el hilo, también mientras espera a su período: al llegar ya está hecha.
+            let inputs = moneyInputs
+            if inputs.needed { await calcularDineroPorTramos(inputs, request: request) }
+            guard request == moneyRequest else { return }
+            // Su período llegó mientras calculaba: se enseña ya.
+            if dinero.seEspera {
+                recalculateMoney(inputs)
+                return
+            }
             if cifrasDelPeriodo == .enEspera { return }
             recalculateMoney(moneyInputs)
         }
     }
 
+    private func calcularDineroPorTramos(_ inputs: StatsHeroMoneyInputs, request: Int) async {
+        dinero.enCurso = inputs
+        dinero.seEspera = false
+        defer { if dinero.enCurso == inputs { dinero.enCurso = nil } }
+        do {
+            let figure = try await DineroPorTramos.figura(
+                money, inputs: inputs, cesion: CesionDelHilo(sigue: { request == moneyRequest }))
+            dinero.lista = (inputs, Calendar.current.startOfDay(for: .now), figure)
+        } catch {
+            // Llegó otra petición: la cifra la calcula ella.
+            return
+        }
+    }
+
     private func computeMoney(_ inputs: StatsHeroMoneyInputs) -> StatsMoneyTodayLogic.Figure {
+        if let lista = dinero.lista, lista.inputs == inputs, lista.dia == Calendar.current.startOfDay(for: .now) {
+            return lista.figura
+        }
+        return dineroDeUnaVez(inputs)
+    }
+
+    private func dineroDeUnaVez(_ inputs: StatsHeroMoneyInputs) -> StatsMoneyTodayLogic.Figure {
         StatsMoneyTodayLogic.figure(
             accounts: money.accounts,
             transactions: money.transactions,
@@ -420,5 +457,59 @@ struct StatsHeroView<Period: View>: View {
         } else {
             side
         }
+    }
+}
+
+// MARK: - «Tu dinero hoy» por tramos
+
+/// La misma cifra que `StatsMoneyTodayLogic.figure`, con las mismas piezas, en un solo recorrido que cede el hilo (YAL-912).
+@MainActor
+final class DineroPorTramos {
+    var enCurso: StatsHeroMoneyInputs?
+    /// Alguien pidió enseñarla mientras se calculaba.
+    var seEspera = false
+    var lista: (inputs: StatsHeroMoneyInputs, dia: Date, figura: StatsMoneyTodayLogic.Figure)?
+
+    static func figura(
+        _ money: StatsHeroMoneySource,
+        inputs: StatsHeroMoneyInputs,
+        converter: CurrencyConverting = CurrencyConverter.shared,
+        cesion: CesionDelHilo
+    ) async throws -> StatsMoneyTodayLogic.Figure {
+        let asOf = inputs.closedAt ?? .now
+        let totalAccounts = PanelTotalAccountsLogic.accountsForTotal(
+            money.accounts,
+            includeGroups: inputs.includeGroups,
+            hasSelectedAccount: PanelTotalAccountsLogic.hasAccountFilter(selectedAccountIDs: inputs.selectedAccountIDs)
+        )
+        // Del total solo hace falta qué cuentas entran, y eso no recorre los movimientos.
+        let total = LiveBalanceCalculator.SumaSaldoVivo(
+            accounts: totalAccounts,
+            selectedAccountIDs: inputs.selectedAccountIDs,
+            excludedAccountIDs: inputs.excludedAccountIDs,
+            asOf: asOf
+        )
+        var suma = LiveBalanceCalculator.SumaSaldoVivo(
+            accounts: PanelMoneyScopeLogic.moneyAccounts(
+                money.accounts,
+                totalAccountIDs: total.eligibleAccountIDs,
+                overrides: PanelMoneyScopeLogic.decode(inputs.overrides)),
+            asOf: asOf
+        )
+        var desdeElReloj = 0
+        for tx in money.transactions where tx.sigueEnElAlmacen {
+            suma.sumar(tx)
+            desdeElReloj += 1
+            if desdeElReloj >= CesionDelHilo.cadaCuantos {
+                desdeElReloj = 0
+                try await cesion.cederSiToca()
+            }
+        }
+        cesion.cerrar()
+        let desglose = suma.desglose(preferredCurrencyCode: inputs.currencyCode, converter: converter)
+        return StatsMoneyTodayLogic.Figure(
+            value: (desglose.convertedTotal as NSDecimalNumber).doubleValue,
+            isApproximate: desglose.amountsAreApproximate
+        )
     }
 }
