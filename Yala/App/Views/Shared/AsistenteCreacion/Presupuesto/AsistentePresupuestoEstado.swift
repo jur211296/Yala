@@ -36,6 +36,9 @@ final class AsistentePresupuestoEstado {
     var fin: Date = .now
     /// El tope tal cual se escribe (con separadores).
     var topeTexto = ""
+    /// La moneda elegida a mano (`CurrencyCode.rawValue`). `nil`: la principal, que es la que se propone.
+    var monedaElegida: String?
+    private var limiteEnMoneda = LimiteEnMoneda()
     var nombre = ""
     /// La persona escribió el nombre: deja de seguir al propuesto cuando cambian las categorías o el período.
     var nombreEditado = false
@@ -58,6 +61,8 @@ final class AsistentePresupuestoEstado {
         inicio = hoy
         fin = calendar.date(byAdding: .day, value: 14, to: hoy) ?? hoy
         topeTexto = ""
+        monedaElegida = nil
+        limiteEnMoneda = LimiteEnMoneda()
         nombre = ""
         nombreEditado = false
         aviso = FirstBudgetFlowLogic.proposedAlert
@@ -71,6 +76,12 @@ final class AsistentePresupuestoEstado {
             categorias = newValue.categorias
             subcategorias = newValue.subcategorias
         }
+    }
+
+    /// Elegir la moneda: el tope escrito pasa a ella al cambio de hoy. `actual`: la que se estaba viendo.
+    func elegirMoneda(_ nueva: String, actual: String, converter: CurrencyConverting? = nil) {
+        topeTexto = limiteEnMoneda.cambiar(topeTexto, de: actual, a: nueva, converter: converter)
+        monedaElegida = nueva
     }
 
     var tope: Double? {
@@ -90,7 +101,7 @@ final class AsistentePresupuestoEstado {
     /// «Usar formulario»: con algo respondido pasa lo respondido; sin nada, el formulario vacío de siempre.
     func usarFormulario(subcategorias: [UUID]) {
         let prefill = navegador.tieneRespuestas
-            ? Logica.alFormulario(respuestas, subcategorias: subcategorias, aviso: aviso)
+            ? Logica.alFormulario(respuestas, subcategorias: subcategorias, aviso: aviso, moneda: monedaElegida)
             : nil
         modo = .formulario(prefill)
     }

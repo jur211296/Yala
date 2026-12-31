@@ -1,0 +1,13 @@
+{
+  "scenarioIDs": [
+    "YAL-918-PRE-22"
+  ],
+  "coverage": "xcuitest:YalaUITests/MonedaPresupuesto/MonedaPresupuestoUITests.swift#test_asistente_proponeLaPrincipal_yAlElegirOtraConvierteElTope,test_formulario_sigueALaUnicaCuenta_yAlEditarCambiaLaMoneda + unit:YalaTests/MonedaPresupuesto/MonedaDelPresupuestoTests.swift — con euros de moneda principal, el asistente y el formulario proponen euros; con una sola cuenta en dólares, el formulario pasa a dólares y al quitarla vuelve a euros; la elegida a mano no la pisa ninguna cuenta; al cambiarla, el límite se convierte al cambio de hoy y vuelve al número escrito; al editar se cambia y el detalle sale en ella. En la web: webapp/test/moneda-presupuesto-y-sesion-de-prueba/moneda.test.ts.",
+  "lastVerified": "2026-12-31",
+  "codeGlobs": [
+    "Yala/App/Logic/MonedaPresupuesto/MonedaDelPresupuesto.swift",
+    "Yala/App/Views/Planning/BudgetEditorView.swift",
+    "Yala/App/Views/Shared/AsistenteCreacion/Presupuesto/AsistentePresupuestoEstado.swift",
+    "Yala/App/Views/Shared/AsistenteCreacion/Presupuesto/AsistentePresupuestoView.swift"
+  ]
+}

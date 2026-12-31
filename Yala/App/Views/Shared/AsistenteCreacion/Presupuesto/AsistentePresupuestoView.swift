@@ -37,6 +37,7 @@ struct AsistentePresupuestoView: View {
     /// «Sí, recuérdame» con las notificaciones negadas: la alerta que lleva a Configuración y lo que sigue al cerrarla.
     @State private var remindMeDenied: TutorialRemindMeDenied?
     @State private var fallo = false
+    @State private var muestraMonedas = false
     @FocusState private var topeEnfocado: Bool
     /// El cursor del tope: al reformatear con la coma de miles se recoloca (`AmountInputHelper.reformatKeepingCaret`).
     @State private var topeSeleccion: TextSelection?
@@ -46,7 +47,8 @@ struct AsistentePresupuestoView: View {
     private var tituloCrear: String {
         dynamicTypeSize.isAccessibilitySize ? L10n.AsistentePresupuesto.crearCorto : L10n.AsistentePresupuesto.crear
     }
-    private var moneda: String { appPreferences.defaultCurrencyCode.rawValue }
+    /// La elegida en «¿Cuánto quieres gastar?»; sin elegirla, la principal (el asistente no pregunta por cuentas).
+    private var moneda: String { estado.monedaElegida ?? appPreferences.defaultCurrencyCode.rawValue }
 
     var body: some View {
         AsistenteCreacionView(
@@ -75,6 +77,7 @@ struct AsistentePresupuestoView: View {
         .onAppear(perform: cargar)
         .onChange(of: paso) { _, nuevo in alEntrar(en: nuevo) }
         .tutorialRemindMeDeniedAlert($remindMeDenied)
+        .hojaDeMonedaDelPresupuesto($muestraMonedas, moneda: moneda) { estado.elegirMoneda($0, actual: moneda) }
         .alert(L10n.Common.error, isPresented: $fallo) {
             Button(L10n.Common.understood, role: .cancel) {}
         } message: {
@@ -237,11 +240,11 @@ struct AsistentePresupuestoView: View {
     private var tope: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.md) {
             AsistenteTarjeta(esCampo: true) {
-                HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.sm) {
-                    Text(CurrencyCode(rawValue: moneda)?.symbol ?? moneda)
-                        .font(DS.Typography.title2)
-                        .foregroundStyle(.secondary)
-                        .accessibilityHidden(true)
+                HStack(spacing: DS.Spacing.sm) {
+                    MonedaDelPresupuestoCapsula(moneda: moneda, identifierPrefix: "asistente_presupuesto") {
+                        topeEnfocado = false
+                        muestraMonedas = true
+                    }
                     TextField("", text: $estado.topeTexto, selection: $topeSeleccion.onlyWhenRequested,
                               prompt: Text(verbatim: "0").yalaFieldPrompt())
                         .font(DS.Typography.largeTitle.weight(.bold))

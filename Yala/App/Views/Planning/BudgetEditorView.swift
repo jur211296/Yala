@@ -40,6 +40,10 @@ struct BudgetEditorView: View {
     @State private var name: String = ""
     @State private var limitAmount: String = ""
     @State private var currencyCode: String = ""
+    /// La moneda ya no sigue a las cuentas: se eligió a mano, o es la guardada de un presupuesto que ya existe.
+    @State private var currencyIsChosen = false
+    @State private var limitInCurrency = LimiteEnMoneda()
+    @State private var showCurrencySelector = false
 
     // Period
     @State private var selectedPeriodType: BudgetPeriodType = .monthly
@@ -185,6 +189,10 @@ struct BudgetEditorView: View {
             .sheet(isPresented: $showCategoriesSheet) {
                 categoriesSheetView
             }
+            .hojaDeMonedaDelPresupuesto($showCurrencySelector, moneda: currencyCode) { code in
+                currencyIsChosen = true
+                changeCurrency(to: code)
+            }
             .proUpgradeSheet(isPresented: $showPlanLimitSheet, feature: .budgets, context: .limitReached)
             .onChange(of: showCategoriesSheet) { _, isPresenting in
                 if isPresenting { dismissKeyboard() }
@@ -254,6 +262,10 @@ struct BudgetEditorView: View {
 
                 // Amount Field (Large and prominent like AccountFormView)
                 HStack {
+                    MonedaDelPresupuestoCapsula(moneda: currencyCode, identifierPrefix: "budget_editor") {
+                        dismissKeyboard()
+                        showCurrencySelector = true
+                    }
                     Spacer()
                     VStack(alignment: .trailing, spacing: DS.Spacing.xs) {
                         // El importe lleva rótulo (UX 2.2 · L9-2): sin él no se sabía que era el límite.
@@ -1148,17 +1160,21 @@ struct BudgetEditorView: View {
 
     // MARK: - Data Management
 
-    /// Update currency based on selected accounts
-    /// - If exactly 1 account is selected, use its currency
-    /// - Otherwise, use the default/preferred currency
+    /// Con una sola cuenta, la moneda es la suya; con varias o ninguna, la principal. La elegida a mano no se toca
+    /// (`MonedaDelPresupuesto`).
     private func updateCurrencyFromAccounts(_ accountIds: Set<PersistentIdentifier>) {
-        if accountIds.count == 1,
-           let accountId = accountIds.first,
-           let account = viewModel.activeAccounts.first(where: { $0.persistentModelID == accountId }) {
-            currencyCode = account.currencyCode
-        } else {
-            currencyCode = appPreferences.defaultCurrencyCode.rawValue
-        }
+        let cuentas = viewModel.activeAccounts.filter { accountIds.contains($0.persistentModelID) }
+        changeCurrency(to: MonedaDelPresupuesto.alCambiarCuentas(
+            actual: currencyCode, elegidaAMano: currencyIsChosen,
+            principal: appPreferences.defaultCurrencyCode.rawValue, deLasCuentas: cuentas.map(\.currencyCode)))
+    }
+
+    /// El límite escrito pasa a la moneda nueva al cambio de hoy, como lo gastado.
+    private func changeCurrency(to code: String) {
+        guard code != currencyCode else { return }
+        amountSelection = nil
+        limitAmount = limitInCurrency.cambiar(limitAmount, de: currencyCode, a: code)
+        currencyCode = code
     }
 
     private func loadBudgetData() {
@@ -1175,6 +1191,7 @@ struct BudgetEditorView: View {
 
         name = budget.name
         currencyCode = budget.currencyCode
+        currencyIsChosen = true
         limitAmount = AmountInputHelper.formatWithGrouping(
             BudgetEditorInitialLimit.value(saved: budget.limitAmount, proposed: proposedLimit)
         )
@@ -1331,6 +1348,10 @@ struct BudgetEditorView: View {
     /// Rellena el formulario con lo respondido en el asistente. Las subcategorías llegan por su `shortcutID`.
     private func applyPrefill(_ prefill: BudgetEditorPrefill) {
         name = prefill.name
+        if let code = prefill.currencyCode {
+            currencyCode = code
+            currencyIsChosen = true
+        }
         if let limit = prefill.limit { limitAmount = AmountInputHelper.formatWithGrouping(limit) }
         selectedPeriodType = prefill.periodType
         startDate = prefill.startDate
@@ -1428,6 +1449,46 @@ nonisolated enum BudgetEditorInitialLimit {
     }
 }
 
+// MARK: - La moneda (YAL-918)
+
+/// «S/ ▾» junto al monto, la cápsula de Nuevo registro: abre el selector de moneda del formulario de cuentas. La usan el
+/// formulario y el asistente.
+struct MonedaDelPresupuestoCapsula: View {
+    let moneda: String
+    let identifierPrefix: String
+    let alTocar: () -> Void
+
+    @Environment(AppPreferences.self) private var appPreferences
+
+    var body: some View {
+        AmountCurrencyCapsule(label: appPreferences.currencyIdentifier(for: moneda), options: [], current: moneda,
+                              identifierPrefix: identifierPrefix, onTapInsteadOfMenu: alTocar, onChoose: { _ in })
+    }
+}
+
+extension View {
+    /// El selector de moneda en su hoja. `alElegir` se llama también al tocar la que ya estaba: es elegirla a mano.
+    func hojaDeMonedaDelPresupuesto(_ isPresented: Binding<Bool>, moneda: String,
+                                    alElegir: @escaping (String) -> Void) -> some View {
+        modifier(MonedaDelPresupuestoHoja(isPresented: isPresented, moneda: moneda, alElegir: alElegir))
+    }
+}
+
+private struct MonedaDelPresupuestoHoja: ViewModifier {
+    @Binding var isPresented: Bool
+    let moneda: String
+    let alElegir: (String) -> Void
+
+    func body(content: Content) -> some View {
+        content.sheet(isPresented: $isPresented) {
+            NavigationStack {
+                CurrencySelectorView(selectedCurrency: Binding(
+                    get: { CurrencyCode(rawValue: moneda) ?? .usd }, set: { alElegir($0.rawValue) }))
+            }
+        }
+    }
+}
+
 // MARK: - Lo que llega del asistente
 
 /// Lo respondido en el asistente de «Nuevo presupuesto», tal cual lo recibe el formulario
@@ -1446,6 +1507,8 @@ nonisolated struct BudgetEditorPrefill: Equatable {
     var limitRule: String? = nil
     /// El porcentaje de «según lo que ganas». `nil` = como esté.
     var limitRulePercent: Double? = nil
+    /// La moneda elegida a mano en el asistente. `nil` = la que propone el formulario.
+    var currencyCode: String? = nil
 }
 
 /// Con lo respondido en el asistente, ni la X ni el gesto de bajar la hoja tiran nada sin preguntar (los mismos textos

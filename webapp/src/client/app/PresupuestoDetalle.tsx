@@ -43,6 +43,7 @@ import { anotarPreferencia, prefs } from "./preferencias";
 import { ALERTAS_AL_CREAR, AlertasApagadas, alertasEnTexto, CampoAlertas } from "./presupuestos/Alertas";
 import { CierreEnElDetalle } from "./presupuestos/Cierre";
 import { GotaDePresupuesto, useAviso } from "./presupuestos/Gota";
+import { divisaConCuentas, useLimiteEnMoneda } from "./presupuestos/moneda";
 import { SelectorDePeriodo } from "./presupuestos/Periodo";
 import { NoCargo, ultimoPedido } from "./Shell";
 
@@ -1037,7 +1038,8 @@ export function HojaFormPresupuesto({ id, divisa, inicial, limitePropuesto, onCe
   const [ocupado, setOcupado] = useState(false);
   const nombreRef = useRef<HTMLInputElement | null>(null);
   /** La persona eligió la moneda: ya no sigue a la cuenta. */
-  const [divisaElegida, setDivisaElegida] = useState(id !== null || (inicial?.divisa !== undefined && inicial.divisa !== divisa));
+  const [divisaElegida, setDivisaElegida] = useState(id !== null || inicial?.divisa !== undefined);
+  const enMoneda = useLimiteEnMoneda();
   const opciones = useOpciones();
   const uid = useId();
   /** Al crear: con el plan gratis lleno, el candado ocupa el sitio del formulario. Al editar (activar), va debajo del error. */
@@ -1070,13 +1072,26 @@ export function HojaFormPresupuesto({ id, divisa, inicial, limitePropuesto, onCe
   const gastos = (o?.categorias ?? []).filter((c) => !c.es_ingreso);
   /** Con una sola cuenta, el límite va en su moneda; con varias o ninguna, en la tuya. */
   const ponerCuentas = (v: string[]) => {
-    const suya = v.length === 1 ? cuentas.find((c) => c.id === v[0])?.divisa : null;
-    setB((x) => ({ ...x, cuentas: v, divisa: divisaElegida ? x.divisa : (suya ?? divisa) }));
+    const deLasCuentas = v.map((k) => cuentas.find((c) => c.id === k)?.divisa);
+    poner("cuentas", v);
+    const nueva = divisaConCuentas({ actual: b.divisa, elegida: divisaElegida, propuesta: divisa, deLasCuentas });
+    // Con otra conversión en curso se pide igual: la última cuenta tocada manda sobre la que aún no llegó.
+    if (nueva !== b.divisa || enMoneda.convirtiendo) void cambiarDivisa(nueva);
+  };
+  /** El límite pasa a la moneda nueva al cambio de hoy. Sin la tasa, la moneda se queda como estaba. */
+  const cambiarDivisa = async (nueva: string) => {
+    setError(null);
+    try {
+      const limite = await enMoneda.convertir(b.limite, b.divisa, nueva);
+      if (limite !== null) setB((x) => ({ ...x, divisa: nueva, limite }));
+    } catch {
+      setError(t.app.noCargo);
+    }
   };
   const nombresNat: Record<Necesidad, string> = { esencial: tb.esencial, prioritaria: tb.prioritaria, opcional: tb.opcional, sin_clasificacion: tb.sinClasificacion };
 
   const enviar = async () => {
-    if (ocupado || estado !== "listo") return;
+    if (ocupado || enMoneda.convirtiendo || estado !== "listo") return;
     if (!b.nombre.trim()) {
       setError(tcf.errores.nombre);
       nombreRef.current?.focus();
@@ -1124,10 +1139,10 @@ export function HojaFormPresupuesto({ id, divisa, inicial, limitePropuesto, onCe
               <input id={`${uid}-n`} ref={nombreRef} value={b.nombre} maxLength={120} placeholder={tf.nombreEj} autoComplete="off" onChange={(e) => poner("nombre", e.target.value)} />
             </Campo>
             <Campo etiqueta={b.periodo === "monthly" && b.regla !== "fijo" ? tl.montoRespaldo : tb.limite} htmlFor={`${uid}-l`}>
-              <input id={`${uid}-l`} inputMode="decimal" value={b.limite} placeholder="0.00" autoComplete="off" onChange={(e) => poner("limite", e.target.value)} />
+              <input id={`${uid}-l`} inputMode="decimal" value={b.limite} placeholder="0.00" autoComplete="off" disabled={enMoneda.convirtiendo} onChange={(e) => { enMoneda.escribio(); poner("limite", e.target.value); }} />
             </Campo>
             <Campo etiqueta={tcf.moneda} htmlFor={`${uid}-m`}>
-              <select id={`${uid}-m`} value={b.divisa} onChange={(e) => { setDivisaElegida(true); poner("divisa", e.target.value); }}>
+              <select id={`${uid}-m`} value={b.divisa} disabled={enMoneda.convirtiendo} onChange={(e) => { setDivisaElegida(true); void cambiarDivisa(e.target.value); }}>
                 {MONEDAS.includes(b.divisa) ? null : <option value={b.divisa}>{b.divisa}</option>}
                 {MONEDAS.map((x) => (
                   <option key={x} value={x}>
