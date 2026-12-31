@@ -375,7 +375,7 @@ export function HojaConciliar({ cuenta, onClose, onHecho }: { cuenta: string; on
     void permiso.con(async () => {
       setLeyendo(null);
       setPaso("leyendo");
-      const { fotoReducida } = await import("./apuntar/CapturaIA");
+      const { fotoReducida } = await import("./apuntar/imagen");
       const listas: Foto[] = [];
       for (const f of lista.slice(0, PAGINAS_CON_IA)) listas.push(await fotoReducida(f));
       await leerConIA({ fotos: listas, numeros: listas.map((_, i) => i + 1), fuera: lista.length > PAGINAS_CON_IA, deTexto: [] });
@@ -1172,8 +1172,10 @@ const sinAviso = (r: ResultadoLinea["resultado"]): number[] => r.faltan.filter((
 const cuadraYa = (l: Fin["lineas"][number]) => l.ajuste === "ajustado" || cuadra(l.final, l.banco);
 
 /** Cómo quedó el saldo (en una tarjeta, la deuda, en positivo) o cómo quedará al confirmar lo de la Bandeja. */
-function comoQuedo(l: Fin["lineas"][number], tarjeta: boolean, enBandeja: boolean): string {
+function comoQuedo(l: Fin["lineas"][number], esTarjeta: boolean, enBandeja: boolean): string {
   const saldo = l.ajuste === "ajustado" ? l.banco : l.final;
+  // Con saldo a favor no hay deuda, igual que en `Saldo` (CTA-13).
+  const tarjeta = esTarjeta && esDeuda(saldo);
   const x = money(tarjeta ? -saldo : saldo, l.moneda);
   if (enBandeja) return tarjeta ? tz.deudaTrasBandeja(x) : tz.saldoTrasBandeja(x);
   return tarjeta ? tz.deudaEnYala(x) : tz.saldoEnYala(x);
