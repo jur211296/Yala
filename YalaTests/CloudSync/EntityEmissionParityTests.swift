@@ -26,10 +26,7 @@ import Testing
 /// editar desde ella no las borra. **La lista es temporal**: el PR que enseñe la columna a la app sube
 /// `SyncCapability.clientManifestVersion` y quita su línea de aquí; `AccountLineSyncTests` falla si se queda.
 enum ManifestAheadOfThisBuild {
-    static let columns: [String: [String: Int]] = [
-        // La unión entre un gasto y sus devoluciones (YAL-919); la app la aprende en `devoluciones-e-modelo-iphone`.
-        "tx_items": ["refund_bag_id": 20],
-    ]
+    static let columns: [String: [String: Int]] = [:]
 }
 
 @Suite("CloudSync · EntityEmissionMap parity (I8c)")

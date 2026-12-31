@@ -146,11 +146,11 @@ struct AccountLineSyncTests {
     @Test func capability_isCappedByWhatThisBuildUnderstands() {
         let restoreCapability = isolateCapability(backend: nil)
         defer { restoreCapability() }
-        SyncCapability.recordBackendManifestVersion(19)
-        #expect(SyncCapability.declaredLevel == SyncCapability.clientManifestVersion)
-        #expect(SyncCapability.declaredLevel == 19, "v19: las cuotas adelantadas (YAL-598); la v18 es la venta en cuotas")
         SyncCapability.recordBackendManifestVersion(20)
-        #expect(SyncCapability.declaredLevel == 19, "con el servidor en la v20 (YAL-919), esta app sigue pidiendo la v19")
+        #expect(SyncCapability.declaredLevel == SyncCapability.clientManifestVersion)
+        #expect(SyncCapability.declaredLevel == 20, "v20: la unión con las devoluciones (YAL-920); la v19 son las cuotas adelantadas")
+        SyncCapability.recordBackendManifestVersion(21)
+        #expect(SyncCapability.declaredLevel == 20, "con el servidor en una versión que esta app no conoce, sigue pidiendo la v20")
     }
 
     @Test func capability_workerRolledBack_goesBackToV1() {
@@ -213,7 +213,7 @@ struct AccountLineSyncTests {
             "favorite_payments": ["destination_account_ref": 4],
             "tx_items": ["split_lines_raw": 6, "subcategory_from_group_id": 12, "installment_count": 16,
                          "installment_annual_rate": 16, "installment_first_due_date": 16, "meta_ref": 17,
-                         "installment_prepaid_count": 19],
+                         "installment_prepaid_count": 19, "refund_bag_id": 20],
             "scheduled_payments": ["custom_logo_ref": 7, "brand_logo_id": 14, "loan_principal": 16,
                                    "loan_annual_rate": 16, "loan_installment_count": 16, "loan_first_due_date": 16,
                                    "sale_total": 18, "sale_installment_count": 18, "sale_first_due_date": 18,

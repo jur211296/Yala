@@ -632,8 +632,10 @@ su siguiente pull, y el Worker v2 rechaza esas filas enteras (`unknown_column`) 
 
 ## `devoluciones_2_4_refund_bag.sql` — la unión entre un gasto y sus devoluciones (PENDIENTE, 2026-12-31)
 
-**Estado:** **PENDIENTE en staging y en producción.** Lo despliega Dan. No frena la app: la 2.4 de hoy habla la v19 y no
-conoce la columna.
+**Estado:** **PENDIENTE en staging y en producción.** Lo despliega Dan. Este SQL no frena la app: con el servidor en la v19,
+el iPhone guarda la unión, la apunta y la sube al llegar la v20 (YAL-920). **Lo que sí frena TestFlight es el esquema de
+iCloud**: `CD_TransactionItem.CD_refundBagID` (`STRING`, sin índices) está en `pendingProductionDeploy` y se despliega a
+Production antes de subir la build.
 
 Qué es: `tx_items.refund_bag_id text`, nullable, sin CHECK. Manifest personal **v20**. Medido el 2026-12-31: los dos Workers
 anuncian la v19.
@@ -649,7 +651,12 @@ anuncian la v19.
    verificación de los teléfonos que hablen la v20 daría 502.
 4. **Comprobar.** `curl -s -A yala https://yala-gateway-staging.misty-surf-6866.workers.dev/config` y el de producción traen
    `"manifestVersion":20`.
-5. **La app y la web**, después.
+5. **Esquema de iCloud, antes de subir a TestFlight** (independiente de los pasos 1 a 4). En los dos contenedores,
+   `iCloud.com.jurgenschmidt.yala` y `.dev`: añadir en Development `CD_refundBagID` (`STRING`, sin índices) a
+   `CD_TransactionItem`, desplegar a Production, volver a exportar los `*-production.ckdb` y vaciar
+   `pendingProductionDeploy`. Pasos en `docs/cloudkit-schema-diff-2.1.md` §3-§6. `scripts/asc-preflight.sh` frena la subida
+   mientras falte.
+6. **La app y la web**, después.
 
 **Marcha atrás.** Worker: `npx wrangler rollback <id anterior>` (con `--env production` en producción). Columna:
 `bash qa/cloud/devoluciones_2_4_refund_bag-remote.sh <entorno> rollback`, que aborta si algún registro ya tiene la unión.

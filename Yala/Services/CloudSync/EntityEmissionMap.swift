@@ -242,6 +242,8 @@ enum EntityEmissionMap {
             ColumnEmitter("installment_prepaid_count", since: SyncCapability.cuotasAdelantoSince) { m, _ in
                 Emit.int(m.installmentPrepaidCount)
             },
+            // La unión entre un gasto y sus devoluciones (cards YAL-919 y YAL-920). `nil` sin unión: la columna nace NULL.
+            ColumnEmitter("refund_bag_id", since: SyncCapability.devolucionesSince) { m, _ in Emit.text(m.refundBagID) },
             // De qué meta salió el gasto (Metas 2.4): `uso:<meta>` o `interes`. `nil` en todo lo demás: la columna nace
             // NULL en el servidor.
             ColumnEmitter("meta_ref", since: SyncCapability.metasSince) { m, _ in Emit.text(m.metaRef) },
@@ -278,6 +280,7 @@ enum EntityEmissionMap {
             \TransactionItem.installmentAnnualRate: ["installment_annual_rate"],
             \TransactionItem.installmentFirstDueDate: ["installment_first_due_date"],
             \TransactionItem.installmentPrepaidCount: ["installment_prepaid_count"],
+            \TransactionItem.refundBagID: ["refund_bag_id"],
             \TransactionItem.metaRef: ["meta_ref"],
         ]
     )

@@ -142,7 +142,14 @@ struct PersonalCloudKitSchemaParityTests {
     /// Ya está en Production: lo desplegó Dan el 18-dic-2026 en los dos contenedores (`yala` y `yala.dev`), y los dos
     /// `.ckdb` de Production de `yala*` se re-exportaron con `cktool export-schema` ese día (Development coincide con
     /// Production). La lista queda vacía hasta el próximo campo.
-    static let pendingProductionDeploy: [String: Set<String>] = [:]
+    ///
+    /// **`CD_TransactionItem.CD_refundBagID`** (la unión entre un gasto y sus devoluciones, propuesta E, card YAL-920,
+    /// 2026-12-31): solo los esquemas de desarrollo; Production lo despliega Dan antes de subir a TestFlight un build que lo
+    /// escriba (`scripts/asc-preflight.sh` lo frena mientras siga aquí).
+    static let pendingProductionDeploy: [String: Set<String>] = [
+        "yala-production.ckdb": ["CD_TransactionItem: falta CD_refundBagID STRING"],
+        "yala_dev-production.ckdb": ["CD_TransactionItem: falta CD_refundBagID STRING"],
+    ]
 
     private static var schemasDir: URL {
         URL(fileURLWithPath: #filePath)

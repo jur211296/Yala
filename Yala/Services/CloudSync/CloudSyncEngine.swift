@@ -3544,6 +3544,11 @@ final class CloudSyncEngine {
                let item = model as? TransactionItem, let itemSyncID = item.syncID {
                 SyncCapability.noteSuppressedInstallmentPrepaid(itemSyncID)
             }
+            // Y con la unión entre un gasto y sus devoluciones (card YAL-920, v20), también cuando se quita.
+            if level < SyncCapability.devolucionesSince, changedColumns.contains("refund_bag_id"),
+               let item = model as? TransactionItem, let itemSyncID = item.syncID {
+                SyncCapability.noteSuppressedRefundBag(itemSyncID)
+            }
             // Y con la venta en cuotas (Ventas en cuotas 2.4), también cuando se quita.
             if level < SyncCapability.ventasCuotasSince,
                !changedColumns.isDisjoint(with: SyncCapability.saleColumns),
