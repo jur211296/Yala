@@ -223,6 +223,9 @@ const SAME_AS_SPANISH = new Set([
   "compraCompleta",
   "ajustar",
   "ajusteRegistro",
+  // «Avisos inteligentes» es igual en portugués (`presupuestosIA.ajustes.inteligentes`) y «Claude, ChatGPT o Grok», en italiano (YAL-884).
+  "inteligentes",
+  "cuales",
 ]);
 
 const ALL: Lang[] = LANGS.map((l) => l.code);

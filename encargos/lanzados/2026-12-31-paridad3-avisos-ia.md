@@ -70,3 +70,27 @@ Esta sesión trabaja sobre las mismas pantallas o archivos que «Perfil, temas, 
 ## Cierre
 
 Deja el PR abierto y cierra la sesión tú mismo. En el resumen de cierre incluye las secciones «Saltado o asumido sin preguntar», «Decidido sin consultar» y «Lección», cada una con su motivo o «Nada». Si compilaste iOS, borra el DerivedData de esta sesión y las cachés de XcodeBuildMCP de worktrees que ya no existen o cuyo PR se integró, y apaga y limpia los simuladores que usaste. Termina con `/cerrar-total`.
+
+## Paso 0 — decisiones
+
+> Resueltas en autónomo (nocturno): las recomendaciones se dan por buenas. Se discuten en el PR.
+
+**D1 · ¿Qué interruptores del iPhone no viajaban a la cuenta?** → Siete: el general, gastos por revisar, tarjetas, préstamos, avisos inteligentes, silencio y sus horas. Pasan a viajar como las demás preferencias, con la subida única de lo que ya estaba cambiado. En el teléfono sigue mandando el App Group, que es lo que lee la extensión.
+
+**D2 · ¿La IA sale sola en la web?** (el ticket dice «decidir») → Sí, solo con Pro y el permiso dado, con los topes del iPhone y una sola llamada por visita. Sin Pro o sin permiso, sigue el botón. El Panel conserva el suyo.
+Por qué: es lo que hace la app, y quien no es Pro gastaría su prueba gratis sin pedirlo.
+
+**D3 · ¿Cómo ve la web las IA conectadas?** → Por una entrada privada nueva en el conector (`mcp/`), que solo acepta el token de la web. Está fuera del `toca:`, pero las conexiones viven ahí y el conector rechaza ese token por la ruta que usa el iPhone.
+Alternativa descartada: abrir esa ruta pública a otro tipo de token.
+
+**D4 · ¿Qué IA se enseñan?** → Claude, ChatGPT y Grok siempre; cualquier otra que esté conectada (Cursor, una desconocida) también, para poder cortarla.
+
+**D5 · ¿El chat de la web debe dejar borradores?** (BAN-54, «decidir») → Ya apunta con confirmación desde «Pedir el permiso de Yala IA y apuntar desde el chat en la web». No se repite.
+
+**D6 · «Próximo envío» (BAN-38)** → Ya lo hizo YAL-876. Se verificó y no se repite.
+
+**D7 · «Promedio por día de la semana» en «Qué sale en el resumen»** → No se ofrece en la web: ahí no cambiaría nada.
+
+**D8 · SQL** → `web9_32_paridad_avisos`. Función propia, sin tocar las de otros PR. Sin ella la web se lee igual.
+
+**D9 · Base** → Esta rama parte de los PR #1827 y #1828, que tocaban las mismas pantallas y aún no habían entrado.

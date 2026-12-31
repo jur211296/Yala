@@ -17,10 +17,12 @@
  * YAL-859: elegir la moneda principal y las secundarias (`ElegirMoneda.tsx`), y activar Yala completo, cerrar las demás sesiones con
  * confirmación y eliminar la cuenta (`CuentaYala.tsx`).
  *
+ * YAL-884: «Tu IA» (qué asistentes tienen acceso y desconectarlos) y «Qué sale en el resumen» abren su hoja.
+ *
  * YAL-883: «Mascota de Yala IA» lleva los cuatro interruptores de la app, que viajan en la cuenta, y cada ajuste dice qué cambia.
  */
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { ArrowDownRight, Bell, CalendarDays, CalendarRange, ChartColumn, ChevronRight, CircleHelp, Cloud, Coins, Droplet, EyeOff, Globe, Hash, Languages, List, Check, LogOut, Mail, Mic, Minus, Monitor, Palette, Pencil, Sparkles, Star, Trash2, TrendingUp, UserRound, Wallet, X } from "lucide-react";
+import { ArrowDownRight, Bell, Bot, CalendarDays, CalendarRange, ChartColumn, ChevronRight, CircleHelp, Cloud, Coins, Droplet, EyeOff, Globe, Hash, Languages, LayoutList, List, Check, LogOut, Mail, Mic, Minus, Monitor, Palette, Pencil, Sparkles, Star, Trash2, TrendingUp, UserRound, Wallet, X } from "lucide-react";
 import { chosenLang, LANGS, setChosenLang, texts, type Lang } from "../i18n";
 import { deArea, TEXTOS } from "../i18n/areas/comun";
 import { anotarPro, aplicarTema, temaDelIPhone, temaElegido, temaPropio } from "../tema";
@@ -77,6 +79,10 @@ import { Gota, useGotaVisible } from "./mascota/Gota";
 import { guardarGotaVisible } from "./mascota/mascota";
 import { HojaFavoritos } from "./Favoritos";
 import { HojaAlertas, HojaCorreo } from "./ajustes/CorreoYAlertas";
+import { HojaResumen } from "./ajustes/Resumen";
+import { HojaTuIA } from "./ajustes/TuIA";
+import { tAvisos } from "../i18n/areas/avisos";
+import { tIntegraciones } from "../i18n/areas/integraciones";
 import { tCorreo } from "../i18n/areas/correoAlertas";
 import { useCategorias } from "./categorias";
 import { SeccionIA } from "./yala-ia/AjustesIA";
@@ -350,6 +356,16 @@ export function Configurar({ me, onToast, refresco, onCambio }: { me: Me; onToas
             <span className="aj-t">{tCorreo.correo.titulo}</span>
             <ChevronRight className="aj-chev" {...I} />
           </button>
+          <button className="aj-fila aj-ir" type="button" aria-haspopup="dialog" onClick={() => nav().abrir({ tipo: "tu-ia" })}>
+            <Cuadro color="#5E5CE6">
+              <Bot {...I} />
+            </Cuadro>
+            <span className="aj-t">
+              {tIntegraciones.tuIA}
+              <span>{tIntegraciones.cuales}</span>
+            </span>
+            <ChevronRight className="aj-chev" {...I} />
+          </button>
           <button className="aj-fila aj-ir" type="button" onClick={() => nav().abrir({ tipo: "alertas" })}>
             <Cuadro color="#FF3B30">
               <Bell {...I} />
@@ -361,6 +377,8 @@ export function Configurar({ me, onToast, refresco, onCambio }: { me: Me; onToas
       )}
       {hojaCorreo && !me.soloGrupos ? <HojaCorreo onClose={() => nav().cerrar()} /> : null}
       {hojaAlertas && !me.soloGrupos ? <HojaAlertas onClose={() => nav().cerrar()} /> : null}
+      {capaDe(paso, "tu-ia") && !me.soloGrupos ? <HojaTuIA onClose={() => nav().cerrar()} /> : null}
+      {capaDe(paso, "resumen-ajustes") && !me.soloGrupos ? <HojaResumen onClose={() => nav().cerrar()} /> : null}
 
       <section aria-labelledby="aj-cuenta">
         <h2 className="aj-h" id="aj-cuenta">
@@ -571,6 +589,15 @@ export function Configurar({ me, onToast, refresco, onCambio }: { me: Me; onToas
               onChange={(v) => void guardar(textoDePreferencia("promedio", v))}
               disabled={guardando}
             />
+            <button className="aj-fila aj-ir" type="button" aria-haspopup="dialog" onClick={() => nav().abrir({ tipo: "resumen-ajustes" })}>
+            <Cuadro color="#007AFF">
+              <LayoutList {...I} />
+            </Cuadro>
+            <span className="aj-t">
+              {tAvisos.resumen}
+            </span>
+            <ChevronRight className="aj-chev" {...I} />
+          </button>
           </div>
           {avisoDe("app")}
           <p className="aj-pie">{tp.notaSincronizada}</p>

@@ -476,6 +476,7 @@ export function Distribucion({
           {lado !== "gasto" ? null : d.resumen.movimientos >= MINIMO_DE_MOVIMIENTOS ? (
             <VistazoIA
               consulta={query}
+              solo={{ pagina: "resumen", foto: { registros: d.resumen.movimientos, totales: [d.resumen.gastos, d.resumen.ingresos] }, registros: d.resumen.movimientos }}
               titulo={vistazo.titulo}
               reglas={
                 <GotaDice sitio="presupuestos" estado="reposo">

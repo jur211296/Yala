@@ -43,7 +43,7 @@ import { contraElegida, deUnVistazo, eligeContra, nombreDelAnterior, opcionesDeC
 import { accionesDeHoy, loQueFaltaPagar } from "./estadisticas/decidir";
 import { MINIMO_DE_MOVIMIENTOS, OBSERVACIONES, observacionesDe, type Observacion } from "./estadisticas/hallazgos";
 import { Chips, Ir, Tarjeta, useAyuda, type Explica } from "./estadisticas/Piezas";
-import { HormigaIA, InsightsIA, Punto } from "./panel/InsightsIA";
+import { HormigaIA, InsightsIA, Punto, type Solo } from "./panel/InsightsIA";
 import { divisaDeUnoNuevo, HojaFormPresupuesto, type BorradorP } from "./PresupuestoDetalle";
 import { AsistenteDePresupuesto } from "./presupuestos/Asistente";
 import { usePermisosIA } from "./yala-ia/permisos";
@@ -226,7 +226,10 @@ function escribirObservacion(o: Observacion, tono: TonoDeIA, divisa: string): { 
   }
 }
 
-/** «Observaciones» (EST-15): dos por reglas para todos y, si se pide, el análisis de Yala IA del Panel, con su dato curioso. */
+/** Las cifras del Resumen que cita Yala IA: si cambian, su texto se vuelve a escribir (`panel/insightsAuto.ts`). */
+const soloDelResumen = (r: Data["resumen"]): Solo => ({ pagina: "resumen", foto: { registros: r.movimientos, totales: [r.gastos, r.ingresos] }, registros: r.movimientos });
+
+/** «Observaciones» (EST-15): dos por reglas para todos y, con Yala Pro, el análisis de Yala IA, que sale solo (YAL-884). */
 function Observaciones({ d, salud, query }: { d: Data; salud: LecturaSalud; query: string }) {
   const permisos = usePermisosIA();
   const r = d.resumen;
@@ -249,6 +252,7 @@ function Observaciones({ d, salud, query }: { d: Data; salud: LecturaSalud; quer
   return (
     <InsightsIA
       consulta={query}
+      solo={soloDelResumen(r)}
       titulo={tf.observaciones}
       reglas={
         <ul className="iai-lista">
@@ -424,8 +428,8 @@ function Resumen({ d, periodo, cal, filtros, refresco, enCurso, contra, tipo, on
           {ve.cifras && r.hormiga ? (
             <>
               <GastosHormiga h={r.hormiga} d={d} onCompras={(nombre) => onCompras(r.hormiga!.tope, nombre)} onTope={onTope} />
-              {/* Parte 9 de la IA web: qué compras son de la misma tienda y un consejo, bajo demanda. */}
-              <HormigaIA consulta={query} divisa={r.divisa} />
+              {/* Parte 9 de la IA web: qué compras son de la misma tienda y un consejo. */}
+              <HormigaIA consulta={query} divisa={r.divisa} solo={{ pagina: "hormiga", foto: { registros: r.hormiga.compras, totales: [r.hormiga.total] }, registros: r.movimientos }} />
             </>
           ) : null}
         </div>

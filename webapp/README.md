@@ -388,6 +388,24 @@ primero sus líneas: si algo falla a medias, repetirlo lo termina.
 - **SQL:** `supabase/web9_31_paridad_apariencia.sql`, después de web6_01. Prueba: `bash test/paridad3-perfil-ajustes/sql/correr.sh`. Sin ella
   todo se lee igual, la Gota se sigue ocultando en ese navegador y lo demás contesta `escritura_apagada`.
 
+## Avisos, horas de silencio y «Tu IA» (YAL-884)
+
+- **Los avisos son los del iPhone**, con sus grupos y nombres (`app/ajustes/Avisos.tsx`). La web solo los enciende y apaga: quien suena es el
+  teléfono. Los siete que vivían en el App Group del iPhone viajan ahora en la cuenta como `avisos24.*` (`AvisosEnLaCuenta.swift`), y las
+  horas de silencio como «minuto de inicio-minuto de fin» (`1320-420` = de 22:00 a 7:00). Sin fila en la cuenta, vale lo de fábrica.
+- **El editor de alertas** copia al del iPhone: nueva a las 12:00, la hora sigue al día elegido (`cambiosDeAlerta.ts`) y, con «Solo gastos»,
+  sin saldo ni ingresos.
+- **«Tu IA»** (`app/ajustes/TuIA.tsx`) lista y desconecta las IA conectadas. Las conexiones viven en el Worker de `mcp/`, así que la web se
+  las pide por un *service binding* (`MCP_CONNECTIONS` → entrada `WebConnections`). **`mcp/` se despliega antes que la web**: sin esa
+  entrada, `wrangler deploy` de la web falla. Sin el binding, la hoja enseña los pasos para conectar y dice que la lista no está disponible.
+- **La IA sale sola en Estadísticas** solo con Pro y el permiso dado, con los topes del iPhone (`panel/insightsAuto.ts`, port de
+  `StatsAIAutoRefreshLogic`: si cambia uno, cambia el otro). Pide solo las tarjetas; una respuesta vacía no borra las observaciones por
+  reglas. Qué partes se ven se elige en «Qué sale en el resumen», con las mismas claves `insightsShow…` de la app.
+- **La guía del correo** va por proveedor (`GuiaCorreo.tsx`). Las guías públicas solo están en español; en otro idioma la hoja lo dice.
+- **Los textos** salen de la app: `python3 scripts/textos_avisos_ia.py`.
+- **SQL:** `supabase/web9_32_paridad_avisos.sql`, después de web3_02 y web6_01. Prueba: `bash test/paridad3-avisos-ia/sql/correr.sh`. Sin ella los
+  avisos y el resumen se leen igual, y al cambiarlos la web dice que aún no se puede.
+
 ## El Panel: la cifra grande, los filtros y la torta (YAL-881)
 
 - **La cifra grande** («Tu saldo hoy», «Tu dinero hoy» o «Te queda») es la preferencia `cifraGrande.elegida`, la misma del iPhone, y vale en

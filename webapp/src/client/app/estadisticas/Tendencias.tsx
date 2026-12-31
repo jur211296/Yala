@@ -402,7 +402,7 @@ function textoDe(f: FraseDeTendencias, m: Metrica, anterior: string, divisa: str
   }
 }
 
-/** «Tu mes en pocas palabras» (EST-13): por reglas para todos; con Pro, Yala IA lo redacta si se le pide. */
+/** «Tu mes en pocas palabras» (EST-13): por reglas para todos; con Pro, Yala IA lo redacta y sale solo (YAL-884). */
 function PocasPalabras({ d, periodo, metrica, query, refresco }: { d: Data; periodo: Periodo; metrica: Metrica; query: string; refresco: number }) {
   const { soloGastos } = prefs();
   const clave = `${query}|${refresco}`;
@@ -436,11 +436,13 @@ function PocasPalabras({ d, periodo, metrica, query, refresco }: { d: Data; peri
     soloGastos,
     dia: top && suyo ? { dia: top.dia, tipo: top.tipo, importe: top.tipo === "una" ? top.importe : suyo.promedio, veces: suyo.veces } : null,
   });
-  if (frases.length === 0) return <ResumenTendenciasIA consulta={query} />;
+  const solo = { pagina: "tendencias" as const, foto: { registros: d.movimientos, totales: [d.total.gastos, d.total.ingresos] }, registros: d.movimientos };
+  if (frases.length === 0) return <ResumenTendenciasIA consulta={query} solo={solo} />;
   const anterior = d.anterior ? nombreDelAnterior(periodo, d.anterior, d.calendario) : "";
   return (
     <ResumenTendenciasIA
       consulta={query}
+      solo={solo}
       titulo={enPocasPalabras(periodo)}
       reglas={
         <ul className="iai-lista">

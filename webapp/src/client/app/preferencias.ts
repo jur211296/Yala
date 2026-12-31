@@ -19,7 +19,9 @@ import {
   IDIOMAS_DE_VOZ,
   NOMBRE_MAX,
   WIDGETS_DISTRIBUCION,
+  type AjustesDeAvisos,
   type IdiomaDeVoz,
+  type LoQueEnsenaElResumen,
   type Perfil,
   type Preferencias,
   type SitiosDeLaGota,
@@ -35,7 +37,7 @@ import { ApiError, getJson, guardarPreferencias } from "./api";
 import { ORDEN_DE_LA_WEB } from "./panel/columnas";
 
 export { IDIOMAS_DE_VOZ, NOMBRE_MAX };
-export type { IdiomaDeVoz, Perfil, Preferencias, SitiosDeLaGota, WidgetPlanificacion, WidgetTendencias };
+export type { AjustesDeAvisos, LoQueEnsenaElResumen, IdiomaDeVoz, Perfil, Preferencias, SitiosDeLaGota, WidgetPlanificacion, WidgetTendencias };
 
 let actuales: Preferencias = PREFERENCIAS_DE_FABRICA;
 
@@ -58,6 +60,7 @@ export function fijarPreferencias(p: Partial<Preferencias> | null | undefined): 
     perfil: { ...PERFIL_DE_FABRICA, ...(p.perfil ?? {}) },
     resumen: { ...PREFERENCIAS_DE_FABRICA.resumen, ...(p.resumen ?? {}) },
     gota: { ...PREFERENCIAS_DE_FABRICA.gota, ...(p.gota ?? {}) },
+    avisos: { ...PREFERENCIAS_DE_FABRICA.avisos, ...(p.avisos ?? {}) },
     divisasSecundarias: Array.isArray(p.divisasSecundarias) ? p.divisasSecundarias : [],
   };
   for (const f of oyentes) f();
@@ -498,6 +501,26 @@ export function textoDePreferencia(
 export function textoDeLaGota(sitio: keyof SitiosDeLaGota, valor: boolean): Record<string, string> {
   const clave = { visible: "mascotaVisible", vacios: "mascotaEnVacios", presupuestos: "mascotaEnPresupuestos", grupos: "mascotaEnGrupos" }[sitio];
   return { [clave]: String(valor) };
+}
+
+/** Un ajuste de avisos con el texto que lee la app (`AvisosEnLaCuenta`). Las horas van juntas, en minutos del día. */
+export function textoDelAviso(cambio: { silencio: Partial<AjustesDeAvisos["silencio"]> } | Partial<Omit<AjustesDeAvisos, "silencio">>, antes = actuales.avisos): Record<string, string> {
+  if ("silencio" in cambio) {
+    const { encendido, ...horas } = cambio.silencio;
+    const { desde, hasta } = { ...antes.silencio, ...horas };
+    return {
+      ...(encendido === undefined ? {} : { "avisos24.silencio.encendido": String(encendido) }),
+      ...(Object.keys(horas).length > 0 ? { "avisos24.silencio.horas": `${desde}-${hasta}` } : {}),
+    };
+  }
+  const CLAVE = { general: "avisos24.general", gastosPorRevisar: "avisos24.gastosPorRevisar", tarjeta: "avisos24.tarjeta", deudas: "groupSettlementRemindersEnabled", prestamos: "avisos24.prestamos", inteligentes: "avisos24.presupuestoInteligente" } as const;
+  return Object.fromEntries(Object.entries(cambio).map(([k, v]) => [CLAVE[k as keyof typeof CLAVE], String(v)]));
+}
+
+/** Una parte del Resumen de Estadísticas, con la clave de la app (`insightsShow…`). */
+export function textoDelResumen(parte: keyof LoQueEnsenaElResumen, ver: boolean): Record<string, string> {
+  const clave = { cifras: "insightsShowQuickStats", pagos: "insightsShowPendingPayments", suscripciones: "insightsShowSubscriptions", presupuestos: "insightsShowBudgetsAtRisk", necesidad: "insightsShowNature", observaciones: "insightsShowTexts" }[parte];
+  return { [clave]: String(ver) };
 }
 
 /** En qué idioma se manda la voz: el elegido en Ajustes o, con «Idioma de la app», el de la página. */

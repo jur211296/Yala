@@ -51,6 +51,14 @@ const CLAVES = [
   "insightsShowBudgetsAtRisk",
   "insightsShowNature",
   "insightsShowTexts",
+  "avisos24.general",
+  "avisos24.silencio.encendido",
+  "avisos24.silencio.horas",
+  "avisos24.gastosPorRevisar",
+  "avisos24.tarjeta",
+  "avisos24.prestamos",
+  "avisos24.presupuestoInteligente",
+  "groupSettlementRemindersEnabled",
   "averageLineMode",
   "voiceLanguage",
   "showWidgetHints",
@@ -151,7 +159,7 @@ export interface PreferenciasDelPanel {
   distribucion: ListaDelPanel;
 }
 
-/** Qué enseña el Resumen de Estadísticas (Ajustes › «Personalizar resumen» del iPhone). Se elige allí; aquí solo se respeta. */
+/** Qué enseña el Resumen de Estadísticas (Ajustes › «Personalizar resumen» del iPhone, y desde YAL-884 también aquí). */
 export interface LoQueEnsenaElResumen {
   /** Tus cifras, los gastos hormiga y lo que más pesa. «Te queda» se queda: en la app es la cifra de arriba. */
   cifras: boolean;
@@ -162,6 +170,28 @@ export interface LoQueEnsenaElResumen {
   /** La barra de necesidad. */
   necesidad: boolean;
   observaciones: boolean;
+}
+
+/**
+ * Los avisos que no son una alerta con su hora (`Ajustes24` de la app, YAL-884). «Presupuesto superado» es `alertasDePresupuesto`; pagos,
+ * grupos y «Si hoy no anotaste nada» son alertas (`lecturas/alertas.ts`).
+ */
+export interface AjustesDeAvisos {
+  /** «Avisos de Yala»: apagado, no suena nada. */
+  general: boolean;
+  silencio: { encendido: boolean; /** Minutos desde medianoche. */ desde: number; hasta: number };
+  gastosPorRevisar: boolean;
+  tarjeta: boolean;
+  deudas: boolean;
+  prestamos: boolean;
+  inteligentes: boolean;
+}
+
+/** «1320-420»: de 22:00 a 7:00 (`AvisosEnLaCuenta.horas`). `null` si no son dos minutos del día. */
+export function horasDeSilencio(v: string | undefined): { desde: number; hasta: number } | null {
+  const m = /^(\d{1,4})-(\d{1,4})$/.exec(v ?? "");
+  const [desde, hasta] = [Number(m?.[1]), Number(m?.[2])];
+  return m && desde < 1440 && hasta < 1440 ? { desde, hasta } : null;
 }
 
 export type TipoAvatar = "simbolo" | "emoji" | "iniciales";
@@ -191,7 +221,7 @@ export interface Preferencias {
   cicloGuardado: boolean;
   /** Presupuestos enseña los mensuales por «Mi mes» (`CicloDeCobroStore.budgetsUsePayCycle`). */
   presupuestosPorCobro: boolean;
-  /** «Alertas de presupuesto» en Notificaciones: sin ella, el iPhone no manda ninguna. La escribe `/api/presupuestos/alertas`. */
+  /** «Presupuesto superado» en Notificaciones: sin ella, el iPhone no manda ninguna. La escribe `/api/presupuestos/alertas`. */
   alertasDePresupuesto: boolean;
   /** 1 = domingo, 2 = lunes (`FirstWeekday`). */
   primerDia: 1 | 2;
@@ -207,6 +237,7 @@ export interface Preferencias {
   gruposEnEstadisticas: boolean;
   gruposEnRegistros: boolean;
   resumen: LoQueEnsenaElResumen;
+  avisos: AjustesDeAvisos;
   /** «Línea de promedio en las gráficas» (`averageLineMode`): ninguna, una o por tramos. */
   promedio: 0 | 1 | 2;
   idiomaDeVoz: IdiomaDeVoz;
@@ -280,6 +311,7 @@ export const PREFERENCIAS_DE_FABRICA: Preferencias = {
   gruposEnEstadisticas: true,
   gruposEnRegistros: true,
   resumen: { cifras: true, pagos: true, suscripciones: true, presupuestos: true, necesidad: true, observaciones: true },
+  avisos: { general: true, silencio: { encendido: true, desde: 22 * 60, hasta: 7 * 60 }, gastosPorRevisar: true, tarjeta: true, deudas: false, prestamos: true, inteligentes: false },
   promedio: 1,
   idiomaDeVoz: "system",
   ayudas: true,
@@ -385,6 +417,15 @@ export function leerPreferencias(filas: PreferenceRow[]): Preferencias {
       necesidad: bool(m.get("insightsShowNature"), true),
       observaciones: bool(m.get("insightsShowTexts"), true),
     },
+    avisos: {
+      general: bool(m.get("avisos24.general"), true),
+      silencio: { encendido: bool(m.get("avisos24.silencio.encendido"), true), ...(horasDeSilencio(m.get("avisos24.silencio.horas")) ?? { desde: 22 * 60, hasta: 7 * 60 }) },
+      gastosPorRevisar: bool(m.get("avisos24.gastosPorRevisar"), true),
+      tarjeta: bool(m.get("avisos24.tarjeta"), true),
+      deudas: bool(m.get("groupSettlementRemindersEnabled"), false),
+      prestamos: bool(m.get("avisos24.prestamos"), true),
+      inteligentes: bool(m.get("avisos24.presupuestoInteligente"), false),
+    },
     promedio: ({ "0": 0, "2": 2 } as const)[m.get("averageLineMode") ?? ""] ?? 1,
     idiomaDeVoz: IDIOMAS_DE_VOZ.find((v) => v === m.get("voiceLanguage")) ?? "system",
     ayudas: bool(m.get("showWidgetHints"), true),
@@ -453,7 +494,7 @@ export const CLAVES_ESCRIBIBLES = [
   PAY_CYCLE_KEYS.defaultPeriod,
   PAY_CYCLE_KEYS.budgets,
 ] as const;
-/** Las que van por su propia función: la cifra grande y Distribución (web9_29, YAL-881) y la apariencia (web9_31, YAL-883). */
+/** Las que van por su propia función: la cifra grande y Distribución (web9_29, YAL-881) la apariencia (web9_31, YAL-883) y los avisos y el Resumen (web9_32, YAL-884). */
 export const CLAVES_POR_SU_FUNCION = {
   "cifraGrande.elegida": "web_set_panel_pref",
   panelDistribucionOrder: "web_set_panel_pref",
@@ -465,6 +506,20 @@ export const CLAVES_POR_SU_FUNCION = {
   mascotaEnVacios: "web_set_look_pref",
   mascotaEnPresupuestos: "web_set_look_pref",
   mascotaEnGrupos: "web_set_look_pref",
+  "avisos24.general": "web_set_notice_pref",
+  "avisos24.silencio.encendido": "web_set_notice_pref",
+  "avisos24.silencio.horas": "web_set_notice_pref",
+  "avisos24.gastosPorRevisar": "web_set_notice_pref",
+  "avisos24.tarjeta": "web_set_notice_pref",
+  "avisos24.prestamos": "web_set_notice_pref",
+  "avisos24.presupuestoInteligente": "web_set_notice_pref",
+  groupSettlementRemindersEnabled: "web_set_notice_pref",
+  insightsShowQuickStats: "web_set_notice_pref",
+  insightsShowPendingPayments: "web_set_notice_pref",
+  insightsShowSubscriptions: "web_set_notice_pref",
+  insightsShowBudgetsAtRisk: "web_set_notice_pref",
+  insightsShowNature: "web_set_notice_pref",
+  insightsShowTexts: "web_set_notice_pref",
 } as const;
 type ConSuFuncion = keyof typeof CLAVES_POR_SU_FUNCION;
 export type ClaveEscribible = (typeof CLAVES_ESCRIBIBLES)[number] | ConSuFuncion;
@@ -522,6 +577,20 @@ const VALOR: Record<ClaveEscribible, (v: string) => boolean> = {
   mascotaEnVacios: esBool,
   mascotaEnPresupuestos: esBool,
   mascotaEnGrupos: esBool,
+  "avisos24.general": esBool,
+  "avisos24.silencio.encendido": esBool,
+  "avisos24.gastosPorRevisar": esBool,
+  "avisos24.tarjeta": esBool,
+  "avisos24.prestamos": esBool,
+  "avisos24.presupuestoInteligente": esBool,
+  groupSettlementRemindersEnabled: esBool,
+  insightsShowQuickStats: esBool,
+  insightsShowPendingPayments: esBool,
+  insightsShowSubscriptions: esBool,
+  insightsShowBudgetsAtRisk: esBool,
+  insightsShowNature: esBool,
+  insightsShowTexts: esBool,
+  "avisos24.silencio.horas": (v) => horasDeSilencio(v) !== null,
   userName: (v) => v.trim() !== "" && v.trim() === v && letras(v) <= NOMBRE_MAX && !/\p{Cc}/u.test(v),
   userProfileIcon: (v) => /^[a-z0-9]+(\.[a-z0-9]+){0,4}$/.test(v) && v.length <= 60,
   userProfileStyle: estiloValido,
@@ -567,7 +636,7 @@ export function preferenciaValida(clave: string, valor: unknown): valor is strin
  * Todo se valida antes de llamar: una clave que no vale es 400 `entrada` con su `campo` y no se guarda ninguna. Si la base
  * falla a mitad, lo ya guardado se queda (cada clave es independiente, como en `/prefs/push`) y la respuesta es el error:
  * la página vuelve a leer `/api/preferencias`. Sin web7_03, 409 `escritura_apagada`. Con web7_03 y sin web9_02, web9_06 o
- * web9_15, la base dice que no a las claves de `CLAVES_RECIENTES`; sin web9_29 o web9_31, a las de `CLAVES_POR_SU_FUNCION`. Las demás se guardan y esas
+ * web9_15, la base dice que no a las claves de `CLAVES_RECIENTES`; sin web9_29, web9_31 o web9_32, a las de `CLAVES_POR_SU_FUNCION`. Las demás se guardan y esas
  * vuelven en `sin_guardar`, para que la página lo diga.
  */
 /**
@@ -606,7 +675,7 @@ export async function guardarPreferencias<E extends string>(p: PeticionDePrefere
     const suya = porSuFuncion(clave);
     const r = await p.rpc(suya ? CLAVES_POR_SU_FUNCION[clave] : "web_apply_pref", { p_key: clave, p_value: valor, p_hlc: p.reloj.siguiente() });
     // El valor ya pasó la misma validación que hace la base: si lo rechaza, es que le falta web9_02, web9_06 o web9_15.
-    // Sin web9_29 o web9_31 su función no existe: «escritura apagada» solo para esa clave, y lo demás se guarda.
+    // Sin web9_29, web9_31 o web9_32 su función no existe: «escritura apagada» solo para esa clave, y lo demás se guarda.
     if (!r.ok && ((r.error === "invalid" && CLAVES_RECIENTES.includes(clave)) || (suya && r.error === ("disabled" as E)))) {
       sinGuardar.push(clave);
       continue;
