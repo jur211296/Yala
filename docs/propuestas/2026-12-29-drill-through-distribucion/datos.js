@@ -194,6 +194,9 @@ const CATS = {
 const ETIQUETAS = {"Trabajo": "#0A84FF", "Vacaciones": "#FF9F0A", "Compartido": "#30D158", "Fijo": "#5E5CE6", "Urgente": "#FF375F"};
 // [fecha, importe, categoría, subcategoría, descripción, cuenta, etiquetas]
 const TX = [
+["2026-12-31", -15.0, "Transporte", "Transporte público", "Bus", "Cuenta Principal"],
+["2026-12-30", -125.0, "Compras", "Otros", null, "Cuenta Principal"],
+["2026-12-30", -16.0, "Transporte", "Taxis y apps", "Bolt", "Cuenta Principal"],
 ["2026-12-29", -8.0, "Transporte", "Transporte público", "Bus", "Cuenta Principal", ["Compartido"]],
 ["2026-12-29", -118.0, "Alimentación", "Supermercados y tiendas", "Frutas y verduras", "Cuenta Principal"],
 ["2026-12-28", -21.0, "Transporte", "Transporte público", "Bus", "Cuenta Principal"],
@@ -229,7 +232,7 @@ const TX = [
 ["2026-12-20", -45.0, "Entretenimiento", "Streaming y plataformas", "Netflix", "Cuenta Principal"],
 ["2026-12-19", -487.0, "Entretenimiento", "Viajes y vacaciones", "Hotel", "Cuenta Principal", ["Vacaciones"]],
 ["2026-12-19", -29.0, "Transporte", "Transporte público", "Bus", "Cuenta Principal"],
-["2026-12-19", -43.0, "Alimentación", "Delivery", "Delivery comida", "Cuenta Principal", ["Urgente", "Trabajo"]],
+["2026-12-19", -43.0, "Alimentación", "Delivery", "Delivery comida", "Cuenta Principal", ["Trabajo", "Urgente"]],
 ["2026-12-19", -89.0, "Alimentación", "Restaurantes", "Almuerzo", "Cuenta Principal"],
 ["2026-12-18", -135.0, "Entretenimiento", "Espectáculos y eventos", null, "Cuenta Principal"],
 ["2026-12-18", -27.0, "Transporte", "Taxis y apps", "Uber", "Cuenta Principal"],
@@ -464,7 +467,7 @@ const TX = [
 ["2026-10-04", -106.0, "Alimentación", "Restaurantes", "Cena", "Cuenta Principal"],
 ["2026-10-04", -172.0, "Alimentación", "Supermercados y tiendas", "Frutas y verduras", "Cuenta Principal"],
 ["2026-10-03", -99.0, "Vehículo", "Combustible", "Gasolinera", "Cuenta Principal"],
-["2026-10-03", -76.0, "Entretenimiento", "Espectáculos y eventos", null, "Cuenta Principal", ["Fijo", "Trabajo"]],
+["2026-10-03", -76.0, "Entretenimiento", "Espectáculos y eventos", null, "Cuenta Principal", ["Trabajo", "Fijo"]],
 ["2026-10-03", -11.0, "Transporte", "Taxis y apps", "Bolt", "Cuenta Principal"],
 ["2026-10-03", -113.0, "Alimentación", "Restaurantes", "Brunch", "Cuenta Principal"],
 ["2026-10-03", -150.0, "Personal", "Fitness y actividad física", "Gimnasio mensual", "Cuenta Principal"],

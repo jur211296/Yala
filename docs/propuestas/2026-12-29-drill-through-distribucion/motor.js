@@ -1,10 +1,10 @@
-// Motor de la maqueta: los mismos registros de muestra para las tres propuestas y para todas las pantallas.
-// Un «paso» es un tramo del recorrido: {dim:'cat'|'sub'|'com'|'tag'|'need'|'otros', id, nombre}.
+// Motor de la maqueta: los mismos registros de muestra para las cuatro propuestas y para todas las pantallas.
+// Un «paso» es un tramo del recorrido: {dim:'cat'|'sub'|'com'|'tag'|'need'|'cta'|'dia'|'sem'|'otros', id, nombre}.
 // Los pasos son los filtros: la ruta que se ve arriba y lo que suma cada pantalla salen de la misma lista.
 
-const HOY = '2026-12-29';
+const HOY = '2026-12-31';
 const PERIODOS = {
-  mes:    {nombre:'Este mes',   desde:'2026-12-01', hasta:'2026-12-29', aDesde:'2026-11-01', aHasta:'2026-11-29', rango:'1 – 29 dic', contra:'1 – 29 nov', dias:29, dia1:'dic'},
+  mes:    {nombre:'Este mes',   desde:'2026-12-01', hasta:'2026-12-31', aDesde:'2026-11-01', aHasta:'2026-11-30', rango:'1 – 31 dic', contra:'1 – 30 nov', dias:31, dia1:'dic'},
   pasado: {nombre:'Mes pasado', desde:'2026-11-01', hasta:'2026-11-30', aDesde:'2026-10-01', aHasta:'2026-10-31', rango:'1 – 30 nov', contra:'1 – 31 oct', dias:30, dia1:'nov'},
 };
 const NECESIDADES = {
@@ -15,7 +15,7 @@ const SIN = '·sin';
 const GRIS = '#94A3B8';
 
 const E = {
-  prop:'A', tema:'claro', periodo:'mes', pest:'stats', sub:'distribucion', modo:'graficas', torta:'cat',
+  prop:'A', tema:'claro', periodo:'mes', pest:'stats', sub:'distribucion', modo:'graficas', lista:'cat', gasto:'com', en:null,
   ruta:[], ocultos:[], ojo:false, soloGastos:false, caso:null,
   hoja:null,      // {tipo:'explora'|'menu'|'registro'|'pregunta'|'periodo', …}
   sentido:0,      // 1 baja, -1 vuelve: solo para el movimiento
@@ -38,15 +38,22 @@ const DEVOLUCION = [{i:9101, f:'2026-12-26', m:120, c:'Compras', s:'Ropa y calza
 function registros(){
   if (E.caso === 'vacio') return [];
   let r = TODOS;
+  // La siembra gasta desde una sola cuenta: este caso reparte Entretenimiento y Compras a una segunda.
+  if (E.caso === 'cuentas') r = r.map(t => t.c==='Entretenimiento'||t.c==='Compras' ? {...t, cta:'Tarjeta Visa'} : t);
   if (E.caso === 'sincat') r = r.concat(EXTRA);
   if (E.caso === 'devolucion') r = r.concat(DEVOLUCION);
   return r;
 }
+const diaSem = f => { const [a,m,d] = f.split('-').map(Number); return new Date(a,m-1,d).getDay(); };
+const SEMANA = ['domingos','lunes','martes','miércoles','jueves','viernes','sábados'];
 const clave = {
   cat:t => t.c || SIN,
   sub:t => (t.c||SIN) + '/' + (t.s || SIN),
   com:t => t.n ? norm(t.n) : SIN,
   need:necesidad,
+  cta:t => t.cta,
+  dia:t => t.f,
+  sem:t => String(diaSem(t.f)),
 };
 function pasa(t, p){
   if (p.dim === 'tag') return t.tags.includes(p.id);
@@ -99,6 +106,9 @@ function grupos(lista, dim, previa){
     else if (dim==='sub') pon(clave.sub(t), t.s || 'Sin subcategoría', t);
     else if (dim==='com') pon(clave.com(t), t.n || 'Sin descripción', t);
     else if (dim==='need') pon(clave.need(t), NECESIDADES[clave.need(t)].nombre, t);
+    else if (dim==='cta') pon(t.cta, t.cta, t);
+    else if (dim==='dia') pon(t.f, fecha(t.f), t);
+    else if (dim==='sem') pon(clave.sem(t), SEMANA[diaSem(t.f)], t);
     else if (dim==='tag') for (const e of t.tags) pon(e, e, t);
   }
   let r = [...m.values()].map(g => ({...g, monto:suma(g.l), n:compras(g.l)}))
@@ -112,6 +122,8 @@ function grupos(lista, dim, previa){
     if (dim==='sub'){ g.icono = t.s ? cat(t.c).subs[t.s]?.i || 'tag.fill' : 'questionmark'; g.color = una ? tono(cat(t.c).color,k) : cat(t.c).color; g.padre = t.c; }
     if (dim==='com'){ g.icono = g.id===SIN ? 'text.badge.xmark' : 'storefront.fill'; g.color = tono(cat(t.c).color,k); }
     if (dim==='need'){ g.color = NECESIDADES[g.id].color; g.icono = 'heart.fill'; }
+    if (dim==='cta'){ g.color = g.id==='Tarjeta Visa' ? '#F97316' : '#6366F1'; g.icono = 'creditcard.fill'; }
+    if (dim==='dia'||dim==='sem'){ g.color = '#FF0080'; g.icono = 'calendar'; }
     if (dim==='tag'){ g.color = ETIQUETAS[g.id] || GRIS; g.icono = 'tag.fill'; }
     g.antes = previa ? suma(previa.filter(x => pasa(x,{dim,id:g.id}))) : null;
   });
@@ -128,7 +140,7 @@ function conOtros(gs, tope=6){
 }
 const paso = g => g.dim==='otros' ? {dim:'otros', de:g.de, ids:g.ids, id:'otros:'+g.de, nombre:g.nombre} : {dim:g.dim, id:g.id, nombre:g.nombre};
 const mismo = (a,b) => a && b && a.dim===b.dim && a.id===b.id;
-const puesto = g => E.ruta.some(p => mismo(p, paso(g)));
+const puesto = g => E.prop==='D' ? luzD(g) : E.ruta.some(p => mismo(p, paso(g)));
 
 // ---------- dinero ----------
 function partes(v){ const [e,d] = Math.abs(v).toFixed(2).split('.'); return [e.replace(/\B(?=(\d{3})+$)/g, ','), d]; }

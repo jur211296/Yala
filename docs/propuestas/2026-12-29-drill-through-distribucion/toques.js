@@ -2,7 +2,8 @@
 const tel = document.getElementById('tel');
 const JER = ['cat','sub','com'];
 
-function pinta({arriba=false, ancla=false}={}){
+let tocado = null; // lo último que se tocó: la D no lo mueve de sitio al redibujar
+function pinta({arriba=false, ancla=false, queda=null}={}){
   const cu = tel.querySelector('.cuerpo'), y = cu ? cu.scrollTop : 0;
   const hc = tel.querySelector('.hcu'), hy = hc && !arriba ? hc.scrollTop : 0;
   REG = {}; nReg = 0;
@@ -22,7 +23,8 @@ function pinta({arriba=false, ancla=false}={}){
   }
   const tr = nu.querySelector('.tramos'); if (tr){ tr.scrollLeft = 9999; tr.classList.toggle('corr', tr.scrollLeft>2); tr.addEventListener('scroll', () => tr.classList.toggle('corr', tr.scrollLeft>2), {passive:true}); }
   const nh = tel.querySelector('.hcu'); if (nh) nh.scrollTop = hy;
-  const ca = tel.querySelector('[data-carr]'); if (ca){ ca.scrollLeft = (E.pag||0)*ca.clientWidth; let tm; ca.addEventListener('scroll', () => { clearTimeout(tm); tm = setTimeout(() => { const p = Math.round(ca.scrollLeft/ca.clientWidth); if (p!==E.pag){ E.pag = p; tel.querySelectorAll('.ptos button').forEach((b,i)=>b.classList.toggle('si',i===p)); } }, 80); }, {passive:true}); }
+  const ca = tel.querySelector('[data-carr]'); if (ca){ ca.scrollLeft = (E.pag||0)*ca.clientWidth; let tm; ca.addEventListener('scroll', () => { clearTimeout(tm); tm = setTimeout(() => { const p = Math.round(ca.scrollLeft/ca.clientWidth); if (p!==E.pag){ E.pag = p; tel.querySelectorAll('.ptos button').forEach((b,i)=>b.classList.toggle('si',i===p)); if (E.prop==='D' && E.ruta.length) pinta(); } }, 80); }, {passive:true}); }
+  if (queda) acomoda(nu, queda);
   E.sentido = 0;
   document.dispatchEvent(new CustomEvent('maqueta'));
 }
@@ -43,6 +45,7 @@ function sin(r, i){ // quitar una cápsula: se va ese filtro y lo que era más f
 }
 function tocar(g){
   if (E.hoja?.tipo==='explora'){ E.hoja.ruta = E.hoja.ruta.concat(paso(g)); E.hoja.ver = null; E.hoja.mov = 1; return pinta({arriba:false}); }
+  if (E.prop==='D') return tocarD(g);
   if (E.prop==='A'){ E.ruta = con(E.ruta, g); E.pag = 0; E.sentido = 1; return pinta({ancla:true}); }
   if (E.prop==='B'){
     if (E.ocultos.length) return menu(g, true); // hoy ya pregunta cuando hay algo oculto
@@ -54,8 +57,9 @@ function tocar(g){
   E.hoja = {tipo:'explora', ruta:r, base:r.length-1, herm:herm?.some(x=>x.id===g.id)?herm:null, ver:null, entra:true};
   pinta();
 }
+const pone = (r,g) => E.prop==='D' ? conD(r,g) : con(r,g), saca = (r,i) => E.prop==='D' ? sinD(r,i) : sin(r,i);
 function menu(g, pregunta=false){
-  const p = paso(g), ya = E.ruta.some(x=>mismo(x,p)), l = ahora(con(E.ruta,g)), puede = g.dim!=='otros';
+  const p = paso(g), ya = E.ruta.some(x=>mismo(x,p)), l = ahora(pone(E.ruta,g)), puede = !['otros','dia','sem'].includes(g.dim);
   const ops = [ya ? ['mQuita','Quitar el filtro',''] : ['mSolo',`Ver solo ${g.nombre}`,'']];
   if (puede) ops.push(['mOculta',`Ocultar ${g.nombre}`,'rojo']);
   if (!pregunta) ops.push(['mReg','Ver en Registros','']);
@@ -63,15 +67,21 @@ function menu(g, pregunta=false){
 }
 function oculta(g){
   const p = paso(g); if (!E.ocultos.some(x=>mismo(x,p))) E.ocultos.push(p);
-  E.ruta = E.ruta.filter(x=>!mismo(x,p)); E.hoja = null; E.sentido = -1; pinta({ancla:true}); aviso(`Ocultaste ${g.nombre}. Lo ves arriba, en «Sin ${g.nombre}».`);
+  const i = E.ruta.findIndex(x=>mismo(x,p)); if (i>=0) E.ruta = E.prop==='D' ? sinD(E.ruta,i) : E.ruta.filter(x=>!mismo(x,p)); E.hoja = null; E.sentido = -1; pinta({ancla:true}); aviso(`Ocultaste ${g.nombre}. Lo ves arriba, en «Sin ${g.nombre}».`);
 }
 const HACE = {
   tocar:k => tocar(REG[k]),
   subir:k => { E.ruta = E.ruta.slice(0,+k); E.pag = 0; E.sentido = -1; pinta({ancla:true}); },
   limpiar:k => { E.ruta = []; if (k!=='ruta') E.ocultos = []; E.pag = 0; E.sentido = -1; pinta({ancla:true}); },
-  quitaPaso:k => { E.ruta = sin(E.ruta,+k); pinta(); },
+  quitaPaso:k => { E.hoja = null; E.ruta = saca(E.ruta,+k); pinta(); },
   mostrar:k => { E.ocultos.splice(+k,1); pinta(); },
-  periodo:k => { E.periodo = k; pinta(); },
+  periodo:k => { const d = E.ruta.find(p=>p.dim==='dia'); E.periodo = k; if (d) E.ruta = E.ruta.filter(p=>p.dim!=='dia'); pinta(); if (d) aviso('Quité el día elegido: era de otro período.'); },
+  lista:k => { E.lista = k; E.en = null; pinta(); },
+  gasto:k => { E.gasto = k; pinta(); },
+  nada:() => aviso('El reparto por cuenta se prueba en la propuesta D.'),
+  elige:k => { E.hoja = {tipo:'elige', dim:k}; pinta(); },
+  eligeYa:k => { const g = REG[k]; E.hoja = null; E.en = null; E.ruta = pone(E.ruta, g); pinta(); },
+  menuEl:k => { const u = elegido(k); menu({dim:u.dim, id:u.id, nombre:u.nombre, de:u.de, ids:u.ids}); },
   ojo:() => { E.ojo = !E.ojo; pinta(); },
   modo:k => { E.modo = k; pinta(); },
   pagina:k => { const c = tel.querySelector('[data-carr]'); E.pag = +k; c.scrollTo({left:+k*c.clientWidth, behavior:'smooth'}); tel.querySelectorAll('.ptos button').forEach((b,i)=>b.classList.toggle('si',i===+k)); },
@@ -84,11 +94,11 @@ const HACE = {
   cerrar:() => { E.hoja = null; pinta(); },
   nivelMenu:() => { const u = E.ruta[E.ruta.length-1]; E.hoja = {tipo:'menu', g:{dim:u.dim,id:u.id,nombre:u.nombre,de:u.de,ids:u.ids}, lista:ahora(), ops:[['verRegistrosM','Ver en Registros','']].concat(u.dim==='otros'?[]:[['mOculta',`Ocultar ${u.nombre}`,'rojo']]).concat([['mTodo','Quitar el filtro','']])}; pinta(); },
   verRegistrosM:() => { E.hoja=null; HACE.verRegistros(); },
-  mSolo:() => { const g = E.hoja.g; E.hoja=null; E.ruta = con(E.ruta,g); E.sentido=1; pinta({ancla:true}); },
-  mQuita:() => { const g = E.hoja.g; E.hoja=null; E.ruta = sin(E.ruta, E.ruta.findIndex(p=>mismo(p,paso(g)))); pinta(); },
+  mSolo:() => { const g = E.hoja.g; E.hoja=null; E.ruta = pone(E.ruta,g); E.sentido=1; pinta({ancla:true}); },
+  mQuita:() => { const g = E.hoja.g; E.hoja=null; E.ruta = saca(E.ruta, E.ruta.findIndex(p=>mismo(p,paso(g)))); pinta(); },
   mTodo:() => { E.hoja=null; E.ruta=[]; E.sentido=-1; pinta({ancla:true}); },
   mOculta:() => oculta(E.hoja.g),
-  mReg:() => { const g = E.hoja.g; E.hoja=null; E.ruta = con(E.ruta,g); HACE.verRegistros(); },
+  mReg:() => { const g = E.hoja.g; E.hoja=null; E.ruta = pone(E.ruta,g); HACE.verRegistros(); },
   hSubir:() => { E.hoja.ruta = E.hoja.ruta.slice(0,-1); E.hoja.ver=null; E.hoja.mov=-1; pinta(); },
   hVer:k => { E.hoja.ver = k; pinta(); },
   hHerm:k => { const h = E.hoja, i = (h.herm.findIndex(x=>x.id===h.ruta[h.base].id)+ +k+h.herm.length)%h.herm.length, x = h.herm[i]; h.ruta = h.ruta.slice(0,h.base).concat({dim:x.dim,id:x.id,nombre:x.nombre}); h.mov=+k; pinta(); },
@@ -108,7 +118,7 @@ tel.addEventListener('contextmenu', e => { const b = e.target.closest('[data-a="
 tel.addEventListener('click', e => {
   if (saltar){ saltar = false; e.preventDefault(); return; }
   const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
-  HACE[b.dataset.a](b.dataset.k);
+  tocado = b; HACE[b.dataset.a](b.dataset.k); tocado = null;
 });
 document.addEventListener('keydown', e => { if (e.key==='Escape'){ if (E.regAbierto!=null) HACE.cerrarReg(); else if (E.hoja) HACE.cerrar(); } });
-function reinicia(cambios={}){ Object.assign(E, {ruta:[], ocultos:[], hoja:null, regAbierto:null, caso:null, ojo:false, pag:0, periodo:'mes'}, cambios); pinta({arriba:true}); }
+function reinicia(cambios={}){ Object.assign(E, {ruta:[], ocultos:[], en:null, lista:'cat', gasto:'com', hoja:null, regAbierto:null, caso:null, ojo:false, pag:0, periodo:'mes'}, cambios); pinta({arriba:true}); }
