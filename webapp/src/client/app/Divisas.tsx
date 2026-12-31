@@ -6,14 +6,15 @@
  * - **La tarjeta «Tipo de cambio» del Panel** (`TarjetaTipoCambio`, `ExchangeRateWidget`): la tasa de hoy de cada divisa
  *   y su gráfica en el período del Panel. Con una sola divisa no sale.
  * - **La ganancia o pérdida por tipo de cambio** (`TarjetaCambiaria`, `FXPnLCard`), debajo del saldo, y su detalle por
- *   divisa en una hoja (`FXPnLDetailSheet`). Solo sale si pasa el umbral de la app.
+ *   divisa en una hoja (`FXPnLDetailSheet`). Solo sale si pasa el umbral de la app; con la «X» se va hasta que la tasa se mueva
+ *   un 2 % (`cierreDeCambio.ts`).
  *
  * La gráfica es propia y no la `Lineas` de Estadísticas: aquélla arranca en cero, y unas tasas que se mueven entre 3,70 y
  * 3,80 saldrían planas. Ésta ajusta el eje a lo que hay, como la app (`calculateYDomain`), y lleva su tabla. Al pasar por ella, o con las
  * flechas, dice la tasa de ese día (PANEL-18); las dos monedas se ven siempre.
  */
 import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
-import { ArrowLeftRight, ChevronRight, Coins, Globe2 } from "lucide-react";
+import { ArrowLeftRight, ChevronRight, Coins, Globe2, X } from "lucide-react";
 import { lang, locale, localeNumeros, texts } from "../i18n";
 import { tDivisas as td } from "../i18n/areas/divisas";
 import { tAyudas } from "../i18n/areas/estadisticas-ayudas";
@@ -23,6 +24,7 @@ import type { Divisas as DatosDivisas, Motivo, SerieDivisas, Tasa } from "../../
 import type { Preferencias } from "../../worker/lecturas/preferencias";
 import { escribirPeriodo, type Periodo } from "../../worker/lecturas/periodos";
 import { getJson } from "./api";
+import { alVolver, cerrar, guardarCierre, leerCierre, oculta, type CierreDeCambio } from "./cierreDeCambio";
 import { money } from "./format";
 import { HojaPrincipal, HojaSecundarias } from "./ElegirMoneda";
 import { useActivo } from "./estadisticas/Grafica";
@@ -31,6 +33,7 @@ import { Hoja } from "./Hoja";
 import { capaDe, nav, usePaso } from "./navegacion";
 import { fijarPreferencias } from "./preferencias";
 import { NoCargo } from "./Shell";
+import { almacen, quienEs } from "./yala-ia/permisos";
 import "./estadisticas/tendencias.css";
 import "./divisas.css";
 
@@ -493,9 +496,19 @@ function frase(r: ResumenCambio): string | null {
 export function TarjetaCambiaria({ cuentas }: { cuentas: string }) {
   const l = useLectura<{ resumen: ResumenCambio | null }>(`/api/divisas/cambio${cuentas ? `?${cuentas}` : ""}`);
   const paso = usePaso();
+  const [cierre, setCierre] = useState<CierreDeCambio | null>(() => leerCierre(almacen(), quienEs().persona));
+  const anotar = (c: CierreDeCambio | null) => {
+    setCierre(c);
+    guardarCierre(almacen(), quienEs().persona, c);
+  };
+  const r = l.d?.resumen?.mostrar ? l.d.resumen : null;
+  const seVe = r !== null && !oculta(cierre, r);
+  // Volvió porque la tasa se movió: su cierre se olvida.
+  useEffect(() => {
+    if (seVe && cierre?.tasas[r.dominante ?? ""] !== undefined) anotar(alVolver(cierre, r));
+  }, [seVe, cierre, r]);
   if (l.error) return <NoCargo onRetry={l.retry} />;
-  const r = l.d?.resumen;
-  if (!r || !r.mostrar) return null;
+  if (!seVe) return null;
   const gana = r.total > 0;
   return (
     <section className="cd dv-cambio" aria-label={gana ? td.ganancia : td.perdida}>
@@ -509,6 +522,10 @@ export function TarjetaCambiaria({ cuentas }: { cuentas: string }) {
           <span className="dv-frase">{frase(r)}</span>
         </span>
         <ChevronRight className="dv-chev" aria-hidden={true} focusable={false} />
+      </button>
+      {/* Hermana y no dentro: un botón dentro de otro no existe para un lector de pantalla. */}
+      <button type="button" className="ib dv-cerrar" aria-label={`${t.app.cerrar}: ${gana ? td.ganancia : td.perdida}`} title={t.app.cerrar} onClick={() => anotar(cerrar(r, cierre))}>
+        <X aria-hidden={true} focusable={false} />
       </button>
       {capaDe(paso, "cambio") ? <HojaCambio r={r} onClose={() => nav().cerrar()} /> : null}
     </section>

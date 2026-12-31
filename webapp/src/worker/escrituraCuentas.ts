@@ -80,7 +80,7 @@ async function inventario(p: PeticionDeEscritura, id: string): Promise<{ ok: tru
   return { ok: true, v: r.value as unknown as Inventario };
 }
 
-const leerCuentas = async (ctx: ToolContext): Promise<AccountRow[]> =>
+export const leerCuentas = async (ctx: ToolContext): Promise<AccountRow[]> =>
   (
     await ctx.reader.all<AccountRow>("accounts", [
       ["select", "sync_id,name,type,currency_code,is_archived,is_system_account,exclude_from_statistics,parent_account_id"],

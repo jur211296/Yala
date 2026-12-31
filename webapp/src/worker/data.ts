@@ -30,6 +30,7 @@ import { compartidoDe, paraElSaldo, paraEstadisticas } from "./lecturas/comparti
 import { distribucionDelMes } from "./lecturas/estadisticas";
 import { proximoCobro } from "./lecturas/pagos";
 import { listaDePresupuestos } from "./lecturas/presupuestos";
+import { contarSinCuenta, soloConCuenta } from "./lecturas/sinCuenta";
 import { chargeKey, paidCharges, type LinkedTx } from "./paid";
 import type { Env } from "./env";
 import type { Fetcher } from "./egress";
@@ -73,18 +74,21 @@ function sinRepetir(ctx: ToolContext): ToolContext {
  *
  * Los interruptores de Grupos (`compartido.ts`): con «saldo» apagado sus cuentas siguen en la lista y no en el total; con
  * «Estadísticas» apagado, el mes va sin ellos. `ultimos` va siempre entero: la página solo mira si hay algún registro.
+ *
+ * `sin_cuenta`: cuántos registros se quedaron sin cuenta, para su aviso (PANEL-34). El mes tampoco los cuenta, como la app. Si no se pueden contar, ninguno.
  */
 export async function panel(ctx: ToolContext) {
   const c = sinRepetir(ctx);
-  const [cuentas, saldo, mes, ultimos, distribucion] = await Promise.all([
+  const [cuentas, saldo, mes, ultimos, distribucion, sin_cuenta] = await Promise.all([
     core("listar_cuentas").run(c, {}),
     compartidoDe(c.reader).then((x) => (x.saldo ? null : core("listar_cuentas").run(paraElSaldo(c, x), {}))),
-    core("resumen_periodo").run(paraEstadisticas(c), { periodo: "mes_actual", top: 5 }),
+    core("resumen_periodo").run(soloConCuenta(paraEstadisticas(c)), { periodo: "mes_actual", top: 5 }),
     core("buscar_movimientos").run(c, { limite: 5 }),
     distribucionDelMes(c).catch(() => null),
+    contarSinCuenta(c).catch(() => 0),
   ]);
   const lista = (await conTarjetas(c, cuentas)) as object;
-  return { cuentas: saldo ? { ...lista, total: (saldo as { total: unknown }).total } : lista, mes, ultimos, distribucion };
+  return { cuentas: saldo ? { ...lista, total: (saldo as { total: unknown }).total } : lista, mes, ultimos, distribucion, sin_cuenta };
 }
 
 /**

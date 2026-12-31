@@ -34,6 +34,7 @@ import type { DistribucionPanel, Estadisticas } from "./estadisticas/tipos";
 import type { BandejaConTope } from "./Bandeja";
 import { FilaRegistro } from "./FilaRegistro";
 import { TarjetaSalud } from "./SaludFinanciera";
+import { AvisoSinCuenta } from "./SinCuenta";
 import { TarjetaCambiaria, TarjetaTipoCambio } from "./Divisas";
 import { Gota, useGotaVisible } from "./mascota/Gota";
 import { Monto } from "./Monto";
@@ -406,6 +407,7 @@ export function Panel({
         )}
         {inicio ? <LineaDeInicio i={inicio} onPeriodo={(periodo) => cambiar({ periodo })} /> : null}
       </section>
+      <AvisoSinCuenta n={data.sin_cuenta ?? 0} alMover={alCambiar} />
       {unaColumna && secciones.cuentas ? (
         <section className="finanzas" aria-label={t.app.tusFinanzas}>
           {gastadoEn && visibles.length > 0 ? <p className="cap finanzas-r">{tPanel.gastadoEn(nombrePeriodo(gastadoEn, cal))}</p> : null}
@@ -459,7 +461,7 @@ export function Panel({
         /** La salud, lo que espera en la Bandeja y lo ganado o perdido por el tipo de cambio: siempre, y sin orden propio. */
         const pendiente = (
           <>
-            {sinDatos || p?.ocultas.includes("health") ? null : <SaludDeLaGota periodo={estado.periodo} />}
+            {sinDatos || p?.ocultas.includes("health") ? null : <SaludDeLaGota periodo={estado.periodo} alCambiar={alCambiar} />}
             {sinDatos && !bandeja?.pendientes.length ? null : <PorRevisar pendientes={bandeja?.pendientes ?? null} fallo={bandejaFallo} onRetry={onBandeja} onBandeja={() => onGo("bandeja")} />}
             {soloGastos ? null : <TarjetaCambiaria cuentas={saldo.filtro} />}
           </>
@@ -538,12 +540,12 @@ export function Panel({
 }
 
 /** La Gota dice la nota de salud: su tarjeta de siempre (`SaludFinanciera.tsx`) con la forma del globo, por CSS. */
-function SaludDeLaGota({ periodo }: { periodo: Periodo }) {
+function SaludDeLaGota({ periodo, alCambiar }: { periodo: Periodo; alCambiar: () => void }) {
   const conGota = useGotaVisible();
   return (
     <div className={`gota-dice pt-salud${conGota ? "" : " sola"}`}>
       <Gota />
-      <TarjetaSalud periodo={periodo} />
+      <TarjetaSalud periodo={periodo} alCambiar={alCambiar} />
     </div>
   );
 }

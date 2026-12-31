@@ -27,6 +27,7 @@ import { ARCHIVAR_CUENTA, GUARDAR_CATEGORIA, GUARDAR_CUENTA, GUARDAR_ETIQUETA, G
 import { CAMBIAR_MONEDA, CONTENIDO_DE_CUENTA, CORREGIR_SALDO, ELIMINAR_CUENTA, VER_CAMBIO_DE_MONEDA, VER_ELIMINACION } from "./escrituraCuentas";
 import { ELIMINAR_CATEGORIA, ELIMINAR_ETIQUETA, VER_ELIMINACION_CATEGORIA, VER_ELIMINACION_ETIQUETA } from "./escrituraEliminarCatalogos";
 import { BORRAR_MOVIMIENTO, CREAR_MOVIMIENTO, EDITAR_MOVIMIENTO } from "./escrituraMovimientos";
+import { MOVER_SIN_CUENTA, VER_SIN_CUENTA } from "./escrituraSinCuenta";
 import { BORRAR_VARIOS, DESHACER_VARIOS, EDITAR_VARIOS, VER_VARIOS } from "./escrituraVarios";
 import { PARTIR, VER_PARTIR } from "./partirTuParte";
 import { RECURRENTE_DESDE_REGISTRO, VER_RECURRENTE, VINCULAR_A_PAGO } from "./recurrente";
@@ -134,6 +135,7 @@ export type MapaDeEscritura = ReadonlyMap<string, RutaDeEscritura>;
  * (`escrituraEliminarCatalogos.ts`). YAL-860: al terminar Pro, qué cuentas y presupuestos se quedan (`limitesDelPlan.ts`).
  * YAL-872: apuntar en su grupo un pago que compartes (`escrituraPagosDeGrupo.ts`) y la foto propia de un pago (`logoDePago.ts`).
  * YAL-869: el orden de las cuentas, cuáles suman en «Tu dinero hoy», el diseño de una tarjeta y sus otras divisas (`escrituraTarjetas.ts`).
+ * YAL-893: los registros que se quedaron sin cuenta, por las de web9_30 (`escrituraSinCuenta.ts`).
  * Las que terminan en `/ver` y `/api/cuentas/contenido` solo leen, por una función cerrada.
  */
 export const RUTAS_DE_ESCRITURA: MapaDeEscritura = new Map<string, RutaDeEscritura>([
@@ -144,6 +146,8 @@ export const RUTAS_DE_ESCRITURA: MapaDeEscritura = new Map<string, RutaDeEscritu
   ["/api/movimientos/varios/editar", EDITAR_VARIOS],
   ["/api/movimientos/varios/deshacer", DESHACER_VARIOS],
   ["/api/movimientos/varios/borrar", BORRAR_VARIOS],
+  ["/api/movimientos/sin-cuenta/ver", VER_SIN_CUENTA],
+  ["/api/movimientos/sin-cuenta/mover", MOVER_SIN_CUENTA],
   ["/api/movimientos/partir/ver", VER_PARTIR],
   ["/api/movimientos/partir", PARTIR],
   ["/api/movimientos/recurrente/ver", VER_RECURRENTE],

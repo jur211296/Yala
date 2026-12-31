@@ -663,6 +663,17 @@ export function corregirSaldo(d: { id: string; modo: "ajuste" | "partida"; objet
   return postJson("/api/cuentas/saldo", d);
 }
 
+/** Los registros que se quedaron sin cuenta (web9_30) y qué pasa al moverlos a cada una. */
+export interface RegistrosSinCuenta {
+  huella: string;
+  n: number;
+  /** Los más recientes. `nombre`: `null` sin nota ni categoría. */
+  registros: { id: string; nombre: string | null; dia: string | null; importe: number; divisa: string }[];
+  destinos: { id: string; nombre: string; divisa: string; quedan: number; /** Los que cambian de moneda. */ convierte: number; /** Transferencias en otra moneda: pasan sin convertir. */ tal_cual: number; /** Transferencias que quedarían dentro de la cuenta. */ quitadas: number; faltan_tasas: boolean }[];
+}
+export const verSinCuenta = (): Promise<RegistrosSinCuenta> => postJson("/api/movimientos/sin-cuenta/ver", {});
+export const moverSinCuenta = (a: { id: string; divisa: string }, huella: string): Promise<{ movidos: number }> => postJson("/api/movimientos/sin-cuenta/mover", { a: a.id, divisa: a.divisa, huella });
+
 export const verEliminacion = (id: string): Promise<EliminacionDeCuenta> => postJson("/api/cuentas/eliminar/ver", { id });
 /** Con `a`, mueve todo a esa cuenta, en la moneda que se enseñó; con `null`, borra sus registros. */
 export const eliminarCuenta = (id: string, a: { id: string; divisa: string } | null, huella: string): Promise<{ id: string }> =>
@@ -1115,6 +1126,8 @@ export interface Panel {
     top_categorias_gasto: { categoria: string; importe: number; movimientos: number }[];
   };
   ultimos: { movimientos: Movimiento[] };
+  /** Cuántos registros se quedaron sin cuenta al eliminar una. */
+  sin_cuenta?: number;
 }
 
 export interface PaginaRegistros {

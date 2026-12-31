@@ -32,6 +32,7 @@ import { limitesDelPlan } from "./limitesDelPlan";
 import { ofertaVigente, plan } from "./lecturas/plan";
 import { estadisticas } from "./lecturas/estadisticas";
 import { saludFinanciera } from "./lecturas/saludFinanciera";
+import { mejorasDeSalud } from "./lecturas/saludMejoras";
 import { flujo } from "./lecturas/sankey";
 import { flujoDeCaja } from "./lecturas/flujo";
 import { lineaDelFlujo } from "./lecturas/flujoLinea";
@@ -135,6 +136,7 @@ const RUTAS = new Map<string, RutaDeLectura>([
   ["/api/flujo-de-caja/calculo", completa((l) => calculoDeLinea(l.lector, l.q))],
   ["/api/flujo-de-caja/linea", completa((l) => lineaDelFlujo(l.lector, l.q))],
   ["/api/salud-financiera", completa((l) => saludFinanciera(l.lector, l.q))],
+  ["/api/salud-financiera/mejoras", completa((l) => mejorasDeSalud(l.lector, l.q))],
   ["/api/divisas", completa((l) => divisas(l.lector))],
   ["/api/divisas/serie", completa((l) => serieDivisas(l.lector, l.q))],
   ["/api/divisas/cambio", completa((l) => cambio(l.lector, l.q))],

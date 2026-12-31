@@ -19,11 +19,11 @@
 import { COLUMNS, NOT_DELETED } from "../../../../shared-core/src/data";
 import { computeBalances, sumsInBalance, type BalanceTx } from "../../../../shared-core/src/logic/balances";
 import { budgetStatuses, isBudgetActive, limitFigures } from "../../../../shared-core/src/logic/budgets";
-import { addDays, dayInZone, monthEnd, monthStart, txDay, zonedDayStartUtc, type Day } from "../../../../shared-core/src/logic/dates";
+import { addDays, addMonths, dayInZone, monthEnd, monthStart, txDay, zonedDayStartUtc, type Day } from "../../../../shared-core/src/logic/dates";
 import { buildRateBook, convertOn, utcDateKey } from "../../../../shared-core/src/logic/fx";
 import { categoryOf } from "../../../../shared-core/src/logic/lookup";
 import { paymentDatesInMonth, skipKey, skippedKeys, withLinkedDays, type ScheduleRow } from "../../../../shared-core/src/logic/schedule";
-import type { StatsContext } from "../../../../shared-core/src/logic/stats";
+import { onScreen, type StatsContext } from "../../../../shared-core/src/logic/stats";
 import { isIncomeOf, preferredAmount, storedConversionMissing } from "../../../../shared-core/src/logic/summary";
 import { num, round2, type AccountRow, type BudgetRow, type TxRow } from "../../../../shared-core/src/logic/types";
 import { loadGroupAdjustment, loadLookup, loadRates, loadTxInRange, resolvePreferredCurrency, todayUtcKey, type ToolContext } from "../../../../shared-core/src/toolCore";
@@ -91,6 +91,7 @@ export interface PresupuestoDeLaHoja {
 }
 
 export interface PagoDeLaHoja {
+  id: string;
   nombre: string;
   dia: Day;
   importe: number;
@@ -136,6 +137,14 @@ export interface SaludFinanciera {
       diferencia_futura: number;
       vencidos: PagoDeLaHoja[];
       proximo: PagoDeLaHoja | null;
+      /** Todo lo que falta pagar este mes, por fecha: los vencidos, primero (PANEL-28). */
+      pagos: PagoDeLaHoja[];
+      /** Sin nada pendiente este mes, el primero de los siguientes. */
+      despues: Pick<PagoDeLaHoja, "nombre" | "dia"> | null;
+      /** Los cobros planificados que aún llegan este mes. Se nombran, no se suman. */
+      ingresos: PagoDeLaHoja[];
+      /** Las cuentas en negativo hoy, con su id para abrirlas. */
+      en_negativo: { id: string; nombre: string }[];
     };
     ritmo: { racha: number; hoy: boolean; tira: { dia: Day; registro: boolean }[] };
     te_queda: { ingresos: number; gastos: number } | null;
@@ -167,6 +176,8 @@ export interface Leido {
   txs: TxRow[];
   /** Los que cuentan en Estadísticas, si no son todos: sin lo de tus grupos. Para el ritmo y «Lo que te queda». */
   deEstadisticas?: TxRow[];
+  /** De ellos, los que tienen cuenta: «Lo que te queda» es lo que entra y sale en el Panel, que deja fuera los demás. */
+  conCuenta?: TxRow[];
   /** Las cuentas de Grupos no suman en el saldo. */
   sinCuentasDeGrupos?: boolean;
   /** Los días con un registro real anteriores a `txs`, mientras la racha no se corte. */
@@ -186,6 +197,22 @@ export interface Leido {
 }
 
 const TARJETA = "Tarjeta de crédito";
+
+/** Cuántos meses se busca el siguiente pago cuando este mes no queda ninguno: uno anual cae dentro. */
+const MESES_HASTA_EL_SIGUIENTE = 13;
+
+/** La primera fecha sin saltar después de `dia`, y de qué pago es. */
+function primeraFechaDespues(pagos: readonly ScheduleRow[], dia: Day, tz: string, primerDia: 1 | 2, hoy: Day): { p: ScheduleRow; dia: Day } | null {
+  for (const m of mesesDe({ desde: addDays(dia, 1), hasta: monthEnd(addMonths(monthStart(dia), MESES_HASTA_EL_SIGUIENTE)) })) {
+    const delMes = pagos.flatMap((p) => {
+      const saltadas = skippedKeys(p);
+      const d = paymentDatesInMonth(p, m, tz, primerDia, hoy).filter((x) => x > dia && !saltadas.has(skipKey(x, tz))).sort()[0];
+      return d ? [{ p, dia: d }] : [];
+    });
+    if (delMes.length > 0) return delMes.reduce((a, b) => (b.dia < a.dia ? b : a));
+  }
+  return null;
+}
 
 /** La nota y la hoja con los datos ya leídos. Pura: se prueba sin nube. */
 export function calcularSalud(l: Leido): Omit<SaludFinanciera, "incompleto"> {
@@ -235,11 +262,12 @@ export function calcularSalud(l: Leido): Omit<SaludFinanciera, "incompleto"> {
   const activity = notaRitmo(delPeriodo, l.ultimoRegistro, tipo, periodo, hoy);
 
   // Compromisos.
-  const deGasto = withLinkedDays(l.pagos, l.enlazados, tz).filter((p) => p.is_active !== false && p.transaction_type !== "income");
+  const activosDePago = withLinkedDays(l.pagos, l.enlazados, tz).filter((p) => p.is_active !== false);
+  const deGasto = activosDePago.filter((p) => p.transaction_type !== "income");
   // `pagadoEn`: dónde se busca lo ya pagado. La nota, en el período; la hoja, en el mes natural (`SaludFinancieraDetalleCargador`).
-  const pendientesEn = (iv: Intervalo, pagadoEn: Intervalo) => {
+  const pendientesEn = (iv: Intervalo, pagadoEn: Intervalo, pagos: readonly ScheduleRow[] = deGasto) => {
     const out: { p: ScheduleRow; dia: Day }[] = [];
-    for (const p of deGasto) {
+    for (const p of pagos) {
       const id = p.sync_id.toLowerCase();
       const pagadas = l.enlazados.filter((t) => {
         if (t.scheduled_payment_ref?.trim().toLowerCase() !== id) return false;
@@ -284,7 +312,7 @@ export function calcularSalud(l: Leido): Omit<SaludFinanciera, "incompleto"> {
   // Lo que te queda: la regla del hero, hasta hoy; no en «Solo gastos».
   let teQueda: { ingresos: number; gastos: number } | null = null;
   if (!l.soloGastos && periodo.desde <= hoy) {
-    const filas = filasDe(deEstadisticas, l.lookup, { desde: periodo.desde, hasta: periodo.hasta < hoy ? periodo.hasta : hoy }, l.sctx);
+    const filas = filasDe(l.conCuenta ?? deEstadisticas, l.lookup, { desde: periodo.desde, hasta: periodo.hasta < hoy ? periodo.hasta : hoy }, l.sctx);
     const ingresos = filas.filter((f) => f.ingreso).reduce((s, f) => s + f.valor, 0);
     const gastos = filas.filter((f) => !f.ingreso).reduce((s, f) => s + f.valor, 0);
     if (filas.some((f) => f.aprox > 0)) aproximado = true;
@@ -302,15 +330,20 @@ export function calcularSalud(l: Leido): Omit<SaludFinanciera, "incompleto"> {
   const negativas = l.cuentas
     .filter((a) => cuentaVigilada({ suma: sumsInBalance(a), sistema: a.is_system_account === true, linea: !!a.parent_account_id, tarjeta: a.type === TARJETA }))
     .filter((a) => enNegativo(deHoy.find((c) => c.id === a.sync_id)?.saldo ?? 0))
-    .map((a) => a.name?.trim() || "—");
-  const alertas = alertasDe(enCurso, pasados.map(({ b }) => b.name?.trim() || "—"), negativas);
+    .map((a) => ({ id: a.sync_id, nombre: a.name?.trim() || "—" }));
+  const alertas = alertasDe(enCurso, pasados.map(({ b }) => b.name?.trim() || "—"), negativas.map((c) => c.nombre));
   const conAlertas = hayAlertas(alertas, l.soloGastos);
   const sinDatos = partesSinDatos(partes);
 
   // La hoja: compromisos de este mes natural, como la de la app.
   const mes = { desde: monthStart(hoy), hasta: monthEnd(hoy) };
-  const delMes = pendientesEn(mes, mes).sort((a, b) => (a.dia < b.dia ? -1 : a.dia > b.dia ? 1 : 0));
-  const pago = ({ p, dia }: { p: ScheduleRow; dia: Day }): PagoDeLaHoja => ({ nombre: p.name?.trim() || "—", dia, importe: round2(Math.abs(num(p.amount ?? null) ?? 0)), divisa: (p.currency_code ?? "USD").toUpperCase() });
+  const nombreDe = (p: ScheduleRow) => p.name?.trim() || "—";
+  const porDia = (a: { p: ScheduleRow; dia: Day }, b: { p: ScheduleRow; dia: Day }) => (a.dia < b.dia ? -1 : a.dia > b.dia ? 1 : nombreDe(a.p).localeCompare(nombreDe(b.p), "es", { numeric: true }));
+  const delMes = pendientesEn(mes, mes).sort(porDia);
+  // Los cobros del mes se descuentan desde el día 1 (un sueldo quincenal cobrado el 15 no tapa el del 30) y solo se nombran los que llegan.
+  const cobros = pendientesEn(mes, mes, activosDePago.filter((p) => p.transaction_type === "income")).filter((x) => x.dia >= hoy).sort(porDia);
+  const despues = delMes.length > 0 ? null : primeraFechaDespues(deGasto, mes.hasta, tz, primerDia, hoy);
+  const pago = ({ p, dia }: { p: ScheduleRow; dia: Day }): PagoDeLaHoja => ({ id: p.sync_id, nombre: p.name?.trim() || "—", dia, importe: round2(Math.abs(num(p.amount ?? null) ?? 0)), divisa: (p.currency_code ?? "USD").toUpperCase() });
   const vencidos = delMes.filter((x) => x.dia < hoy).map(pago);
   const proximo = delMes.find((x) => x.dia >= hoy);
   const pendienteMes = round2(sumar(delMes));
@@ -370,6 +403,10 @@ export function calcularSalud(l: Leido): Omit<SaludFinanciera, "incompleto"> {
         diferencia_futura: round2(saldo - saldoHoy),
         vencidos,
         proximo: proximo ? pago(proximo) : null,
+        pagos: delMes.map(pago),
+        despues: despues && { nombre: nombreDe(despues.p), dia: despues.dia },
+        ingresos: cobros.map(pago),
+        en_negativo: enCurso && !l.soloGastos ? negativas : [],
       },
       ritmo: { racha: racha(l.diasAntes ? new Set([...diasReales, ...l.diasAntes]) : diasReales, hoy), hoy: diasReales.has(hoy), tira: tira(diasReales, hoy) },
       te_queda: teQueda,
@@ -519,6 +556,7 @@ export async function saludFinanciera(ctx: ToolContext, q: URLSearchParams): Pro
     lookup,
     txs: txs.rows,
     deEstadisticas: deEstadisticas.rows,
+    conCuenta: onScreen(deEstadisticas.rows, lookup),
     sinCuentasDeGrupos: !compartido.saldo,
     diasAntes: antes.dias,
     ultimoRegistro: ultimo[0] ? txDay(ultimo[0], tz) : null,
