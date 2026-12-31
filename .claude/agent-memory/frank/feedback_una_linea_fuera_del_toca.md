@@ -55,3 +55,8 @@ en un fichero que el `toca:` ya tenga.
 **30-dic-2026 (YAL-875):** otra vez, y con más archivos. Un ticket de la web pedía leer unos interruptores que el iPhone nunca subía a la
 nube; hacerlos viajar eran seis archivos de Swift fuera del `toca:`. Jürgen eligió hacerlo entero en el mismo PR (1A) y no abrir otra
 card. La respuesta tardó casi cinco horas: con lo demás hecho y probado, la espera no costó trabajo.
+
+**31-dic-2026 (YAL-934): una prueba intermitente ajena que puede frenar el CI de todos se arregla en el PR en curso.** El gate sacó un
+rojo que fallaba 7 de 15 veces y venía de otra card. Pregunté con A (la línea que lo causa, aquí) y B (solo ticket); eligió A en minutos
+y pidió tres cosas: no cambiar importes, repetir la prueba hasta verla estable y que el ticket entrara ya en `done` en ese mismo PR.
+Llegar con el porcentaje de fallos y la causa medida es lo que hizo la respuesta corta.
