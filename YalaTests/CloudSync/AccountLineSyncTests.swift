@@ -149,6 +149,8 @@ struct AccountLineSyncTests {
         SyncCapability.recordBackendManifestVersion(19)
         #expect(SyncCapability.declaredLevel == SyncCapability.clientManifestVersion)
         #expect(SyncCapability.declaredLevel == 19, "v19: las cuotas adelantadas (YAL-598); la v18 es la venta en cuotas")
+        SyncCapability.recordBackendManifestVersion(20)
+        #expect(SyncCapability.declaredLevel == 19, "con el servidor en la v20 (YAL-919), esta app sigue pidiendo la v19")
     }
 
     @Test func capability_workerRolledBack_goesBackToV1() {
@@ -191,6 +193,16 @@ struct AccountLineSyncTests {
                 fromManifest[table, default: [:]][column] = spec.since
             }
         }
+        // Lo que el servidor ya trae y esta app aún no habla se comprueba aparte y sale de la comparación.
+        let ahead = ManifestAheadOfThisBuild.columns
+        for (table, columns) in ahead {
+            for (column, since) in columns {
+                #expect(fromManifest[table]?[column] == since, "\(table).\(column) no está en el manifest con esa versión")
+                #expect(since > SyncCapability.clientManifestVersion,
+                        "\(table).\(column): la app ya habla la v\(since); quítala de `ManifestAheadOfThisBuild`")
+                fromManifest[table]?[column] = nil
+            }
+        }
         #expect(fromManifest == EntityEmissionMap.sinceCatalog)
         #expect(fromManifest == [
             "accounts": ["parent_account_id": 2, "credit_card_statement_day": 5, "credit_card_reminder_days_before": 5,
@@ -214,7 +226,8 @@ struct AccountLineSyncTests {
                               "color_hex": 17, "target_amount": 17, "completed_at": 17, "target_date": 17,
                               "monthly_amount": 17, "sort_order": 17],
         ], "control: el test lee algo")
-        #expect(manifest.manifest_version == SyncCapability.clientManifestVersion,
+        let newestAhead = ahead.values.flatMap(\.values).max() ?? 0
+        #expect(manifest.manifest_version == max(SyncCapability.clientManifestVersion, newestAhead),
                 "subir el manifest sin subir lo que entiende el cliente (o al revés) deja una columna sin gate")
     }
 

@@ -21,6 +21,17 @@ import Testing
 
 @testable import Yala
 
+/// Columnas que el manifest ya trae y esta app todavía no habla, con la versión que las estrena. El servidor va por delante:
+/// la app declara una versión menor (`SyncCapability.declaredLevel`), así que no las recibe, no las emite ni las hashea, y
+/// editar desde ella no las borra. **La lista es temporal**: el PR que enseñe la columna a la app sube
+/// `SyncCapability.clientManifestVersion` y quita su línea de aquí; `AccountLineSyncTests` falla si se queda.
+enum ManifestAheadOfThisBuild {
+    static let columns: [String: [String: Int]] = [
+        // La unión entre un gasto y sus devoluciones (YAL-919); la app la aprende en `devoluciones-e-modelo-iphone`.
+        "tx_items": ["refund_bag_id": 20],
+    ]
+}
+
 @Suite("CloudSync · EntityEmissionMap parity (I8c)")
 @MainActor
 struct EntityEmissionParityTests {
@@ -97,7 +108,7 @@ struct EntityEmissionParityTests {
                 Issue.record("tabla \(table) del manifest SIN emisor en EntityEmissionMap")
                 continue
             }
-            let manifestCols = Set(cols.keys)
+            let manifestCols = Set(cols.keys).subtracting(ManifestAheadOfThisBuild.columns[table, default: [:]].keys)
             #expect(emitted == manifestCols,
                     "\(table): emitidas \(emitted.sorted()) != manifest \(manifestCols.sorted())")
         }
@@ -111,7 +122,7 @@ struct EntityEmissionParityTests {
         let catalog = EntityEmissionMap.catalog
         for (table, cols) in manifest {
             let emittedGroups = catalog[table]?.groups ?? [:]
-            for (col, manifestGroup) in cols {
+            for (col, manifestGroup) in cols where ManifestAheadOfThisBuild.columns[table]?[col] == nil {
                 let emittedGroup = emittedGroups[col]
                 #expect(emittedGroup == manifestGroup,
                         "\(table).\(col): group emitido \(emittedGroup ?? "nil") != manifest \(manifestGroup ?? "nil")")

@@ -2334,6 +2334,20 @@ staging el 2026-09-24, tras aplicar g16_01:** 34/35 en verde, con el 1, el de g3
 rojo es el 20, el timeout de 5010 ms que ya lleva `account-goldens-freeze-read-test-times-out`. Antes de correrlos
 hubo que borrar las filas de `profiles` de A, B y C, con el `delete` de la sección de I7a ampliado a C.
 
+## devoluciones_2_4 — `tx_items.refund_bag_id`: la unión entre un gasto y sus devoluciones (2026-12-31)
+
+**Estado:** **PENDIENTE en los dos entornos.** No se aplicó en ninguno: lo despliega Dan, staging primero y producción
+después, y el Worker v20 va SOLO después. Pasos y marcha atrás: `docs/RUNBOOK-staging-ddl.md`, entrada devoluciones_2_4.
+
+Fichero: `qa/cloud/devoluciones_2_4_refund_bag.sql`; marcha atrás `qa/cloud/devoluciones_2_4_refund_bag_rollback.sql`
+(aborta si algún registro tiene la unión guardada). Se aplica y se mide con
+`bash qa/cloud/devoluciones_2_4_refund_bag-remote.sh <staging|production> <state|apply|rollback>`.
+Una columna `text` nullable, sin CHECK, sin clave foránea y sin índice: el gasto y sus devoluciones llevan el mismo valor,
+como `transfer_pair_id`. Grants de tabla heredados para `authenticated`; el conector (`yala_mcp_reader`) y la web
+(`yala_web`) la leen y no la escriben. Manifest personal v20 (`since: 20`). `apply_delta` no cambia.
+Prueba local, sin tocar Supabase: `bash gateway/test/devoluciones-e-nube/sql/correr.sh` (43 comprobaciones; el `apply_delta`
+es de imitación).
+
 ## metas_2_4 — metas de ahorro (`savings_goals`), TREA de la cuenta (`accounts.annual_yield_rate`, `term_deposit_maturity`) y marca de meta (`tx_items.meta_ref`) (2026-12-10)
 
 **Estado:** **PENDIENTE en los dos entornos.** No se aplicó en ninguno: lo despliega Dan, staging primero y producción

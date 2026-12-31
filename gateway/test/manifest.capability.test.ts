@@ -40,6 +40,8 @@
  * recibe ni hashea ninguna fila de `savings_goals`: con la tabla en su Merkle, la raíz de cada teléfono v16 divergiría.
  * Desde el 2026-12-11 hay una v18: la venta en cuotas (`scheduled_payments.sale_total`, `sale_installment_count`,
  * `sale_first_due_date`, `sale_counts_as`, `sale_person_zone_id`), cinco columnas con `since: 18`.
+ * Desde el 2026-12-31 hay una v20: `tx_items.refund_bag_id`, la unión entre un gasto y sus devoluciones. Sus casos, con una
+ * app anterior y una nueva por las rutas del Worker, en `devoluciones-e-nube/`.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Env } from "../src/env";
@@ -111,8 +113,8 @@ const ACCOUNT_ROW = {
 };
 
 describe("capability-set por versión del manifest", () => {
-  it("el Worker anuncia la versión 19, y ninguna columna ni tabla es posterior a ella", () => {
-    expect(MANIFEST_VERSION).toBe(19);
+  it("el Worker anuncia la versión 20, y ninguna columna ni tabla es posterior a ella", () => {
+    expect(MANIFEST_VERSION).toBe(20);
     for (const spec of Object.values(manifest.entities) as Array<{ since?: number }>) {
       expect(spec.since ?? 1).toBeLessThanOrEqual(MANIFEST_VERSION);
     }
@@ -123,7 +125,7 @@ describe("capability-set por versión del manifest", () => {
     }
   });
 
-  it("las columnas posteriores: parent_account_id (2), amount_changes_raw (3), destination_account_ref (4) las dos de la tarjeta (5), la receta de líneas (6), el logo propio (7), los límites del flujo de caja (8), las reglas de captura (9), el límite de la tarjeta (10), lo que la Bandeja unió (11), la categoría que puso el grupo (12), el grupo elegido en la Bandeja (13), el logo del catálogo de un pago (14), la regla del límite de un presupuesto (15), las cuotas y los préstamos del banco (16) las metas (17), las ventas en cuotas (18) y las cuotas adelantadas (19)", () => {
+  it("las columnas posteriores: parent_account_id (2), amount_changes_raw (3), destination_account_ref (4) las dos de la tarjeta (5), la receta de líneas (6), el logo propio (7), los límites del flujo de caja (8), las reglas de captura (9), el límite de la tarjeta (10), lo que la Bandeja unió (11), la categoría que puso el grupo (12), el grupo elegido en la Bandeja (13), el logo del catálogo de un pago (14), la regla del límite de un presupuesto (15), las cuotas y los préstamos del banco (16) las metas (17), las ventas en cuotas (18), las cuotas adelantadas (19) y la unión de un gasto con sus devoluciones (20)", () => {
     const later: string[] = [];
     for (const [entity, spec] of Object.entries(manifest.entities)) {
       for (const [col, c] of Object.entries(spec.columns) as Array<[string, { since?: number }]>) {
@@ -165,6 +167,7 @@ describe("capability-set por versión del manifest", () => {
       "tx_items.installment_first_due_date@16",
       "tx_items.installment_prepaid_count@19",
       "tx_items.meta_ref@17",
+      "tx_items.refund_bag_id@20",
       "tx_items.split_lines_raw@6",
       "tx_items.subcategory_from_group_id@12",
     ]);
@@ -243,7 +246,7 @@ describe("capability-set por versión del manifest", () => {
     expect(tx.sort()).toEqual(
       Object.keys(manifest.entities.tx_items.columns)
         .filter((c) => c !== "split_lines_raw" && c !== "subcategory_from_group_id" && !c.startsWith("installment_")
-          && c !== "meta_ref").sort(),
+          && c !== "meta_ref" && c !== "refund_bag_id").sort(),
     );
   });
 
@@ -343,8 +346,8 @@ describe("capability-set por versión del manifest", () => {
       { scheduled_payment_ids_raw: HLC, limit_extra_amount: HLC })).toBeNull();
   });
 
-  it("v19, vN mayor, full y ausente = set completo", () => {
-    for (const raw of ["v19", "v99", "full", null]) {
+  it("v20, vN mayor, full y ausente = set completo", () => {
+    for (const raw of ["v20", "v99", "full", null]) {
       expect(resolveCapabilitySet(raw)).toEqual({});
     }
   });

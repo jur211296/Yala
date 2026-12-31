@@ -630,6 +630,30 @@ entorno, va primero (su sección, arriba).
 alguna línea ya tiene cambios. Tras volver el Worker atrás, un teléfono que ya apuntó «backend = 3» manda la columna hasta
 su siguiente pull, y el Worker v2 rechaza esas filas enteras (`unknown_column`) en ese hueco.
 
+## `devoluciones_2_4_refund_bag.sql` — la unión entre un gasto y sus devoluciones (PENDIENTE, 2026-12-31)
+
+**Estado:** **PENDIENTE en staging y en producción.** Lo despliega Dan. No frena la app: la 2.4 de hoy habla la v19 y no
+conoce la columna.
+
+Qué es: `tx_items.refund_bag_id text`, nullable, sin CHECK. Manifest personal **v20**. Medido el 2026-12-31: los dos Workers
+anuncian la v19.
+
+### Orden (staging `fostjbbwstyuunmmefuk` primero; luego producción `kefvaiymtgytemwbltlz`)
+
+1. **Medir.** `bash qa/cloud/devoluciones_2_4_refund_bag-remote.sh staging state`. Con la fila `text YES` ya está: salta al 3.
+2. **Aplicar.** `bash qa/cloud/devoluciones_2_4_refund_bag-remote.sh staging apply`. Responde `[]` y luego el estado. Aborta
+   entera si la columna existe con otro tipo, si `authenticated` no hereda los grants o si el conector o la web pudieran
+   escribirla. Repetir 1 y 2 con `production`.
+3. **Worker, SOLO después del paso 2 en ese entorno**, desde `2.4` con este cambio mergeado:
+   `cd gateway && npm ci && npm run deploy:staging` y, tras el paso 2 en producción, `npm run deploy:production`. Al revés, la
+   verificación de los teléfonos que hablen la v20 daría 502.
+4. **Comprobar.** `curl -s -A yala https://yala-gateway-staging.misty-surf-6866.workers.dev/config` y el de producción traen
+   `"manifestVersion":20`.
+5. **La app y la web**, después.
+
+**Marcha atrás.** Worker: `npx wrangler rollback <id anterior>` (con `--env production` en producción). Columna:
+`bash qa/cloud/devoluciones_2_4_refund_bag-remote.sh <entorno> rollback`, que aborta si algún registro ya tiene la unión.
+
 ## `ventas_cuotas_2_4_columns.sql` — ventas en cuotas (APLICADA en staging y producción el 2026-12-11, aplicado por Dan)
 
 **Estado:** **PENDIENTE en staging y en producción.** Nada aplicado ni desplegado: la sesión que la escribió no despliega.
