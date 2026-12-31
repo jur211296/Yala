@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-panel-filtros-y-distribucion
-status: backlog
+status: done
 priority: medium
 area: "web, app, panel"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - Yala/App/Views/Settings/ExchangeRatesSheet.swift
@@ -68,3 +68,17 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (30-dic-2026, YAL-881)
+
+- **PANEL-21.** El Panel de la web filtra con la misma hoja que Registros y Estadísticas: categoría, subcategoría, tipo, monto y nota, además de
+  lo que ya tenía. El filtro acompaña a las otras pantallas. **Aplazado:** filtrar al tocar una fecha de la gráfica.
+- **PANEL-22. Aplazado entero:** el menú «Ver solo / Ocultar» al tocar una categoría.
+- **PANEL-23.** Categorías, subcategorías, necesidades y etiquetas llevan su torta, su total y la variación contra el período anterior. La torta
+  solo se mira.
+- **PANEL-26.** Cada cuenta de la barra lateral y del Panel tiene un menú con «Filtrar por esta cuenta» y «Editar». El diseño de la tarjeta ya
+  se leía desde YAL-869.
+- **PANEL-51.** En la app, la tabla de tasas empieza por «Tus monedas»: las secundarias y las de tus cuentas.
+
+**Aplazado por Jürgen (29-dic, 19:50):** tocar una gráfica o sus filas, hasta que elija entre las propuestas A, B y D. Lo aplazado va con la
+implementación de la que elija.

@@ -343,6 +343,21 @@ primero sus líneas: si algo falla a medias, repetirlo lo termina.
   suyo (`filtrosDeFila`); con un solo tipo a la vista no hay «Te quedó».
 - **El próximo resumen** (`ajustes/proximoEnvio.ts`) es el port de `ReportUpcomingLogic`: si cambia uno, cambia el otro.
 
+## El Panel: la cifra grande, los filtros y la torta (YAL-881)
+
+- **La cifra grande** («Tu saldo hoy», «Tu dinero hoy» o «Te queda») es la preferencia `cifraGrande.elegida`, la misma del iPhone, y vale en
+  el Panel, en la primera cifra del Resumen de Estadísticas y en Registros. Nombres y reglas en `cifraLogica.ts` (port de
+  `CifraGrandeLogic`: si cambia uno, cambia el otro); el nombre que abre el menú, en `CifraGrande.tsx`. El saldo y el dinero de un período
+  los da `/api/cuentas/cifra`: los de hoy o, si terminó, los del cierre al tipo de cambio de hoy.
+- **Filtros:** la hoja de Estadísticas, y sus tarjetas salen de las mismas lecturas. «Solo USD» son los registros en dólares, no las
+  cuentas en dólares.
+- **La gráfica de Tendencias** es `Curva` (`estadisticas/Tendencias.tsx`), la pieza de Estadísticas: lo que cambie en una cambia en la otra.
+- **Distribución** en «Configurar Panel»: cada tarjeta de la web gobierna dos widgets del iPhone, la torta y la lista
+  (`WIDGETS_DE_TARJETA`). Una que no se toca conserva lo suyo.
+- **Tocar una gráfica, su leyenda o sus filas no hace nada nuevo**, a propósito: espera la propuesta que elija Jürgen (29-dic-2026).
+- **SQL:** `supabase/web9_29_paridad_panel_cifra.sql`, después de web6_01. Prueba: `bash test/paridad3-panel-cifra/sql/correr.sh`. Sin
+  aplicarla la web respeta lo que suba el iPhone y, al cambiarlo, dice que todavía no está activado; lo demás se guarda.
+
 ## Núcleo compartido
 
 Los cálculos y el lector de PostgREST viven en `shared-core/` (los usan el conector, el gateway y la web). La web lo

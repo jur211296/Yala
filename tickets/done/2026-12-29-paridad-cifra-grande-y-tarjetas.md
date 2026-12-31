@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-cifra-grande-y-tarjetas
-status: backlog
+status: done
 priority: medium
 area: "web, app, panel"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - Yala/App/Logic/CifraGrande/CifraGrandeStore.swift
@@ -89,3 +89,19 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (30-dic-2026, YAL-881)
+
+- **PANEL-14.** La cifra elegida viaja en la cuenta y manda en el Panel, en Estadísticas y en Registros, en los dos lados. Se cambia tocando
+  su nombre o en «Configurar Panel». «Te queda» con 3,000 y 2,100 da 900 en la app y en la web.
+- **PANEL-16.** La tarjeta de Tendencias del Panel tiene Gastos, Ingresos y Saldo, la variación, de dónde partió y «Ver proyectado», con la
+  misma pieza que Estadísticas. La gráfica acumulada no se lleva a la app: no hace falta para la paridad.
+- **PANEL-19.** «Configurar Panel» muestra, oculta y ordena también las tarjetas de Distribución. Quitar «Etiquetas» en la web la quita en el
+  iPhone.
+- **PANEL-18.** La gráfica de tasas dice la de cada día al pasar el cursor o con las flechas. **Aplazado:** tocar una moneda para verla sola.
+- **PANEL-37.** Cada tarjeta del Panel que está en la app tiene su «?», con el texto de la app.
+- **PANEL-52.** La cifra y «Ver detalle» abren Estadísticas con el período y los filtros del Panel.
+
+**Aplazado por Jürgen (29-dic, 19:50):** lo que pasa al tocar una gráfica o su leyenda, hasta que elija entre las propuestas A, B y D.
+
+**SQL:** `webapp/supabase/web9_29_paridad_panel_cifra.sql`, sin aplicar. Va antes de desplegar la web.
