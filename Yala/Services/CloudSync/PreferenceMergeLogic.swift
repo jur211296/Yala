@@ -73,19 +73,20 @@ nonisolated enum PrefSideSignal {
 /// Las keys sincronizadas cross-device (SSOT único: el service itera `allCases`). `rawValue` = la key
 /// EXACTA de UserDefaults / iKV / backend (no renombrar: rompería la persistencia y el matching).
 ///
-/// El orden de los cases NO importa para el merge (cada key es independiente). El conteo actual es **54**
+/// El orden de los cases NO importa para el merge (cada key es independiente). El conteo actual es **60**
 /// (+1 el 2026-11-05: `timeZoneIdentifier`, la zona del teléfono para el conector de Claude; +1 el 2026-11-16:
 /// `panelMoneyAccountOverrides`, qué cuentas suman en «Tu dinero hoy»; +1 el 2026-11-16: `accountCardDesigns`, el diseño
 /// de la tarjeta de cada cuenta; +1 el 2026-11-18: `userProfileStyle`, la personalización del perfil; +1 el 2026-11-19:
 /// `cashFlowFutureExcludedFixed`, lo apagado en «Considerar a futuro» del flujo de caja; +3 el 2026-12-30: las de «Mi mes»,
 /// que también se cambian en la web; +1 el 2026-12-30: `tagsSortOrderNames`, el orden de las etiquetas;
 /// +1 el 2026-12-30: `bandejaSugeridosIA`, la marca «Sugerido por Yala IA» de la Bandeja; +7 el 2026-12-30:
-/// los `insightsShow…`, qué enseña el Resumen de Estadísticas; +1 el 2026-12-30: `mainFigure`, la cifra que se ve en grande)
+/// los `insightsShow…`, qué enseña el Resumen de Estadísticas; +1 el 2026-12-30: `mainFigure`, la cifra que se ve en grande;
+/// +6 el 2026-12-31: los cuatro de la mascota, `showWidgetHints` y `temaDeLaApp`)
 /// (34 hasta I13; I14 P5 añadió `cloudConsentAcceptedAt` + `cloudConsentTextVersion`; C1 SACÓ las dos del
 /// consent de Grupos — ver el bloque de abajo; y el barrido del 2026-09-13 se llevó las dos del modelo
 /// viejo de sesiones, que describían el dispositivo y no a la persona).
 nonisolated enum PrefSyncKey: String, CaseIterable {
-    // Strings guard no-vacío (15)
+    // Strings guard no-vacío (16)
     case defaultCurrencyCode
     case userName
     case defaultPeriod
@@ -100,6 +101,9 @@ nonisolated enum PrefSyncKey: String, CaseIterable {
     // Qué cifra se ve en grande en el Panel, Estadísticas y Registros (YAL-881): «saldo», «dinero» o «queda»
     // (`CifraGrandeStore`). También se cambia en la web.
     case mainFigure = "cifraGrande.elegida"
+    // El tema elegido en el iPhone, solo para que Yala web abra con el mismo (YAL-883, `TemaEnLaCuenta`). Ningún teléfono lo
+    // aplica: cada uno sigue con el suyo.
+    case temaDeLaApp
     case insightsTone
     case insightsFocus
     case financialMindset
@@ -137,7 +141,7 @@ nonisolated enum PrefSyncKey: String, CaseIterable {
     // La cuenta y la categoría que propuso Yala IA en los últimos 50 pendientes de la Bandeja (YAL-877): «instante:cuenta:
     // subcategoría» separadas por coma (`AvisoBancoSugeridos`). La lee la web para enseñar «Sugerido por Yala IA».
     case bandejaSugeridosIA
-    // Bools por presencia (18)
+    // Bools por presencia (23)
     case budgetAlertsEnabled
     case expensesOnlyMode
     case colorfulIcons
@@ -158,6 +162,12 @@ nonisolated enum PrefSyncKey: String, CaseIterable {
     case insightsShowWeekday
     case insightsShowNature
     case insightsShowTexts
+    // Los «?» de las gráficas y dónde aparece la mascota (YAL-883). También se cambian en la web.
+    case showWidgetHints
+    case mascotaVisible
+    case mascotaEnVacios
+    case mascotaEnPresupuestos
+    case mascotaEnGrupos
     // Ints por presencia (5 — +2 en I14 P5)
     case firstWeekday
     case decimalPlaces
@@ -184,7 +194,7 @@ nonisolated enum PrefSyncKey: String, CaseIterable {
         switch self {
         case .defaultCurrencyCode, .userName, .defaultPeriod, .secondaryCurrencies,
              .userProfileIcon, .currencyDisplayFormat, .voiceLanguage, .autoFocusField,
-             .accountsSortOrderNames, .tagsSortOrderNames, .mainFigure, .insightsTone, .insightsFocus, .financialMindset, .timeZoneIdentifier:
+             .accountsSortOrderNames, .tagsSortOrderNames, .mainFigure, .temaDeLaApp, .insightsTone, .insightsFocus, .financialMindset, .timeZoneIdentifier:
             return .stringGuardNonEmpty
         case .appLanguageOverride:
             return .appLanguageOverride
@@ -200,7 +210,8 @@ nonisolated enum PrefSyncKey: String, CaseIterable {
              .includeGroupTransactionsInStats, .bridgeGroupExpensesToPersonalAccounts,
              .groupSettlementRemindersEnabled, .payCycleBudgets,
              .insightsShowQuickStats, .insightsShowPendingPayments, .insightsShowSubscriptions, .insightsShowBudgetsAtRisk,
-             .insightsShowWeekday, .insightsShowNature, .insightsShowTexts:
+             .insightsShowWeekday, .insightsShowNature, .insightsShowTexts,
+             .showWidgetHints, .mascotaVisible, .mascotaEnVacios, .mascotaEnPresupuestos, .mascotaEnGrupos:
             return .boolPresence
         case .firstWeekday, .decimalPlaces, .averageLineMode, .payCycleDay,
              .cloudConsentAcceptedAt, .cloudConsentTextVersion:

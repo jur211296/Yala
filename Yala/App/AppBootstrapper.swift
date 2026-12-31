@@ -430,13 +430,17 @@ final class AppBootstrapper {
             TagOrderUpload.uploadOnce(order: appPreferences.tagsSortOrderNames, canPublish: preferenceSync.canPublish) {
                 preferenceSync.set(string: $0, forKey: PrefSyncKey.tagsSortOrderNames.rawValue)
             }
-            // Y qué enseña el Resumen de Estadísticas (YAL-875).
+            // Y qué enseña el Resumen de Estadísticas (YAL-875), la mascota y los textos de ayuda (YAL-883).
             InsightsVisibilityUpload.uploadOnce(canPublish: preferenceSync.canPublish) {
                 preferenceSync.set(bool: $1, forKey: $0.rawValue)
             }
             // Y la cifra que se ve en grande (YAL-881).
             CifraGrandeStore.uploadOnce(canPublish: preferenceSync.canPublish) {
                 preferenceSync.set(string: $0, forKey: PrefSyncKey.mainFigure.rawValue)
+            }
+            // Y el tema, para la web (YAL-883).
+            TemaEnLaCuenta.uploadOnce(canPublish: preferenceSync.canPublish) {
+                preferenceSync.set(string: $0, forKey: PrefSyncKey.temaDeLaApp.rawValue)
             }
         }
 

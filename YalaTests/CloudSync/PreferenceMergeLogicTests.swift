@@ -207,7 +207,9 @@ struct PreferenceMergeLogicTests {
         // +1 el 2026-12-30 = bandejaSugeridosIA («Sugerido por Yala IA» en la Bandeja, .panelPresenceEmptyValid).
         // +7 el 2026-12-30 = los `insightsShow…` (qué enseña el Resumen, .boolPresence; YAL-875).
         // +1 el 2026-12-30 = mainFigure (la cifra que se ve en grande, .stringGuardNonEmpty; YAL-881).
-        #expect(PrefSyncKey.allCases.count == 54)
+        // +6 el 2026-12-31 = los cuatro de la mascota y `showWidgetHints` (.boolPresence) y `temaDeLaApp`, que solo lee la web
+        // (.stringGuardNonEmpty; YAL-883).
+        #expect(PrefSyncKey.allCases.count == 60)
         // Y no pueden volver por la puerta de atrás: el canal de prefs no debe transportar este consent.
         #expect(!PrefSyncKey.allCases.contains { $0.rawValue.hasPrefix("groupsConsent") })
     }

@@ -452,6 +452,7 @@ final class PreferenceSyncService {
         // Antes de escribir: con el día nuevo, un ciclo del de antes ya no se reconoce.
         if key == .payCycleDay, decision.write != .skip { SessionState.shared.forgetPastPayCycle() }
         if key == .tagsSortOrderNames, decision.write != .skip { TagOrderUpload.noteOrderArrived(defaults: local) }
+        if key == .temaDeLaApp, decision.write != .skip { TemaEnLaCuenta.noteArrived(defaults: local) }
         if decision.write != .skip { InsightsVisibilityUpload.note(key, defaults: local, resolved: true) }
 
         switch decision.write {

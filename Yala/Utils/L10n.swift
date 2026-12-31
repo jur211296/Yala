@@ -5551,9 +5551,6 @@ nonisolated enum L10n {
         static var importSuccess: String { ls("profile.importSuccess", comment: "") }
         static var importError: String { ls("profile.importError", comment: "") }
         static var appearance: String { ls("profile.appearance", comment: "") }
-        static var personalDetails: String {
-            ls("profile.personalDetails", comment: "")
-        }
         static var changePhoto: String { ls("profile.changePhoto", comment: "") }
         static var addPhoto: String { ls("profile.addPhoto", comment: "") }
         static var yourName: String { ls("profile.yourName", comment: "") }

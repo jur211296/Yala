@@ -1529,6 +1529,8 @@ final class DataWipeService {
         defaults.removeObject(forKey: "defaultPeriod")          // Default: DetailPeriod.allTime.rawValue
         defaults.removeObject(forKey: "userTheme")              // Default: resolved by ThemeManager (liquidGlass for new users)
         defaults.removeObject(forKey: "translucentVariant")     // Default: TranslucentVariant.indigo.rawValue (0)
+        defaults.removeObject(forKey: PrefSyncKey.temaDeLaApp.rawValue)  // La copia para la web y su marca. Default: ninguna
+        defaults.removeObject(forKey: TemaEnLaCuenta.subidoKey)
         defaults.removeObject(forKey: "colorfulIcons")          // Default: true
         defaults.removeObject(forKey: "firstWeekday")           // Default: 2 (Monday)
         defaults.removeObject(forKey: "showWidgetHints")        // Default: true

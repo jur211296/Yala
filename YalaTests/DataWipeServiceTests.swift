@@ -22,7 +22,7 @@ struct DataWipeServiceTests {
     /// nueva a AppPreferences.Keys, debe entrar al reset Y a esta lista.
     private static let expectedResetKeys: [String] = [
         // Personalización
-        "defaultPeriod", "userTheme", "translucentVariant", "colorfulIcons", "firstWeekday",
+        "defaultPeriod", "userTheme", "translucentVariant", "temaDeLaApp", "temaDeLaApp.subido", "colorfulIcons", "firstWeekday",
         "showWidgetHints", "showsProjectedFlow", "defaultCurrencyCode", "tabBarConfiguration",
         "mascotaVisible", "mascotaEnVacios", "mascotaEnPresupuestos", "mascotaEnGrupos", "mascotaEscondidaEnElBorde",
         "mascotaEscondidaAltura", "mascotaBurbujasMostradas", "mascotaBurbujaPrimeraVez", "mascotaEscondidaAlgunaVez",
