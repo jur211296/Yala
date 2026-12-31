@@ -358,6 +358,21 @@ primero sus líneas: si algo falla a medias, repetirlo lo termina.
 - **SQL:** `supabase/web9_29_paridad_panel_cifra.sql`, después de web6_01. Prueba: `bash test/paridad3-panel-cifra/sql/correr.sh`. Sin
   aplicarla la web respeta lo que suba el iPhone y, al cambiarlo, dice que todavía no está activado; lo demás se guarda.
 
+## Salud financiera: tocar y mejorar (YAL-893)
+
+- **La hoja** (`SaludFinanciera.tsx`) es la de la app (`SaludFinancieraDetalleView`): cada fila lleva a su pantalla y Atrás devuelve la hoja
+  abierta. Lo que propone y mira meses atrás se pide al abrirla, en `/api/salud-financiera/mejoras` (`lecturas/saludMejoras.ts`), con
+  solo lo que aplica: `presupuesto=<id>` del que peor va, `empezar=1` sin presupuestos y `repetidos=1` sin pagos.
+- **El límite que propone** no es el del detalle del presupuesto (`sugerenciaDeLimite.ts`, hasta 6 meses): aquí son los 4 últimos períodos
+  completos, y solo si se pasó en 3. Los casos están en `test/paridad3-salud-financiera/casos.json` y los corren la web y el iPhone
+  (`YalaTests/Paridad3SaludFinanciera/`), con los colores del anillo y el 2 % de la tarjeta de tipo de cambio.
+- **La «X» de la tarjeta de tipo de cambio** (`cierreDeCambio.ts`) se guarda en el navegador, por persona, como en el teléfono.
+- **Registros sin cuenta** (`SinCuenta.tsx`): el Panel los cuenta con el lector (`lecturas/sinCuenta.ts`) y la hoja los mueve con
+  `POST /api/movimientos/sin-cuenta/ver` y `/mover`. Los de un grupo no entran: qué parte salió de una cuenta tuya solo lo sabe el iPhone.
+- **SQL:** `supabase/web9_30_paridad_sin_cuenta.sql`, después de web9_07, de la que usa `web_account_rewrite`. Prueba:
+  `bash test/paridad3-salud-financiera/sql/correr.sh`. Sin aplicarla el Panel avisa igual y, al abrir la hoja, dice que todavía no está
+  activado.
+
 ## Núcleo compartido
 
 Los cálculos y el lector de PostgREST viven en `shared-core/` (los usan el conector, el gateway y la web). La web lo

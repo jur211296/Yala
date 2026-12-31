@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-salud-financiera-detalle
-status: backlog
+status: done
 priority: medium
 area: "web, panel"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - webapp/src/client/app/Divisas.tsx
@@ -73,3 +73,20 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (30-dic-2026, YAL-893)
+
+- **PANEL-27.** En la hoja de la nota, las cápsulas bajan a su parte y cada presupuesto, pago y cuenta en negativo abre el suyo. Están los
+  botones para crear un presupuesto, ajustar un límite, ver en Registros, revisar pagos, agregar uno y registrar. Atrás devuelve la hoja.
+- **PANEL-28.** Las sugerencias del iPhone, con sus reglas: Comida pasada en 3 de los últimos 4 períodos (640, 520, 310 y 610 con un límite
+  de 500) propone 550 en los dos lados. También dónde recortar, por qué categoría empezar, cobros que se repiten, ingresos que esperas,
+  cuentas en negativo y la lista de pagos pendientes. El resumen con IA, con Yala Pro, lleva a Estadísticas, donde se pide.
+- **PANEL-34.** El Panel avisa de los registros sin cuenta y los pasa a la que se elija. Los de un grupo se arreglan en el iPhone. Las
+  ofertas de Pro y los recordatorios no se llevaron: el ticket los deja a elección de Jürgen.
+- **PANEL-49.** El anillo y las barras van de índigo a rosa con los dos colores y la mezcla del iPhone.
+- **PANEL-29.** La «X» cierra la tarjeta de tipo de cambio hasta que la tasa se mueva un 2 %. Se guarda en el navegador, por persona.
+
+De paso: el ojo tapa también los montos que van dentro de una frase en esa hoja, y las entradas y salidas del mes del Panel y «Lo que te
+queda» ya no cuentan los registros sin cuenta, como en el iPhone.
+
+**SQL:** `webapp/supabase/web9_30_paridad_sin_cuenta.sql`, sin aplicar. Va después de web9_07 y antes de desplegar la web.

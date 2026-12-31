@@ -65,3 +65,8 @@ contesta `/api/alertas/listar` con un resumen semanal: el fake no tiene esa list
 `ir.sh <dist> <plan.json> [TASAS=1] [SIN_SQL=1] ['PREFS={"clave":"valor"}']` siembra preferencias del iPhone, guarda de verdad las que cambia la
 página y pasa el cursor por una gráfica con `PointerEvent`. Al marcar un filtro y pulsar «Aplicar» hacen falta dos pasos: en el mismo `js`,
 React aún no repintó y se aplica sin nada.
+
+**Con registros sin cuenta y la hoja de salud (30-dic-2026, YAL-893, Max):** `~/Claude/entregas/Yala--paridad3-salud-financiera/arnes/`.
+`ir.sh <dist> <plan.json> [TASAS=1] [HUERFANOS=1] [COMIDA=1] [VACIA=1] [SIN_SQL=1]`: mueve de verdad los registros sin cuenta, guarda el
+límite de un presupuesto y `VACIA=1` deja la cuenta sin presupuestos ni pagos. Tras cambiar un plan, mira que ningún paso herede una hoja
+abierta: `history` la guarda y sale apilada con la siguiente.

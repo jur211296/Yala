@@ -403,12 +403,12 @@
 .sf-enlace:hover > span {
   text-decoration: underline;
 }
-.sf-suelta {
+.sf-sec a.sf-suelta {
   min-height: 0;
   font-size: 13px;
   color: var(--ink2);
 }
-.sf-sec .sf-vencido,
+.sf-sec a.sf-vencido,
 .sf-falta {
   color: var(--ambt);
 }
