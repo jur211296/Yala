@@ -1016,6 +1016,8 @@
 
 "listViewType.categories" = "Kategorien";
 "listViewType.subcategories" = "Unterkategorien";
+"listViewType.merchants" = "Händler";
+"listViewType.accounts" = "Konten";
 
 "comparison.month" = "Monat";
 "comparison.year" = "Jahr";
@@ -1033,6 +1035,8 @@
 "statistics.noExpensesInPeriod" = "Keine Ausgaben im ausgewählten Zeitraum";
 "statistics.topCategories" = "Hauptkategorien";
 "statistics.topSubcategories" = "Hauptunterkategorien";
+"statistics.topMerchants" = "Haupthändler";
+"statistics.topAccounts" = "Hauptkonten";
 "statistics.noDataToShow" = "Keine Daten zum Anzeigen";
 "statistics.noRecords" = "Keine Einträge";
 "statistics.ofExpense" = "der Ausgaben";
@@ -4242,6 +4246,7 @@
 "stats.distribution.insight.onsetNoMovements" = "In diesem Zeitraum gibt es noch keine Buchungen. Sobald du welche erfasst, siehst du hier, wie sie sich verteilen.";
 "stats.distribution.empty.noTagMovementsTitle" = "Keine Buchungen mit Tag in diesem Zeitraum";
 "stats.distribution.empty.noSubcategoryMovementsTitle" = "Keine Buchungen mit Unterkategorie in diesem Zeitraum";
+"stats.distribution.refunds" = "Erstattungen";
 "stats.distribution.empty.noMovementsTitle" = "Keine Buchungen in diesem Zeitraum";
 "stats.distribution.insight.newCategoryInPeriod %@" = "Du hast %@ in diesem Zeitraum ausprobiert.";
 "stats.distribution.insight.concentrated %d %@" = "%d%% deiner Ausgaben entfallen auf %@. Passt das zu deinen Prioritäten?";

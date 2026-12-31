@@ -1896,6 +1896,8 @@
 "insights.yearOverYear" = "Year over year";
 "listViewType.categories" = "Categories";
 "listViewType.subcategories" = "Subcategories";
+"listViewType.merchants" = "Merchants";
+"listViewType.accounts" = "Accounts";
 "milestone.message10" = "You're building a great habit. With Yala Pro you can dictate expenses by voice.";
 "milestone.message100" = "You're a finance pro. Unlock the full experience with Yala Pro.";
 "milestone.message50" = "Impressive! With the AI summary you can spot patterns in your spending.";
@@ -2968,6 +2970,8 @@
 "statistics.title" = "Statistics";
 "statistics.topCategories" = "Top categories";
 "statistics.topSubcategories" = "Top subcategories";
+"statistics.topMerchants" = "Top merchants";
+"statistics.topAccounts" = "Top accounts";
 "statistics.trends" = "Trends";
 "statistics.vsPreviousPeriod" = "vs Previous period";
 "statistics.vsPreviousYear" = "vs Previous year";
@@ -2976,6 +2980,7 @@
 "stats.distribution.insight.concentrated %d %@" = "%d%% of your spending sits in %@. Does that match your priorities?";
 "stats.distribution.empty.noTagMovementsTitle" = "No tagged transactions in this period";
 "stats.distribution.empty.noSubcategoryMovementsTitle" = "No transactions with a subcategory in this period";
+"stats.distribution.refunds" = "Refunds";
 "stats.distribution.empty.noMovementsTitle" = "No transactions in this period";
 "stats.distribution.insight.newCategoryInPeriod %@" = "You tried %@ in this period.";
 "stats.distribution.insight.onsetNoMovements" = "No transactions in this period yet. Once you log some, you'll see here how they split up.";

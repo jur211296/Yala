@@ -1018,6 +1018,8 @@
 
 "listViewType.categories" = "Kategorie";
 "listViewType.subcategories" = "Podkategorie";
+"listViewType.merchants" = "Firmy";
+"listViewType.accounts" = "Konta";
 
 "comparison.month" = "Miesiąc";
 "comparison.year" = "Rok";
@@ -1035,6 +1037,8 @@
 "statistics.noExpensesInPeriod" = "Brak wydatków w wybranym okresie";
 "statistics.topCategories" = "Top kategorie";
 "statistics.topSubcategories" = "Top podkategorie";
+"statistics.topMerchants" = "Top firmy";
+"statistics.topAccounts" = "Top konta";
 "statistics.noDataToShow" = "Brak danych do wyświetlenia";
 "statistics.noRecords" = "Brak wpisów";
 "statistics.ofExpense" = "z wydatków";
@@ -4274,6 +4278,7 @@
 "stats.distribution.insight.onsetNoMovements" = "W tym okresie nie ma jeszcze operacji. Gdy je zapiszesz, zobaczysz tu, jak się rozkładają.";
 "stats.distribution.empty.noTagMovementsTitle" = "Brak operacji z etykietą w tym okresie";
 "stats.distribution.empty.noSubcategoryMovementsTitle" = "Brak operacji z podkategorią w tym okresie";
+"stats.distribution.refunds" = "Zwroty";
 "stats.distribution.empty.noMovementsTitle" = "Brak operacji w tym okresie";
 "stats.distribution.insight.newCategoryInPeriod %@" = "W tym okresie spróbowałeś %@.";
 "stats.distribution.insight.concentrated %d %@" = "%d%% Twoich wydatków przypada na %@. Czy to pasuje do Twoich priorytetów?";

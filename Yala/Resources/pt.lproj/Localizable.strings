@@ -1016,6 +1016,8 @@
 
 "listViewType.categories" = "Categorias";
 "listViewType.subcategories" = "Subcategorias";
+"listViewType.merchants" = "Estabelecimentos";
+"listViewType.accounts" = "Contas";
 
 "comparison.month" = "Mês";
 "comparison.year" = "Ano";
@@ -1033,6 +1035,8 @@
 "statistics.noExpensesInPeriod" = "Não há despesas no período selecionado";
 "statistics.topCategories" = "Categorias principais";
 "statistics.topSubcategories" = "Subcategorias principais";
+"statistics.topMerchants" = "Estabelecimentos principais";
+"statistics.topAccounts" = "Contas principais";
 "statistics.noDataToShow" = "Não há dados para mostrar";
 "statistics.noRecords" = "Sem registros";
 "statistics.ofExpense" = "da despesa";
@@ -4242,6 +4246,7 @@
 "stats.distribution.insight.onsetNoMovements" = "Ainda não há movimentações neste período. Quando você registrar, verá aqui como elas se dividem.";
 "stats.distribution.empty.noTagMovementsTitle" = "Sem movimentações com etiqueta neste período";
 "stats.distribution.empty.noSubcategoryMovementsTitle" = "Sem movimentações com subcategoria neste período";
+"stats.distribution.refunds" = "Reembolsos";
 "stats.distribution.empty.noMovementsTitle" = "Sem movimentações neste período";
 "stats.distribution.insight.newCategoryInPeriod %@" = "Você experimentou %@ neste período.";
 "stats.distribution.insight.concentrated %d %@" = "%d%% dos seus gastos se concentram em %@. Combina com suas prioridades?";

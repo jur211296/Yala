@@ -57,6 +57,7 @@
 //  SankeyFlowCalculator; RecordsViewModel.calculateSummary; ReportNotificationService (totals);
 //  WidgetDataCache (periodSummary/cashFlowByDay); FullFinancialContextBuilder.buildPeriods;
 //  FinancialScoreCalculator; InsightsCalculator (period + groupContext.totalShared); AnomalyDetection.
+//  Distribución por comercio y por cuenta: RepartoPorComercioYCuenta.
 //  NUNCA ajustar: LiveBalanceCalculator / BalanceTrendCalculator (los saldos reflejan montos reales).
 //
 

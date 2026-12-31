@@ -1865,6 +1865,8 @@
 "insights.yearOverYear" = "Comparação anual";
 "listViewType.categories" = "Categorias";
 "listViewType.subcategories" = "Subcategorias";
+"listViewType.merchants" = "Estabelecimentos";
+"listViewType.accounts" = "Contas";
 "milestone.message10" = "Estás a criar um ótimo hábito. Com o Yala Pro podes ditar despesas por voz.";
 "milestone.message100" = "És um especialista em finanças. Desbloqueia a experiência completa com o Yala Pro.";
 "milestone.message50" = "Impressionante! Com o resumo com IA descobres padrões nos teus gastos.";
@@ -2949,6 +2951,8 @@
 "statistics.title" = "Estatísticas";
 "statistics.topCategories" = "Categorias principais";
 "statistics.topSubcategories" = "Subcategorias principais";
+"statistics.topMerchants" = "Estabelecimentos principais";
+"statistics.topAccounts" = "Contas principais";
 "statistics.trends" = "Tendências";
 "statistics.vsPreviousPeriod" = "vs Período anterior";
 "statistics.vsPreviousYear" = "vs Ano anterior";
@@ -2957,6 +2961,7 @@
 "stats.distribution.insight.concentrated %d %@" = "%d%% dos teus gastos concentram-se em %@. Combina com as tuas prioridades?";
 "stats.distribution.empty.noTagMovementsTitle" = "Sem movimentos com etiqueta neste período";
 "stats.distribution.empty.noSubcategoryMovementsTitle" = "Sem movimentos com subcategoria neste período";
+"stats.distribution.refunds" = "Reembolsos";
 "stats.distribution.empty.noMovementsTitle" = "Sem movimentos neste período";
 "stats.distribution.insight.newCategoryInPeriod %@" = "Experimentaste %@ neste período.";
 "stats.distribution.insight.onsetNoMovements" = "Ainda não há movimentos neste período. Quando os registares, verás aqui como se dividem.";

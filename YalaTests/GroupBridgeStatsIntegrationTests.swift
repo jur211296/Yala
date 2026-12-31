@@ -100,6 +100,19 @@ struct GroupBridgeStatsIntegrationTests {
         #expect(result.netFlow == -100)       // = -myShare
     }
 
+    @Test func repartoPorComercioYCuenta_casoA_cuentaMiParteUnaVez() throws {
+        let ctx = try makeTestContext()
+        let fx = try makeCasoAFixture(ctx)
+
+        let reparto = RepartoPorComercioYCuenta.calcular(
+            transactions: [fx.real, fx.lent], interval: interval, currencyCode: "USD", natures: [.income, .expense],
+            accounts: [fx.real.account, fx.lent.account].compactMap(\.self), adjustment: fx.adjustment
+        )
+
+        #expect(reparto.comercios.map(\.amount) == [100])   // mi parte, no 300
+        #expect(reparto.cuentas.map(\.amount) == [100])     // ni el préstamo como ingreso de «Grupos»
+    }
+
     @Test func cashFlow_casoA_withoutAdjustment_stillInflated() throws {
         // Control: sin adjustment (.none) el bug persiste (gasto=300, ingreso fantasma=200).
         let ctx = try makeTestContext()

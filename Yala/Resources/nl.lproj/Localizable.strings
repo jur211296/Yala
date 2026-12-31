@@ -1018,6 +1018,8 @@
 
 "listViewType.categories" = "Categorieën";
 "listViewType.subcategories" = "Subcategorieën";
+"listViewType.merchants" = "Bedrijven";
+"listViewType.accounts" = "Rekeningen";
 
 "comparison.month" = "Maand";
 "comparison.year" = "Jaar";
@@ -1035,6 +1037,8 @@
 "statistics.noExpensesInPeriod" = "Geen uitgaven in de gekozen periode";
 "statistics.topCategories" = "Topcategorieën";
 "statistics.topSubcategories" = "Topsubcategorieën";
+"statistics.topMerchants" = "Topbedrijven";
+"statistics.topAccounts" = "Toprekeningen";
 "statistics.noDataToShow" = "Nog geen gegevens om te tonen";
 "statistics.noRecords" = "Geen boekingen";
 "statistics.ofExpense" = "van uitgave";
@@ -4274,6 +4278,7 @@
 "stats.distribution.insight.onsetNoMovements" = "Nog geen boekingen in deze periode. Zodra je er boekt, zie je hier hoe ze verdeeld zijn.";
 "stats.distribution.empty.noTagMovementsTitle" = "Geen boekingen met label in deze periode";
 "stats.distribution.empty.noSubcategoryMovementsTitle" = "Geen boekingen met subcategorie in deze periode";
+"stats.distribution.refunds" = "Terugbetalingen";
 "stats.distribution.empty.noMovementsTitle" = "Geen boekingen in deze periode";
 "stats.distribution.insight.newCategoryInPeriod %@" = "Je hebt %@ geprobeerd in deze periode.";
 "stats.distribution.insight.concentrated %d %@" = "%d%% van je uitgaven zit in %@. Past dat bij je prioriteiten?";

@@ -85,6 +85,10 @@ las dos listas, ya disjuntas).
   estaba. Su único gesto que filtra es «Ver en Registros» («Solo <categoría>» + chip Registros). Subcategorías,
   etiquetas y necesidades siguen preguntando; en el Panel la tarta de categorías también. Un toque nuevo de categoría
   en Estadísticas abre el detalle, no el host. Pin: `StatisticsCategoryDetailUITests`.
+- **En Distribución, «Comercios» y «Cuentas» siguen TODOS los filtros, y sus filas no se tocan (YAL-886, 30-dic-2026).** No
+  atenúan como las tartas: lo elegido en categoría recorta el reparto, igual que en Yala web. La tarjeta con dos divisas es
+  una fila. El bloqueo por filtro de categoría o por ingresos solo saca de «Categorías». Qué hace tocar una fila espera a
+  Jürgen (propuestas A, B y D): no le pongas acción ni flecha. Pin: `YalaTests/Paridad4GastoComercio/`.
 - **Los filtros de sesión no se guardan en disco** (medido el 2026-10-25): no hay migración de estado. El asistente de
   Exportar conserva su propio «Mostrar solo / Ocultar» local, a propósito.
 - **Borrar un valor lo quita del filtro** (2026-10-28): categorías, subcategorías y etiquetas pasan por

@@ -1018,6 +1018,8 @@
 
 "listViewType.categories" = "类别";
 "listViewType.subcategories" = "子类别";
+"listViewType.merchants" = "商家";
+"listViewType.accounts" = "账户";
 
 "comparison.month" = "月";
 "comparison.year" = "年";
@@ -1035,6 +1037,8 @@
 "statistics.noExpensesInPeriod" = "所选时段内无支出";
 "statistics.topCategories" = "主要类别";
 "statistics.topSubcategories" = "主要子类别";
+"statistics.topMerchants" = "主要商家";
+"statistics.topAccounts" = "主要账户";
 "statistics.noDataToShow" = "还没有数据可展示";
 "statistics.noRecords" = "无记录";
 "statistics.ofExpense" = "占支出";
@@ -4274,6 +4278,7 @@
 "stats.distribution.insight.onsetNoMovements" = "这个期间还没有记录。记录之后，你会在这里看到它们的分布。";
 "stats.distribution.empty.noTagMovementsTitle" = "这个期间没有带标签的记录";
 "stats.distribution.empty.noSubcategoryMovementsTitle" = "这个期间没有带子类别的记录";
+"stats.distribution.refunds" = "退款";
 "stats.distribution.empty.noMovementsTitle" = "这个期间没有记录";
 "stats.distribution.insight.newCategoryInPeriod %@" = "你在这个期间尝试了 %@。";
 "stats.distribution.insight.concentrated %d %@" = "你 %1$d%% 的支出集中在 %2$@。这符合你的优先事项吗？";
