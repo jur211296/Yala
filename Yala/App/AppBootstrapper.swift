@@ -1510,6 +1510,10 @@ final class AppBootstrapper {
         if DevSeedCobrosSinPlan.pedido {
             DevSeedCobrosSinPlan.create(in: context)
         }
+        // Lo archivado, oculto e inactivo, y un registro con pago planificado y meta (YAL-887).
+        if DevSeedParidad4Registros.pedido {
+            DevSeedParidad4Registros.create(in: context)
+        }
         // Un «Bus» de hace un minuto: un registro conocido en «Este mes» sea el día que sea (card 30pv).
         if UITestHooks.seedTodayRecord {
             DevSeedTodayRecord.create(in: context)

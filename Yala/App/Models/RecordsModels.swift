@@ -42,6 +42,8 @@ enum TransactionTypeFilter: String, CaseIterable, Identifiable {
     case income
     case expense
     case transfer
+    /// Gasto e ingreso marcados y Transferencia sin marcar: todo menos lo interno (REG-25).
+    case expenseAndIncome
 
     var id: String { rawValue }
 
@@ -51,6 +53,9 @@ enum TransactionTypeFilter: String, CaseIterable, Identifiable {
         case .income: return L10n.Transaction.TransactionType.income
         case .expense: return L10n.Transaction.TransactionType.expense
         case .transfer: return L10n.Transaction.TransactionType.transfer
+        case .expenseAndIncome:
+            return [L10n.Transaction.TransactionType.expense, L10n.Transaction.TransactionType.income]
+                .formatted(.list(type: .and).locale(AppLocale.current))
         }
     }
 
@@ -61,6 +66,7 @@ enum TransactionTypeFilter: String, CaseIterable, Identifiable {
         case .income: return "arrow.down.circle"
         case .expense: return "arrow.up.circle"
         case .transfer: return "arrow.left.arrow.right.circle"
+        case .expenseAndIncome: return "arrow.up.arrow.down"
         }
     }
 }

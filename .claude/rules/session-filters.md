@@ -229,6 +229,15 @@ lista de subcategorías visibles: así la misma categoría daba dos cifras. **Y 
 transferencias, ajustes, saldos iniciales y lo que te deben de una venta de grupo** (`FilterService.isInternalMovement`). Pin: `YalaTests/Paridad3RegistrosFiltros/` y
 `webapp/test/paridad3-registros-filtros/`.
 
+**«Tipo» en Registros ofrece «Transferencia» y vive partido en dos (YAL-887, 30-dic-2026).** Ingreso y Gasto van a la sesión
+(`selectedTransactionNatures`, la leen todas las pantallas) y Transferencia, solo a `RecordsViewModel.transactionTypeFilter`: en
+las demás una transferencia no suma, y por eso solo la hoja abierta desde Registros la ofrece (`offersTransfers`). Sale lo que
+sea de cualquiera de los marcados, como en Yala web. ⇒ quien lea o escriba el tipo de Registros pasa por
+`RecordsTypeSelectionLogic`, y quien pinte o filtre, por `effectiveTransactionTypeFilter` (en «Solo gastos» no cuenta).
+**«Más filtros» enseña también lo archivado, oculto e inactivo**, al final y marcado: ahí una subcategoría oculta se quita a mano, así
+que va en `Entry.subcategories` y no en `hidden`. En los chips rápidos lo oculto no se ve y sigue entrando con la categoría
+entera. Pin: `YalaTests/Paridad4Registros/`.
+
 ## El período predeterminado se lee y se escribe por `DefaultPeriodStorage`
 
 La clave `defaultPeriod` viaja entre dispositivos, y una versión que no conoce el valor abre en «Todo el tiempo»

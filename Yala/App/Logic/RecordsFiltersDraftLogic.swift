@@ -19,6 +19,7 @@ struct RecordsFiltersDraft: Equatable {
     var tags: Set<PersistentIdentifier> = []
     var needs: Set<SubcategoryNeed> = []
     var transactionNatures: Set<TransactionNature> = []
+    var includesTransfers = false
     var currencies: Set<CurrencyCode> = []
     var amountCondition: AmountFilterCondition = .any
     var noteText: String = ""
@@ -37,6 +38,40 @@ enum RecordsFiltersDraftLogic {
     static func hasChanges(current: RecordsFiltersDraft, original: RecordsFiltersDraft?) -> Bool {
         guard let original else { return false }
         return current != original
+    }
+}
+
+/// «Tipo» en Registros: Ingreso, Gasto y Transferencia, como en Yala web (REG-25, 30-dic-2026). Sale lo que sea de cualquiera
+/// de los marcados; sin ninguno o con los tres, todo.
+///
+/// Ingreso y Gasto viven en la sesión (los leen también el Panel, Estadísticas y Reportes) y Transferencia, solo en Registros:
+/// en las otras pantallas una transferencia no suma. Por eso lo marcado se parte en dos al escribirlo.
+enum RecordsTypeSelectionLogic {
+    struct Marked: Equatable {
+        var natures: Set<TransactionNature>
+        var includesTransfers: Bool
+    }
+
+    static func written(_ marked: Marked) -> (natures: Set<TransactionNature>, type: TransactionTypeFilter) {
+        let both = marked.natures.count == TransactionNature.allCases.count
+        switch (both, marked.includesTransfers) {
+        case (true, true): return ([], .all)
+        case (true, false): return ([], .expenseAndIncome)
+        case (false, true): return (marked.natures, .transfer)
+        case (false, false): return (marked.natures, .all)
+        }
+    }
+
+    static func shown(natures: Set<TransactionNature>, type: TransactionTypeFilter) -> Marked {
+        // Los dos lados en la sesión no filtran nada: se enseñan como «Todos los tipos».
+        let one: Set<TransactionNature> = natures.count == 1 ? natures : []
+        switch type {
+        case .transfer: return Marked(natures: one, includesTransfers: true)
+        case .expenseAndIncome: return Marked(natures: one.isEmpty ? Set(TransactionNature.allCases) : one, includesTransfers: false)
+        case .income: return Marked(natures: [.income], includesTransfers: false)
+        case .expense: return Marked(natures: [.expense], includesTransfers: false)
+        case .all: return Marked(natures: one, includesTransfers: false)
+        }
     }
 }
 

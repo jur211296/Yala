@@ -292,7 +292,7 @@ struct RecordsTabView: View {
             allSubcategories: subcategories,
             tags: tags,
             animationValue: viewModel.period,
-            transactionTypeFilter: viewModel.transactionTypeFilter,
+            transactionTypeFilter: viewModel.effectiveTransactionTypeFilter,
             onClearTransactionType: { viewModel.transactionTypeFilter = .all },
             onFilterChange: onFilterChange,
             panelStyle: true,
@@ -359,6 +359,8 @@ struct RecordsTabView: View {
 
     /// Tocar ingresos o gastos deja solo ese lado; tocarlo otra vez lo quita. En «Solo gastos» el gasto no se suelta.
     private func toggleNature(_ nature: TransactionNature) {
+        // «Solo ese lado»: sin las transferencias que se hubieran sumado en Filtros (REG-25).
+        viewModel.transactionTypeFilter = .all
         if viewModel.selectedTransactionNatures == [nature] {
             guard !(nature == .expense && sessionState.isExpensesOnlyMode) else { return }
             viewModel.selectedTransactionNatures.removeAll()

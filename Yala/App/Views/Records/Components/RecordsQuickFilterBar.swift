@@ -45,6 +45,8 @@ struct RecordsQuickFilterBar<Model: RecordsQuickFilterModel, Trailing: View>: Vi
     /// pierde. Se aplica al cerrarla.
     @State private var accountDraft: Set<PersistentIdentifier> = []
     @State private var categoryDraft: Set<PersistentIdentifier> = []
+    /// Lo marcado al abrir la hoja de categorías: si al cerrarla sigue igual, no se escribe nada.
+    @State private var openedCategoryDraft: Set<PersistentIdentifier> = []
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
@@ -96,10 +98,11 @@ struct RecordsQuickFilterBar<Model: RecordsQuickFilterModel, Trailing: View>: Vi
 
     // MARK: - Cuenta
 
-    /// Las cuentas que se ofrecen: las de la hoja (sin archivadas, cada tarjeta una vez, sin sus líneas).
+    /// Las cuentas que se ofrecen: las de «Más filtros» (cada tarjeta una vez, sin sus líneas), con las archivadas al final.
     private var offeredAccounts: [Account] {
         let roles = AccountLineLogic.resolve(accounts.map { AccountLineNode($0) })
         return accounts.filter { !$0.isArchived && !(roles[$0.shortcutID]?.isLine ?? false) }
+            + RecordsFiltersViewModel.archivedFilterAccounts(accounts, selected: [])
     }
 
     private var shownAccountSelection: Set<PersistentIdentifier> {
@@ -154,6 +157,9 @@ struct RecordsQuickFilterBar<Model: RecordsQuickFilterModel, Trailing: View>: Vi
     /// Al cerrar la hoja: lo marcado pasa a la sesión de una vez, en la forma que filtra igual que «Más filtros», si
     /// cambió.
     private func applyCategories() {
+        // Sin tocar nada no se escribe: esta hoja no enseña las ocultas, y volver a escribir «Comida sin Snacks» (elegida en
+        // «Más filtros») la convertiría en «Comida».
+        guard categoryDraft != openedCategoryDraft else { return }
         let result = RecordsQuickCategorySelectionLogic.committed(categoryDraft, entries: categoryEntries)
         guard result.categories != viewModel.selectedCategories
             || result.subcategories != viewModel.selectedSubcategories else { return }
@@ -178,7 +184,7 @@ struct RecordsQuickFilterBar<Model: RecordsQuickFilterModel, Trailing: View>: Vi
             CategoryFilterSummaryLogic.CategoryEntry(
                 name: category.name,
                 subcategories: subcategories
-                    .filter { $0.category == category && $0.isVisible }
+                    .filter { $0.category == category }
                     .map { (id: $0.persistentModelID, name: $0.name) }
             )
         }
@@ -197,6 +203,7 @@ struct RecordsQuickFilterBar<Model: RecordsQuickFilterModel, Trailing: View>: Vi
                 selectedSubcategories: viewModel.selectedSubcategories,
                 entries: categoryEntries
             )
+            openedCategoryDraft = categoryDraft
             showsCategoryPicker = true
         } label: {
             chipLabel(icon: "tag", padding: padding, placeholder: L10n.RecordsQuickFilters23.category, label: categoryLabel, many: { _ in "" })

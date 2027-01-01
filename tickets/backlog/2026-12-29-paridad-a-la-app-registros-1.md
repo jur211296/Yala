@@ -4,7 +4,7 @@ status: backlog
 priority: medium
 area: "app, records"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - Yala/App/ViewModels/RecordsFiltersViewModel.swift
@@ -18,6 +18,15 @@ toca:
 **Qué gana la persona.** Hoy solo en la web: buscar dentro de Registros, filtrar transferencias, elegir columnas al importar, sumar en el monto.
 
 **Fuente.** `docs/web-app/auditoria-paridad-2026-12-29/index.html#lote-a-la-app-registros-1`: ahí está cada diferencia con su captura.
+
+## Dónde está (30-dic-2026, YAL-887)
+
+- **Hecho:** REG-25 («Transferencia» en Filtros), REG-26 (cuentas archivadas, categorías ocultas y etiquetas inactivas) y REG-46
+  (hora, pago planificado, metas y «Sin categoría» en el detalle). Capturas del antes y el después en `capturas/YAL-887/`.
+- **Propuesto, espera a Jürgen:** REG-37 (el total de lo encontrado en Buscar) y REG-41 (cuentas y categorías en Buscar). Las
+  opciones, con mi recomendación: https://claude.ai/artifact/7xdgbNhnfAPvS4hXEvTr2Y (copia en
+  `capturas/YAL-887/buscar-dos-decisiones.html`).
+- **En otras sesiones:** importar eligiendo columnas y gasto por comercio.
 
 **Antes de empezar, Jürgen decide:**
 
