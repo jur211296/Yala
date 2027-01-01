@@ -1,0 +1,11 @@
+{
+  "scenarioIDs": [
+    "2026-12-31-iphone-audio-compartido"
+  ],
+  "coverage": "xcuitest:YalaUITests/AudioYaGrabadoUITests#test_sharedVoiceNote_isReadWithItsName_andReachesTheReview,#test_unreadableSharedAudio_saysSo_andOffersAnotherOne + unit:YalaTests/AudioYaGrabadoTests — 2026-12-31 (YAL-941): Yala aparece al compartir un audio; la extensión lo copia a PendingAudio/ y la hoja de voz lo lee; fotos y PDF, igual. Recorrido a mano en el simulador: una nota OGG/Opus compartida desde Archivos llega a la revisión, y con un texto Yala no aparece.",
+  "lastVerified": "2026-12-31",
+  "codeGlobs": [
+    "Yala/App/Logic/AudioCompartido/AudioCompartidoLogic.swift",
+    "Yala/App/UITestSharedAudioStage.swift"
+  ]
+}

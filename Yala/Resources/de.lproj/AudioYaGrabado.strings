@@ -1,0 +1,9 @@
+/* Usar un audio ya grabado (YAL-941) */
+"audioYaGrabado.elegir" = "Audio auswählen";
+"audioYaGrabado.elegirOtro" = "Anderes Audio auswählen";
+"audioYaGrabado.grabar" = "Aufnehmen";
+"audioYaGrabado.leyendo" = "„%@“ wird gelesen";
+"audioYaGrabado.noSeLee.titulo" = "Ich konnte dieses Audio nicht öffnen";
+"audioYaGrabado.noSeLee.mensaje" = "Die Datei ist beschädigt oder ihr Format kann nicht gelesen werden. Versuch es mit einer anderen: M4A, MP3, WAV oder OGG.";
+"audioYaGrabado.muyLargo.titulo" = "Dieses Audio ist zu lang";
+"audioYaGrabado.muyLargo.mensaje" = "Yala liest Audios bis zu %d Minuten. Wähle ein kürzeres oder nimm die Ausgabe auf.";

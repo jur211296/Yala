@@ -4,7 +4,7 @@ status: backlog
 priority: medium
 area: "app, records"
 created: 2026-12-29
-updated: 2026-12-30
+updated: 2026-12-31
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - Yala/App/Logic/DividirBoleta/DividirBoletaLogic.swift
@@ -75,11 +75,11 @@ toca:
 
 ## Qué queda (30-dic-2026)
 
-REG-58 está implementado. NUEVO-15, NUEVO-36, NUEVO-49 y NUEVO-58 están **propuestos, sin implementar**: esperan que Jürgen elija entre tres opciones por cada uno en https://claude.ai/artifact/7aovhHYYKuUzvDG1bpucmz (privado: lo abre él con su cuenta). Recomendado:
+REG-58 está implementado. NUEVO-49 está hecho (opción C, YAL-941: `tickets/done/2026-12-30-audio-ya-grabado-iphone.md`). NUEVO-15, NUEVO-36 y NUEVO-58 están **propuestos, sin implementar**: esperan que Jürgen elija entre tres opciones por cada uno en https://claude.ai/artifact/7aovhHYYKuUzvDG1bpucmz (privado: lo abre él con su cuenta). Recomendado:
 
 - **NUEVO-15:** una fila con + y − sobre el teclado del iPhone.
 - **NUEVO-36:** un botón en la fila del favorito que tiene monto y cuenta, con «Deshacer».
-- **NUEVO-49:** «Elegir un audio» en la hoja de voz y recibir notas de voz desde «Compartir».
+- **NUEVO-49:** **hecho el 31-dic-2026.** «Elegir un audio» en la hoja de voz y recibir notas de voz desde «Compartir».
 - **NUEVO-58:** elegir al entrar entre foto, dictar o escribir; los tres llegan a la misma lista de líneas.
 
 ## Cómo se sabe que está listo

@@ -115,6 +115,7 @@ extension SceneNavigation {
         pendingSettingsReturn = nil
         pendingStatisticsFocus = nil
         pendingSharedImageURL = nil
+        pendingSharedAudioURL = nil
         pendingImageEntryFailure = nil
         pendingChatDraftPrefill = nil
         showNewTransactionFromChat = false

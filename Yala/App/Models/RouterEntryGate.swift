@@ -165,7 +165,7 @@ final class RouterEntryGate {
     /// Synchronous user-driven intents (sheets/upgrades from taps) never defer.
     private func isNotificationLike(_ intent: RouterIntent) -> Bool {
         switch intent {
-        case .navigate, .presentSharedImage:
+        case .navigate, .presentSharedImage, .presentSharedAudio:
             return true
         default:
             return false

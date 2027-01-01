@@ -76,5 +76,6 @@ enum AppGroupInboundPurge {
         for url in SharedContainerService.pendingImageURLs() {
             SharedContainerService.removePendingImage(at: url)
         }
+        SharedContainerService.emptyPendingAudio()
     }
 }

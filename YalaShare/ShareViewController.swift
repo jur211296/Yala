@@ -10,6 +10,9 @@ import UniformTypeIdentifiers
 ///
 /// Un PDF (UX 2.2 · L4-10): si no hay fotos, se guarda tal cual como `<UUID>.pdf` y la app lo trocea por el mismo
 /// camino que un PDF soltado en el iPad, contraseña incluida.
+///
+/// Un audio o una nota de voz (YAL-941): si no hay fotos ni PDF, se copia a `PendingAudio/` con su nombre y se abre
+/// `<scheme>://shared-audio`; la app lo lee en la hoja de voz.
 class ShareViewController: UIViewController {
 
     /// App Group identifier from shared helper.
@@ -39,7 +42,7 @@ class ShareViewController: UIViewController {
                 .flatMap { $0.attachments ?? [] }
                 .first { $0.hasItemConformingToTypeIdentifier(UTType.pdf.identifier) }
             guard let pdfProvider else {
-                completeWithError()
+                handleSharedAudio(in: extensionItems)
                 return
             }
             loadPDFData(from: pdfProvider) { [weak self] data in
@@ -144,6 +147,44 @@ class ShareViewController: UIViewController {
         }
     }
 
+    /// Copia el audio sin cargarlo en memoria: la extensión tiene poca. Que se pueda leer lo comprueba la app, que es
+    /// quien puede decirlo.
+    private func handleSharedAudio(in items: [NSExtensionItem]) {
+        for provider in items.flatMap({ $0.attachments ?? [] }) {
+            guard let type = AudioCompartidoLogic.tipoDeAudio(entre: provider.registeredTypeIdentifiers) else { continue }
+            guard let containerURL = FileManager.default.containerURL(
+                forSecurityApplicationGroupIdentifier: appGroupIdentifier
+            ) else { break }
+            provider.loadFileRepresentation(forTypeIdentifier: type) { [weak self] url, error in
+                // El fichero temporal desaparece al volver de este cierre: se copia aquí, no en el hilo principal.
+                var saved = false
+                if let url {
+                    do {
+                        try AudioCompartidoCola.guardar(url, nombre: url.lastPathComponent, en: containerURL)
+                        saved = true
+                    } catch {
+                        #if DEBUG
+                        print("ShareViewController: Error saving audio: \(error)")
+                        #endif
+                    }
+                } else if let error {
+                    #if DEBUG
+                    print("ShareViewController: Error loading audio: \(error)")
+                    #endif
+                }
+                DispatchQueue.main.async {
+                    if saved {
+                        self?.completeSuccessfully(host: "shared-audio")
+                    } else {
+                        self?.completeWithError()
+                    }
+                }
+            }
+            return
+        }
+        completeWithError()
+    }
+
     /// Un PDF suelto, sin tanda: la app lo reconoce por la extensión y lo trocea (`ImageSelectionView.readSharedFile`).
     private func savePDFToSharedContainer(_ data: Data) {
         guard let containerURL = FileManager.default.containerURL(
@@ -218,9 +259,9 @@ class ShareViewController: UIViewController {
         }
     }
 
-    private func completeSuccessfully() {
+    private func completeSuccessfully(host: String = "shared-image") {
         // Open the main app using dynamic URL scheme
-        if let url = URL(string: "\(urlScheme)://shared-image") {
+        if let url = URL(string: "\(urlScheme)://\(host)") {
             var responder: UIResponder? = self
             while responder != nil {
                 if let application = responder as? UIApplication {

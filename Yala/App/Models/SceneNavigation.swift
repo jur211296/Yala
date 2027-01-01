@@ -284,6 +284,9 @@ final class SceneNavigation: Identifiable {
     /// .presentSharedImage router intent sets this alongside the sheet.
     var pendingSharedImageURL: URL?
 
+    /// Un audio compartido (`PendingAudio/`) que la hoja de voz lee al abrirse en vez de escuchar (YAL-941).
+    var pendingSharedAudioURL: URL?
+
     /// Lo soltado en el iPad que no se pudo abrir (PDF vacío o protegido, imagen dañada): el registro por imagen se abre
     /// en este fallo en vez de en Elegir. Lo pone `AppBootstrapper.presentDroppedReceiptFailure` junto con el intent que
     /// abre la hoja, y lo consume `ImageSelectionView` al aparecer. Si el usuario no acepta el consentimiento de IA, lo

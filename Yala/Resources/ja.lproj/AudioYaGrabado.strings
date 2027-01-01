@@ -1,0 +1,9 @@
+/* Usar un audio ya grabado (YAL-941) */
+"audioYaGrabado.elegir" = "音声を選ぶ";
+"audioYaGrabado.elegirOtro" = "別の音声を選ぶ";
+"audioYaGrabado.grabar" = "録音する";
+"audioYaGrabado.leyendo" = "「%@」を読み取っています";
+"audioYaGrabado.noSeLee.titulo" = "この音声を開けませんでした";
+"audioYaGrabado.noSeLee.mensaje" = "ファイルが壊れているか、読み取れない形式です。M4A、MP3、WAV、OGGなど別の音声をお試しください。";
+"audioYaGrabado.muyLargo.titulo" = "この音声は長すぎます";
+"audioYaGrabado.muyLargo.mensaje" = "Yalaが読み取れる音声は%d分までです。短い音声を選ぶか、支出を録音してください。";

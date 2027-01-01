@@ -41,6 +41,8 @@ enum RouterIntent: Identifiable, Equatable {
     case showInboxAlert(PendingInboxNotification)
     case presentInboxSheet
     case presentSharedImage(URL)
+    /// Un audio compartido desde otra app (YAL-941): su fichero de `PendingAudio/`. Abre la hoja de voz leyéndolo.
+    case presentSharedAudio(URL)
     case presentNewTransaction
     case presentNewTransactionFromChatDraft(ChatDraftPrefill)
     case presentVoiceEntry
@@ -188,7 +190,7 @@ extension RouterIntent {
              .presentFullModeActivation, .presentStorageSettings, .presentIntegrationGuide:
             return .contentView
 
-        case .presentInboxSheet, .presentSharedImage, .presentNewTransaction,
+        case .presentInboxSheet, .presentSharedImage, .presentSharedAudio, .presentNewTransaction,
              .presentNewTransactionFromChatDraft,
              .presentVoiceEntry, .presentImageEntry, .presentUpgradeSheet,
              .requestAIConsent:
@@ -225,7 +227,7 @@ extension RouterIntent {
         // datos sobra — lo que procede es el borrado orquestado, con su aterrizaje. Marcarlo
         // `.critical` como su hermano lo dejaría en cola para salir DESPUÉS del borrado, diciéndole a
         // la persona que le eliminaron unos datos que la app acaba de barrer delante de ella.
-        case .showInboxAlert, .presentSharedImage, .presentDowngradeResolution,
+        case .showInboxAlert, .presentSharedImage, .presentSharedAudio, .presentDowngradeResolution,
              .presentTrialExpired, .requestAIConsent, .showGroupSyncError,
              .remoteOnboardingCompleted, .presentRemoteWipeNotice:
             return .high
@@ -261,6 +263,8 @@ extension RouterIntent {
             return "inboxSheet"
         case .presentSharedImage(let url):
             return "sharedImage:\(url.lastPathComponent)"
+        case .presentSharedAudio(let url):
+            return "sharedAudio:\(url.lastPathComponent)"
         case .presentNewTransaction:
             return "newTransaction"
         case .presentNewTransactionFromChatDraft:

@@ -24,12 +24,12 @@ import Foundation
 enum EntryReadinessLogic {
 
     /// Hosts de `yala://` cuyo tratamiento lee estado que el arranque todavía no ha cargado.
-    /// - `shared-image`, `image-entry`, `voice-entry`: puerta Pro y consentimiento de IA.
+    /// - `shared-image`, `shared-audio`, `image-entry`, `voice-entry`: puerta Pro y consentimiento de IA.
     /// - `new-transaction`: no decide nada, pero va con sus hermanos de widget y Siri para que el orden de llegada se
     ///   conserve (un «nuevo registro» no adelanta a una foto que llegó antes).
     /// - `activate-full`: lee `sessionState.isGroupsFocusedShell`, que el arranque refresca.
     static let hostsThatWaitForBootstrap: Set<String> = [
-        "shared-image", "image-entry", "voice-entry", "new-transaction", "activate-full",
+        "shared-image", "shared-audio", "image-entry", "voice-entry", "new-transaction", "activate-full",
     ]
 
     /// `true` → apartar la URL y tratarla al terminar el arranque. `false` → tratarla ahora.
