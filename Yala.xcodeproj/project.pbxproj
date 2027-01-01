@@ -160,6 +160,13 @@
 			);
 			target = CFB1B6AB2F30EC930083BC08 /* YalaWidgetsExtension */;
 		};
+		9A4101D0E5F6012345678941 /* Exceptions for "Yala" folder in "YalaShare" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				App/Logic/AudioCompartido/AudioCompartidoLogic.swift,
+			);
+			target = CFADC3B72F2A42810040D198 /* YalaShare */;
+		};
 		CFADC3C92F2A42810040D198 /* Exceptions for "YalaShare" folder in "YalaShare" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
@@ -217,6 +224,7 @@
 				CFA3952D2F33BC1500ED1D89 /* Exceptions for "Yala" folder in "YalaWidgetsExtension" target */,
 				1B999DD49EFF7516C6950579 /* Exceptions for "Yala" folder in "YalaNotificacionSinDuplicar" target */,
 				3B19A094917C79569DF4539D /* Exceptions for "Yala" folder in "YalaNotificacionAprobar" target */,
+				9A4101D0E5F6012345678941 /* Exceptions for "Yala" folder in "YalaShare" target */,
 			);
 			path = Yala;
 			sourceTree = "<group>";

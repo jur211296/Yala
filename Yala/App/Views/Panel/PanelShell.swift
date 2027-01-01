@@ -225,6 +225,9 @@ struct PanelShell: View {
             // La imagen viaja en el intent: la deja en ESTA ventana, que es la que la va a abrir.
             navigation.pendingSharedImageURL = url
             sheets.showImageSelection = true
+        case .presentSharedAudio(let url):
+            navigation.pendingSharedAudioURL = url
+            sheets.showVoiceRecording = true
         case .presentNewTransaction:
             sheets.showNewTransaction = true
         case .presentNewTransactionFromChatDraft(let prefill):

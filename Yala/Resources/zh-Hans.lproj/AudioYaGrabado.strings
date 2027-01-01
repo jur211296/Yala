@@ -1,0 +1,9 @@
+/* Usar un audio ya grabado (YAL-941) */
+"audioYaGrabado.elegir" = "选择音频";
+"audioYaGrabado.elegirOtro" = "选择其他音频";
+"audioYaGrabado.grabar" = "录音";
+"audioYaGrabado.leyendo" = "正在读取“%@”";
+"audioYaGrabado.noSeLee.titulo" = "无法打开这段音频";
+"audioYaGrabado.noSeLee.mensaje" = "文件已损坏或格式无法读取。请换一个试试：M4A、MP3、WAV 或 OGG。";
+"audioYaGrabado.muyLargo.titulo" = "这段音频太长了";
+"audioYaGrabado.muyLargo.mensaje" = "Yala 可读取最长 %d 分钟的音频。请选择较短的音频，或直接录下这笔支出。";

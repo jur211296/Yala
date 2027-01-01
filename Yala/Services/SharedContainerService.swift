@@ -120,4 +120,17 @@ enum SharedContainerService {
             }
         }
     }
+
+    // MARK: - Audios compartidos (YAL-941)
+
+    /// Los audios que dejó la extensión de compartir, el último primero.
+    static func pendingAudioURLs() -> [URL] {
+        guard let containerURL else { return [] }
+        return AudioCompartidoCola.pendientes(en: containerURL)
+    }
+
+    static func emptyPendingAudio(olderThan maxAge: TimeInterval? = nil) {
+        guard let containerURL else { return }
+        AudioCompartidoCola.vaciar(en: containerURL, masViejoQue: maxAge)
+    }
 }

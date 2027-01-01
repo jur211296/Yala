@@ -79,3 +79,28 @@ enum SharedImageProGateHold {
         }
     }
 }
+
+/// Lo mismo que `SharedImageProGateHold` con un audio compartido que chocó con «Función Pro» (YAL-941): comprar lo lee,
+/// cerrar sin comprar lo descarta.
+@MainActor
+enum SharedAudioProGateHold {
+
+    private(set) static var heldURL: URL?
+
+    static var isHolding: Bool { heldURL != nil }
+
+    static func hold(_ url: URL) {
+        heldURL = url
+    }
+
+    static func takeForUnlock() -> URL? {
+        defer { heldURL = nil }
+        return heldURL
+    }
+
+    static func discard() {
+        guard let url = heldURL else { return }
+        heldURL = nil
+        AudioCompartidoLogic.borrar(url)
+    }
+}

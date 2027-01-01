@@ -12,7 +12,7 @@
 //  - el registro por imagen en «elige una foto», fuera de la práctica guiada (cerrarla ahí la daría por saltada);
 //  - el «?» de un widget del Panel sin un tamaño cambiado por guardar.
 //  Todo lo demás —un formulario, Ajustes, el chat, una hoja de otra pestaña, lo que no se reconozca— sigue esperando a
-//  que la persona lo cierre (#453): ante la duda, se espera. Solo la foto compartida; voz, imagen y nuevo registro desde
+//  que la persona lo cierre (#453): ante la duda, se espera. Solo lo compartido (la foto y, desde YAL-941, el audio); voz, imagen y nuevo registro desde
 //  un widget siguen esperando.
 //
 
@@ -50,7 +50,10 @@ enum SharedPhotoPanelSheetLogic {
 
     /// La hoja que hay que cerrar para que la foto compartida se lea, o `nil` si la foto espera.
     static func sheetToClose(_ s: Snapshot) -> ClosableSheet? {
-        guard case .presentSharedImage = s.intent else { return nil }
+        switch s.intent {
+        case .presentSharedImage, .presentSharedAudio: break
+        default: return nil
+        }
         guard s.selectedTab == .panel,
               s.shellBlocker == nil,
               !s.mainTabModalVisible,

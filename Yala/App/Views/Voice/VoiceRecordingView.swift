@@ -81,6 +81,11 @@ struct VoiceRecordingView: View {
     /// Live Activities 2.4: salir de Yala pausa la grabación (no hay audio en segundo plano); «Seguir» la retoma.
     @State private var pausedInBackground = false
     @State private var pausedDuration: TimeInterval = 0
+    /// «Elegir un audio» (YAL-941): Archivos abierto encima de la hoja.
+    @State private var eligeAudio = false
+    /// El nombre del audio elegido o compartido que se está leyendo, y su onda. `nil` con lo grabado en vivo.
+    @State private var audioLeido: String?
+    @State private var nivelesDelAudio: [Double] = []
 
     /// Para cambiar a la entrada por imagen cuando no hay conexión.
     var onSwitchToImage: (() -> Void)?
@@ -146,7 +151,9 @@ struct VoiceRecordingView: View {
         .interactiveDismissDisabled(isBusy)
         // Cada fase y cada fallo se anuncia a VoiceOver (decisión 62 de la revisión 2.3).
         .announcesEntryPhase(phaseAnnouncement)
-        .task { await startListening() }
+        .onAppear(perform: leerLoCompartido)
+        .task { if phase == .starting { await startListening() } }
+        .modifier(SelectorDeAudio(abierto: $eligeAudio, alElegir: audioElegido, alCancelar: resumeAfterPause))
         .onDisappear(perform: tearDown)
         .modifier(VoiceLiveActivityHooks(
             scenePhase: scenePhase, phase: phase, liveText: liveText, request: LiveActivities24Voz.shared.peticion,
@@ -199,11 +206,18 @@ struct VoiceRecordingView: View {
     private var phaseButtons: some View {
         switch phase {
         case .starting, .listening:
-            listeningButtons
+            VStack(spacing: DS.Spacing.sm) {
+                if ofreceElegirAudio { botonElegirAudio }
+                listeningButtons
+            }
         case .processing:
             cancelProcessingButton
         case .failure(let failure):
-            buttonsRow { failureActions(failure) }
+            VStack(spacing: DS.Spacing.sm) {
+                // Un audio ya grabado no necesita el micro.
+                if failure == .micPermission, ofreceElegirAudio { botonElegirAudio }
+                buttonsRow { failureActions(failure) }
+            }
         case .review:
             EmptyView()
         }
@@ -504,7 +518,7 @@ struct VoiceRecordingView: View {
         VStack(spacing: DS.Spacing.md) {
             if conGota {
                 VozProcesandoConGota(paso: processingStep, titulo: processingTitle, frase: fraseDicha,
-                                     lado: ladoDeLaGota(GotaDeVozYFotoLogica.ladoProcesa, resto: GotaDeVozYFotoLogica.restoProcesa))
+                                     lado: ladoDeLaGota(GotaDeVozYFotoLogica.ladoProcesa, resto: GotaDeVozYFotoLogica.restoProcesa + (audioLeido == nil ? 0 : GotaDeVozYFotoLogica.altoOnda + DS.Spacing.md)))
             } else {
                 Text(processingTitle)
                     .font(DS.Typography.title3)
@@ -519,6 +533,11 @@ struct VoiceRecordingView: View {
                     reduceMotion: reduceMotion
                 )
                 .padding(.top, DS.Spacing.sm)
+            }
+            if audioLeido != nil {
+                // La onda es del audio entero y no se mueve: también con «Reducir movimiento».
+                VoiceWaveform(levels: nivelesDelAudio, accent: theme.accent, reduceMotion: false,
+                              height: GotaDeVozYFotoLogica.altoOnda)
             }
         }
         .accessibilityElement(children: .contain)
@@ -536,7 +555,7 @@ struct VoiceRecordingView: View {
 
     private var processingTitle: String {
         switch processingStep {
-        case 0: L10n.Chat.transcribing
+        case 0: audioLeido.map { AudioYaGrabadoTexto.leyendo($0) } ?? L10n.Chat.transcribing
         case 1: L10n.Voice.understanding
         default: L10n.Voice.preparing
         }
@@ -726,6 +745,12 @@ struct VoiceRecordingView: View {
         case .serviceUnavailable, .dailyLimit:
             secondaryButton(L10n.Action.close, identifier: "voice_failure_close") { dismiss() }
             primaryButton(L10n.Voice.enterManually, isEnabled: true, identifier: "voice_enter_manually") { showManualEntry = true }
+        case .audioUnreadable, .audioTooLong:
+            secondaryButton(AudioYaGrabadoTexto.grabar, identifier: "voice_record_again", action: recordAgainTapped)
+            primaryButton(AudioYaGrabadoTexto.elegirOtro, isEnabled: true, identifier: "voice_choose_audio", action: abrirArchivos)
+        case .noConnection where audioLeido != nil && pendingAudioData != nil:
+            secondaryButton(L10n.Voice.enterManually, identifier: "voice_enter_manually") { showManualEntry = true }
+            primaryButton(L10n.Action.retry, isEnabled: true, identifier: "voice_retry", action: retryProcessing)
         case .noConnection:
             if let switchToImage = onSwitchToImage {
                 secondaryButton(L10n.Voice.tryImage, identifier: "voice_try_image") {
@@ -734,6 +759,9 @@ struct VoiceRecordingView: View {
                 }
             }
             primaryButton(L10n.Voice.recordAgain, isEnabled: true, identifier: "voice_record_again", action: recordAgainTapped)
+        case .noVoice where audioLeido != nil, .noAmount where audioLeido != nil:
+            secondaryButton(L10n.Voice.enterManually, identifier: "voice_enter_manually") { showManualEntry = true }
+            primaryButton(AudioYaGrabadoTexto.elegirOtro, isEnabled: true, identifier: "voice_choose_audio", action: abrirArchivos)
         case .noVoice, .noAmount:
             secondaryButton(L10n.Voice.enterManually, identifier: "voice_enter_manually") { showManualEntry = true }
             primaryButton(L10n.Voice.recordAgain, isEnabled: true, identifier: "voice_record_again", action: recordAgainTapped)
@@ -756,6 +784,8 @@ struct VoiceRecordingView: View {
         case .trialUsedUp: "sparkles"
         case .busy: "hourglass"
         case .dailyLimit: "calendar"
+        case .audioUnreadable: "waveform.slash"
+        case .audioTooLong: "clock"
         case .serviceUnavailable, .saveFailed, .generic: "exclamationmark"
         }
     }
@@ -769,6 +799,8 @@ struct VoiceRecordingView: View {
         case .trialUsedUp: L10n.Voice.failureTrialUsedUpTitle
         case .busy: L10n.Voice.failureBusyTitle
         case .dailyLimit: L10n.Voice.failureDailyLimitTitle
+        case .audioUnreadable: AudioYaGrabadoTexto.noSeLeeTitulo
+        case .audioTooLong: AudioYaGrabadoTexto.muyLargoTitulo
         case .serviceUnavailable, .saveFailed, .generic: L10n.Voice.failureGenericTitle
         }
     }
@@ -785,6 +817,8 @@ struct VoiceRecordingView: View {
         case .trialUsedUp: L10n.Voice.failureTrialUsedUpMessage
         case .busy: L10n.Voice.failureBusyMessage
         case .dailyLimit: L10n.Voice.failureDailyLimitMessage
+        case .audioUnreadable: AudioYaGrabadoTexto.noSeLeeMensaje
+        case .audioTooLong: AudioYaGrabadoTexto.muyLargoMensaje
         }
     }
 
@@ -867,10 +901,110 @@ struct VoiceRecordingView: View {
         .accessibilityIdentifier(identifier)
     }
 
+    // MARK: - Un audio ya grabado (YAL-941)
+
+    /// No en la práctica guiada ni en la prueba de cortesía: ahí se aprende a dictar.
+    private var ofreceElegirAudio: Bool { !isSetupTrial && onSetupTrialSkipped == nil && courtesyTrialText == nil }
+
+    private var botonElegirAudio: some View {
+        Button(action: abrirArchivos) {
+            Label(AudioYaGrabadoTexto.elegir, systemImage: "waveform.badge.plus")
+                .font(DS.Typography.body.weight(.medium))
+                .foregroundStyle(theme.accent)
+                .frame(minHeight: 44) // A11Y-DT: tap target
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(phase == .starting)
+        .accessibilityIdentifier("voice_choose_audio")
+    }
+
+    /// La hoja se abrió por un audio compartido: se lee en vez de escuchar. En `onAppear` y no en el `.task`, para que no
+    /// asome «Escuchando…» antes de «Leyendo «…»». Si el archivo ya no está (retirado por viejo), la hoja escucha.
+    private func leerLoCompartido() {
+        guard phase == .starting, let url = navigation.pendingSharedAudioURL else { return }
+        navigation.pendingSharedAudioURL = nil
+        guard FileManager.default.fileExists(atPath: url.path) else { return }
+        leerCopia(de: url, nombre: AudioCompartidoCola.nombreOriginal(url))
+        // Se retira en cuanto hay copia: si se quedara, la recuperación volvería a abrirlo al volver a Yala.
+        AudioCompartidoLogic.borrar(url)
+    }
+
+    /// Mientras se elige, la grabación espera en pausa: cancelar Archivos la retoma donde estaba.
+    private func abrirArchivos() {
+        pauseForBackground()
+        eligeAudio = true
+    }
+
+    private func audioElegido(_ resultado: Result<URL, Error>) {
+        stopLivePreview()
+        recorder.cancelRecording()
+        pausedInBackground = false
+        LiveActivities24Voz.shared.cerrar()
+        switch resultado {
+        case .success(let url):
+            let conPermiso = url.startAccessingSecurityScopedResource()
+            defer { if conPermiso { url.stopAccessingSecurityScopedResource() } }
+            leerCopia(de: url, nombre: url.lastPathComponent)
+        case .failure(let error):
+            #if DEBUG
+            print("VoiceRecordingView: Error choosing audio: \(error)")
+            #endif
+            phase = .failure(.audioUnreadable)
+        }
+    }
+
+    /// El original puede ser de otra app o de la cola compartida: se lee una copia propia, que se borra al convertirla.
+    private func leerCopia(de url: URL, nombre: String) {
+        let copia = FileManager.default.temporaryDirectory
+            .appendingPathComponent("elegido_\(UUID().uuidString)").appendingPathExtension(url.pathExtension)
+        do {
+            try FileManager.default.copyItem(at: url, to: copia)
+        } catch {
+            #if DEBUG
+            print("VoiceRecordingView: Error copying audio: \(error)")
+            #endif
+            phase = .failure(.audioUnreadable)
+            return
+        }
+        audioLeido = nombre
+        nivelesDelAudio = []
+        fraseDicha = ""
+        pendingAudioData = nil
+        saveFailed = false
+        processingStep = 0
+        phase = .processing
+        processingTask = Task { await leerAudio(copia) }
+    }
+
+    /// Convierte el audio a lo que graba la hoja y sigue por su mismo camino (`processAudio`).
+    private func leerAudio(_ copia: URL) async {
+        defer { AudioCompartidoLogic.borrar(copia) }
+        do {
+            let listo = try await AudioCompartidoLogic.preparar(copia)
+            guard !Task.isCancelled else { return }
+            nivelesDelAudio = listo.niveles
+            recordedDuration = listo.duracion
+            pendingAudioData = listo.datos
+            guard networkMonitor.isConnected else {
+                phase = .failure(.noConnection)
+                return
+            }
+            await processAudio(listo.datos)
+        } catch let error as AudioCompartidoError {
+            guard !Task.isCancelled else { return }
+            phase = .failure(VoiceEntryFlowLogic.failure(for: error))
+        } catch {
+            guard !Task.isCancelled else { return }
+            phase = .failure(.audioUnreadable)
+        }
+    }
+
     // MARK: - Grabar
 
     private func startListening() async {
         saveFailed = false
+        audioLeido = nil
         guard networkMonitor.isConnected else {
             phase = .failure(.noConnection)
             return
@@ -1204,6 +1338,8 @@ struct VoiceRecordingView: View {
         #if DEBUG
         if let profile = UITestHooks.voiceResult {
             // `trial-used-up`: el gateway contesta que el cupo de prueba de voz se agotó (403 yala_trial_exhausted).
+            // Sin red la lectura es instantánea: con un audio elegido o compartido, un momento para ver «Leyendo «…»».
+            if audioLeido != nil { try await Task.sleep(for: .seconds(6)) }
             if profile == "trial-used-up" { throw TranscriptionError.networkError(ProxyErrorMapper.trialExhaustedResponse()) }
             return uiTestResult(profile)
         }
@@ -1644,5 +1780,29 @@ private struct VoiceLiveActivityTextHooks: ViewModifier {
             .onChange(of: liveText) { _, text in onLiveText(text) }
             .onChange(of: request) { _, _ in onRequest() }
             .onAppear { onRequest() }
+    }
+}
+
+/// Archivos para «Elegir un audio» (YAL-941), aparte por lo mismo: el `body` de la hoja va justo para el compilador.
+private struct SelectorDeAudio: ViewModifier {
+    @Binding var abierto: Bool
+    let alElegir: (Result<URL, Error>) -> Void
+    let alCancelar: () -> Void
+
+    func body(content: Content) -> some View {
+        content.fileImporter(
+            isPresented: $abierto,
+            allowedContentTypes: AudioCompartidoLogic.tiposElegibles,
+            allowsMultipleSelection: false,
+            onCompletion: { resultado in
+                switch resultado {
+                case .success(let urls):
+                    if let url = urls.first { alElegir(.success(url)) } else { alCancelar() }
+                case .failure(let error):
+                    alElegir(.failure(error))
+                }
+            },
+            onCancellation: alCancelar
+        )
     }
 }

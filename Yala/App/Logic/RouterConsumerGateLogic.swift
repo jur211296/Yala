@@ -114,7 +114,8 @@ enum RouterConsumerGateLogic {
         case .navigate, .requestAppStoreReview:
             return false
         // De otros consumidores, con su propio candado (`panelCanDrain`, el de Planificación).
-        case .presentInboxSheet, .presentSharedImage, .presentNewTransaction, .presentNewTransactionFromChatDraft,
+        case .presentInboxSheet, .presentSharedImage, .presentSharedAudio, .presentNewTransaction,
+             .presentNewTransactionFromChatDraft,
              .presentVoiceEntry, .presentImageEntry, .presentUpgradeSheet, .requestAIConsent,
              .autoOpenBudgetEditor, .autoOpenScheduledEditor:
             return false
@@ -149,7 +150,8 @@ enum RouterConsumerGateLogic {
              .presentGroupsConsent, .presentGroupsSignIn, .presentGroupBackendInviteOnboarding,
              .presentGroupsInviteNeutralGate, .presentDowngradeResolution, .presentTrialExpired,
              .presentMilestoneUpgrade, .navigate, .requestAppStoreReview,
-             .presentInboxSheet, .presentSharedImage, .presentNewTransaction, .presentNewTransactionFromChatDraft,
+             .presentInboxSheet, .presentSharedImage, .presentSharedAudio, .presentNewTransaction,
+             .presentNewTransactionFromChatDraft,
              .presentVoiceEntry, .presentImageEntry, .presentUpgradeSheet, .requestAIConsent,
              .autoOpenBudgetEditor, .autoOpenScheduledEditor:
             return false

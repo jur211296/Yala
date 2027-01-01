@@ -1,0 +1,9 @@
+/* Usar un audio ya grabado (YAL-941) */
+"audioYaGrabado.elegir" = "Audio kiezen";
+"audioYaGrabado.elegirOtro" = "Andere audio kiezen";
+"audioYaGrabado.grabar" = "Opnemen";
+"audioYaGrabado.leyendo" = "‘%@’ lezen";
+"audioYaGrabado.noSeLee.titulo" = "Ik kon deze audio niet openen";
+"audioYaGrabado.noSeLee.mensaje" = "Het bestand is beschadigd of het formaat is niet leesbaar. Probeer een ander bestand: M4A, MP3, WAV of OGG.";
+"audioYaGrabado.muyLargo.titulo" = "Deze audio is te lang";
+"audioYaGrabado.muyLargo.mensaje" = "Yala leest audio tot %d minuten. Kies een kortere of spreek de uitgave in.";

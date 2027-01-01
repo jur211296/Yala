@@ -192,10 +192,13 @@ struct PanelSheetsModifier: ViewModifier {
             // «Apuntarlo a mano» abre Nuevo registro, como el «+» (mejoras necesarias 2.3 · V3).
             .proUpgradeSheet(
                 isPresented: $sheets.showUpgradeForVoice, feature: .voiceInput, context: .proFeature,
-                onManualEntry: { sheets.showNewTransaction = true }
-            ) {
-                openAIEntryAfterUnlock(.voice)
-            }
+                onClosedWithoutUnlock: { SharedAudioProGateHold.discard() },
+                onManualEntry: { sheets.showNewTransaction = true },
+                onUnlocked: {
+                    if let audio = SharedAudioProGateHold.takeForUnlock() { navigation.pendingSharedAudioURL = audio }
+                    openAIEntryAfterUnlock(.voice)
+                }
+            )
             // Si la hoja salió por una foto compartida (card fazw), comprar abre el registro por imagen con esa foto y
             // cerrar sin comprar la descarta.
             .proUpgradeSheet(

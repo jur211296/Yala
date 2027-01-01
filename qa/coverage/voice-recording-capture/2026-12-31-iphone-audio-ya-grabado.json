@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "2026-12-31-iphone-audio-ya-grabado"
+  ],
+  "coverage": "xcuitest:YalaUITests/AudioYaGrabadoUITests#test_chooseAudio_isOfferedWhileListening_andCancellingKeepsListening + unit:YalaTests/AudioYaGrabadoTests — 2026-12-31 (YAL-941): «Elegir un audio» en la hoja de voz abre Archivos, convierte el archivo a lo mismo que graba la hoja y termina en la misma revisión; ilegible, demasiado largo (2 min) o vacío lo dice sin dejar borrador. Recorrido a mano en el simulador con un WAV.",
+  "lastVerified": "2026-12-31",
+  "codeGlobs": [
+    "Yala/Utils/L10n+AudioYaGrabado.swift"
+  ]
+}

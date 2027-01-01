@@ -52,6 +52,8 @@ enum SerializableIntent: Codable, Equatable {
     /// 2026-10-10 este intent no se serializaba y el aplazamiento lo tiraba en silencio (canario «DROP
     /// non-serializable deferred intent»); lo recuperaba solo la siguiente ventana lista.
     case presentSharedImage(path: String)
+    /// Lo mismo con un audio compartido, fichero de `PendingAudio/`.
+    case presentSharedAudio(path: String)
     /// Entradas sin payload pedidas desde fuera (widget, Siri, Centro de Control, ⌘N) que seguían en cola al pasar a
     /// segundo plano. Las aparca `AppRouter.resetTransients`; caducan antes que el resto (`parkedEntryTTL`).
     case presentVoiceEntry
@@ -111,6 +113,9 @@ enum DeferredIntentBufferLogic {
         case .presentSharedImage(let url):
             guard url.isFileURL else { return nil }
             return .presentSharedImage(path: url.path)
+        case .presentSharedAudio(let url):
+            guard url.isFileURL else { return nil }
+            return .presentSharedAudio(path: url.path)
         case .presentVoiceEntry:
             return .presentVoiceEntry
         case .presentImageEntry:
@@ -165,7 +170,7 @@ enum DeferredIntentBufferLogic {
         case .presentVoiceEntry, .presentImageEntry, .presentNewTransaction, .requestAIConsent,
              .showInviteError, .showGroupArchivedNotice, .presentMilestoneUpgrade:
             return min(parkedEntryTTL, fallback)
-        case .navigate, .navigateGroupDetail, .showInboxAlert, .presentSharedImage:
+        case .navigate, .navigateGroupDetail, .showInboxAlert, .presentSharedImage, .presentSharedAudio:
             return fallback
         }
     }
@@ -192,6 +197,9 @@ enum DeferredIntentBufferLogic {
             // Ya consumida (la hoja la leyó y la borró) o purgada: no hay nada que presentar.
             guard fileExists(path) else { return nil }
             return .presentSharedImage(URL(fileURLWithPath: path))
+        case .presentSharedAudio(let path):
+            guard fileExists(path) else { return nil }
+            return .presentSharedAudio(URL(fileURLWithPath: path))
         case .presentVoiceEntry:
             return .presentVoiceEntry
         case .presentImageEntry:

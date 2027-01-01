@@ -26,13 +26,18 @@ enum VoiceEntryFailure: Equatable {
     case busy
     /// Se acabó el cupo de notas de hoy (429 `yala_quota_daily`): vuelve mañana.
     case dailyLimit
+    /// Un audio elegido o compartido que iOS no puede abrir (YAL-941).
+    case audioUnreadable
+    /// Un audio elegido o compartido que pasa de `AudioCompartidoLogic.duracionMaxima`.
+    case audioTooLong
 
     /// Si tiene sentido volver a mandar el MISMO audio. Con la conexión caída o sin clave, repetir falla igual; sin
     /// voz o sin importe, el audio es el problema y hay que grabar otra vez.
     var retriesSameAudio: Bool {
         switch self {
         case .generic, .saveFailed, .busy: true
-        case .noConnection, .micPermission, .noVoice, .noAmount, .serviceUnavailable, .trialUsedUp, .dailyLimit: false
+        case .noConnection, .micPermission, .noVoice, .noAmount, .serviceUnavailable, .trialUsedUp, .dailyLimit,
+             .audioUnreadable, .audioTooLong: false
         }
     }
 }
@@ -68,6 +73,14 @@ enum VoiceEntryFlowLogic {
         case .microphonePermissionDenied, .microphonePermissionRestricted: .micPermission
         case .recordingTooShort: .noVoice
         case .failedToStartRecording, .noRecordingInProgress, .failedToReadAudioFile: .generic
+        }
+    }
+
+    static func failure(for error: AudioCompartidoError) -> VoiceEntryFailure {
+        switch error {
+        case .noSeLee: .audioUnreadable
+        case .muyLargo: .audioTooLong
+        case .muyCorto: .noVoice
         }
     }
 

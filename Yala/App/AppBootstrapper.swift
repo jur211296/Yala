@@ -364,6 +364,7 @@ final class AppBootstrapper {
         // `.presentSharedImage` (no-serializable) al buffer, que lo descarta en silencio →
         // "no hace nada" en cold launch. Ver Bugs/qa_cold-launch-share-image-no-registro.
         SharedContainerService.clearOldPendingImages(olderThan: 86400)
+        SharedContainerService.emptyPendingAudio(olderThan: 86400)
 
         // 8. Initialize services with context
         // (El conversor recibió el almacén al empezar, antes de la primera espera.)
@@ -929,6 +930,7 @@ final class AppBootstrapper {
         // de diferirse a un buffer que no serializa el intent. Espeja la red de invites del
         // paso 19. Ver Bugs/qa_cold-launch-share-image-no-registro.
         checkForPendingSharedImage(site: "bootstrap")
+        checkForPendingSharedAudio()
 
         // 21b. Una acción del Centro de Control que llegó antes del arranque se quedó en el App Group
         // (`EntryReadinessLogic.controlActionMayRun`): se trata ahora, con la suscripción ya cargada. Con el borrado de
@@ -989,6 +991,7 @@ final class AppBootstrapper {
             for url in SharedContainerService.pendingImageURLs() {
                 SharedContainerService.removePendingImage(at: url)
             }
+            SharedContainerService.emptyPendingAudio()
             // Lo mismo con el estado del atajo del banco (B2): bancos activados, contadores y pausa viven en el App Group.
             BankNoticeActivityStore.removeAll()
             // «Comercios en común» guarda en su propio fichero, fuera del almacén: un `aporta = false` que escribió una
@@ -2927,6 +2930,7 @@ final class AppBootstrapper {
         // exige `isInitialized`, así que un `.active` temprano que racee con bootstrap no hace
         // nada aquí (el paso 21 de bootstrap lo cubre).
         checkForPendingSharedImage(site: "becameActive")
+        checkForPendingSharedAudio()
 
         // Drain buffered intents (notif taps that arrived mid-onboarding
         // while app was foregrounded but blocked).
@@ -3308,6 +3312,14 @@ final class AppBootstrapper {
             #endif
             if let firstImageURL = SharedContainerService.pendingImageURLs().first {
                 enqueueSharedImage(firstImageURL)
+            }
+
+        case "shared-audio":
+            #if DEBUG
+            UITestSharedAudioStage.stageIfRequested(by: url)
+            #endif
+            if let audio = SharedContainerService.pendingAudioURLs().first {
+                enqueueSharedAudio(audio)
             }
 
         case "voice-entry":
@@ -4034,6 +4046,7 @@ final class AppBootstrapper {
         // Mismo orden que `handleBecameActive`: la recuperación pasa la foto por la puerta Pro antes de que el drenaje
         // devuelva su intent aplazado; si la puerta la descarta, el intent aplazado cae por `fileExists`.
         checkForPendingSharedImage(site: "onboardingCompleted")
+        checkForPendingSharedAudio()
         RouterEntryGate.shared.drainDeferredBuffer()
     }
 
@@ -4096,6 +4109,43 @@ final class AppBootstrapper {
             RouterEntryGate.shared.submit(.presentSharedImage(url))
         } else {
             RouterEntryGate.shared.submit(.requestAIConsent(.image))
+        }
+    }
+
+    /// Lo mismo que `checkForPendingSharedImage` con un audio compartido: lo que no llegó a abrirse vuelve en la siguiente
+    /// ventana lista (YAL-941).
+    private func checkForPendingSharedAudio() {
+        let pending = SharedContainerService.pendingAudioURLs().first
+        let willReEmit = SharedImageRecoveryGate.shouldReEmit(
+            hasPendingImage: pending != nil,
+            isInitialized: isInitialized,
+            hasCompletedOnboarding: UserDefaults.standard.bool(forKey: AppPreferences.Keys.hasCompletedOnboarding),
+            isHeldForProGate: SharedAudioProGateHold.isHolding
+        )
+        guard willReEmit, let pending else { return }
+        enqueueSharedAudio(pending)
+    }
+
+    /// El camino de `enqueueSharedImage` con un audio: la misma puerta Pro y el mismo consentimiento que la voz, y la hoja
+    /// de voz lo lee en vez de escuchar. La URL solo se deja en la ventana cuando la hoja la abre el consentimiento; si no,
+    /// viaja en el intent, para que una hoja de voz ya abierta no se la quede.
+    private func enqueueSharedAudio(_ url: URL) {
+        guard FeatureGateService.shared.canAccess(.voiceInput) else {
+            guard !SharedAudioProGateHold.isHolding else {
+                if SharedAudioProGateHold.heldURL != url { AudioCompartidoLogic.borrar(url) }
+                return
+            }
+            SharedAudioProGateHold.hold(url)
+            RouterEntryGate.shared.submit(.navigate(.panel))
+            RouterEntryGate.shared.submit(.presentUpgradeSheet(.voice))
+            return
+        }
+        RouterEntryGate.shared.submit(.navigate(.panel))
+        if AIConsentRevision.hasCurrentProcessingConsent() {
+            RouterEntryGate.shared.submit(.presentSharedAudio(url))
+        } else {
+            SceneRegistry.shared.routingNavigation?.pendingSharedAudioURL = url
+            RouterEntryGate.shared.submit(.requestAIConsent(.voice))
         }
     }
 
