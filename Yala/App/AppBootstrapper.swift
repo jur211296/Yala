@@ -846,6 +846,15 @@ final class AppBootstrapper {
             migrateShareGroupZoneIDs(context: context)
         }
 
+        // 17.6. YAL-937: las marcas «Sugerido por Yala IA» de una versión anterior suben con su pendiente. Mismo gate.
+        Task { @MainActor in
+            guard await awaitPersonalStoreReady(for: context) else {
+                SaveBreadcrumb.deferred("AvisoBancoSugeridos.copiarAlPendiente", "import not quiescent")
+                return
+            }
+            AvisoBancoSugeridos.copiarAlPendiente(context: context)
+        }
+
         // 18. Initialize User Segment Service (GC-08)
         UserSegmentService.shared.setContext(context)
         UserSegmentService.shared.recalculate()

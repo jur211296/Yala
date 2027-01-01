@@ -146,9 +146,15 @@ struct PersonalCloudKitSchemaParityTests {
     /// **`CD_TransactionItem.CD_refundBagID`** (la unión entre un gasto y sus devoluciones, propuesta E, card YAL-920,
     /// 2026-12-31): solo los esquemas de desarrollo; Production lo despliega Dan antes de subir a TestFlight un build que lo
     /// escriba (`scripts/asc-preflight.sh` lo frena mientras siga aquí).
+    ///
+    /// **`CD_InboxDraft.CD_aiSuggestionRaw`** (lo que propuso Yala IA en un pendiente, card YAL-937, 2026-12-31): igual.
     static let pendingProductionDeploy: [String: Set<String>] = [
-        "yala-production.ckdb": ["CD_TransactionItem: falta CD_refundBagID STRING"],
-        "yala_dev-production.ckdb": ["CD_TransactionItem: falta CD_refundBagID STRING"],
+        "yala-production.ckdb": [
+            "CD_TransactionItem: falta CD_refundBagID STRING", "CD_InboxDraft: falta CD_aiSuggestionRaw STRING",
+        ],
+        "yala_dev-production.ckdb": [
+            "CD_TransactionItem: falta CD_refundBagID STRING", "CD_InboxDraft: falta CD_aiSuggestionRaw STRING",
+        ],
     ]
 
     private static var schemasDir: URL {

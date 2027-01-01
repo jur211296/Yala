@@ -507,10 +507,15 @@ enum EntityEmissionMap {
             ColumnEmitter("chosen_group_id", since: SyncCapability.inboxChosenGroupSince) { m, _ in
                 Emit.text(m.chosenGroupID)
             },
+            // Lo que propuso Yala IA en un pendiente (YAL-937). `nil` en todo borrador de antes: la columna nace NULL.
+            ColumnEmitter("ai_suggestion_raw", since: SyncCapability.inboxAISuggestionSince) { m, _ in
+                Emit.text(m.aiSuggestionRaw)
+            },
         ],
         columnKeyPaths: [
             \InboxDraft.joinRecordRaw: ["join_record_raw"],
             \InboxDraft.chosenGroupID: ["chosen_group_id"],
+            \InboxDraft.aiSuggestionRaw: ["ai_suggestion_raw"],
             \InboxDraft.note: ["note"],
             \InboxDraft.amount: ["amount"],
             \InboxDraft.date: ["date"],

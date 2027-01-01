@@ -42,6 +42,7 @@
  * `sale_first_due_date`, `sale_counts_as`, `sale_person_zone_id`), cinco columnas con `since: 18`.
  * Desde el 2026-12-31 hay una v20: `tx_items.refund_bag_id`, la unión entre un gasto y sus devoluciones. Sus casos, con una
  * app anterior y una nueva por las rutas del Worker, en `devoluciones-e-nube/`.
+ * Y una v21: `inbox_drafts.ai_suggestion_raw`, lo que propuso Yala IA en un pendiente. `v20` es todo menos esa columna.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Env } from "../src/env";
@@ -113,8 +114,8 @@ const ACCOUNT_ROW = {
 };
 
 describe("capability-set por versión del manifest", () => {
-  it("el Worker anuncia la versión 20, y ninguna columna ni tabla es posterior a ella", () => {
-    expect(MANIFEST_VERSION).toBe(20);
+  it("el Worker anuncia la versión 21, y ninguna columna ni tabla es posterior a ella", () => {
+    expect(MANIFEST_VERSION).toBe(21);
     for (const spec of Object.values(manifest.entities) as Array<{ since?: number }>) {
       expect(spec.since ?? 1).toBeLessThanOrEqual(MANIFEST_VERSION);
     }
@@ -148,6 +149,7 @@ describe("capability-set por versión del manifest", () => {
       "cashflow_lines.limit_foreign_amount@8",
       "cashflow_lines.scheduled_payment_ids_raw@8",
       "favorite_payments.destination_account_ref@4",
+      "inbox_drafts.ai_suggestion_raw@21",
       "inbox_drafts.chosen_group_id@13",
       "inbox_drafts.join_record_raw@11",
       ...SAVINGS_GOALS_COLUMNS.map((c) => `savings_goals.${c}@17`),
@@ -185,6 +187,7 @@ describe("capability-set por versión del manifest", () => {
     expect([...(cap.columns!.scheduled_payments ?? [])]).not.toContain("brand_logo_id");
     expect([...(cap.columns!.inbox_drafts ?? [])]).not.toContain("join_record_raw");
     expect([...(cap.columns!.inbox_drafts ?? [])]).not.toContain("chosen_group_id");
+    expect([...(cap.columns!.inbox_drafts ?? [])]).not.toContain("ai_suggestion_raw");
     expect([...(cap.columns!.budgets ?? [])]).not.toContain("limit_rule");
     expect([...(cap.columns!.budgets ?? [])]).not.toContain("limit_rule_percent");
     // La tabla de las metas (v17) no existe para un v1: ni columnas ni entidad.
@@ -346,8 +349,8 @@ describe("capability-set por versión del manifest", () => {
       { scheduled_payment_ids_raw: HLC, limit_extra_amount: HLC })).toBeNull();
   });
 
-  it("v20, vN mayor, full y ausente = set completo", () => {
-    for (const raw of ["v20", "v99", "full", null]) {
+  it("v21, vN mayor, full y ausente = set completo", () => {
+    for (const raw of ["v21", "v99", "full", null]) {
       expect(resolveCapabilitySet(raw)).toEqual({});
     }
   });
@@ -517,6 +520,22 @@ describe("capability-set por versión del manifest", () => {
     expect(canonRowC1("inbox_drafts", empty, merkleColumns("inbox_drafts", resolveCapabilitySet("v13")))).toContain('"chosen_group_id":null');
     expect(validateUpsertShape("inbox_drafts", { chosen_group_id: null }, { chosen_group_id: HLC })).toBeNull();
     expect(validateUpsertShape("inbox_drafts", { chosen_group_id: groupID }, { chosen_group_id: HLC })).toBeNull();
+  });
+
+  // Lo que propuso Yala IA en un pendiente (v21, YAL-937).
+  it("v20 no baja ni hashea lo que propuso Yala IA; v21 sí (como null en un pendiente sin propuesta)", () => {
+    const row = { sync_id: "8c3d4e5f-3333-4444-8555-b66677778888", note: "Tambo", ai_suggestion_raw: "A-1:S-1" };
+    const stored = { note: HLC, ai_suggestion_raw: HLC };
+    const v20 = projectRowToDelta("inbox_drafts", row, stored, resolveCapabilitySet("v20"));
+    expect(v20.fields).not.toHaveProperty("ai_suggestion_raw");
+    expect(v20.field_hlcs).not.toHaveProperty("ai_suggestion_raw");
+    expect([...(resolveCapabilitySet("v20").columns!.tx_items ?? [])]).toContain("refund_bag_id");
+    expect(projectRowToDelta("inbox_drafts", row, stored, resolveCapabilitySet("v21")).fields.ai_suggestion_raw).toBe("A-1:S-1");
+    expect(merkleColumns("inbox_drafts", resolveCapabilitySet("v20"))).not.toContain("ai_suggestion_raw");
+    const empty = { sync_id: row.sync_id, note: "Tambo", ai_suggestion_raw: null };
+    expect(canonRowC1("inbox_drafts", empty, merkleColumns("inbox_drafts", resolveCapabilitySet("v21")))).toContain('"ai_suggestion_raw":null');
+    expect(validateUpsertShape("inbox_drafts", { ai_suggestion_raw: "A-1:S-1" }, { ai_suggestion_raw: HLC })).toBeNull();
+    expect(validateUpsertShape("inbox_drafts", { ai_suggestion_raw: null }, { ai_suggestion_raw: HLC })).toBeNull();
   });
 
   // La categoría que el grupo le puso a tu registro (v12, 2026-12-04).

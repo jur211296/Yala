@@ -172,6 +172,11 @@ enum DeltaEmitter {
            let draft = model as? InboxDraft, draft.chosenGroupID != nil, let draftSyncID = draft.syncID {
             SyncCapability.noteSuppressedInboxChosenGroup(draftSyncID)
         }
+        // Y con lo que propuso Yala IA en un pendiente (v21, YAL-937).
+        if capabilityLevel < SyncCapability.inboxAISuggestionSince, changedColumns.contains("ai_suggestion_raw"),
+           let draft = model as? InboxDraft, draft.aiSuggestionRaw != nil, let draftSyncID = draft.syncID {
+            SyncCapability.noteSuppressedInboxAISuggestion(draftSyncID)
+        }
         // Y con el límite de una tarjeta (v10, 2026-11-22).
         if capabilityLevel < SyncCapability.creditLimitSince, changedColumns.contains("credit_limit"),
            let account = model as? Account, account.creditLimit != nil {

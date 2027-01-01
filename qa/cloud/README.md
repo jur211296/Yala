@@ -2334,6 +2334,21 @@ staging el 2026-09-24, tras aplicar g16_01:** 34/35 en verde, con el 1, el de g3
 rojo es el 20, el timeout de 5010 ms que ya lleva `account-goldens-freeze-read-test-times-out`. Antes de correrlos
 hubo que borrar las filas de `profiles` de A, B y C, con el `delete` de la sección de I7a ampliado a C.
 
+## bandeja_2_4 — `inbox_drafts.ai_suggestion_raw`: lo que propuso Yala IA en un pendiente (2026-12-31)
+
+**Estado:** **PENDIENTE en los dos entornos.** No se aplicó en ninguno: lo despliega Dan, staging primero y producción
+después, tras devoluciones_2_4, y el Worker v21 va SOLO después. Pasos y marcha atrás: `docs/RUNBOOK-staging-ddl.md`,
+entrada bandeja_2_4.
+
+Fichero: `qa/cloud/bandeja_2_4_sugerido_ia.sql`; marcha atrás `qa/cloud/bandeja_2_4_sugerido_ia_rollback.sql` (aborta si
+algún pendiente tiene la marca guardada). Se aplica y se mide con
+`bash qa/cloud/bandeja_2_4_sugerido_ia-remote.sh <staging|production> <state|apply|rollback>`.
+Una columna `text` nullable, sin CHECK: «cuenta:subcategoría», por identificador. Grants de tabla heredados para
+`authenticated`; `yala_web` recibe SELECT de esa columna y nada más; el conector (`yala_mcp_reader`) no la lee. Manifest
+personal v21 (`since: 21`). `apply_delta` no cambia.
+Prueba local, sin tocar Supabase: `bash webapp/test/bandeja-sugerido-ia/sql/correr.sh` (35 comprobaciones; el `apply_delta`
+es de imitación).
+
 ## devoluciones_2_4 — `tx_items.refund_bag_id`: la unión entre un gasto y sus devoluciones (2026-12-31)
 
 **Estado:** **PENDIENTE en los dos entornos.** No se aplicó en ninguno: lo despliega Dan, staging primero y producción

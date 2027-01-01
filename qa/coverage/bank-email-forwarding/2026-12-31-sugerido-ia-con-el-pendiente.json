@@ -1,0 +1,20 @@
+{
+  "scenarioIDs": [
+    "SUGERIDO-IA-VIAJA-CON-EL-PENDIENTE"
+  ],
+  "coverage": "unit:YalaTests/BandejaSugeridoIAPendienteTests + unit:YalaTests/BandejaSugeridoIASyncTests — la marca «Sugerido por Yala IA» se guarda en el propio pendiente: con 60 pendientes el más antiguo la conserva, las de versiones anteriores suben al arrancar, viaja entre dos teléfonos, y con un servidor anterior se apunta y sube al llegar la v21. Web: webapp/test/paridad3-bandeja/worker.test.ts. SQL y permisos: webapp/test/bandeja-sugerido-ia/sql/correr.sh.",
+  "lastVerified": "2026-12-31",
+  "codeGlobs": [
+    "Yala/App/Logic/AvisoBancoIA/AvisoBancoSugeridos.swift",
+    "Yala/App/Views/Inbox/InboxDraftRowView.swift",
+    "Yala/Models/InboxDraft.swift",
+    "Yala/App/AppBootstrapper.swift",
+    "Yala/Services/CloudSync/AccountLinkReemit.swift",
+    "Yala/Services/CloudSync/CloudSyncEngine.swift",
+    "Yala/Services/CloudSync/DeltaEmitter.swift",
+    "Yala/Services/CloudSync/EntityApplyMap.swift",
+    "Yala/Services/CloudSync/EntityEmissionMap.swift",
+    "Yala/Services/CloudSync/PersonalExportPendingCounter.swift",
+    "Yala/Services/CloudSync/SyncCapability.swift"
+  ]
+}

@@ -1,6 +1,6 @@
 ---
 id: 2026-12-31-deudas-de-grupo-cambian-de-orden
-status: backlog
+status: done
 priority: medium
 area: "groups, tests"
 created: 2026-12-31
@@ -24,3 +24,8 @@ podrían cambiar de sitio al recalcular los saldos. Los importes no cambian.
 
 **Arreglo propuesto:** ordenar el resultado de `consolidateDebts` con un criterio fijo (moneda, quien debe, a quién). No basta
 con comparar conjuntos en la prueba: taparía el salto de filas.
+
+## Cierre (2026-12-31)
+
+Hecho con el arreglo propuesto: `consolidateDebts` devuelve las deudas ordenadas. Son las mismas 4 líneas del PR #1844,
+copiadas en el PR de YAL-937 porque el rojo ya paraba el CI de otros PR (decisión A, 31-dic-2026).

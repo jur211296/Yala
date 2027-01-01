@@ -199,6 +199,14 @@ final class InboxDraft: Identifiable {
     /// (`BandejaGrupoGuardadoLogic`). Una versión anterior a 2.3.1 no lo conoce y ve el borrador personal.
     var chosenGroupID: String?
 
+    // MARK: - Lo que propuso Yala IA (YAL-937)
+
+    /// La cuenta y la subcategoría que propuso Yala IA: «cuenta:subcategoría», con sus `shortcutID`; un lado vacío es «no la
+    /// propuso». Lo lee y lo escribe solo `AvisoBancoSugeridos` (`Marca.guardada`). Con él viaja la marca «Sugerido por
+    /// Yala IA» a iCloud, a la nube y a la web. No se borra si la persona cambia la propuesta: la marca se enseña solo
+    /// mientras lo propuesto siga puesto. `nil` si la IA no propuso nada o lo apuntó una versión anterior a la 2.4.
+    var aiSuggestionRaw: String?
+
     // MARK: - Computed Properties
 
     var sourceType: DraftSourceType {

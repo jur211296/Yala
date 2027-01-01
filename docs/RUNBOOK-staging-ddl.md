@@ -630,6 +630,38 @@ entorno, va primero (su sección, arriba).
 alguna línea ya tiene cambios. Tras volver el Worker atrás, un teléfono que ya apuntó «backend = 3» manda la columna hasta
 su siguiente pull, y el Worker v2 rechaza esas filas enteras (`unknown_column`) en ese hueco.
 
+## `bandeja_2_4_sugerido_ia.sql` — lo que propuso Yala IA en un pendiente (PENDIENTE, 2026-12-31)
+
+**Estado:** **PENDIENTE en staging y en producción.** Lo despliega Dan. Este SQL no frena la app ni la web: sin él, el iPhone
+guarda la marca y la sube al llegar la v21, y la web sigue con las 50 últimas de la preferencia (YAL-937). **Lo que sí frena
+TestFlight es el esquema de iCloud**: `CD_InboxDraft.CD_aiSuggestionRaw` (`STRING`, sin índices) está en
+`pendingProductionDeploy` y se despliega a Production antes de subir la build.
+
+Qué es: `inbox_drafts.ai_suggestion_raw text`, nullable, sin CHECK. Manifest personal **v21**. Lee la columna solo la web
+(`grant select (ai_suggestion_raw)` a `yala_web`); el conector de IA (`yala_mcp_reader`) no.
+
+### Orden (staging `fostjbbwstyuunmmefuk` primero; luego producción `kefvaiymtgytemwbltlz`)
+
+0. **Antes, `devoluciones_2_4_refund_bag.sql`** (entrada siguiente): el Worker v21 lleva también la columna de la v20. Los
+   dos SQL pueden ir seguidos y con un solo despliegue del Worker.
+1. **Medir.** `bash qa/cloud/bandeja_2_4_sugerido_ia-remote.sh staging state`. Con la fila `text YES` ya está: salta al 3.
+2. **Aplicar.** `bash qa/cloud/bandeja_2_4_sugerido_ia-remote.sh staging apply`. Responde `[]` y luego el estado. Aborta
+   entera si la columna existe con otro tipo, si `authenticated` no hereda los grants, si el conector pudiera leerla o si la
+   web pudiera escribirla. Repetir 1 y 2 con `production`.
+3. **Worker, SOLO después del paso 2 en ese entorno**, desde `2.4` con este cambio mergeado:
+   `cd gateway && npm ci && npm run deploy:staging` y, tras el paso 2 en producción, `npm run deploy:production`. Al revés, la
+   verificación de los teléfonos que hablen la v21 daría 502.
+4. **Comprobar.** `curl -s -A yala https://yala-gateway-staging.misty-surf-6866.workers.dev/config` y el de producción traen
+   `"manifestVersion":21`.
+5. **Esquema de iCloud, antes de subir a TestFlight** (independiente de los pasos 1 a 4). En los dos contenedores,
+   `iCloud.com.jurgenschmidt.yala` y `.dev`: añadir en Development `CD_aiSuggestionRaw` (`STRING`, sin índices) a
+   `CD_InboxDraft`, desplegar a Production, volver a exportar los `*-production.ckdb` y retirar su línea de
+   `pendingProductionDeploy`. Pasos en `docs/cloudkit-schema-diff-2.1.md` §3-§6.
+6. **La app y después la web.**
+
+**Marcha atrás.** Worker: `npx wrangler rollback <id anterior>` (con `--env production` en producción). Columna:
+`bash qa/cloud/bandeja_2_4_sugerido_ia-remote.sh <entorno> rollback`, que aborta si algún pendiente ya tiene la marca.
+
 ## `devoluciones_2_4_refund_bag.sql` — la unión entre un gasto y sus devoluciones (PENDIENTE, 2026-12-31)
 
 **Estado:** **PENDIENTE en staging y en producción.** Lo despliega Dan. Este SQL no frena la app: con el servidor en la v19,

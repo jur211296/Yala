@@ -2,18 +2,19 @@
 //  AvisoBancoSugeridos.swift
 //  Yala
 //
-//  La marca «Sugerido por Yala IA» de la Bandeja (2.3, aviso-banco-push). El modelo del borrador no tiene dónde guardar
-//  que la cuenta o la categoría las propuso la IA, y cambiarlo pediría un campo nuevo en CloudKit (fuera del encargo).
-//  Se apunta en ESTE teléfono, por el instante de creación del borrador, y la fila la enseña mientras la cuenta o la
+//  La marca «Sugerido por Yala IA» de la Bandeja (2.3, aviso-banco-push). La fila la enseña mientras la cuenta o la
 //  categoría sigan siendo las propuestas: si la persona las cambia, la marca se va sola.
 //
-//  Desde la 2.4 (YAL-877) las últimas 50 viajan también en una preferencia sincronizada, `PrefSyncKey.bandejaSugeridosIA`, por
-//  el canal del diseño de las tarjetas: sin campo nuevo en CloudKit ni en Supabase. Así la enseñan la web
-//  (`webapp/src/worker/lecturas/bandeja.ts`, que lee el mismo formato) y los otros teléfonos. Con dos teléfonos que apuntan
-//  a la vez gana el último: a lo sumo se pierde una marca, nunca un dato.
+//  Dónde vive: en el propio pendiente, `InboxDraft.aiSuggestionRaw` (YAL-937), que viaja con él a iCloud, a la nube y a la
+//  web. `apuntar` la guarda primero en ESTE teléfono, por el instante de creación del borrador, y la copia al pendiente en
+//  cuanto está en disco (`copiarAlPendiente`): así ninguno de los tres servicios que apuntan sabe del campo.
+//
+//  Respaldo: las últimas 50 siguen viajando en una preferencia sincronizada, `PrefSyncKey.bandejaSugeridosIA` (YAL-877). La
+//  leen un iPhone sin actualizar y la web (`webapp/src/worker/lecturas/bandeja.ts`) mientras el pendiente no traiga la suya.
 //
 
 import Foundation
+import SwiftData
 
 nonisolated enum AvisoBancoSugeridos {
 
@@ -22,6 +23,20 @@ nonisolated enum AvisoBancoSugeridos {
         var cuenta: String?
         /// `shortcutID` de la subcategoría que propuso la IA, si propuso categoría.
         var categoria: String?
+
+        init(cuenta: String? = nil, categoria: String? = nil) {
+            self.cuenta = cuenta
+            self.categoria = categoria
+        }
+
+        /// La de `InboxDraft.aiSuggestionRaw`: «cuenta:subcategoría». `nil` si no propone nada o no se entiende.
+        init?(guardada: String?) {
+            guard let partes = guardada?.split(separator: ":", omittingEmptySubsequences: false).map(String.init),
+                  partes.count == 2, !(partes[0].isEmpty && partes[1].isEmpty) else { return nil }
+            self.init(cuenta: partes[0].isEmpty ? nil : partes[0], categoria: partes[1].isEmpty ? nil : partes[1])
+        }
+
+        var guardada: String { "\(cuenta ?? ""):\(categoria ?? "")" }
     }
 
     static let key = "avisoBanco.sugeridosIA"
@@ -52,7 +67,66 @@ nonisolated enum AvisoBancoSugeridos {
             let actual = UserDefaults.standard.string(forKey: claveSincronizada) ?? ""
             PreferenceSyncService.shared.set(
                 string: agregar(marca, clave: clave(createdAt: createdAt), a: actual), forKey: claveSincronizada)
+            // Y al pendiente. Aquí y no en quien apunta: el correo apunta antes de guardar su tanda.
+            if let context = PersonalContainerHost.shared.container?.mainContext {
+                copiarAlPendiente(context: context, recienApuntado: createdAt)
+            }
         }
+    }
+
+    /// Copia al pendiente las marcas que solo están en el teléfono: la que se acaba de apuntar y, al arrancar, las de una
+    /// versión anterior. Solo a pendientes con el campo vacío y con lo propuesto aún puesto. No toca `updatedAt`: la persona
+    /// no cambió nada. `recienApuntado` se copia aunque ya tuviera otra: la IA puede proponer la cuenta al llegar y la categoría
+    /// después, y vale la última, como en el teléfono. Devuelve cuántas copió.
+    @MainActor @discardableResult
+    static func copiarAlPendiente(
+        context: ModelContext, recienApuntado: Date? = nil, defaults: UserDefaults = .standard
+    ) -> Int {
+        // Sin ninguna apuntada, ni una lectura: es el caso de casi todo el mundo en cada arranque.
+        guard defaults.data(forKey: key) != nil || !(defaults.string(forKey: claveSincronizada) ?? "").isEmpty else { return 0 }
+        let pendiente = DraftStatus.pending.rawValue
+        let reciente = recienApuntado ?? .distantPast
+        var copiados: [(draft: InboxDraft, antes: String?)] = []
+        do {
+            let drafts = try context.fetch(FetchDescriptor<InboxDraft>(
+                predicate: #Predicate<InboxDraft> {
+                    $0.statusRaw == pendiente && ($0.aiSuggestionRaw == nil || $0.createdAt == reciente)
+                }))
+            guard !drafts.isEmpty else { return 0 }
+            // Las apuntadas se leen una vez, no una por pendiente.
+            let apuntadas = Dictionary(leer(defaults: defaults).map { ($0.clave, $0.marca) }, uniquingKeysWith: { $1 })
+            let texto = defaults.string(forKey: claveSincronizada) ?? ""
+            for draft in drafts {
+                let buscada = clave(createdAt: draft.createdAt)
+                guard let marca = apuntadas[buscada] ?? sincronizada(clave: buscada, en: texto),
+                      enseña(marca, cuentaActual: draft.account?.shortcutID.uuidString,
+                             categoriaActual: draft.subcategory?.shortcutID.uuidString),
+                      draft.aiSuggestionRaw != marca.guardada else { continue }
+                copiados.append((draft, draft.aiSuggestionRaw))
+                draft.aiSuggestionRaw = marca.guardada
+            }
+            guard !copiados.isEmpty else { return 0 }
+            SaveBreadcrumb.willSave("AvisoBancoSugeridos.copiarAlPendiente")
+            try context.save()
+            SaveBreadcrumb.didSave("AvisoBancoSugeridos.copiarAlPendiente")
+            return copiados.count
+        } catch {
+            #if DEBUG
+            print("AvisoBancoSugeridos: Error: \(error)")
+            #endif
+            // El contexto es compartido: se deshace SOLO lo de aquí, sin `rollback`. La siguiente copia lo reintenta.
+            for (draft, antes) in copiados { draft.aiSuggestionRaw = antes }
+            return 0
+        }
+    }
+
+    /// ¿Enseña este borrador «Sugerido por Yala IA»? Manda la marca del pendiente; sin ella, la del teléfono o la preferencia.
+    @MainActor
+    static func enseña(en draft: InboxDraft, defaults: UserDefaults = .standard) -> Bool {
+        guard draft.status == .pending else { return false }
+        return enseña(Marca(guardada: draft.aiSuggestionRaw) ?? marca(createdAt: draft.createdAt, defaults: defaults),
+                      cuentaActual: draft.account?.shortcutID.uuidString,
+                      categoriaActual: draft.subcategory?.shortcutID.uuidString)
     }
 
     static func marca(createdAt: Date, defaults: UserDefaults = .standard) -> Marca? {

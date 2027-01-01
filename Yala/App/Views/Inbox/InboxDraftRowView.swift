@@ -244,11 +244,7 @@ struct InboxDraftRowView: View {
 
     /// ¿Enseña «Sugerido por Yala IA»? Solo pendiente y solo si la cuenta o la categoría que propuso la IA siguen puestas.
     private var showsAISuggestion: Bool {
-        guard draft.status == .pending else { return false }
-        return AvisoBancoSugeridos.enseña(
-            AvisoBancoSugeridos.marca(createdAt: draft.createdAt),
-            cuentaActual: draft.account?.shortcutID.uuidString,
-            categoriaActual: draft.subcategory?.shortcutID.uuidString)
+        AvisoBancoSugeridos.enseña(en: draft)
     }
 
     private var aiSuggestionCapsule: some View {
