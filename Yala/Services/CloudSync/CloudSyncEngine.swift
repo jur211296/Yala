@@ -3565,6 +3565,11 @@ final class CloudSyncEngine {
                let draft = model as? InboxDraft, let draftSyncID = draft.syncID {
                 SyncCapability.noteSuppressedInboxChosenGroup(draftSyncID)
             }
+            // Y con lo que propuso Yala IA en un pendiente (v21, YAL-937).
+            if level < SyncCapability.inboxAISuggestionSince, changedColumns.contains("ai_suggestion_raw"),
+               let draft = model as? InboxDraft, let draftSyncID = draft.syncID {
+                SyncCapability.noteSuppressedInboxAISuggestion(draftSyncID)
+            }
             // Y con el límite de una tarjeta (v10), también cuando se quita.
             if level < SyncCapability.creditLimitSince, changedColumns.contains("credit_limit"),
                let account = model as? Account {

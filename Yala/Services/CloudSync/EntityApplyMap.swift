@@ -329,6 +329,8 @@ enum EntityApplyMap {
             // El grupo elegido de un borrador dejado para después (`since: 13`): solo llega si este teléfono pidió `v13`.
             // Con la key presente manda el servidor, también con NULL (el grupo se quitó).
             "chosen_group_id": Apply.textOpt(\.chosenGroupID),
+            // Lo que propuso Yala IA (`since: 21`, YAL-937): solo llega si este teléfono pidió `v21`.
+            "ai_suggestion_raw": Apply.textOpt(\.aiSuggestionRaw),
             "source_scheduled_payment_ref": Apply.refUUIDStringOpt(\.sourceScheduledPaymentID),
             "split_expense_id": Apply.textOpt(\.splitExpenseID),
             "split_group_zone_id": Apply.textOpt(\.splitGroupZoneID),

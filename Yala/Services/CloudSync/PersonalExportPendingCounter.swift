@@ -328,6 +328,8 @@ enum PersonalExportPendingCounter {
         \Tag.id,
         \TransactionItem.tagIDs, \InboxDraft.tagIDs, \FavoritePayment.tagIDs, \ScheduledPayment.tagIDs,
         \Budget.subcategoryIDs, \Budget.accountIDs, \Budget.tagIDs,
+        // La marca «Sugerido por Yala IA» (YAL-937): la copia la app, también al arrancar.
+        \InboxDraft.aiSuggestionRaw,
     ]
 
     /// Por entidad, los nombres de sus relaciones «a muchos» cuyo inverso es «a uno»: el lado que solo anota.

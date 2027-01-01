@@ -268,6 +268,7 @@ CREATE TABLE inbox_drafts (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   join_record_raw TEXT,  -- g36_01 (2026-11-24): lo que la Bandeja unió al llegar (JSON, `InboxJoinRecord`); manifest v11
   chosen_group_id TEXT,  -- g40_01 (2026-12-05): el grupo elegido de un borrador dejado para después (UUID en minúsculas); manifest v13
+  ai_suggestion_raw TEXT,  -- bandeja_2_4_sugerido_ia (2026-12-31, YAL-937): lo que propuso Yala IA, «cuenta:subcategoría»; manifest v21
   PRIMARY KEY (user_id, sync_id)
 );
 

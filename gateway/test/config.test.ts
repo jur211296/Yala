@@ -72,7 +72,7 @@ describe("GET /config — shape y semántica fail-closed", () => {
       // Ofertas de Yala Pro (YAL-786): sin la var, ninguna. Lo demás, en ofertas-pro.test.ts.
       pro: { campaigns: [] },
       sync: {
-        manifestVersion: 20,
+        manifestVersion: 21,
         groupsManifestVersion: 5,
       },
     });

@@ -1,6 +1,6 @@
 /** Los ejemplos de los cinco tickets de la Bandeja (YAL-877), de punta a punta por `app.ts` con la nube falsa. */
 import { describe, expect, it } from "vitest";
-import { sugeridoDe, type Bandeja } from "../../src/worker/lecturas/bandeja";
+import { sugeridoDe, sugeridoGuardado, type Bandeja } from "../../src/worker/lecturas/bandeja";
 import { borrador, C, DIEZ, E, montar, plano, S, V, type Fila } from "./montaje";
 
 const LAPTOP = { id: E.laptop, tipo: "gasto", importe: 3600, cuenta: V.visa, subcategoria: S.mercado, fecha: "2026-12-29" };
@@ -117,6 +117,40 @@ describe("BAN-21 · «Sugerido por Yala IA»", () => {
   });
   it.each([["", null], ["1000", null], ["1000::", null], ["1000:A:B:C", null], ["9:A:B,1000:A:B", { cuenta: "a", categoria: "b" }]])("«%s»", (texto, sale) => {
     expect(sugeridoDe(texto, "1970-01-01T00:00:01.000Z")).toEqual(sale);
+  });
+
+  const conPreferencia = (value: string) => (_sb: unknown, t: (n: string) => Fila[]) => void t("user_preferences").push({ ...t("user_preferences")[0]!, key: "bandejaSugeridosIA", value });
+  const marcas = async (m: Awaited<ReturnType<typeof montar>>, q = "") => Object.fromEntries((await pedir(m, q)).pendientes.map((b) => [b.sync_id, b.sugerido]));
+
+  it("la que guarda el pendiente manda sobre la preferencia; sin ella, vale la preferencia", async () => {
+    const ms = Date.parse("2026-12-29T15:05:00.000Z");
+    const m = await montar({
+      borradores: [
+        borrador(E.laptop, { ai_suggestion_raw: `${C.bcp.toUpperCase()}:${S.mercado.toUpperCase()}` }),
+        borrador(E.ia, { created_at: "2026-12-29T10:00:00.000Z", ai_suggestion_raw: null }),
+      ],
+      cambiar: conPreferencia(`${ms}:otra:otra,${Date.parse("2026-12-29T10:00:00.000Z")}::${S.mercado}`),
+    });
+    expect(await marcas(m)).toEqual({ [E.laptop]: { cuenta: C.bcp, categoria: S.mercado }, [E.ia]: { cuenta: null, categoria: S.mercado } });
+  });
+  it("con 260 pendientes, todos conservan la suya", async () => {
+    const m = await montar({ borradores: muchos(260, { ai_suggestion_raw: `${C.bcp}:` }) });
+    const todas = Object.values(await marcas(m, "?limite=400"));
+    expect(todas).toHaveLength(260);
+    expect(todas.every((s) => s?.cuenta === C.bcp)).toBe(true);
+  });
+  it("si la nube aún no deja leer la columna, la Bandeja sale con las marcas de la preferencia", async () => {
+    const m = await montar({
+      borradores: [borrador(E.laptop, { ai_suggestion_raw: "a:b" })],
+      cambiar: (sb, t) => {
+        sb.deniedColumns.set("inbox_drafts", new Set(["ai_suggestion_raw"]));
+        conPreferencia(`${Date.parse("2026-12-29T15:05:00.000Z")}:${C.bcp}:`)(sb, t);
+      },
+    });
+    expect(await marcas(m)).toEqual({ [E.laptop]: { cuenta: C.bcp, categoria: null } });
+  });
+  it.each([[null, null], ["", null], [":", null], ["A", null], ["A:B:C", null], ["A:", { cuenta: "a", categoria: null }], [":B", { cuenta: null, categoria: "b" }], ["A:B", { cuenta: "a", categoria: "b" }]])("guardada «%s»", (texto, sale) => {
+    expect(sugeridoGuardado(texto)).toEqual(sale);
   });
 });
 
