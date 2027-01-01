@@ -113,3 +113,11 @@
 .junto{white-space:nowrap}
 @container (max-width:350px){.linea:not(.lch){display:grid;grid-template-columns:32px minmax(0,1fr) 32px;gap:4px 10px}.linea .cu{grid-column:2}.linea .cu b{hyphens:none}.linea:not(.lch) .redondo{grid-column:3;grid-row:1}.linea .lm{grid-column:2/4;display:flex;align-items:center;gap:8px}}
 #tel .pest button{hyphens:none}
+/* Ningún nombre se corta: leyendas y registros pasan a otra línea. */
+.leyenda span,.regi b,.regi .cu small{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.25}.leyenda span{min-width:0;padding:3px 0}#tel .leyenda button{text-align:left}.regi .der b{white-space:nowrap}
+.duo .tarj{grid-template-columns:minmax(0,1fr)}
+@container (max-width:350px){.tl .torta{flex:1}#tel .leyenda button{gap:5px;font-size:11px}}
+@container (max-width:310px){#tel .chips{gap:6px}#tel .chips button{padding:0 9px;flex:none}#tel .chips button.si{padding:0 11px;gap:6px;font-size:14px}#tel .pest button,#tel .pest button:nth-child(3){flex:1 1 auto;font-size:8px}.duo{gap:8px}.duo .chq{padding:10px}.duo .chq h4{font-size:12.5px}.linea.lch{padding:7px 4px}.linea.lch b{font-size:12px}}
+.hcab .tith{white-space:normal;line-height:1.25;text-wrap:balance}
+@container (max-width:310px){.rapidos{flex-wrap:wrap}.rapidos .pildora,.pildora .cor{overflow:visible}}
+.regi small{hyphens:none}.tl{gap:18px}.tl .torta{flex:1}@container (max-width:350px){.tl{gap:16px}}

@@ -94,7 +94,8 @@ let enCompras = false; // la bajada ya enseña las compras: «Últimos registros
 function nivelD(r, prof=0){
   const l = ahora(r), u = r[r.length-1];
   if (!l.length) return nadaD(u);
-  const nv = nivel(r);
+  // Un nivel de una sola opción se salta, salvo que ahí esté lo elegido: eso se enseña siempre.
+  const d1 = tras(r), nv = d1!=='reg' && tiene(d1) ? {dim:d1, saltado:null} : nivel(r);
   if (nv.dim==='reg'){
     enCompras = true; const n = prof>1 ? 4 : 5;
     return avisoSalto(nv) + (u.id===SIN ? `<p class="nota ar">${u.dim==='cat'?'Ponles una categoría para que cuenten en su sitio.':'Son compras que guardaste sin descripción. Ábrelas para ponerles una.'}</p>` : '')
