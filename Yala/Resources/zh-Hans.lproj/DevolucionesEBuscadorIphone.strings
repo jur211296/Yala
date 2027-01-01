@@ -1,0 +1,15 @@
+/* «Elige el gasto»: el buscador de gastos para una devolución (propuesta E, pieza 4). */
+
+"devolucion.buscador.titulo" = "选择支出";
+"devolucion.buscador.campo" = "名称、备注或金额";
+"devolucion.buscador.para.monto %@" = "对应 %@";
+"devolucion.buscador.para.nombre %1$@ %2$@" = "对应 %1$@，%2$@";
+"devolucion.buscador.sugeridos.titulo" = "可能是这些";
+"devolucion.buscador.sugeridos.texto %@" = "最近 %@ 及以上的支出。尚未选中任何一笔。";
+"devolucion.buscador.todos" = "你的所有支出";
+"devolucion.buscador.nada.titulo" = "没有匹配的支出";
+"devolucion.buscador.nada.texto %@" = "你搜索了“%@”。";
+"devolucion.buscador.nada.borrar" = "清除文字";
+"devolucion.buscador.vacio.titulo" = "你还没有支出";
+"devolucion.buscador.vacio.texto" = "请先记录这笔支出，再到这里选择。";
+"devolucion.buscador.fila.pista" = "选择这笔支出";

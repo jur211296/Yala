@@ -1,0 +1,15 @@
+/* «Elige el gasto»: el buscador de gastos para una devolución (propuesta E, pieza 4). */
+
+"devolucion.buscador.titulo" = "Choisis la dépense";
+"devolucion.buscador.campo" = "Nom, note ou montant";
+"devolucion.buscador.para.monto %@" = "Pour %@";
+"devolucion.buscador.para.nombre %1$@ %2$@" = "Pour %1$@, %2$@";
+"devolucion.buscador.sugeridos.titulo" = "C’est peut-être l’une d’elles";
+"devolucion.buscador.sugeridos.texto %@" = "Dépenses récentes de %@ ou plus. Aucune n’est sélectionnée.";
+"devolucion.buscador.todos" = "Toutes tes dépenses";
+"devolucion.buscador.nada.titulo" = "Aucune dépense trouvée";
+"devolucion.buscador.nada.texto %@" = "Tu as cherché « %@ ».";
+"devolucion.buscador.nada.borrar" = "Effacer le texte";
+"devolucion.buscador.vacio.titulo" = "Tu n’as pas encore de dépenses";
+"devolucion.buscador.vacio.texto" = "Enregistre d’abord la dépense, puis choisis-la ici.";
+"devolucion.buscador.fila.pista" = "Choisit cette dépense";
