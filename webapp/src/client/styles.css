@@ -250,6 +250,8 @@
   --ambt: #fbbf24;
   --risk: #fbbf24;
   --risk-fill: #f59e0b;
+  --nota-alta: #6d7cff;
+  --nota-baja: #ff375f;
   --ant: #7a7a8c;
   --logo: url("/logo-oscuro.png");
   color-scheme: dark;
