@@ -82,7 +82,7 @@ $('#tira').innerHTML = [
   C('04-distribucion','Distribución','La flecha a la derecha avisa que cada categoría lleva a otra página.'),
   C('05-detalle-categoria','Corte 2: el detalle no se toca','Mismo dato, otra página. Tocar «Restaurantes» no hace nada y no hay filtro puesto.',1),
   C('06-subcategoria-filtrada','Corte 3: la subcategoría sí filtra','En la misma pantalla, otra regla. Y se queda ahí: no hay comercios debajo.',1),
-  C('07-comercios-sin-toque','Corte 4: comercios y cuentas no responden','Las listas llegaron ayer a Distribución. Sus filas todavía no se tocan.',1),
+  C('07-comercios-sin-toque','Corte 4: comercios y cuentas no responden','Las listas llegaron a Distribución el 30 de diciembre. Sus filas todavía no se tocan.',1),
   C('08-graficas','Gráficas','Tocar aquí una categoría también abre la página de detalle.'),
 ].join('');
 
