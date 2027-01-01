@@ -89,7 +89,7 @@ struct WeekdaySpendingCalculator {
                 tx, currencyCode: currencyCode, adjustment: adjustment, converter: converter
             )
 
-            totals[weekday, default: 0] += abs(resolved.value)
+            totals[weekday, default: 0] += adjustment.magnitude(resolved.value, of: tx)
             approximates[weekday, default: 0] += resolved.approximateMagnitude
             counts[weekday, default: 0] += 1
         }

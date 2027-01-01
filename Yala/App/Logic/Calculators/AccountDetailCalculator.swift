@@ -35,6 +35,9 @@ nonisolated enum AccountDetailCalculator {
         let categoryColorHex: String?
         let categoryIsIncome: Bool?
         let title: String
+        /// Lo que aporta a lo gastado, si no es su importe: «mi parte» en un gasto con devoluciones, y 0 en una devolución
+        /// enlazada, que resta en la fecha del gasto. El saldo y lo que entró y salió siguen leyendo `amount`.
+        var spendingAmount: Double? = nil
     }
 
     struct DayBalance: Equatable {
@@ -196,7 +199,8 @@ nonisolated enum AccountDetailCalculator {
     /// Lo que el movimiento aporta a lo gastado (`nil` si no es gasto): una devolución resta.
     static func spent(_ entry: Entry) -> Double? {
         AccountSpendingLogic.spending(
-            amount: entry.amount, adjustmentType: entry.adjustmentType, categoryIsIncome: entry.categoryIsIncome
+            amount: entry.amount, adjusted: entry.spendingAmount, adjustmentType: entry.adjustmentType,
+            categoryIsIncome: entry.categoryIsIncome
         )
     }
 

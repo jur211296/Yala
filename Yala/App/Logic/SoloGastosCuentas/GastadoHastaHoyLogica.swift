@@ -15,6 +15,8 @@ nonisolated enum GastadoHastaHoyLogica {
     struct Fila: Equatable, Sendable {
         let fecha: Date
         let importe: Double
+        /// Lo que cuenta si no es su importe: «mi parte» de un gasto con devoluciones.
+        var importeAjustado: Double? = nil
         let tipoAjuste: String?
         let categoriaEsIngreso: Bool?
     }
@@ -38,7 +40,8 @@ nonisolated enum GastadoHastaHoyLogica {
         var desde: Date?
         for fila in filas where corte.counts(fila.fecha) {
             guard let gasto = AccountSpendingLogic.spending(
-                amount: fila.importe, adjustmentType: fila.tipoAjuste, categoryIsIncome: fila.categoriaEsIngreso
+                amount: fila.importe, adjusted: fila.importeAjustado, adjustmentType: fila.tipoAjuste,
+                categoryIsIncome: fila.categoriaEsIngreso
             ) else { continue }
             total += gasto
             if let mes, fila.fecha >= mes.start, fila.fecha < mes.end { esteMes += gasto }

@@ -48,6 +48,11 @@
 //  cual da el importe del grupo entero, y sin «≈». Esa pata se reconvierte desde su nativo con la
 //  regla de `CashFlowCalculator.resolvedAmount` (`preferredContribution(of:in:converter:)`).
 //
+//  DEVOLUCIONES DE UN GASTO (propuesta E, 2.4). La misma forma, con otra unión: el gasto y sus devoluciones llevan el mismo
+//  `refundBagID`. El gasto pasa a valer «mi parte» en su fecha y cada devolución enlazada se suprime, venga del mes que
+//  venga: un yape de enero baja diciembre. Por eso se buscan en TODO el historial (`build(from:context:)`), no solo en las
+//  filas recibidas. Cuál es el gasto lo decide `BolsaDelGastoLogic`. Va DESPUÉS del neteo de grupos y no lo cambia.
+//
 //  CONSUMIDORES (mantener sincronizado — un consumidor de gasto que olvide cablearse vuelve a
 //  inflar el Caso A). Expense-magnitude: TagSpending / TopSpendingCategories / TopSubcategories /
 //  Weekday / DailySpending / PivotTable / CashFlowProjection calculators; BudgetsViewModel;
@@ -72,6 +77,9 @@ struct GroupBridgeStatsAdjustment {
         /// `Σ|contribución en divisa preferida|` de las patas provisionales que se sumaron para
         /// formar `preferred`. **Magnitudes, nunca el neto.** Ver `approximateMagnitude(_:magnitude:)`.
         let approximatePreferred: Double
+        /// Lo mismo en la divisa del movimiento: una devolución que llegó en otra moneda se convirtió para restarla. En un
+        /// gasto de grupo es 0: sus patas van en la misma divisa.
+        var approximateNative: Double = 0
     }
 
     /// Por id de la pata REAL Caso A: montos ajustados (`native`/`preferred`) = `-myShare`.
@@ -81,16 +89,24 @@ struct GroupBridgeStatsAdjustment {
     /// De lo excluido, los cobros de una venta «Me están devolviendo»: el Flujo de caja los nombra aparte (YAL-740).
     private let saleRepayments: Set<PersistentIdentifier>
 
+    /// Por id del gasto con devoluciones: lo que le queda, SIN el neteo de grupos (para lo que mira cuentas).
+    private let refundedExpenses: [PersistentIdentifier: AdjustedAmounts]
+    /// Las devoluciones enlazadas a un gasto que ya está en el teléfono.
+    private let linkedRefunds: Set<PersistentIdentifier>
+
     // `nonisolated`: solo asigna datos Sendable → usable desde el inicializador nonisolated de
     // `none` y como valor de default-param (que se chequea en contexto nonisolated bajo
     // SWIFT_DEFAULT_ACTOR_ISOLATION=MainActor). Los accessors que leen props `@Model` sí son MainActor.
     nonisolated private init(
         adjustedReal: [PersistentIdentifier: AdjustedAmounts], suppressed: Set<PersistentIdentifier>,
-        saleRepayments: Set<PersistentIdentifier> = []
+        saleRepayments: Set<PersistentIdentifier> = [],
+        refundedExpenses: [PersistentIdentifier: AdjustedAmounts] = [:], linkedRefunds: Set<PersistentIdentifier> = []
     ) {
         self.adjustedReal = adjustedReal
         self.suppressed = suppressed
         self.saleRepayments = saleRepayments
+        self.refundedExpenses = refundedExpenses
+        self.linkedRefunds = linkedRefunds
     }
 
     /// Identidad: no cambia nada. Default para callers/tests no cableados (byte-idéntico al previo).
@@ -124,6 +140,44 @@ struct GroupBridgeStatsAdjustment {
     /// en superficies income-aware (mata el "ingreso fantasma" +lent).
     func isSuppressed(_ tx: TransactionItem) -> Bool {
         suppressed.contains(tx.persistentModelID)
+    }
+
+    /// `true` si la TX es una devolución enlazada a su gasto: sube su cuenta y resta en la fecha del gasto, no en la suya.
+    func isLinkedRefund(_ tx: TransactionItem) -> Bool {
+        linkedRefunds.contains(tx.persistentModelID)
+    }
+
+    /// `true` si la TX es un gasto con devoluciones: para estadísticas vale «mi parte».
+    func isRefundedExpense(_ tx: TransactionItem) -> Bool {
+        refundedExpenses[tx.persistentModelID] != nil
+    }
+
+    /// El tamaño de `value` (el importe ajustado de `tx`, con su signo) para quien suma gastos sin signo: etiquetas, día de
+    /// la semana, sugerencias de Yala IA. Es `abs`, salvo en un gasto con devoluciones: si quedó a favor, resta. Manda el
+    /// signo de `value` y no el nativo: con la devolución en otra moneda, los dos pueden ir al revés.
+    func magnitude(_ value: Double, of tx: TransactionItem) -> Double {
+        isRefundedExpense(tx) ? 0 - value : abs(value)
+    }
+
+    /// `true` si hay algún gasto con devoluciones enlazadas.
+    var hasRefunds: Bool { !linkedRefunds.isEmpty }
+
+    /// Solo las devoluciones, sin el neteo de grupos. Es lo que usan las cifras de UNA cuenta (su ficha y su tarjeta en
+    /// «Solo gastos»), que cuentan enteros los gastos de grupo.
+    var refundsOnly: GroupBridgeStatsAdjustment {
+        var ajustes = refundedExpenses
+        for id in linkedRefunds {
+            ajustes[id] = AdjustedAmounts(native: 0, preferred: 0, approximatePreferred: 0)
+        }
+        return GroupBridgeStatsAdjustment(
+            adjustedReal: ajustes, suppressed: linkedRefunds,
+            refundedExpenses: refundedExpenses, linkedRefunds: linkedRefunds)
+    }
+
+    /// La duda de `amount(_:)`, en la divisa del movimiento: lo que salió de convertir una devolución que llegó en otra
+    /// moneda con una tasa aproximada. 0 en todo lo demás, que en su propia divisa es exacto.
+    func approximateNativeMagnitude(_ tx: TransactionItem) -> Double {
+        adjustedReal[tx.persistentModelID]?.approximateNative ?? 0
     }
 
     /// Hermano de `amountInPreferredCurrency(_:)` para el **numerador** de
@@ -185,11 +239,15 @@ struct GroupBridgeStatsAdjustment {
     ///
     /// - Parameter converter: solo se consulta para reconvertir una pata cuyo importe guardado no se
     ///   puede creer (ver `storedPreferred(_:isUsableIn:)`). En el caso normal no se llama nunca.
+    ///
+    /// - Parameter refundRows: las filas con `refundBagID` de TODO el historial, sin las que esperan su borrado. `nil` = se
+    ///   buscan en `transactions` (tests, y el respaldo si la lectura falla).
     static func build(
         from transactions: [TransactionItem],
         loanToGroupsSubcatIDs: Set<PersistentIdentifier> = [],
         personLoanLegIDs: Set<PersistentIdentifier> = [],
         saleRepaymentIDs: Set<PersistentIdentifier> = [],
+        refundRows: [TransactionItem]? = nil,
         converter: CurrencyConverting = CurrencyConverter.shared
     ) -> GroupBridgeStatsAdjustment {
         // Agrupar SOLO gastos bridgeados. Settlements usan `splitSettlementID` (splitExpenseID nil)
@@ -273,8 +331,95 @@ struct GroupBridgeStatsAdjustment {
             suppressed.insert(id)
         }
 
+        // Devoluciones de un gasto (propuesta E). Lo que ya está fuera de las estadísticas (préstamos, ventas, patas de
+        // préstamo de un grupo) no es gasto ni devolución de nadie.
+        let refunds = refundAmounts(in: refundRows ?? transactions, excluding: suppressed, converter: converter)
+        for (id, refunded) in refunds.expenses {
+            if let mine = adjustedReal[id] {
+                // También es un gasto de grupo: a tu parte del grupo se le resta lo que te devolvieron.
+                adjustedReal[id] = AdjustedAmounts(
+                    native: BolsaDelGastoLogic.limpio(mine.native + refunded.refundedNative),
+                    preferred: BolsaDelGastoLogic.limpio(mine.preferred + refunded.refundedPreferred),
+                    approximatePreferred: mine.approximatePreferred + refunded.refundedApproximatePreferred,
+                    approximateNative: refunded.amounts.approximateNative)
+            } else {
+                adjustedReal[id] = refunded.amounts
+            }
+        }
+        for id in refunds.linked {
+            adjustedReal[id] = AdjustedAmounts(native: 0, preferred: 0, approximatePreferred: 0)
+            suppressed.insert(id)
+        }
+
         return GroupBridgeStatsAdjustment(
-            adjustedReal: adjustedReal, suppressed: suppressed, saleRepayments: saleRepaymentIDs)
+            adjustedReal: adjustedReal, suppressed: suppressed, saleRepayments: saleRepaymentIDs,
+            refundedExpenses: refunds.expenses.mapValues(\.amounts), linkedRefunds: refunds.linked)
+    }
+
+    /// Un gasto con devoluciones: lo que le queda y, aparte, lo devuelto (para sumarlo sobre el neteo de grupos).
+    private struct RefundedExpense {
+        let amounts: AdjustedAmounts
+        let refundedNative: Double
+        let refundedPreferred: Double
+        let refundedApproximatePreferred: Double
+    }
+
+    /// «Mi parte» de cada gasto con devoluciones y las devoluciones que se apartan. Una unión sin gasto no sale: su
+    /// devolución sigue restando por su cuenta.
+    private static func refundAmounts(
+        in rows: [TransactionItem], excluding excluded: Set<PersistentIdentifier>, converter: CurrencyConverting
+    ) -> (expenses: [PersistentIdentifier: RefundedExpense], linked: Set<PersistentIdentifier>) {
+        var byBag: [String: [PersistentIdentifier: TransactionItem]] = [:]
+        for tx in rows {
+            guard let bag = tx.refundBagID, !bag.isEmpty, tx.balanceAdjustmentType == nil,
+                  !excluded.contains(tx.persistentModelID) else { continue }
+            byBag[bag, default: [:]][tx.persistentModelID] = tx
+        }
+        var expenses: [PersistentIdentifier: RefundedExpense] = [:]
+        var linked: Set<PersistentIdentifier> = []
+        for members in byBag.values {
+            guard let split = BolsaDelGastoLogic.reparto(members.map { id, tx in
+                BolsaDelGastoLogic.Fila(
+                    id: id, importe: tx.amount, fecha: tx.date, desempate: tx.syncID?.uuidString ?? "")
+            }), let expense = members[split.gasto.id] else { continue }
+            let target = expense.preferredCurrencyCode
+            let own = preferredContribution(of: expense, in: target, converter: converter)
+            var native = 0.0, nativeDoubt = 0.0, preferred = 0.0, preferredDoubt = 0.0
+            for refund in split.devoluciones.compactMap({ members[$0.id] }) {
+                let inExpenseCurrency = refundInExpenseCurrency(refund, expense: expense, converter: converter)
+                native += inExpenseCurrency.value
+                nativeDoubt += inExpenseCurrency.approximateMagnitude
+                if refund.currencyCode == expense.currencyCode {
+                    // En la moneda del gasto vale lo que vale el gasto: devolverlo entero deja 0, no el cambio de un mes.
+                    let share = refund.amount / expense.amount
+                    preferred += own.value * share
+                    preferredDoubt += abs(own.approximateMagnitude * share)
+                } else {
+                    // En otra moneda, con el cambio del día en que llegó.
+                    let arrived = preferredContribution(of: refund, in: target, converter: converter)
+                    preferred += arrived.value
+                    preferredDoubt += arrived.approximateMagnitude
+                }
+                linked.insert(refund.persistentModelID)
+            }
+            expenses[expense.persistentModelID] = RefundedExpense(
+                amounts: AdjustedAmounts(
+                    native: BolsaDelGastoLogic.limpio(expense.amount + native),
+                    preferred: BolsaDelGastoLogic.limpio(own.value + preferred),
+                    approximatePreferred: own.approximateMagnitude + preferredDoubt,
+                    approximateNative: nativeDoubt),
+                refundedNative: native, refundedPreferred: preferred, refundedApproximatePreferred: preferredDoubt)
+        }
+        return (expenses, linked)
+    }
+
+    /// Una devolución en la moneda de su gasto: tal cual si es la misma; si no, con el cambio del día en que llegó. La usa
+    /// también `DevolucionesService`, para que la pantalla y las estadísticas digan lo mismo.
+    static func refundInExpenseCurrency(
+        _ refund: TransactionItem, expense: TransactionItem, converter: CurrencyConverting
+    ) -> (value: Double, approximateMagnitude: Double) {
+        guard refund.currencyCode != expense.currencyCode else { return (refund.amount, 0) }
+        return preferredContribution(of: refund, in: expense.currencyCode, converter: converter)
     }
 
     /// Lo que UNA pata aporta al importe sintetizado, en `target`, y la magnitud dudosa que lleva.
@@ -328,7 +473,23 @@ struct GroupBridgeStatsAdjustment {
             loanToGroupsSubcatIDs: GroupBridgeSystemEntities.loanToGroupsSubcategoryIDs(context: context),
             personLoanLegIDs: sinIngresoNiGasto.todas,
             saleRepaymentIDs: sinIngresoNiGasto.ventas,
+            refundRows: linkedRows(context: context),
             converter: converter
         )
+    }
+
+    /// Las filas con unión de todo el historial, menos las que esperan su borrado con «Deshacer». Una sola consulta: casi
+    /// siempre vuelve vacía. `nil` si falla, y entonces se buscan en las filas recibidas.
+    @MainActor
+    private static func linkedRows(context: ModelContext) -> [TransactionItem]? {
+        do {
+            let rows = try context.fetch(FetchDescriptor<TransactionItem>(predicate: #Predicate { $0.refundBagID != nil }))
+            return RecordPendingDeletion.shared.visible(rows.filter { !$0.isDeleted })
+        } catch {
+            #if DEBUG
+            print("GroupBridgeStatsAdjustment: Error: fetching refund links: \(error)")
+            #endif
+            return nil
+        }
     }
 }

@@ -324,9 +324,9 @@ final class ChatSuggestionsLLMService {
                 splitSettlementID: tx.splitSettlementID,
                 includeGroupsToggle: includeGroupTransactions
             ) else { continue }
-            let amount = abs(CashFlowCalculator.resolvedAmount(
+            let amount = adjustment.magnitude(CashFlowCalculator.resolvedAmount(
                 tx, currencyCode: currencyCode, adjustment: adjustment, converter: converter
-            ).value)
+            ).value, of: tx)
             let isIncome = TransactionClassificationLogic.isIncome(tx)
             if isIncome {
                 sums.totalIncome += amount

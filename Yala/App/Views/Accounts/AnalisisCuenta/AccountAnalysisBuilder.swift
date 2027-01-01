@@ -11,8 +11,8 @@
 //    cifra de la tarjeta. Solo se le pone el suavizado de la curva del Panel en períodos largos, que no toca los últimos
 //    14 puntos. `TrendDataProcessor` no vale aquí: deja fuera la cuenta archivada y valora a la tasa de cada cierre.
 //  - **El flujo y las categorías salen de `CashFlowCalculator` y `TopSpendingCategoriesCalculator`**, los del Panel, en la
-//    divisa de la cuenta y sin ajuste de Grupos: lo gastado de la tarta es lo gastado de la tarjeta en «solo gastos»
-//    (`AccountSpendingLogic`), con su trozo «Sin categoría».
+//    divisa de la cuenta y sin ajuste de Grupos (solo el de las devoluciones, `refundsOnly`): lo gastado de la tarta es
+//    lo gastado de la tarjeta en «solo gastos» (`AccountSpendingLogic`), con su trozo «Sin categoría».
 //  - **La comparación es contra el período anterior hasta hoy** (`DateAlignmentHelper.alignedPreviousInterval`, la regla
 //    de Estadísticas). Con «Todo el tiempo» no hay anterior.
 //
@@ -55,6 +55,7 @@ enum AccountAnalysisBuilder {
         isExpensesOnlyMode: Bool,
         now: Date = .now,
         calendar: Calendar = .current,
+        adjustment: GroupBridgeStatsAdjustment = .none,
         converter: CurrencyConverting = CurrencyConverter.shared
     ) -> AccountAnalysis {
         let grouping = cashFlowGrouping(for: period)
@@ -62,10 +63,12 @@ enum AccountAnalysisBuilder {
         // recorte, «Entradas y salidas» sumaba la historia entera de la cuenta.
         let cashFlow = CashFlowCalculator.calculateCashFlow(
             transactions: transactions.filter { interval.contains($0.date) }, interval: interval, grouping: grouping,
-            currencyCode: currencyCode, converter: converter
+            currencyCode: currencyCode, adjustment: adjustment,
+            converter: converter
         )
         let categories = TopSpendingCategoriesCalculator.calculateTopSpending(
-            transactions: transactions, interval: interval, currencyCode: currencyCode, converter: converter
+            transactions: transactions, interval: interval, currencyCode: currencyCode, adjustment: adjustment,
+            converter: converter
         )
 
         var previousCashFlowAmount: Double?
@@ -77,12 +80,14 @@ enum AccountAnalysisBuilder {
             let inPrevious = transactions.filter { previous.contains($0.date) }
             let previousFlow = CashFlowCalculator.calculateCashFlow(
                 transactions: inPrevious, interval: previous, grouping: grouping,
-                currencyCode: currencyCode, converter: converter
+                currencyCode: currencyCode, adjustment: adjustment,
+            converter: converter
             )
             previousCashFlowAmount = isExpensesOnlyMode ? previousFlow.totalExpense : previousFlow.netFlow
             previousCashFlowIsApproximate = previousFlow.isApproximate(showing: isExpensesOnlyMode ? .expense : .balance)
             previousSpent = TopSpendingCategoriesCalculator.calculateTopSpending(
-                transactions: inPrevious, interval: previous, currencyCode: currencyCode, converter: converter
+                transactions: inPrevious, interval: previous, currencyCode: currencyCode, adjustment: adjustment,
+            converter: converter
             ).reduce(0) { $0 + $1.amount }
         }
 

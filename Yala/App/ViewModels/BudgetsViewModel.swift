@@ -1026,7 +1026,8 @@ final class BudgetsViewModel {
         // Monto nativo YA neteado a `-myShare` para la pata real Caso A (identidad en el resto).
         let native = adjustment.amount(tx)
         if tx.currencyCode == budgetCurrencyCode {
-            return (native, 0)
+            // Exacto, salvo lo que restó una devolución que llegó en otra moneda con una tasa aproximada.
+            return (native, adjustment.approximateNativeMagnitude(tx))
         }
         let resolvedConverter = converter ?? CurrencyConverter.shared
         let outcome = resolvedConverter.convertCheckedWithLatestRate(
@@ -1035,7 +1036,12 @@ final class BudgetsViewModel {
             to: budgetCurrencyCode
         )
         let value = NSDecimalNumber(decimal: outcome.amount).doubleValue
-        return (value, outcome.quality.isExact ? 0 : abs(value))
+        let ownDoubt = outcome.quality.isExact ? 0 : abs(value)
+        let nativeDoubt = adjustment.approximateNativeMagnitude(tx)
+        guard nativeDoubt > 0 else { return (value, ownDoubt) }
+        let doubt = resolvedConverter.convertCheckedWithLatestRate(
+            Decimal(nativeDoubt), from: tx.currencyCode, to: budgetCurrencyCode).amount
+        return (value, ownDoubt + NSDecimalNumber(decimal: doubt).doubleValue)
     }
 
     // MARK: - Budget Status Determination

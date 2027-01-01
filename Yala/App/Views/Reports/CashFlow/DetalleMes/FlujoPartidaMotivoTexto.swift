@@ -30,9 +30,14 @@ extension L10n {
         private static func s(_ key: String) -> String { string("flujoPartidaMotivo.\(key)") }
 
         /// El nombre de un motivo: «Tipo de cambio», «Ajustes de saldo», «Transferencias con cuentas que no suman»,
-        /// «Parte de gastos de grupo que no es tuya», «Lo que te devuelven de una venta» (`LoteDinero3.strings`).
+        /// «Parte de gastos de grupo que no es tuya», «Lo que te devuelven de una venta» (`LoteDinero3.strings`),
+        /// «Devoluciones de tus gastos» (`DevolucionesECalculo.strings`).
         static func motivo(_ motivo: FlujoPartidaDeSaldo.Motivo) -> String {
-            motivo == .ventas ? L10n.LoteDinero3.partidaVentas : s(FlujoPartidaMotivoLogica.clave(motivo))
+            switch motivo {
+            case .ventas: L10n.LoteDinero3.partidaVentas
+            case .devoluciones: L10n.DevolucionesECalculo.partida
+            default: s(FlujoPartidaMotivoLogica.clave(motivo))
+            }
         }
         /// «Otros movimientos del saldo»: la fila con dos o más motivos.
         static var varios: String { s("several") }
@@ -40,6 +45,14 @@ extension L10n {
         static var verReparto: String { s("showBreakdown") }
         /// Pista de VoiceOver de la fila con el reparto abierto.
         static var ocultarReparto: String { s("hideBreakdown") }
+    }
+
+    /// Los textos del cálculo de las devoluciones de un gasto (propuesta E), en su tabla propia.
+    enum DevolucionesECalculo {
+        static let tabla = "DevolucionesECalculo"
+
+        /// «Devoluciones de tus gastos»: lo que mueve el saldo y el flujo ya descontó del gasto.
+        static var partida: String { FlujoPartidaMotivo.string("devolucionesECalculo.partida", tabla: tabla) }
     }
 
     /// Los textos del lote de dinero 3 (YAL-740), en su tabla propia.

@@ -739,7 +739,14 @@ final class CashFlowPlanViewModel {
             context: modelContext, divisa: currencyCode, converter: converter, ahora: now, ultimoMes: lastMonth,
             cuentasDelSaldo: cuentasDelSaldo, calendar: calendar
         )
-        let prestamosFechados = fechadosConPersonas + devoluciones
+        // Las devoluciones de un gasto con fecha por delante: suben el cierre y tampoco son ingreso.
+        let devolucionesDeGastos = scope.map {
+            DevolucionesEnFlujo.fechados(
+                $0.transactions, divisa: currencyCode, adjustment: adjustment, converter: converter, ahora: now,
+                hasta: PrestamosLogic.finDelMes(lastMonth, calendar: calendar), cuentasDelSaldo: cuentasDelSaldo,
+                calendar: calendar)
+        } ?? []
+        let prestamosFechados = fechadosConPersonas + devoluciones + devolucionesDeGastos
         projection = CashFlowProjectionCalculator.calculate(
             plan: plan,
             lines: lines,
@@ -880,7 +887,14 @@ final class CashFlowPlanViewModel {
                 context: modelContext, divisa: currencyCode, converter: converter, ahora: now, ultimoMes: lastMonth,
                 cuentasDelSaldo: cuentasDelSaldo, calendar: calendar
             )
-            let prestamosFechados = fechadosConPersonas + devoluciones
+            // Las devoluciones de un gasto con fecha por delante: suben el cierre y tampoco son ingreso.
+            let devolucionesDeGastos = scope.map {
+                DevolucionesEnFlujo.fechados(
+                    $0.transactions, divisa: currencyCode, adjustment: adjustment, converter: converter, ahora: now,
+                    hasta: PrestamosLogic.finDelMes(lastMonth, calendar: calendar), cuentasDelSaldo: cuentasDelSaldo,
+                    calendar: calendar)
+            } ?? []
+            let prestamosFechados = fechadosConPersonas + devoluciones + devolucionesDeGastos
             try await cesion.ceder()
 
             // Los movimientos de lo real y de la historia, por tramos (lo más caro del cálculo: ~210 ms en el teléfono).

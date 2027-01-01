@@ -653,6 +653,8 @@ struct AccountDetailSheet: View {
         guard !isStale else { return }
         // Lo que espera su borrado con «Deshacer» no cuenta en la ficha (`RecordPendingDeletion`).
         let transactions = RecordPendingDeletion.shared.visible(shown.transactions ?? [])
+        // Un gasto con devoluciones cuenta «mi parte»; el saldo y los movimientos siguen con el importe real.
+        let refunds = GroupBridgeStatsAdjustment.build(from: [], context: modelContext).refundsOnly
         let entries = transactions.map { tx in
             AccountDetailCalculator.Entry(
                 id: String(describing: tx.persistentModelID),
@@ -663,7 +665,8 @@ struct AccountDetailSheet: View {
                 categoryName: tx.category?.name,
                 categoryColorHex: tx.category?.colorHex,
                 categoryIsIncome: tx.category?.isIncome,
-                title: Self.title(for: tx)
+                title: Self.title(for: tx),
+                spendingAmount: refunds.isAdjusted(tx) ? refunds.amount(tx) : nil
             )
         }
         let interval = periodoVigente.intervalo
@@ -674,7 +677,7 @@ struct AccountDetailSheet: View {
             let miembros = cardMembers
             gastadoEnElPeriodo = AccountSpendingLogic.spentByAccount(
                 miembros.flatMap { RecordPendingDeletion.shared.visible($0.transactions ?? []) },
-                accounts: miembros.map(\.persistentModelID), in: interval, key: \.persistentModelID)
+                accounts: miembros.map(\.persistentModelID), in: interval, adjustment: refunds, key: \.persistentModelID)
             result = AccountDetailCalculator.Summary(
                 moneyIn: result.moneyIn,
                 moneyOut: result.moneyOut,
@@ -697,6 +700,7 @@ struct AccountDetailSheet: View {
             isExpensesOnlyMode: isExpensesOnlyMode,
             now: now,
             calendar: calendar,
+            adjustment: refunds,
             converter: currencyConverter
         )
         reconciliation = AccountDetailCalculator.reconciliation(entries: entries, interval: interval, calendar: calendar)

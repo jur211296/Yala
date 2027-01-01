@@ -944,7 +944,8 @@ enum WidgetDataCache {
 
             // Build widget transactions (last 10 for display, from recent 90 days, excluyendo cuentas excluidas de stats)
             widgetTransactions = Array(eligibleRecentTransactions.prefix(10)).map { tx in
-                widgetTransaction(tx, currencyCode: preferredCurrency, converter: converter)
+                widgetTransaction(
+                    tx, currencyCode: preferredCurrency, adjustment: adjustment.refundsOnly, converter: converter)
             }
             return true
         }
@@ -1410,14 +1411,16 @@ enum WidgetDataCache {
     /// emergencia del widget (`WidgetDataService.buildPeriodSummary`) suma este campo, y la fila no
     /// viaja con la divisa en que se guardó. Así no hace falta un campo nuevo en el DTO, que está
     /// duplicado en dos targets. `isExchangeRateProvisional` dice si ESA resolución es aproximada.
+    /// Con `adjustment` (`refundsOnly`), un gasto con devoluciones lleva ahí «mi parte» y su devolución, 0.
     /// El widget de últimos registros pinta el importe nativo y no lee ninguno de los dos.
     static func widgetTransaction(
         _ tx: TransactionItem,
         currencyCode: String,
+        adjustment: GroupBridgeStatsAdjustment = .none,
         converter: CurrencyConverting = CurrencyConverter.shared
     ) -> WidgetTransaction {
         let resolved = CashFlowCalculator.resolvedAmount(
-            tx, currencyCode: currencyCode, adjustment: .none, converter: converter
+            tx, currencyCode: currencyCode, adjustment: adjustment, converter: converter
         )
         return WidgetTransaction(
             id: tx.persistentModelID.hashValue.description,

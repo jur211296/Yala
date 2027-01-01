@@ -77,10 +77,10 @@ struct PivotTableCalculator {
             let rowCurrencies = Set((currentTxns + previousTxns).map { normalizeCurrencyCode($0.currencyCode) })
             let convertsCard = key.isAccountCard && rowCurrencies.count > 1
             let useOriginalAmount = dimension == .divisa || (dimension == .cuenta && !convertsCard)
-            // Cada importe con la parte que salió de una tasa dudosa (cero en nativo: ahí no hay conversión).
+            // Cada importe con la parte que salió de una tasa dudosa (en nativo, solo la de una devolución en otra moneda).
             let resolvedOf: (TransactionItem) -> (value: Double, approximateMagnitude: Double) = { tx in
                 useOriginalAmount
-                    ? (adjustment.amount(tx), 0)
+                    ? (adjustment.amount(tx), adjustment.approximateNativeMagnitude(tx))
                     : CashFlowCalculator.resolvedAmount(
                         tx, currencyCode: preferredCurrency, adjustment: adjustment, converter: converter
                     )

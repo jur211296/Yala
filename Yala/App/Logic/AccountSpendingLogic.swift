@@ -26,30 +26,38 @@ enum AccountSpendingLogic {
     }
 
     /// Lo que el registro aporta a lo gastado, o `nil` si no cuenta. Positivo para un gasto, negativo para una
-    /// devolución.
-    nonisolated static func spending(amount: Double, adjustmentType: String?, categoryIsIncome: Bool?) -> Double? {
+    /// devolución. `adjusted` es lo que cuenta si no es su importe («mi parte» de un gasto con devoluciones): de qué lado cae
+    /// lo decide siempre `amount`, o un gasto sin categoría al que devolvieron de más pasaría a ingreso.
+    nonisolated static func spending(
+        amount: Double, adjusted: Double? = nil, adjustmentType: String?, categoryIsIncome: Bool?
+    ) -> Double? {
         guard countsAsSpending(adjustmentType: adjustmentType, categoryIsIncome: categoryIsIncome, amount: amount)
         else { return nil }
-        return -amount
+        return -(adjusted ?? amount)
     }
 
     /// Lo gastado por cada cuenta de `accounts` en `interval`, en la moneda de la cuenta. Es lo que enseña la tarjeta de
-    /// cuenta del Panel en modo «solo gastos». `key` identifica la cuenta (en producción, su `persistentModelID`).
+    /// cuenta del Panel en modo «solo gastos». Un gasto con devoluciones cuenta «mi parte» en su cuenta y en su fecha
+    /// (`adjustment.refundsOnly`: los gastos de grupo siguen enteros aquí). `key` identifica la cuenta (en producción, su
+    /// `persistentModelID`).
     static func spentByAccount<Key: Hashable>(
         _ transactions: [TransactionItem],
         accounts: [Key],
         in interval: DateInterval,
+        adjustment: GroupBridgeStatsAdjustment = .none,
         key: (Account) -> Key
     ) -> [Key: Double] {
         var result: [Key: Double] = [:]
         for account in accounts { result[account] = 0 }
+        let refunds = adjustment.refundsOnly
         for transaction in transactions {
             guard let account = transaction.account else { continue }
             let accountKey = key(account)
             guard let previous = result[accountKey] else { continue }
-            guard interval.contains(transaction.date) else { continue }
+            guard interval.contains(transaction.date), !refunds.isSuppressed(transaction) else { continue }
             guard let spent = spending(
                 amount: transaction.amount,
+                adjusted: refunds.amount(transaction),
                 adjustmentType: transaction.balanceAdjustmentType,
                 categoryIsIncome: transaction.category?.isIncome
             ) else { continue }

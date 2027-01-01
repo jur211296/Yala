@@ -242,7 +242,10 @@ enum ProjectedFlowBuilder {
                     if loan.esAproximado { repaymentIsApproximate = true }
                 }
                 // Los préstamos y abonos ya apuntados con fecha por delante (YAL-698): como los de arriba, solo el saldo.
-                for dated in ProjectedFlowBuilder.datedLoanRecords(inputs, context: context) {
+                // Y las devoluciones de un gasto con fecha por delante (`DevolucionesEnFlujo`), igual.
+                let porDelante = ProjectedFlowBuilder.datedLoanRecords(inputs, context: context)
+                    + ProjectedFlowBuilder.datedRefunds(inputs)
+                for dated in porDelante {
                     let entra = max(dated.importe, 0), sale = max(-dated.importe, 0)
                     flows[dated.dia, default: DayFlow()] += DayFlow(income: entra, expense: sale)
                     repaymentIncome[dated.dia, default: 0] += entra
@@ -456,6 +459,16 @@ enum ProjectedFlowBuilder {
         ) { tx in
             !inputs.hasSessionFilters || inputs.countedTransactions.contains { $0 === tx }
         }
+    }
+
+    /// Las devoluciones de un gasto con fecha por delante, en su día (`DevolucionesEnFlujo`, la pieza del Flujo de caja).
+    static func datedRefunds(_ inputs: Inputs) -> [PrestamosEnFlujo.Fechado] {
+        guard let last = inputs.days.last,
+              let end = inputs.calendar.date(byAdding: .day, value: 1, to: last) else { return [] }
+        return DevolucionesEnFlujo.fechados(
+            inputs.countedTransactions, divisa: inputs.currencyCode, adjustment: inputs.adjustment,
+            converter: inputs.converter, ahora: inputs.today, hasta: end.addingTimeInterval(-1),
+            cuentasDelSaldo: inputs.paymentFilter.accounts, calendar: inputs.calendar)
     }
 
     // MARK: - Movimientos ya fechados

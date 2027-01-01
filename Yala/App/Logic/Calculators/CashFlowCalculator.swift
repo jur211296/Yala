@@ -131,10 +131,13 @@ struct CashFlowCalculator {
         // Esta rama NO pregunta al `adjustment` por la duda: el número se acaba de reconvertir desde
         // el nativo, así que su calidad es la de ESA conversión y no la de las tasas con las que se
         // sellaron las patas.
-        return reconverted(
-            adjustment.amount(tx), from: tx.currencyCode, to: currencyCode, on: tx.date,
-            converter: converter
-        )
+        // Salvo la de una devolución en otra moneda, que se convirtió antes para restarla y ya va dentro del nativo.
+        let native = adjustment.amount(tx)
+        let result = reconverted(native, from: tx.currencyCode, to: currencyCode, on: tx.date, converter: converter)
+        let nativeDoubt = adjustment.approximateNativeMagnitude(tx)
+        guard nativeDoubt > 0 else { return result }
+        let doubt = reconverted(nativeDoubt, from: tx.currencyCode, to: currencyCode, on: tx.date, converter: converter)
+        return (result.value, result.approximateMagnitude + abs(doubt.value))
     }
 
     /// `true` si el importe de `tx` en `currencyCode` se LEE del guardado
