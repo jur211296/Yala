@@ -236,7 +236,10 @@ enum GroupBalanceService {
             }
         }
 
-        return result
+        // El orden del `Dictionary` cambia de una vez a otra: sin esto, la lista de deudas salía en otro orden al reabrir.
+        return result.sorted {
+            ($0.fromMemberID, $0.toMemberID, $0.currencyCode) < ($1.fromMemberID, $1.toMemberID, $1.currencyCode)
+        }
     }
 
     // MARK: - Global Summary
