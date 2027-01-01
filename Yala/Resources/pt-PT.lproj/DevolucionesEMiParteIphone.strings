@@ -1,0 +1,21 @@
+/* «Mi parte» de un gasto con devoluciones (propuesta E, pieza 8). */
+
+"devolucion.miParte.titulo" = "A minha parte";
+"devolucion.miParte.monto %@" = "A minha parte %@";
+"devolucion.miParte.pagado" = "Total pago";
+"devolucion.miParte.pagadoCon %@" = "Total pago com %@";
+"devolucion.miParte.devuelto" = "Devolveram-te";
+"devolucion.miParte.una" = "1 reembolso";
+"devolucion.miParte.varias %d" = "%d reembolsos";
+"devolucion.miParte.deMas %@" = "Devolveram-te %@ a mais do que pagaste.";
+"devolucion.miParte.cuentaEn %1$@ %2$@" = "A tua parte é o que conta em %1$@ (%2$@).";
+"devolucion.miParte.delGasto" = "Da despesa";
+"devolucion.miParte.baja %@" = "Reduz a tua parte dessa despesa (%@). Não conta como receita.";
+"devolucion.miParte.quitar" = "Remover desta despesa";
+"devolucion.miParte.quitar.pregunta" = "Remover desta despesa?";
+"devolucion.miParte.quitar.mensaje %@" = "Fica como receita em «%@». O teu saldo não muda.";
+"devolucion.miParte.quitar.boton" = "Remover";
+"devolucion.miParte.fallo" = "Não foi possível remover. Tenta de novo.";
+"devolucion.miParte.de %@" = "de %@";
+"devolucion.miParte.otra" = "Para adicionar outro, regista a receita e escolhe esta despesa.";
+"devolucion.miParte.tipo" = "Reembolso";

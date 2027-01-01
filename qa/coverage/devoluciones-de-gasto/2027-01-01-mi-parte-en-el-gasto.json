@@ -1,0 +1,18 @@
+{
+  "scenarioIDs": [
+    "2027-01-01-mi-parte-en-un-gasto-con-devoluciones"
+  ],
+  "coverage": "unit:YalaTests/DevolucionesEMiParte/DevolucionesEMiParteTests — 2027-01-01 (YAL-927): 100 con 85 devueltos deja 15, quitar una devolución recalcula y no mueve el dinero, unión sin gasto o sin devoluciones, otra moneda con «≈», VoiceOver y los 16 idiomas; xcuitest:YalaUITests/DevolucionesEMiParte/MiParteGastoUITests — la fila y el detalle dicen «Mi parte», abrir la lista, quitar una y ver el cálculo nuevo, ir de la devolución a su gasto y un gasto suelto sin cambios.",
+  "lastVerified": "2027-01-01",
+  "codeGlobs": [
+    "Yala/App/Logic/Devoluciones/UnionDelGasto.swift",
+    "Yala/App/Views/Records/Devoluciones/MiParteGastoView.swift",
+    "Yala/App/Views/Records/TransactionDetailSheet.swift",
+    "Yala/App/Views/Records/Components/RecordRowView.swift",
+    "Yala/Services/DevolucionesService.swift",
+    "Yala/Utils/L10n+DevolucionesEMiParteIphone.swift",
+    "Yala/Seed/DevSeedBudgetRefund.swift",
+    "YalaTests/DevolucionesEMiParte/**",
+    "YalaUITests/DevolucionesEMiParte/**"
+  ]
+}

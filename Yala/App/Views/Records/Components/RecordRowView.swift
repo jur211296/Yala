@@ -35,12 +35,15 @@ struct RecordRowView: View {
         // puede volver a pintarse con el registro ya borrado: leerlo aborta la app. Mismo caso que la Bandeja (card f8rj).
         if record.isDeleted || record.modelContext == nil {
             EmptyView()
+        } else if let bolsa = record.refundBagID {
+            ConUnionDelGasto(bolsa: bolsa) { row(papel: $0?.papel(de: record)) }
         } else {
-            row
+            row(papel: nil)
         }
     }
 
-    private var row: some View {
+    /// `papel`: qué es este registro en la unión de un gasto con sus devoluciones; `nil` fuera de una.
+    private func row(papel: UnionDelGasto.Papel?) -> some View {
         Button {
             if isSelectionMode {
                 // Sin háptico aquí: ya vibra el `sensoryFeedback(.selection, trigger: isSelected)` de la marca.
@@ -59,7 +62,11 @@ struct RecordRowView: View {
                 }
 
                 // Subcategory icon with category color
-                subcategoryIcon
+                if papel?.gastoDevuelto != nil {
+                    IconoDevolucion(lado: DS.ListRow.iconSize)
+                } else {
+                    subcategoryIcon
+                }
 
                 // Text content - reordered: Note, Subcategory • Account
                 VStack(alignment: .leading, spacing: 3) { // DS: intentional non-token value
@@ -71,20 +78,14 @@ struct RecordRowView: View {
                             .lineLimit(conceptLineLimit)
 
                         // Line 2: Category • Account (Compact)
-                        let categoryName = RecordRowPresentationLogic.categoryCaption(
-                            record.subcategory?.name ?? record.category?.name ?? L10n.Common.uncategorized,
-                            adjustmentType: record.balanceAdjustmentType, splitLinesRaw: record.splitLinesRaw)
-                        let accountName = displayedAccountName ?? ""
-
-                        Text("\(categoryName) • \(accountName)")
+                        // En una devolución, de qué gasto es: la cuenta ya no cabría.
+                        Text(nombreDeDevolucion(papel) ?? "\(categoryName) • \(displayedAccountName ?? "")")
                             .font(DS.Typography.caption)
                             .foregroundStyle(.secondary)
-                            .lineLimit(1)
+                            .lineLimit(papel?.gastoDevuelto == nil ? 1 : conceptLineLimit)
                     } else {
                         // Fallback: Line 1 = Category
-                        Text(RecordRowPresentationLogic.categoryCaption(
-                            record.subcategory?.name ?? record.category?.name ?? L10n.Common.uncategorized,
-                            adjustmentType: record.balanceAdjustmentType, splitLinesRaw: record.splitLinesRaw))
+                        Text(nombreDeDevolucion(papel) ?? categoryName)
                             .font(DS.Typography.label)
                             .foregroundStyle(.primary)
                             .lineLimit(conceptLineLimit)
@@ -120,7 +121,7 @@ struct RecordRowView: View {
                         value: shownAmount,
                         currencyCode: record.currencyCode,
                         font: DS.Typography.headline, secondaryFont: DS.Typography.caption,
-                        tint: .color(amountColor),
+                        tint: .color(papel?.gastoDevuelto == nil ? amountColor : Color.amountTint(isIncome: true)),
                         forceFullPrecision: true
                     )
 
@@ -135,7 +136,9 @@ struct RecordRowView: View {
                                 .padding(.vertical, DS.Spacing.xxs)
                                 .background(Capsule().fill(Color.secondary.opacity(0.1)))
                         }
-                        if record.subcategory != nil, showsNeedPill {
+                        if let cifras = papel?.cifras {
+                            miPartePill(cifras)
+                        } else if papel == nil, record.subcategory != nil, showsNeedPill {
                             needIndicator(for: record.effectiveNeed)
                         }
                     }
@@ -149,25 +152,27 @@ struct RecordRowView: View {
         .pointerHighlight(cornerRadius: DS.Radius.card)
         // La etiqueta lleva siempre la fecha (decisión 60 de 2.3), también en el modo duplicados: ahí ya no se le suma
         // `dateCaption`, que diría la misma fecha dos veces.
-        .accessibilityLabel(accessibilityDescription)
+        .accessibilityLabel(accessibilityDescription(papel))
         .accessibilityIdentifier("record_row")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     // MARK: - Accessibility
 
-    private var accessibilityDescription: String {
-        Self.accessibilityDescription(for: record, appPreferences: appPreferences, groupName: groupNameForRealLeg)
+    private func accessibilityDescription(_ papel: UnionDelGasto.Papel?) -> String {
+        Self.accessibilityDescription(
+            for: record, appPreferences: appPreferences, groupName: groupNameForRealLeg, papel: papel)
     }
 
     /// La etiqueta de VoiceOver de la fila. El importe va SIEMPRE en la divisa del registro, como el texto visible: con la
     /// preferida, un gasto de 9.064.482 ₫ se leía «S/ 9.064.482,03» (card cvlu). Estática para fijarla con un registro de
     /// verdad en `RecordRowAccessibilityCurrencyTests`.
     /// `groupName`: la cápsula del grupo que la fila pinta junto al importe (pata de tu cuenta, entrada de una recarga).
+    /// `papel`: en un gasto con devoluciones se lee también «Mi parte»; una devolución dice de qué gasto es, no «Gasto».
     /// `locale`: el de la fecha que cierra la etiqueta (decisión 60 de 2.3); inyectable para fijarlo en los tests.
     static func accessibilityDescription(
         for record: TransactionItem, appPreferences: AppPreferences, groupName: String? = nil,
-        locale: Locale = AppLocale.current
+        papel: UnionDelGasto.Papel? = nil, locale: Locale = AppLocale.current
     ) -> String {
         let isTransfer = record.balanceAdjustmentType == TransactionItem.adjustmentTypeTransfer
         // Un ajuste de saldo no es gasto ni ingreso: sin tipo y con el signo en el importe.
@@ -181,13 +186,18 @@ struct RecordRowView: View {
         case .income: .income
         case .transfer: .transfer
         }
+        let importe = appPreferences.currencyHablada(
+            isBalanceAdjustment ? record.amount : abs(record.amount), currencyCode: record.currencyCode)
+        let miParte = papel?.cifras.map {
+            DevolucionesEMiParteText.monto(appPreferences.currencyHablada(
+                $0.resumen.miParte, currencyCode: record.currencyCode, forceFullPrecision: true,
+                isEstimate: $0.miParteAproximado))
+        }
         return TransactionDetailSheetLogic.rowAccessibilityLabel(
             note: record.note,
-            kind: isBalanceAdjustment ? nil : kind.displayName,
-            amount: isBalanceAdjustment
-                ? appPreferences.currencyHablada(record.amount, currencyCode: record.currencyCode)
-                : appPreferences.currencyHablada(abs(record.amount), currencyCode: record.currencyCode),
-            category: (record.subcategory?.name ?? record.category?.name).map {
+            kind: isBalanceAdjustment || papel?.gastoDevuelto != nil ? nil : kind.displayName,
+            amount: [importe, miParte].compactMap(\.self).joined(separator: ", "),
+            category: papel?.gastoDevuelto.map { DevolucionesEIngresoText.nombre(de: TarjetaDevolucionView.nombre(de: $0)) } ?? (record.subcategory?.name ?? record.category?.name).map {
                 RecordRowPresentationLogic.categoryCaption(
                     $0, adjustmentType: record.balanceAdjustmentType, splitLinesRaw: record.splitLinesRaw)
             },
@@ -334,6 +344,30 @@ struct RecordRowView: View {
         .padding(.horizontal, DS.Chip.paddingV)
         .padding(.vertical, DS.Spacing.xxs)
         .background(Capsule().fill(Color.secondary.opacity(0.1)))
+    }
+
+    // MARK: - Devoluciones
+
+    private var categoryName: String {
+        RecordRowPresentationLogic.categoryCaption(
+            record.subcategory?.name ?? record.category?.name ?? L10n.Common.uncategorized,
+            adjustmentType: record.balanceAdjustmentType, splitLinesRaw: record.splitLinesRaw)
+    }
+
+    /// «Devolución de gasto • Cena con amigos».
+    private func nombreDeDevolucion(_ papel: UnionDelGasto.Papel?) -> String? {
+        papel?.gastoDevuelto.map { DevolucionesEIngresoText.nombre(de: TarjetaDevolucionView.nombre(de: $0)) }
+    }
+
+    /// «Mi parte S/ 15.00», en el sitio de la necesidad.
+    private func miPartePill(_ cifras: UnionDelGasto.Cifras) -> some View {
+        Text(DevolucionesEMiParteText.monto(appPreferences.montoDeLaUnion(
+            cifras.resumen.miParte, currencyCode: record.currencyCode, aproximado: cifras.miParteAproximado)))
+            .font(DS.Typography.labelTiny)
+            .foregroundStyle(.primary)
+            .padding(.horizontal, DS.Chip.paddingV)
+            .padding(.vertical, DS.Spacing.xxs)
+            .background(Capsule().fill(theme.accent.opacity(0.12)))
     }
 
     // MARK: - Nature Indicator

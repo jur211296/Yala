@@ -84,6 +84,10 @@ struct TransactionDetailSheet: View {
     /// Grupos B (card 6): «Partir tu parte» de un registro puenteado, con la misma puerta que el puente.
     @State private var offersSplitLines = false
     @State private var showsSplitLines = false
+    /// «Te devolvieron»: la lista de devoluciones de este gasto.
+    @State private var showsDevoluciones = false
+    /// El gasto de esta devolución, abierto desde su tarjeta.
+    @State private var gastoAbierto: TransactionItem?
 
     /// Detent fijo: medium en ventana compacta / large en ventana ancha. Sin `selection` — ya no hay
     /// drag-to-edit que dispare cambios de modo.
@@ -120,17 +124,11 @@ struct TransactionDetailSheet: View {
 
     private var scrollContent: some View {
         ScrollView {
-            VStack(spacing: DS.Spacing.lg) {
-                compactHero
-                detailsCard
-                groupDeleteHint
-                if !Self.pinsFooter(dynamicTypeSize) { footerActions }
+            if let bolsa = transaction.refundBagID {
+                ConUnionDelGasto(bolsa: bolsa) { detailStack(papel: $0?.papel(de: transaction)) }
+            } else {
+                detailStack(papel: nil)
             }
-            .padding(.horizontal, DS.Spacing.xl)
-            .padding(.top, DS.Spacing.md)
-            .padding(.bottom, DS.Spacing.xl)
-            .frame(maxWidth: DS.Adaptive.readableWidth)
-            .frame(maxWidth: .infinity)
         }
         .scrollBounceBehavior(.basedOnSize)
         // Duplicar y Eliminar a la vista, al pie y fuera del scroll: se ven sin descubrir la pulsación larga ni entrar
@@ -161,11 +159,39 @@ struct TransactionDetailSheet: View {
                                      ? .editar(transaction) : .nueva(transaction),
                                      permiteDevolver: false)
         }
+        // Las dos cuelgan del scroll y no de la tarjeta: al quitar la devolución la tarjeta se va con la hoja abierta.
+        .sheet(isPresented: $showsDevoluciones) {
+            DevolucionesDelGastoSheet(gasto: transaction)
+        }
+        .abreRegistroDeLaUnion($gastoAbierto, desdeSuGasto: false)
         .sheet(isPresented: $showsSplitLines) {
             if let expenseID = transaction.splitExpenseID {
                 GroupSplitLinesSheet(splitExpenseID: expenseID) { resolveGroup() }
             }
         }
+    }
+
+    /// `papel`: qué es este registro en la unión de un gasto con sus devoluciones; `nil` fuera de una.
+    private func detailStack(papel: UnionDelGasto.Papel?) -> some View {
+        VStack(spacing: DS.Spacing.lg) {
+            compactHero(papel)
+            switch papel {
+            case .gasto(let cifras):
+                MiParteGastoView(gasto: transaction, cifras: cifras) { showsDevoluciones = true }
+            case .devolucion(let gasto):
+                DevolucionDelGastoView(devolucion: transaction, gasto: gasto) { gastoAbierto = gasto }
+            case nil:
+                EmptyView()
+            }
+            detailsCard(papel)
+            groupDeleteHint
+            if !Self.pinsFooter(dynamicTypeSize) { footerActions }
+        }
+        .padding(.horizontal, DS.Spacing.xl)
+        .padding(.top, DS.Spacing.md)
+        .padding(.bottom, DS.Spacing.xl)
+        .frame(maxWidth: DS.Adaptive.readableWidth)
+        .frame(maxWidth: .infinity)
     }
 
     // MARK: - Cuotas 2.4
@@ -261,7 +287,9 @@ struct TransactionDetailSheet: View {
     /// «Hacer recurrente» sale donde sale Duplicar (lo ofrece el mismo host) y solo en lo que se puede hacer recurrente:
     /// ni de grupo, ni transferencias o ajustes, ni lo que ya es de un recurrente (`RecurringFromRecordLogic`).
     private var offersRecurring: Bool {
-        onDuplicate != nil && RecurringFromRecordService.offersMakeRecurring(transaction)
+        // Una devolución no se repite: es de un gasto concreto.
+        onDuplicate != nil && !(transaction.refundBagID != nil && transaction.amount > 0)
+            && RecurringFromRecordService.offersMakeRecurring(transaction)
     }
 
     private var offersDuplicate: Bool { onDuplicate != nil && rowActions.canDuplicate }
@@ -536,10 +564,14 @@ struct TransactionDetailSheet: View {
 
     // MARK: - Hero compacto (badge + monto en línea, nota · fecha debajo)
 
-    private var compactHero: some View {
+    private func compactHero(_ papel: UnionDelGasto.Papel?) -> some View {
         VStack(spacing: DS.Spacing.xs) {
             HStack(spacing: DS.Spacing.sm) {
-                heroBadge
+                if papel?.gastoDevuelto != nil {
+                    IconoDevolucion(lado: DS.Icon.badgeLarge)
+                } else {
+                    heroBadge
+                }
 
                 AmountText(
                     // Con «Solo gastos», un gasto sin «-» (lote E de la auditoría 2.4).
@@ -603,9 +635,9 @@ struct TransactionDetailSheet: View {
 
     // MARK: - Details card (filas neutras, patrón TransactionSuccessView)
 
-    private var detailsCard: some View {
+    private func detailsCard(_ papel: UnionDelGasto.Papel?) -> some View {
         VStack(spacing: DS.Spacing.none) {
-            typeRow
+            typeRow(esDevolucion: papel?.gastoDevuelto != nil)
 
             if isTransfer {
                 transferAccountsRows
@@ -621,12 +653,14 @@ struct TransactionDetailSheet: View {
                 }
             }
 
-            if !isTransfer, transaction.subcategory != nil || transaction.category != nil {
+            if papel?.gastoDevuelto != nil {
+                detailRow(icon: "tag", label: L10n.Transaction.category, value: DevolucionesEIngresoText.nombre)
+            } else if !isTransfer, transaction.subcategory != nil || transaction.category != nil {
                 categoryRow
             }
 
             // La necesidad, en los gastos (en la fila va en la píldora; aquí faltaba). L8-4.
-            if transaction.subcategory != nil, showsNeed {
+            if papel?.gastoDevuelto == nil, transaction.subcategory != nil, showsNeed {
                 detailRow(
                     icon: "circle.lefthalf.filled",
                     label: L10n.Category.need,
@@ -741,9 +775,9 @@ struct TransactionDetailSheet: View {
 
     // MARK: - Rows (neutras: íconos/labels secondary, values primary)
 
-    private var typeRow: some View {
+    private func typeRow(esDevolucion: Bool) -> some View {
         AdaptiveRowStack(spacing: DS.Spacing.md) {
-            Image(systemName: transactionType.iconName)
+            Image(systemName: esDevolucion ? "arrow.uturn.backward" : transactionType.iconName)
                 .font(DS.Typography.subheadline)
                 .foregroundStyle(.secondary)
                 .frame(width: Self.rowIconWidth)
@@ -754,7 +788,7 @@ struct TransactionDetailSheet: View {
                 .foregroundStyle(.secondary)
         } trailing: {
             // La pata de una venta de grupo dice «Ingreso • Por cobrar» (o «Cobrado»), como su fila (card 00xj).
-            Text(RecordRowPresentationLogic.categoryCaption(
+            Text(esDevolucion ? DevolucionesEMiParteText.tipo : RecordRowPresentationLogic.categoryCaption(
                 transactionType.displayName, adjustmentType: transaction.balanceAdjustmentType,
                 splitLinesRaw: transaction.splitLinesRaw))
                 .font(DS.Typography.label)

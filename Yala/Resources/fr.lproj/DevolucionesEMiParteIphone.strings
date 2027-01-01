@@ -1,0 +1,21 @@
+/* «Mi parte» de un gasto con devoluciones (propuesta E, pieza 8). */
+
+"devolucion.miParte.titulo" = "Ma part";
+"devolucion.miParte.monto %@" = "Ma part %@";
+"devolucion.miParte.pagado" = "Total payé";
+"devolucion.miParte.pagadoCon %@" = "Total payé avec %@";
+"devolucion.miParte.devuelto" = "On t’a remboursé";
+"devolucion.miParte.una" = "1 remboursement";
+"devolucion.miParte.varias %d" = "%d remboursements";
+"devolucion.miParte.deMas %@" = "On t’a remboursé %@ de plus que ce que tu as payé.";
+"devolucion.miParte.cuentaEn %1$@ %2$@" = "Ta part est ce qui compte dans %1$@ (%2$@).";
+"devolucion.miParte.delGasto" = "Pour la dépense";
+"devolucion.miParte.baja %@" = "Réduit ta part de cette dépense (%@). Ne compte pas comme un revenu.";
+"devolucion.miParte.quitar" = "Retirer de cette dépense";
+"devolucion.miParte.quitar.pregunta" = "Retirer de cette dépense ?";
+"devolucion.miParte.quitar.mensaje %@" = "Il reste comme revenu dans « %@ ». Ton solde ne change pas.";
+"devolucion.miParte.quitar.boton" = "Retirer";
+"devolucion.miParte.fallo" = "Impossible de le retirer. Réessaie.";
+"devolucion.miParte.de %@" = "pour %@";
+"devolucion.miParte.otra" = "Pour en ajouter un autre, enregistre le revenu et choisis cette dépense.";
+"devolucion.miParte.tipo" = "Remboursement";

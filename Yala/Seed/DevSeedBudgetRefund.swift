@@ -5,6 +5,7 @@
 //  Fixture de QA (`-uitest-seed-budget-refund`, YAL-915, 31-dic-2026): un presupuesto mensual de 1.000, «QA devolución»,
 //  filtrado por su propia etiqueta, con 276 de otros gastos, uno de 100 y los 85 que devolvieron de él. Lleva 291; cuando
 //  la devolución se sumaba decía 461. Aditivo al perfil de `-uitest-seed`: necesita una cuenta.
+//  Con `-uitest-refund-linked` (YAL-927) los 85 llegan en tres devoluciones unidas a la cena: «mi parte» es 15.
 //
 
 #if DEBUG
@@ -21,6 +22,12 @@ enum DevSeedBudgetRefund {
         ("Cena con amigos", -100, L10n.Subcategory.restaurants),
         ("Me devolvieron la cena", 85, L10n.Subcategory.restaurants),
     ]
+
+    /// Las tres devoluciones unidas a «Cena con amigos».
+    static let linkedRefunds: [(note: String, amount: Double)] = [
+        ("Ana Torres", 30), ("Luis Paredes", 30), ("Marta Quispe", 25),
+    ]
+    private static var linksRefunds: Bool { ProcessInfo.processInfo.arguments.contains("-uitest-refund-linked") }
 
     @MainActor
     static func create(in context: ModelContext, now: Date = .now, calendar: Calendar = .current) {
@@ -43,9 +50,12 @@ enum DevSeedBudgetRefund {
         context.insert(Budget(
             currencyCode: preferred, limitAmount: limit, name: name, periodType: "monthly", tags: [tag]))
         let date = max(calendar.startOfDay(for: now), now.addingTimeInterval(-60))
-        for record in records {
+        let bag = linksRefunds ? "qa-refund-bag" : nil
+        let rows = bag == nil ? records : records.filter { $0.amount < 0 }
+            + linkedRefunds.map { ($0.note, $0.amount, L10n.Subcategory.restaurants) }
+        for record in rows {
             let sub = subcategories.first { $0.name == record.subcategory && $0.category?.isIncome == false }
-            context.insert(TransactionItem(
+            let row = TransactionItem(
                 date: date,
                 amount: record.amount,
                 currencyCode: account.currencyCode,
@@ -57,7 +67,9 @@ enum DevSeedBudgetRefund {
                 amountInPreferredCurrency: record.amount,
                 preferredCurrencyCode: preferred,
                 isExchangeRateProvisional: false
-            ))
+            )
+            if record.subcategory == L10n.Subcategory.restaurants { row.refundBagID = bag }
+            context.insert(row)
         }
         do {
             try context.save()

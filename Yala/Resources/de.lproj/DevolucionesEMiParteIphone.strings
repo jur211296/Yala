@@ -1,0 +1,21 @@
+/* «Mi parte» de un gasto con devoluciones (propuesta E, pieza 8). */
+
+"devolucion.miParte.titulo" = "Mein Anteil";
+"devolucion.miParte.monto %@" = "Mein Anteil %@";
+"devolucion.miParte.pagado" = "Insgesamt bezahlt";
+"devolucion.miParte.pagadoCon %@" = "Insgesamt bezahlt mit %@";
+"devolucion.miParte.devuelto" = "Zurückbekommen";
+"devolucion.miParte.una" = "1 Rückerstattung";
+"devolucion.miParte.varias %d" = "%d Rückerstattungen";
+"devolucion.miParte.deMas %@" = "Du hast %@ mehr zurückbekommen, als du bezahlt hast.";
+"devolucion.miParte.cuentaEn %1$@ %2$@" = "Dein Anteil ist das, was in %1$@ zählt (%2$@).";
+"devolucion.miParte.delGasto" = "Für Ausgabe";
+"devolucion.miParte.baja %@" = "Senkt deinen Anteil an dieser Ausgabe (%@). Zählt nicht als Einnahme.";
+"devolucion.miParte.quitar" = "Von dieser Ausgabe entfernen";
+"devolucion.miParte.quitar.pregunta" = "Von dieser Ausgabe entfernen?";
+"devolucion.miParte.quitar.mensaje %@" = "Sie bleibt als Einnahme in „%@“. Dein Saldo ändert sich nicht.";
+"devolucion.miParte.quitar.boton" = "Entfernen";
+"devolucion.miParte.fallo" = "Konnte nicht entfernt werden. Versuche es noch einmal.";
+"devolucion.miParte.de %@" = "für %@";
+"devolucion.miParte.otra" = "Um eine weitere hinzuzufügen, erfasse die Einnahme und wähle diese Ausgabe.";
+"devolucion.miParte.tipo" = "Rückerstattung";

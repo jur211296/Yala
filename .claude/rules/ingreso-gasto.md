@@ -105,6 +105,11 @@ grupo), **y un saldo no lee la unión nunca**. Cuál es el gasto y cuánto queda
   se guarda sin subcategoría: otro dispositivo la pide. `requiresApprovalForm` lo saca de deslizar, del lote y de la tarjeta
   de la pantalla bloqueada, que no unen nada. Un camino nuevo que apruebe borradores mira esa propiedad. Pin:
   `YalaTests/DevolucionesEBandeja/`.
+- **Para pintar un registro con unión, `ConUnionDelGasto` + `UnionDelGasto.papel(de:)`** (YAL-927): consulta solo la suya, se
+  refresca sola y quita lo que espera su borrado. Sin `refundBagID` no se monta: un gasto suelto no paga la consulta. Una hoja
+  que siga abierta al quitar la última devolución no cuelga de lo que pinta la unión, que desaparece. Un gasto de grupo no
+  tiene papel: su parte ya es la del grupo, y la cifra buena la da el ajuste. Pin:
+  `YalaTests/DevolucionesEMiParte/`.
 
 En el Flujo de caja lo que el saldo mueve y el flujo no cuenta va en `Partida.devoluciones`; con fecha por delante,
 `DevolucionesEnFlujo`. Los casos numéricos, `YalaTests/DevolucionesECalculo/casos-mi-parte.json`, los repite la web.

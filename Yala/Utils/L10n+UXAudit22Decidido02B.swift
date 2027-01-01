@@ -59,7 +59,7 @@ extension L10n {
 
         // MARK: - L2-12 · Mi parte
 
-        static var splitButton: String { l2b("l2d.split.button") }
+        static var splitButton: String { l2b("split.title") }
         static func splitChipEqual(total: String, people: Int) -> String {
             String(format: l2b("l2d.split.chip.equal"), total, people)
         }
