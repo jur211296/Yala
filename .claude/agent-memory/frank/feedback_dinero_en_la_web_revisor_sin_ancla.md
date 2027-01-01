@@ -26,3 +26,7 @@ candado consultivo por fila de `web_personal_apply` agota la tabla de candados c
 operación de DOS pasos por servicios distintos (el gateway crea el gasto y luego la base quita el pendiente): el segundo paso falla y
 reintentar crea otro gasto. Se cura con un id que sale del pendiente, comprobar antes del primer paso y repetir solo el segundo.
 Otro que se repite: un `conflict` puede ser de lo elegido, no del pendiente, y la página lo daba por resuelto y lo escondía.
+
+**Cuarta vez, YAL-922 (31-dic-2026), portando un cálculo del iPhone a la web:** 4136 pruebas en verde y cinco fallos. El que más
+se repite: un envoltorio del lector que filtra TODA lectura de `tx_items` (`paraEstadisticas`, `soloConCuenta`) también recorta la
+lectura auxiliar que decide cuánto vale otra fila. Al añadir una, busca cada `reader.all =` de `webapp/src/worker/`.
