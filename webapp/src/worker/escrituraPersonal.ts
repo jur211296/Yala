@@ -175,8 +175,11 @@ export const WEB_RPCS_SALDO_EN_CUOTAS = ["web_split_initial_balance"] as const;
  */
 export const WEB_RPCS_DEVOLUCIONES = ["web_link_refund", "web_unlink_refund", "web_approve_refund_draft", "web_delete_with_refunds", "web_refund_contents"] as const;
 
+/** La de web9_16 (YAL-857): el dinero de un préstamo o de un abono, en tu cuenta. Sin ella, la cuenta la pregunta el iPhone. */
+export const WEB_RPCS_PRESTAMOS_PERSONA = ["web_person_payment_account"] as const;
+
 /** Todas las funciones a las que la web puede llamar para escribir en la nube personal. */
-export const WEB_RPCS_TODAS = [...WEB_RPCS, ...WEB_RPCS_FAVORITOS, ...WEB_RPCS_PREFERENCIAS, ...WEB_RPCS_ALERTAS, ...WEB_RPCS_ALTA, ...WEB_RPCS_SALDO, ...WEB_RPCS_CUOTAS, ...WEB_RPCS_BANDEJA, ...WEB_RPCS_BANDEJA_APRENDE, ...WEB_RPCS_REGISTROS, ...WEB_RPCS_IMPORTAR_CONCILIAR, ...WEB_RPCS_PARTIR, ...WEB_RPCS_BANDEJA_GRUPOS, ...WEB_RPCS_PAGOS, ...WEB_RPCS_VENTAS, ...WEB_RPCS_PRESTAMOS, ...WEB_RPCS_DIVISAS, ...WEB_RPCS_FLUJO, ...WEB_RPCS_PERMISO_IA, ...WEB_RPCS_ALERTAS_DE_PRESUPUESTO, ...WEB_RPCS_PAGOS_DE_GRUPO, ...WEB_RPCS_TARJETAS, ...WEB_RPCS_ORDEN_DE_ETIQUETAS, ...WEB_RPCS_PANEL, ...WEB_RPCS_SIN_CUENTA, ...WEB_RPCS_CONCILIAR, ...WEB_RPCS_SALDO_EN_CUOTAS, ...WEB_RPCS_DEVOLUCIONES] as const;
+export const WEB_RPCS_TODAS = [...WEB_RPCS, ...WEB_RPCS_FAVORITOS, ...WEB_RPCS_PREFERENCIAS, ...WEB_RPCS_ALERTAS, ...WEB_RPCS_ALTA, ...WEB_RPCS_SALDO, ...WEB_RPCS_CUOTAS, ...WEB_RPCS_BANDEJA, ...WEB_RPCS_BANDEJA_APRENDE, ...WEB_RPCS_REGISTROS, ...WEB_RPCS_IMPORTAR_CONCILIAR, ...WEB_RPCS_PARTIR, ...WEB_RPCS_BANDEJA_GRUPOS, ...WEB_RPCS_PAGOS, ...WEB_RPCS_VENTAS, ...WEB_RPCS_PRESTAMOS, ...WEB_RPCS_DIVISAS, ...WEB_RPCS_FLUJO, ...WEB_RPCS_PERMISO_IA, ...WEB_RPCS_ALERTAS_DE_PRESUPUESTO, ...WEB_RPCS_PAGOS_DE_GRUPO, ...WEB_RPCS_TARJETAS, ...WEB_RPCS_ORDEN_DE_ETIQUETAS, ...WEB_RPCS_PANEL, ...WEB_RPCS_SIN_CUENTA, ...WEB_RPCS_CONCILIAR, ...WEB_RPCS_SALDO_EN_CUOTAS, ...WEB_RPCS_DEVOLUCIONES, ...WEB_RPCS_PRESTAMOS_PERSONA] as const;
 export type WebRpc = (typeof WEB_RPCS_TODAS)[number];
 
 /** Las tablas personales que la web escribe (las mismas que `web_personal_entities()` en la base). */

@@ -116,16 +116,18 @@ struct GroupsNextColumnPiecesTests {
         #expect(GroupsSyncCapability.keptColumns(of: GroupEntityEmissionMap.splitExpense, level: 2)
                 == GroupEntityEmissionMap.splitExpense.columns.subtracting(["last_edited_by_member_key", "edited_at"]))
         // Desde la v5 (g43_01, 2.4 parte 3) cuándo se editó el gasto y cuándo se registró el pago son posteriores:
-        // v4 y v3 solo les quitan esas; v2 además el autor; v5 conserva todo.
+        // v4 y v3 solo les quitan esas; v2 además el autor. Desde la v6 (prestamos_2_4) el pago dice si es un préstamo.
         for level in [3, 4] {
             #expect(GroupsSyncCapability.keptColumns(of: GroupEntityEmissionMap.splitExpense, level: level)
                     == GroupEntityEmissionMap.splitExpense.columns.subtracting(["edited_at"]))
             #expect(GroupsSyncCapability.keptColumns(of: GroupEntityEmissionMap.splitSettlement, level: level)
-                    == GroupEntityEmissionMap.splitSettlement.columns.subtracting(["recorded_at"]))
+                    == GroupEntityEmissionMap.splitSettlement.columns.subtracting(["recorded_at", "is_loan", "loan_due_date"]))
         }
         #expect(GroupsSyncCapability.keptColumns(of: GroupEntityEmissionMap.splitExpense, level: 5)
                 == GroupEntityEmissionMap.splitExpense.columns)
         #expect(GroupsSyncCapability.keptColumns(of: GroupEntityEmissionMap.splitSettlement, level: 5)
+                == GroupEntityEmissionMap.splitSettlement.columns.subtracting(["is_loan", "loan_due_date"]))
+        #expect(GroupsSyncCapability.keptColumns(of: GroupEntityEmissionMap.splitSettlement, level: 6)
                 == GroupEntityEmissionMap.splitSettlement.columns)
     }
 

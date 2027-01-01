@@ -93,7 +93,7 @@ import { clienteCorreo } from "./correoBanco";
 import { permisosDeIA, SIN_PERMISOS } from "./lecturas/permisosIA";
 import { clienteIA, leerCuerpoDeIA, respuestaDeErrorIA, rutaDeIA, RUTAS_DE_IA, type MapaDeIA, type RutaDeIA } from "./ia";
 import { diaDelCupo, discardWebDraft, editWebDraft, insertWebDraft, parseWebDraft, WEB_DRAFTS_PER_DAY } from "./drafts";
-import { converterFor, groupDetail, groupsExport, groupsList, GroupsUnavailableError, unGrupo, type CorteDePersona } from "./groups";
+import { converterFor, groupDetail, groupsExport, groupsList, GroupsUnavailableError, misPrestamos, unGrupo, type CorteDePersona } from "./groups";
 import { parseJoin, parseOpeningBalance, parseRole } from "./groupsAdmin";
 import { soloVentas } from "./lecturas/cuotas";
 import type { VentaALaPersona } from "./lecturas/personas";
@@ -110,6 +110,8 @@ import {
   parseNewGroup,
   parseNewPerson,
   parseRowRef,
+  parseLoan,
+  parseLoanDate,
   parseSettlement,
   writeErrorResponse,
   type GroupsWriterBinding,
@@ -121,7 +123,7 @@ import {
   type WebExactExpenseInput,
 } from "./groupsWrite";
 import { equalSplit } from "../../../shared-core/src/logic/groupSplit";
-import { loadPrefs, loadRates, resolvePreferredCurrency, zoneOf } from "../../../shared-core/src/toolCore";
+import { loadPrefs, loadRates, resolvePreferredCurrency, zoneOf, type ToolContext } from "../../../shared-core/src/toolCore";
 import { isPid, sessionIndex, toPublic, type SessionEntry } from "./sessions";
 import {
   LOGIN_COOKIE,
@@ -607,8 +609,12 @@ async function touchEntry(ctx: Ctx, session: Session): Promise<void> {
   await sessionIndex(ctx.env, session.sub).touch(session.pid, ctx.now, session.sid, ctx.now + remainingSeconds(session, ctx.now));
 }
 
-function readCtx(ctx: Ctx, live: Live) {
-  return toolContext(ctx.env, ctx.fetcher, live.session.access, new Date(ctx.now * 1000));
+function readCtx(ctx: Ctx, live: Live): ToolContext {
+  const lector = toolContext(ctx.env, ctx.fetcher, live.session.access, new Date(ctx.now * 1000));
+  const grupos = ctx.env.GATEWAY_GROUPS;
+  if (!grupos) return lector;
+  let leidos: Promise<ReadonlySet<string>> | undefined;
+  return { ...lector, personLoans: () => (leidos ??= misPrestamos(lector, grupos, live.session.access)) };
 }
 
 /**
@@ -820,6 +826,8 @@ const GESTION_DE_GRUPOS: Record<string, Gestion> = {
   "/api/grupos/gasto-editar": { op: "gasto_editar", metodo: "editExpense", parse: parseExpenseEdit, call: (w, t, v) => w.editExpense!(t, v) },
   "/api/grupos/gasto-borrar": { op: "gasto_borrar", metodo: "deleteExpense", parse: parseRowRef, call: (w, t, v) => w.deleteExpense!(t, v) },
   "/api/grupos/pago-borrar": { op: "pago_borrar", metodo: "deleteSettlement", parse: parseRowRef, call: (w, t, v) => w.deleteSettlement!(t, v) },
+  "/api/grupos/prestamo": { op: "prestamo", metodo: "addLoan", parse: parseLoan, call: (w, t, v) => w.addLoan!(t, v) },
+  "/api/grupos/prestamo-fecha": { op: "prestamo_fecha", metodo: "updateLoanDate", parse: parseLoanDate, call: (w, t, v) => w.updateLoanDate!(t, v) },
   "/api/grupos/miembro-aprobar": { op: "miembro_aprobar", metodo: "approveMember", parse: parseMember, call: (w, t, v) => w.approveMember!(t, v) },
   "/api/grupos/miembro-quitar": { op: "miembro_quitar", metodo: "removeMember", parse: parseMember, call: (w, t, v) => w.removeMember!(t, v) },
   "/api/grupos/salir": { op: "salir", metodo: "leaveGroup", parse: grupoDe, call: (w, t, v) => w.leaveGroup!(t, v) },

@@ -56,6 +56,10 @@
 --   when the expense was edited and the settlement was recorded, by the system clock (notificaciones 2.4, parte 3).
 --   Woven IN-PLACE into §1 (tables + column grants) and into the two pull readers (returned LAST).
 --   apply_group_delta unchanged (plain columns).
+--   Then — 2026-12-11, staging AND production (`docs/RUNBOOK-staging-ddl.md`) — prestamos_2_4_loan_columns:
+--   `split_settlements.is_loan` (boolean NOT NULL DEFAULT false) and `loan_due_date` (timestamptz NULLABLE), plain,
+--   manifest v6 `since: 6`: the settlement is a loan between two people. Woven IN-PLACE into §1 (table + column grant)
+--   and into the split_settlements pull reader (returned LAST). apply_group_delta unchanged (plain columns).
 --   ⚠️ STAGING IS THREE MIGRATIONS BEHIND: g13_04, g13_05 and g14_01 are applied in PRODUCTION only —
 --   there is no staging DDL credential (re-measured 2026-09-07). This mold therefore describes PRODUCTION;
 --   staging matches it only after those three are applied, in order.
@@ -263,6 +267,8 @@ create table public.split_settlements (
   is_confirmed boolean,
   recorded_by_member_key text,  -- g29_01 (2026-11-02): quién registró la liquidación; NULL = no se sabe
   recorded_at timestamptz,  -- g43_01 (2026-12-09, SIN APLICAR): cuándo se registró (hora del sistema); NULL = no se sabe
+  is_loan boolean not null default false,  -- prestamos_2_4: el pago es un préstamo entre dos personas
+  loan_due_date timestamptz,  -- prestamos_2_4: fecha acordada de devolución; NULL = sin fecha
   field_hlcs jsonb,
   hlc text not null,
   deleted boolean not null default false,
@@ -961,7 +967,7 @@ grant update (expense_id, member_key, amount, is_paid,
 
 revoke update on public.split_settlements from authenticated;
 grant update (from_member_key, to_member_key, amount, currency_code, note, date, is_confirmed, recorded_by_member_key,
-              recorded_at, field_hlcs, hlc, deleted, deleted_hlc, schema_version, updated_at)
+              recorded_at, is_loan, loan_due_date, field_hlcs, hlc, deleted, deleted_hlc, schema_version, updated_at)
   on public.split_settlements to authenticated;
 
 
@@ -1608,7 +1614,8 @@ create or replace function public.groups_pull_rows_split_settlements(
   note text, date timestamptz, is_confirmed boolean, field_hlcs jsonb, hlc text, deleted boolean,
   deleted_hlc text, server_seq bigint, schema_version integer, updated_at timestamptz,
   recorded_by_member_key text,  -- g29_01
-  recorded_at timestamptz  -- g43_01, AL FINAL
+  recorded_at timestamptz,  -- g43_01
+  is_loan boolean, loan_due_date timestamptz  -- prestamos_2_4, AL FINAL
 ) language sql security invoker stable set search_path = public, extensions as $$
   select
     t.group_id, t.sync_id, t.from_member_key, t.to_member_key,
@@ -1616,7 +1623,7 @@ create or replace function public.groups_pull_rows_split_settlements(
     public.yala_try_decrypt(t.note, p_key), t.date, t.is_confirmed, t.field_hlcs,
     t.hlc, t.deleted, t.deleted_hlc, t.server_seq, t.schema_version, t.updated_at,
     t.recorded_by_member_key,
-    t.recorded_at
+    t.recorded_at, t.is_loan, t.loan_due_date
   from public.split_settlements t
   where t.group_id = p_group_id and t.server_seq > p_after_seq
   order by t.server_seq asc

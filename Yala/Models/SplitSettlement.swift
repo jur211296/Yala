@@ -38,13 +38,13 @@ final class SplitSettlement {
 
     // Préstamos con personas (2.4). Un préstamo es un pago marcado: «Le presté» es un pago tuyo a la persona y «Me
     // prestó», uno de la persona a ti. El puente lo trata como movimiento de dinero (por cobrar o por pagar), no como
-    // gasto. Los tres campos son SOLO DE ESTE DISPOSITIVO, como `SplitExpense.bridgePending`: no están en el mapa de
-    // emisión, así que el servidor recibe un pago normal y una versión anterior lo lee igual. Viajarán cuando se
-    // despliegue la columna de `qa/cloud/prestamos_2_4_*.sql` (ticket hijo bloqueado).
+    // gasto. La marca y la fecha acordada viajan por el canal de Grupos desde la versión 6 de su manifest
+    // (`qa/cloud/prestamos_2_4_*.sql`, YAL-857): la otra persona y Yala web ven el préstamo. Contra un servidor anterior no
+    // suben, y llega un pago normal.
     var isLoan: Bool = false
     // La fecha acordada para devolverlo, opcional. Solo la usa quien prestó, para su recordatorio.
     var loanDueDate: Date?
-    // «Recordármelo ese día»: un aviso a las 9:00 de la fecha acordada, solo a quien prestó.
+    // «Recordármelo ese día»: un aviso a las 9:00 de la fecha acordada, solo a quien prestó. SOLO DE ESTE DISPOSITIVO: no sube.
     var loanRemindMe: Bool = false
 
     init(

@@ -85,7 +85,7 @@ struct Avisos24DeudaCanalTests {
 
     @Test("las dos columnas son de la v5: contra un Worker v4 no viajan ni se hashean")
     func columnsAreVersionFive() {
-        #expect(GroupsSyncCapability.clientManifestVersion == 5)
+        #expect(GroupsSyncCapability.clientManifestVersion >= 5)
         #expect(GroupsSyncCapability.since(table: "split_expenses", column: "edited_at") == 5)
         #expect(GroupsSyncCapability.since(table: "split_settlements", column: "recorded_at") == 5)
         #expect(!GroupsSyncCapability.keptColumns(of: GroupEntityEmissionMap.splitExpense, level: 4).contains("edited_at"))

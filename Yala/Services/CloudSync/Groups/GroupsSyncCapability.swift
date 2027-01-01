@@ -52,7 +52,7 @@ import os
 nonisolated enum GroupsSyncCapability {
 
     /// La versión del manifest de Grupos que este build entiende. Súbela SOLO junto con la columna que la estrena.
-    static let clientManifestVersion = 5
+    static let clientManifestVersion = 6
 
     /// Versión del manifest de Grupos que estrena `split_groups.budget_limit_amount` (g14_01).
     static let budgetLimitSince = 2
@@ -70,13 +70,18 @@ nonisolated enum GroupsSyncCapability {
     /// se registró el pago o se editó el gasto, no desde la fecha que tecleó la persona.
     static let activityDatesSince = 5
 
+    /// Versión que estrena los préstamos con personas (prestamos_2_4, YAL-857, 2026-12-30): `split_settlements.is_loan` y
+    /// `loan_due_date`. Con ellas Yala web y la otra persona ven el préstamo como préstamo. `loanRemindMe` no viaja.
+    static let loansSince = 6
+
     /// `since` de cada columna de Grupos posterior a la v1, por tabla (las que no están, 1). Espejo del `since` de
     /// `group_capability_manifest.json`, y `GroupsCapabilityManifestParityTests` exige que casen columna a columna.
     /// Vive aquí y no en el `ColumnEmitter`: ver la trampa de la cabecera.
     static let columnSince: [String: [String: Int]] = [
         "split_groups": ["budget_limit_amount": budgetLimitSince, "is_person": personSince],
         "split_expenses": ["last_edited_by_member_key": changeAuthorSince, "edited_at": activityDatesSince],
-        "split_settlements": ["recorded_by_member_key": changeAuthorSince, "recorded_at": activityDatesSince],
+        "split_settlements": ["recorded_by_member_key": changeAuthorSince, "recorded_at": activityDatesSince,
+                              "is_loan": loansSince, "loan_due_date": loansSince],
     ]
 
     /// `since` de una columna de Grupos (1 si no figura en `columnSince`).
@@ -145,6 +150,12 @@ nonisolated enum GroupsSyncCapability {
     }
 
     // MARK: - Pieza 2 · la subida de versión
+
+    /// Los préstamos de antes de `loansSince` ya se apuntaron para subir (`GroupsSyncClient.noteLoansFromBeforeTheColumn`).
+    static var oldLoansNoted: Bool {
+        get { defaults.bool(forKey: "groupsSync.oldLoansNoted") }
+        set { defaults.set(newValue, forKey: "groupsSync.oldLoansNoted") }
+    }
 
     /// La versión a la que se pidió subir, o `nil` si no hay subida pedida.
     static var upgradePendingLevel: Int? { defaults.object(forKey: upgradePendingLevelKey) as? Int }

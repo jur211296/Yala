@@ -7,13 +7,13 @@
  * es de `worker/lecturas/personas.ts`: el servidor manda las deudas del par en cada grupo y aquí se suman según lo que se mira.
  *
  * Saldar apunta un pago en UN grupo, con la hoja de siempre; «Saldar todo», uno en cada grupo. Lo que se hace con una persona (añadirla,
- * un gasto con ella, saldar todo, estadísticas) está en `PersonaAcciones.tsx`. Los préstamos son de lectura: se apuntan en el iPhone.
+ * un gasto con ella, saldar todo, estadísticas) está en `PersonaAcciones.tsx`. Los préstamos y sus hojas, en `PrestamosPersona.tsx`.
  */
 import "./personas.css";
 import { ChevronRight, Plus, ReceiptText, UserPlus } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { PersonaDetalle, PersonaTarjeta } from "../../worker/groups";
-import { cifra, divisasAproximadas, enFiltro, filtrosDe, filtroValido, neto, porSaldar, restoSinPrestamos, sentidosOpuestos, SIN_GRUPO, TODOS, ventasEnFiltro, type Prestamo } from "../../worker/lecturas/personas";
+import { cifra, divisasAproximadas, enFiltro, filtrosDe, filtroValido, porSaldar, sentidosOpuestos, SIN_GRUPO, TODOS, ventasEnFiltro } from "../../worker/lecturas/personas";
 import { texts } from "../i18n";
 import { tCuotas, tVender as tv } from "../i18n/areas/cuotas";
 import { tBoleta } from "../i18n/areas/grupos";
@@ -24,7 +24,7 @@ import type { InicialDeRegistro } from "./Apuntar";
 import { Avatar } from "./Avatar";
 import { DividirBoleta } from "./DividirBoleta";
 import type { Dinero } from "./api";
-import { moneyCompleto, shortDate } from "./format";
+import { moneyCompleto } from "./format";
 import { Abierto, Cabecera, EncabezadoDeLista, Failed, FilaGasto, FilaPago, ListaYDetalle, Pestanas, SaldoDeFila, SettleSheet, Skeleton, TABS_PERSONA, useAbierto, who, type ListaGrupos, type Pedido, type TabPersona } from "./Grupos";
 import { GastoGrupoHoja } from "./GastoGrupo";
 import { AccionesDeGasto } from "./GrupoGestion";
@@ -34,6 +34,7 @@ import { GotaDice } from "./mascota/GotaDice";
 import { Vacio } from "./mascota/Vacio";
 import { MontoCompleto } from "./Monto";
 import { capaDe, escribirDireccion, nav, usePaso, type Capa, type Direccion, type Sec } from "./navegacion";
+import { capaDePrestamo, HojaDePrestamo, Prestamos } from "./PrestamosPersona";
 
 const t = texts();
 
@@ -131,62 +132,6 @@ function CifraDePersona({ data, filtro }: { data: PersonaDetalle; filtro: string
   );
 }
 
-function FilaPrestamo({ p }: { p: Prestamo }) {
-  const abono = (p.sentido === "lePreste" ? tp.abono : tp.abonaste)(moneyCompleto(p.abonado, p.divisa), moneyCompleto(p.importe, p.divisa));
-  return (
-    <li className="per-pre">
-      <div className="per-pre-l">
-        <b>{tp.prestamoDel(shortDate(p.fecha))}</b>
-        <span className={p.sentido === "lePreste" ? "amt in" : "amt"}>{moneyCompleto(p.pendiente, p.divisa)}</span>
-      </div>
-      <span className="per-sub">{[p.sentido === "lePreste" ? tp.lePreste : tp.mePresto, p.nota].filter(Boolean).join(" · ")}</span>
-      {p.abonado > 0 ? (
-        <>
-          <span className="bar" aria-hidden="true">
-            <i style={{ width: `${Math.min(100, (p.abonado / p.importe) * 100)}%` }} />
-          </span>
-          <span className="per-sub amt">{abono}</span>
-        </>
-      ) : null}
-      <div className="per-pre-l per-sub">
-        <span>{tp.fechaParaDevolver}</span>
-        <span>{p.fechaAcordada ? shortDate(p.fechaAcordada) : tp.sinFecha}</span>
-      </div>
-    </li>
-  );
-}
-
-/** Los préstamos abiertos y, debajo, lo que queda del saldo: juntos suman la cifra de arriba. */
-function Prestamos({ data, filtro }: { data: PersonaDetalle; filtro: string }) {
-  const abiertos = data.prestamos.filter((p) => p.pendiente > 0);
-  if (abiertos.length === 0 || (filtro !== TODOS && filtro !== SIN_GRUPO)) return null;
-  const total = neto(data.cortes, filtro);
-  const conGrupos = filtro === TODOS && data.cortes.some((c) => !c.esPersona);
-  const restos = [...new Set(abiertos.map((p) => p.divisa))].sort().flatMap((divisa) => {
-    const resto = restoSinPrestamos(total[divisa] ?? 0, divisa, abiertos);
-    return resto ? [{ divisa, resto }] : [];
-  });
-  return (
-    <section className="cd">
-      <h2>{tp.prestamos}</h2>
-      <ul className="per-pres">
-        {abiertos.map((p) => (
-          <FilaPrestamo key={p.id} p={p} />
-        ))}
-        {restos.map(({ divisa, resto }) => (
-          <li className="per-pre" key={divisa}>
-            <div className="per-pre-l">
-              <b>{conGrupos ? tp.resto : tp.sinGrupo}</b>
-              <span className={resto > 0 ? "amt in" : "amt"}>{(resto > 0 ? tp.teDebe : tp.leDebes)(moneyCompleto(Math.abs(resto) / 100, divisa))}</span>
-            </div>
-          </li>
-        ))}
-      </ul>
-      <p className="note-y">{tp.notaPrestamos}</p>
-    </section>
-  );
-}
-
 /** Lo que le vendiste en cuotas y aún te debe. Suma en la cifra de arriba, pero no es un saldo de grupo: se cobra en Cuotas. */
 function VentasALaPersona({ data, filtro }: { data: PersonaDetalle; filtro: string }) {
   const ventas = ventasEnFiltro(data.ventas, filtro);
@@ -210,7 +155,7 @@ function VentasALaPersona({ data, filtro }: { data: PersonaDetalle; filtro: stri
   );
 }
 
-function Detalle({ id, dir, home, tarjeta, refresco, onSaved, onBack }: {
+function Detalle({ id, dir, home, tarjeta, refresco, onSaved, onDinero, onBack }: {
   id: string;
   dir: Direccion;
   home: Sec;
@@ -218,6 +163,8 @@ function Detalle({ id, dir, home, tarjeta, refresco, onSaved, onBack }: {
   refresco: number;
   /** Se apuntó un pago: la lista y la cabecera también cambian. */
   onSaved: () => void;
+  /** Se apuntó un préstamo o un abono: además, pudo moverse una cuenta. */
+  onDinero: () => void;
   onBack?: () => void;
 }) {
   const { data, error, load } = useAbierto<PersonaDetalle>(id, refresco);
@@ -264,6 +211,7 @@ function Detalle({ id, dir, home, tarjeta, refresco, onSaved, onBack }: {
     nav().ir(url({}), { reemplazar: true });
     nav().abrir(c);
   };
+  const dePrestamo = capaDePrestamo(paso.capas);
   const nuevoGasto = capaDe(paso, "gasto");
   const puedeGasto = gruposParaGasto(data.cortes, filtro).grupos.length > 0;
   const deCapa = (c: Capa | undefined) => (c ? data.gastos.find((g) => g.id === c.id && g.grupo === c.grupo) : undefined);
@@ -285,6 +233,19 @@ function Detalle({ id, dir, home, tarjeta, refresco, onSaved, onBack }: {
   const hoja = (
     <>
       {saldando ? <SettleSheet data={{ ...saldando.corte, id: saldando.corte.grupo }} inicial={saldando} onClose={cerrar} onDone={done(capa)} /> : null}
+      {dePrestamo ? (
+        <HojaDePrestamo
+          capa={dePrestamo}
+          data={data}
+          onHecho={(msg) => {
+            nav().cerrarSuya(dePrestamo);
+            setApuntados([]);
+            setHecho(msg);
+            load();
+            onDinero();
+          }}
+        />
+      ) : null}
       {nuevoGasto && puedeGasto ? <NuevoGastoConPersona cortes={data.cortes} filtro={filtro} onClose={cerrar} onDone={done(nuevoGasto)} /> : null}
       {gastoAbierto && corteDelGasto ? (
         <GastoGrupoHoja
@@ -402,7 +363,7 @@ function Detalle({ id, dir, home, tarjeta, refresco, onSaved, onBack }: {
               </div>
             ) : null}
           </section>
-          <Prestamos data={data} filtro={filtro} />
+          <Prestamos data={data} filtro={filtro} abrir={abrir} />
           <VentasALaPersona data={data} filtro={filtro} />
         </>
       ) : null}
@@ -438,6 +399,7 @@ export function Personas({
   refresco,
   lista,
   miNombre,
+  onCambio,
   onRegistrarParte,
 }: {
   dir: Direccion;
@@ -446,6 +408,8 @@ export function Personas({
   lista: Pedido<ListaGrupos>;
   /** Cómo sales en la imagen de una boleta dividida, si tus grupos no lo saben. */
   miNombre: string;
+  /** Un préstamo o un abono movió una de tus cuentas: los saldos de fuera también cambian. */
+  onCambio?: () => void;
   /** Abre «Nuevo registro» con tu parte de la boleta. Sin él, la cuenta es solo de Grupos y no registra gastos. */
   onRegistrarParte?: (inicial: InicialDeRegistro, alGuardar: () => void) => void;
 }) {
@@ -540,7 +504,7 @@ export function Personas({
         />
       )}
       detalle={(id, onBack) => (
-        <Detalle key={id} id={id} dir={dir} home={home} tarjeta={todas.find((p) => p.id === id)} refresco={refresco} onSaved={load} onBack={onBack} />
+        <Detalle key={id} id={id} dir={dir} home={home} tarjeta={todas.find((p) => p.id === id)} refresco={refresco} onSaved={load} onDinero={() => { load(); onCambio?.(); }} onBack={onBack} />
       )}
       />
       {data.puedeEscribir && anadir ? (
