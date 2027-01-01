@@ -36,6 +36,8 @@ extension L10n {
         static var signHint: String { s("signHint") }
         static var continueAction: String { s("continue") }
         /// El nombre de cada dato.
-        static func field(_ field: ImportField) -> String { s("field.\(field.rawValue)") }
+        static func field(_ field: ImportField) -> String {
+            field == .refundID ? DevolucionesEEdicionText.columna : s("field.\(field.rawValue)")
+        }
     }
 }

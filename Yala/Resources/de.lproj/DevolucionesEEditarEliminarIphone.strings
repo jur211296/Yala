@@ -1,0 +1,17 @@
+/* Eliminar, editar y exportar gastos con devoluciones (propuesta E, pieza 9). */
+
+"devolucion.eliminar.una" = "Sie hat 1 Rückerstattung.";
+"devolucion.eliminar.varias %d" = "Sie hat %d Rückerstattungen.";
+"devolucion.eliminar.lote.una" = "Die ausgewählten Ausgaben haben 1 Rückerstattung.";
+"devolucion.eliminar.lote.varias %d" = "Die ausgewählten Ausgaben haben %d Rückerstattungen.";
+"devolucion.eliminar.queda %@" = "Dieses Geld ist auf deinem Konto eingegangen: Wenn du nur die Ausgabe löschst, bleibt es als Einnahme in „%@“.";
+"devolucion.eliminar.queda.sinCategoria" = "Dieses Geld ist auf deinem Konto eingegangen: Wenn du nur die Ausgabe löschst, bleibt es als Einnahme ohne Kategorie.";
+"devolucion.eliminar.lote.queda %@" = "Dieses Geld ist auf deinem Konto eingegangen: Wenn du es nicht löschst, bleibt es als Einnahme in „%@“.";
+"devolucion.eliminar.lote.queda.sinCategoria" = "Dieses Geld ist auf deinem Konto eingegangen: Wenn du es nicht löschst, bleibt es als Einnahme ohne Kategorie.";
+"devolucion.eliminar.soloGasto" = "Nur die Ausgabe löschen";
+"devolucion.eliminar.soloElegidos" = "Nur die Auswahl löschen";
+"devolucion.eliminar.todo" = "Rückerstattungen auch löschen";
+"devolucion.editar.una" = "1 Rückerstattung behält die Kategorie ihrer Ausgabe.";
+"devolucion.editar.varias %d" = "%d Rückerstattungen behalten die Kategorie ihrer Ausgabe.";
+"devolucion.csv.titulo" = "Rückerstattung einer Ausgabe";
+"devolucion.csv.detalle" = "Verbindet jede Ausgabe mit ihren Rückerstattungen.";

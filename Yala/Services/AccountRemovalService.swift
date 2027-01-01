@@ -388,6 +388,16 @@ enum AccountRemovalService {
             partner.transferPairID = nil
             partner.balanceAdjustmentType = nil
         }
+        // Una devolución que llegó a otra cuenta sigue ahí: pasa a «Reembolsos» en vez de quedarse sin su gasto.
+        do {
+            try DevolucionesService.soltarDevoluciones(deLosQueSeBorran: inventory.transactions, context: context)
+        } catch {
+            #if DEBUG
+            print("AccountRemovalService: Error: \(error)")
+            #endif
+            context.rollback()
+            throw Failure.unreadable
+        }
         inventory.transactions.forEach { context.delete($0) }
         inventory.scheduled.forEach { $0.account = nil }
         inventory.favorites.forEach { $0.account = nil }

@@ -1,0 +1,17 @@
+/* Eliminar, editar y exportar gastos con devoluciones (propuesta E, pieza 9). */
+
+"devolucion.eliminar.una" = "Ma 1 zwrot.";
+"devolucion.eliminar.varias %d" = "Zwroty: %d.";
+"devolucion.eliminar.lote.una" = "Wybrane wydatki mają 1 zwrot.";
+"devolucion.eliminar.lote.varias %d" = "Zwroty wybranych wydatków: %d.";
+"devolucion.eliminar.queda %@" = "Te pieniądze wpłynęły na Twoje konto: jeśli usuniesz tylko wydatek, zostaną jako dochód w „%@”.";
+"devolucion.eliminar.queda.sinCategoria" = "Te pieniądze wpłynęły na Twoje konto: jeśli usuniesz tylko wydatek, zostaną jako dochód bez kategorii.";
+"devolucion.eliminar.lote.queda %@" = "Te pieniądze wpłynęły na Twoje konto: jeśli ich nie usuniesz, zostaną jako dochód w „%@”.";
+"devolucion.eliminar.lote.queda.sinCategoria" = "Te pieniądze wpłynęły na Twoje konto: jeśli ich nie usuniesz, zostaną jako dochód bez kategorii.";
+"devolucion.eliminar.soloGasto" = "Usuń tylko wydatek";
+"devolucion.eliminar.soloElegidos" = "Usuń tylko wybrane";
+"devolucion.eliminar.todo" = "Usuń też zwroty";
+"devolucion.editar.una" = "1 zwrot zachowuje kategorię swojego wydatku.";
+"devolucion.editar.varias %d" = "Zwroty, które zachowują kategorię swojego wydatku: %d.";
+"devolucion.csv.titulo" = "Zwrot wydatku";
+"devolucion.csv.detalle" = "Łączy każdy wydatek z jego zwrotami.";

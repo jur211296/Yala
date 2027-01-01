@@ -634,7 +634,7 @@ struct DetailContainerView: View {
                 onClose: { recordsViewModel.openRecordID = nil },
                 onDuplicate: { recordsViewModel.duplicateRecord(record) },
                 onDelete: { recordsViewModel.deleteOpenRecord(
-                    record, context: modelContext,
+                    record, context: modelContext, alcance: $0,
                     undoName: RecordDeleteConfirmationText.undoName(for: record, preferences: appPreferences)) },
                 deleteIsUndoable: true
             )
@@ -1052,7 +1052,7 @@ private struct DetailContainerSheets: ViewModifier {
                         onEdit: { recordsViewModel.requestEditFromDetail() },
                         onDuplicate: { recordsViewModel.requestDuplicateFromDetail() },
                         onDelete: { recordsViewModel.requestDeleteFromDetail(
-                            transaction,
+                            transaction, alcance: $0,
                             undoName: RecordDeleteConfirmationText.undoName(for: transaction, preferences: appPreferences)) },
                         deleteIsUndoable: true
                     )
@@ -1066,8 +1066,8 @@ private struct DetailContainerSheets: ViewModifier {
             .modifier(RecordsBulkDeleteAlert(
                 isPresented: $showDeleteConfirmation,
                 viewModel: recordsViewModel
-            ) { nameFor in
-                recordsViewModel.deleteSelected(context: modelContext, nameFor: nameFor)
+            ) { alcance, nameFor in
+                recordsViewModel.deleteSelected(context: modelContext, alcance: alcance, nameFor: nameFor)
                 reloadAndRecalculate()
             })
             .sheet(isPresented: $showBulkEditSheet) {

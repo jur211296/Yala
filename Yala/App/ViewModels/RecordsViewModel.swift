@@ -213,6 +213,10 @@ final class RecordsViewModel: Filterable {
     /// Menú contextual y ⌫: el registro que espera la confirmación de borrado.
     var pendingDeleteRecordID: PersistentIdentifier?
     var isConfirmingSingleDelete = false
+    /// Las devoluciones que se quedarían sin su gasto: de la fila que espera confirmación y de lo elegido. Se miden al pedir el
+    /// borrado, no en el `body`.
+    var pendingDeleteRefunds: DevolucionesAlEliminar?
+    var bulkDeleteRefunds: DevolucionesAlEliminar?
 
     /// Menú contextual: el registro al que se le elige otra categoría.
     var categoryChangeRecord: TransactionItem?
@@ -850,9 +854,15 @@ final class RecordsViewModel: Filterable {
     /// tiene que rehacer nada ni sube nada a iCloud. Al vencer, `deleteRecords` borra todo lo que sigue esperando con UN
     /// guardado, y con él las parejas de las transferencias. Lo de un grupo no entra (lo dice la pregunta).
     /// `nameFor`: cómo se llama cada registro en el aviso si es el único que se borra («Eliminaste «Uber · S/ 26»»).
-    func deleteSelected(context: ModelContext, nameFor: (TransactionItem) -> String = { $0.note ?? "" }) {
-        let entries = getSelectedTransactions(context: context)
+    /// `alcance`: qué pasa con las devoluciones de los gastos elegidos que no están elegidas también.
+    func deleteSelected(
+        context: ModelContext, alcance: DevolucionesService.AlcanceDelBorrado = .soloElGasto,
+        nameFor: (TransactionItem) -> String = { $0.note ?? "" }
+    ) {
+        let selected = getSelectedTransactions(context: context)
             .filter { !$0.isDeleted && RecordBulkActionLogic.allows(.delete, .init(record: $0)) }
+        guard let refunds = prepareRefunds(of: selected, alcance: alcance, context: context) else { return }
+        let entries = (selected + refunds.alsoDeleted)
             .map { tx in
                 (id: tx.persistentModelID,
                  transferPairID: tx.balanceAdjustmentType == TransactionItem.adjustmentTypeTransfer
@@ -864,11 +874,33 @@ final class RecordsViewModel: Filterable {
         if let openRecordID, entries.contains(where: { $0.id == openRecordID }) { self.openRecordID = nil }
         RecordPendingDeletion.shared.requestBatch(
             entries,
-            refreshAfterUndo: { WidgetDataCache.updateCache(context: context) }
+            refreshAfterUndo: { WidgetDataCache.updateCache(context: context) },
+            onUndo: refunds.onUndo
         ) { stillPending in
             // Fuerte a propósito, como el borrado de uno: si la persona sale de Registros en esos segundos, el borrado
             // se tiene que hacer igual. Solo lo retiene el lote que espera, que termina.
             self.deleteRecords(ids: Self.existing(stillPending, context: context), context: context)
+        }
+    }
+
+    /// Qué hacer con las devoluciones de los gastos que se eliminan: o se eliminan también, o pasan a «Reembolsos» ya y
+    /// «Deshacer» las une otra vez. `nil` si no se pudo: entonces no se elimina nada.
+    private func prepareRefunds(
+        of records: [TransactionItem], alcance: DevolucionesService.AlcanceDelBorrado, context: ModelContext
+    ) -> (alsoDeleted: [TransactionItem], onUndo: [PersistentIdentifier: @MainActor () -> Void])? {
+        do {
+            switch alcance {
+            case .conSusDevoluciones:
+                return (try DevolucionesService.devolucionesQueQuedan(alEliminar: records, context: context), [:])
+            case .soloElGasto:
+                let released = try DevolucionesService.soltarParaEliminar(records, context: context)
+                return ([], released.mapValues { refunds in { refunds.unirDeNuevo(context: context) } })
+            }
+        } catch {
+            #if DEBUG
+            print("RecordsViewModel: Error preparing refunds before delete: \(error)")
+            #endif
+            return nil
         }
     }
 
@@ -886,6 +918,23 @@ final class RecordsViewModel: Filterable {
             #endif
             return []
         }
+    }
+
+    /// Elimina en el acto un registro, sin «Deshacer» (Buscar). `alcance`: con sus devoluciones o solo el gasto.
+    func deleteRecord(_ record: TransactionItem, alcance: DevolucionesService.AlcanceDelBorrado, context: ModelContext) {
+        var ids: Set<PersistentIdentifier> = [record.persistentModelID]
+        if alcance == .conSusDevoluciones {
+            do {
+                ids.formUnion(try DevolucionesService.devolucionesQueQuedan(alEliminar: [record], context: context)
+                    .map(\.persistentModelID))
+            } catch {
+                #if DEBUG
+                print("RecordsViewModel: Error reading refunds before delete: \(error)")
+                #endif
+                return
+            }
+        }
+        deleteRecords(ids: ids, context: context)
     }
 
     /// Borra estos registros y, de las transferencias, también su pareja. Es el borrado del modo selección; el menú
@@ -931,6 +980,17 @@ final class RecordsViewModel: Filterable {
             }
         }
 
+        // Una devolución que no se elimina con su gasto pasa a «Reembolsos»: su dinero sí llegó. Si no se puede leer la
+        // unión, no se elimina nada.
+        do {
+            try DevolucionesService.soltarDevoluciones(deLosQueSeBorran: recordsToDelete, context: context)
+        } catch {
+            #if DEBUG
+            print("RecordsViewModel: Error releasing refunds: \(error)")
+            #endif
+            return
+        }
+
         // Se sueltan de sus listas antes de borrar: sin esto, el guardado busca cada registro en la lista de su cuenta,
         // categoría y subcategoría, y borrar 10.000 tardaba 95 s con la pantalla parada (lote L30).
         RelacionesEnLote.soltarAntesDeBorrar(recordsToDelete)
@@ -963,21 +1023,26 @@ final class RecordsViewModel: Filterable {
     /// Eliminar desde el menú o con ⌫: primero la confirmación.
     func requestDelete(_ record: TransactionItem) {
         pendingDeleteRecordID = record.persistentModelID
+        pendingDeleteRefunds = record.modelContext.flatMap { DevolucionesAlEliminar.medir([record], context: $0) }
         isConfirmingSingleDelete = true
     }
 
-    func confirmPendingDelete(context: ModelContext, undoName: String?) {
+    func confirmPendingDelete(
+        context: ModelContext, undoName: String?, alcance: DevolucionesService.AlcanceDelBorrado = .soloElGasto
+    ) {
         guard let id = pendingDeleteRecordID else { return }
         pendingDeleteRecordID = nil
         // ⌫ con el registro abierto en la columna: la columna se vacía, como con «Eliminar» del propio detalle.
         if openRecordID == id { openRecordID = nil }
-        deleteRecordWithUndo(id: id, undoName: undoName, context: context)
+        deleteRecordWithUndo(id: id, undoName: undoName, alcance: alcance, context: context)
     }
 
     /// Un registro borrado desde el menú, ⌫ o su detalle espera unos segundos con «Deshacer» (y ⌘Z) antes de borrarse
     /// de verdad (UX 2.2 · L15-13, `RecordPendingDeletion`). El modo selección y el editor siguen borrando en el acto.
     /// Lo de un grupo no entra: `deleteRecords` lo rechaza igual, y aquí ni se esconde.
-    private func deleteRecordWithUndo(id: PersistentIdentifier, undoName: String?, context: ModelContext) {
+    private func deleteRecordWithUndo(
+        id: PersistentIdentifier, undoName: String?, alcance: DevolucionesService.AlcanceDelBorrado, context: ModelContext
+    ) {
         do {
             // Un fetch y no `model(for:)`, que fabrica un objeto aunque el registro ya se haya borrado.
             var descriptor = FetchDescriptor<TransactionItem>(predicate: #Predicate { $0.persistentModelID == id })
@@ -987,14 +1052,27 @@ final class RecordsViewModel: Filterable {
             else { return }
             let transferPairID = record.balanceAdjustmentType == TransactionItem.adjustmentTypeTransfer
                 ? record.transferPairID : nil
+            let name = undoName ?? RecordDeleteConfirmationLogic.displayName(
+                note: record.note, subcategoryName: record.subcategory?.name, categoryName: record.category?.name)
+                ?? String(format: "%.2f", abs(record.amount))
+            guard let refunds = prepareRefunds(of: [record], alcance: alcance, context: context) else { return }
+            guard refunds.alsoDeleted.isEmpty else {
+                // El gasto y sus devoluciones se van y vuelven juntos.
+                RecordPendingDeletion.shared.requestBatch(
+                    ([record] + refunds.alsoDeleted).map { (id: $0.persistentModelID, transferPairID: nil, name: name) },
+                    refreshAfterUndo: { WidgetDataCache.updateCache(context: context) }
+                ) { stillPending in
+                    self.deleteRecords(ids: Self.existing(stillPending, context: context), context: context)
+                }
+                return
+            }
             RecordPendingDeletion.shared.request(
                 id: id,
                 transferPairID: transferPairID,
-                name: undoName ?? RecordDeleteConfirmationLogic.displayName(
-                    note: record.note, subcategoryName: record.subcategory?.name, categoryName: record.category?.name)
-                    ?? String(format: "%.2f", abs(record.amount)),
+                name: name,
                 // La foto de los widgets pudo rehacerse sin este registro mientras esperaba.
-                refreshAfterUndo: { WidgetDataCache.updateCache(context: context) }
+                refreshAfterUndo: { WidgetDataCache.updateCache(context: context) },
+                onUndo: refunds.onUndo[id]
             ) {
                 // Fuerte a propósito: si la persona sale de Registros en esos segundos, el borrado se tiene que hacer
                 // igual. Solo lo retiene la tarea del aviso, que termina. Y con un fetch antes: si entretanto se borró
@@ -1103,6 +1181,7 @@ final class RecordsViewModel: Filterable {
     /// `onDismiss` (`consumePendingDeleteAfterDetail`): así la hoja no repinta un registro que ya no existe.
     private var pendingDeleteAfterDetail: PersistentIdentifier?
     private var pendingDeleteAfterDetailName: String?
+    private var pendingDeleteAfterDetailScope: DevolucionesService.AlcanceDelBorrado = .soloElGasto
 
     /// Detalle › Duplicar (hoja): se cierra el detalle y el editor sube ya como copia, por el mismo encadenado que
     /// Editar.
@@ -1111,7 +1190,10 @@ final class RecordsViewModel: Filterable {
         requestEditFromDetail()
     }
 
-    func requestDeleteFromDetail(_ record: TransactionItem, undoName: String) {
+    func requestDeleteFromDetail(
+        _ record: TransactionItem, alcance: DevolucionesService.AlcanceDelBorrado = .soloElGasto, undoName: String
+    ) {
+        pendingDeleteAfterDetailScope = alcance
         pendingDeleteAfterDetail = record.persistentModelID
         pendingDeleteAfterDetailName = undoName
         showTransactionDetail = false
@@ -1124,16 +1206,19 @@ final class RecordsViewModel: Filterable {
         pendingDeleteAfterDetail = nil
         let name = pendingDeleteAfterDetailName
         pendingDeleteAfterDetailName = nil
-        deleteRecordWithUndo(id: id, undoName: name, context: context)
+        deleteRecordWithUndo(id: id, undoName: name, alcance: pendingDeleteAfterDetailScope, context: context)
         return true
     }
 
     /// Eliminar desde la columna o el panel de una ventana ancha: se cierra lo abierto y se borra, con unos segundos para
     /// deshacerlo.
-    func deleteOpenRecord(_ record: TransactionItem, context: ModelContext, undoName: String) {
+    func deleteOpenRecord(
+        _ record: TransactionItem, context: ModelContext,
+        alcance: DevolucionesService.AlcanceDelBorrado = .soloElGasto, undoName: String
+    ) {
         let id = record.persistentModelID
         if openRecordID == id { openRecordID = nil }
-        deleteRecordWithUndo(id: id, undoName: undoName, context: context)
+        deleteRecordWithUndo(id: id, undoName: undoName, alcance: alcance, context: context)
     }
 
     /// «Deshacer» del aviso tras cambiar la subcategoría desde el menú (L8-9): deja la subcategoría y la categoría que
@@ -1154,6 +1239,8 @@ final class RecordsViewModel: Filterable {
             guard transaction.subcategory?.persistentModelID == applied.persistentModelID else { return }
             transaction.subcategory = subcategory
             transaction.category = category
+            // Sus devoluciones siguieron el cambio: también vuelven.
+            try DevolucionesService.llevarCategoria(deLosGastos: [transaction], context: context)
             try context.save()
             SessionState.shared.incrementDataVersion()
         } catch {
@@ -1228,15 +1315,28 @@ final class RecordsViewModel: Filterable {
 
     /// El cambio de subcategoría del modo selección, para estos registros. El menú contextual lo usa con uno solo.
     func updateSubcategory(_ subcategory: Subcategory, ids: Set<PersistentIdentifier>, context: ModelContext) {
-        let transactions = fetchTransactions(ids: ids, context: context)
-        if let blocker = subcategoryBlocker(in: transactions) {
+        let chosen = fetchTransactions(ids: ids, context: context)
+        if let blocker = subcategoryBlocker(in: chosen) {
             bulkUpdateError = blocker
+            return
+        }
+        // Una devolución tiene la categoría de su gasto: si el gasto no está elegido, conserva la suya.
+        let transactions: [TransactionItem]
+        do {
+            let keep = try DevolucionesService.siguenASuGasto(chosen, context: context)
+            transactions = keep.isEmpty ? chosen : chosen.filter { !keep.contains($0.persistentModelID) }
+        } catch {
+            bulkBatchFailed = true
+            #if DEBUG
+            print("RecordsViewModel: Error reading refunds before subcategory update: \(error)")
+            #endif
             return
         }
         // De una vez, no fila a fila: con «Seleccionar todo» sobre 10.000 registros, fila a fila tardaba 58 s (lote L30).
         RelacionesEnLote.reasignar(transactions, a: subcategory, uno: \.subcategory, muchos: \.transactions)
         RelacionesEnLote.reasignar(transactions, a: subcategory.safeCategory, uno: \.category, muchos: \.transactions)
         do {
+            try DevolucionesService.llevarCategoria(deLosGastos: transactions, context: context)
             try commitBulkStep(context)
         } catch {
             bulkBatchFailed = true
@@ -1548,7 +1648,16 @@ final class RecordsViewModel: Filterable {
         bulkBatchFailed = false
         defer { isBatchingBulkEdit = false }
         // La foto del «antes» para «Deshacer» (decisión 18 de 2.3, E1), antes de tocar nada.
-        var undo = RecordBulkEditUndo.capture(getSelectedTransactions(context: context), context: context)
+        var undo: RecordBulkEditUndo
+        do {
+            undo = try RecordBulkEditUndo.capture(getSelectedTransactions(context: context), context: context)
+        } catch {
+            #if DEBUG
+            print("RecordsViewModel: Error capturing records before bulk edit: \(error)")
+            #endif
+            bulkUpdateError = L10n.UXL8.bulkSaveFailed
+            return false
+        }
         if let subcategory = changes.subcategory { bulkUpdateSubcategory(subcategory, context: context) }
         if let account = changes.account { bulkUpdateAccount(account, context: context) }
         if !changes.tagsToAdd.isEmpty { bulkAddTags(changes.tagsToAdd, context: context) }
@@ -1651,6 +1760,10 @@ final class RecordsViewModel: Filterable {
 
     func prepareBulkDelete(context: ModelContext) {
         bulkDeleteDialog = selectionDeleteDialog(context: context)
+        bulkDeleteRefunds = DevolucionesAlEliminar.medir(
+            getSelectedTransactions(context: context)
+                .filter { RecordBulkActionLogic.allows(.delete, .init(record: $0)) },
+            context: context)
     }
 
     /// La confirmación del borrado en lote: cuántos de los elegidos se borran y cuántos se quedan por venir de un grupo.
@@ -1678,6 +1791,18 @@ final class RecordsViewModel: Filterable {
                 return true
             }
             return seenPairs.insert(pair).inserted
+        }
+    }
+
+    /// Cuántas devoluciones elegidas conservan la categoría de su gasto al cambiar la del lote: lo avisa la hoja.
+    func refundsKeepingCategory(context: ModelContext) -> Int {
+        do {
+            return try DevolucionesService.siguenASuGasto(getSelectedTransactions(context: context), context: context).count
+        } catch {
+            #if DEBUG
+            print("RecordsViewModel: Error counting refunds: \(error)")
+            #endif
+            return 0
         }
     }
 

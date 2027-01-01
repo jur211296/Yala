@@ -98,6 +98,14 @@ grupo), **y un saldo no lee la unión nunca**. Cuál es el gasto y cuánto queda
 - **Huérfana** (el gasto aún no llegó por la nube): resta por su cuenta en su fecha. No se borra ni se cambia nada.
 - **Quien borre un gasto o le cambie la categoría** sin pasar por `TransactionService` llama antes a
   `DevolucionesService.soltarDevoluciones` o después a `llevarCategoria`.
+- **Un borrado con «Deshacer» suelta las devoluciones al pedirlo, no al vencer** (YAL-928): con el gasto escondido y ellas aún
+  unidas restarían solas de su categoría. `soltarParaEliminar` devuelve la foto que las une otra vez, y va por gasto en el
+  `onUndo` de `RecordPendingDeletion`. Una pantalla que pregunte mide con `DevolucionesAlEliminar.medir` al pedir el borrado,
+  no en el `body`, y usa `RecordDeleteButtons`. Un borrado por tandas las suelta una vez, con TODOS los registros, antes de la
+  primera. Pin: `YalaTests/DevolucionesEEdicion/`.
+- **En una edición múltiple, una devolución elegida sin su gasto conserva la categoría** (`siguenASuGasto`); la huérfana sí cambia.
+- **En el archivo la unión es `refund_id`**, al final. Al importar solo se escribe en las filas recién creadas: una copia de un
+  gasto que ya está aquí estrena identificador (`ImportUnionesLogic`), o los dos descontarían lo mismo. La web aún no la lee.
 - **En el formulario el gasto elegido no es la subcategoría** (`NewTransactionViewModel.gastoDevuelto`, YAL-925): ponérsela al
   ingreso antes de guardar la copiaría a favoritos y recurrentes. Una devolución guardada se abre como **ingreso** con su gasto
   (`cargarDevolucion`), y se une con `DevolucionesService.unir` en el mismo guardado. Pin: `YalaTests/DevolucionesEIngreso/`.

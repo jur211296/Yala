@@ -1,0 +1,17 @@
+/* Eliminar, editar y exportar gastos con devoluciones (propuesta E, pieza 9). */
+
+"devolucion.eliminar.una" = "Ha 1 rimborso.";
+"devolucion.eliminar.varias %d" = "Ha %d rimborsi.";
+"devolucion.eliminar.lote.una" = "Le spese scelte hanno 1 rimborso.";
+"devolucion.eliminar.lote.varias %d" = "Le spese scelte hanno %d rimborsi.";
+"devolucion.eliminar.queda %@" = "Quel denaro è arrivato sul tuo conto: se elimini solo la spesa, resta come entrata in «%@».";
+"devolucion.eliminar.queda.sinCategoria" = "Quel denaro è arrivato sul tuo conto: se elimini solo la spesa, resta come entrata senza categoria.";
+"devolucion.eliminar.lote.queda %@" = "Quel denaro è arrivato sul tuo conto: se non lo elimini, resta come entrata in «%@».";
+"devolucion.eliminar.lote.queda.sinCategoria" = "Quel denaro è arrivato sul tuo conto: se non lo elimini, resta come entrata senza categoria.";
+"devolucion.eliminar.soloGasto" = "Elimina solo la spesa";
+"devolucion.eliminar.soloElegidos" = "Elimina solo la selezione";
+"devolucion.eliminar.todo" = "Elimina anche i rimborsi";
+"devolucion.editar.una" = "1 rimborso mantiene la categoria della sua spesa.";
+"devolucion.editar.varias %d" = "%d rimborsi mantengono la categoria della loro spesa.";
+"devolucion.csv.titulo" = "Rimborso di una spesa";
+"devolucion.csv.detalle" = "Collega ogni spesa ai suoi rimborsi.";

@@ -55,8 +55,8 @@ struct TransactionDetailSheet: View {
     var onDuplicate: (() -> Void)? = nil
 
     /// «Eliminar» al pie (L8-4), ya confirmado: el detalle pregunta antes con la misma alerta que el menú y el editor
-    /// (L8-7). `nil`: no se ofrece.
-    var onDelete: (() -> Void)? = nil
+    /// (L8-7). Recibe qué hacer con las devoluciones del gasto. `nil`: no se ofrece.
+    var onDelete: ((DevolucionesService.AlcanceDelBorrado) -> Void)? = nil
 
     /// El host borra con unos segundos para deshacer (`RecordPendingDeletion`, UX 2.2 · L15-13): Registros y Estadísticas
     /// › Registros. Los demás (Buscar, el Panel) borran en el acto, y la pregunta no puede prometer lo contrario.
@@ -72,6 +72,8 @@ struct TransactionDetailSheet: View {
 
     @State private var transferPartnerAccount: Account?
     @State private var isConfirmingDelete = false
+    /// Las devoluciones que se quedarían sin este gasto, medidas al tocar «Eliminar».
+    @State private var refundsOnDelete: DevolucionesAlEliminar?
     /// «Recurrente» del pie (encargo del 15-nov): el editor de recurrentes prellenado con este registro.
     @State private var showsRecurringFlow = false
     /// Cuotas 2.4: «Pasar a cuotas» / «Editar cuotas» de un gasto con tarjeta de crédito.
@@ -137,11 +139,10 @@ struct TransactionDetailSheet: View {
             if Self.pinsFooter(dynamicTypeSize) { pinnedFooter }
         }
         .alert(deleteTitle, isPresented: $isConfirmingDelete) {
-            Button(L10n.Action.cancel, role: .cancel) {}
-            Button(L10n.Action.delete, role: .destructive) {
+            RecordDeleteButtons.buttons(refunds: refundsOnDelete) { alcance in
                 // Al confirmar el borrado, no al abrir la pregunta (card C4; mapa de `DS.Haptic`).
                 DS.Haptic.warning()
-                onDelete?()
+                onDelete?(alcance)
             }
         } message: {
             Text(deleteMessage)
@@ -375,6 +376,7 @@ struct TransactionDetailSheet: View {
 
     private var deleteButton: some View {
         Button {
+            refundsOnDelete = DevolucionesAlEliminar.medir([transaction], context: modelContext)
             isConfirmingDelete = true
         } label: {
             Label(L10n.Action.delete, systemImage: "trash")
@@ -410,7 +412,7 @@ struct TransactionDetailSheet: View {
 
     private var deleteMessage: String {
         // Desde Registros se puede deshacer unos segundos (UX 2.2 · L15-13); desde Buscar o el Panel, no.
-        RecordDeleteConfirmationText.message(for: transaction, undoable: deleteIsUndoable)
+        RecordDeleteConfirmationText.message(for: transaction, undoable: deleteIsUndoable, refunds: refundsOnDelete)
     }
 
     // MARK: - Gasto de grupo (L8-5)

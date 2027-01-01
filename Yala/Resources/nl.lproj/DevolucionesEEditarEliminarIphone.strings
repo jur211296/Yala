@@ -1,0 +1,17 @@
+/* Eliminar, editar y exportar gastos con devoluciones (propuesta E, pieza 9). */
+
+"devolucion.eliminar.una" = "Er is 1 terugbetaling.";
+"devolucion.eliminar.varias %d" = "Er zijn %d terugbetalingen.";
+"devolucion.eliminar.lote.una" = "De gekozen uitgaven hebben 1 terugbetaling.";
+"devolucion.eliminar.lote.varias %d" = "De gekozen uitgaven hebben %d terugbetalingen.";
+"devolucion.eliminar.queda %@" = "Dat geld is echt op je rekening gekomen: als je alleen de uitgave verwijdert, blijft het als inkomen in ‘%@’.";
+"devolucion.eliminar.queda.sinCategoria" = "Dat geld is echt op je rekening gekomen: als je alleen de uitgave verwijdert, blijft het als inkomen zonder categorie.";
+"devolucion.eliminar.lote.queda %@" = "Dat geld is echt op je rekening gekomen: als je het niet verwijdert, blijft het als inkomen in ‘%@’.";
+"devolucion.eliminar.lote.queda.sinCategoria" = "Dat geld is echt op je rekening gekomen: als je het niet verwijdert, blijft het als inkomen zonder categorie.";
+"devolucion.eliminar.soloGasto" = "Alleen de uitgave verwijderen";
+"devolucion.eliminar.soloElegidos" = "Alleen de selectie verwijderen";
+"devolucion.eliminar.todo" = "Ook de terugbetalingen verwijderen";
+"devolucion.editar.una" = "1 terugbetaling houdt de categorie van de uitgave.";
+"devolucion.editar.varias %d" = "%d terugbetalingen houden de categorie van hun uitgave.";
+"devolucion.csv.titulo" = "Terugbetaling van een uitgave";
+"devolucion.csv.detalle" = "Koppelt elke uitgave aan de terugbetalingen.";

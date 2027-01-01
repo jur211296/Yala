@@ -80,8 +80,12 @@ enum RecordDeleteConfirmationText {
 
     /// Una transferencia se borra con su otra mitad: se dice. `undoable`: el borrado espera unos segundos con «Deshacer»
     /// (UX 2.2 · L15-13: menú, ⌫ y el detalle), y la pregunta no puede decir que no se puede deshacer.
-    static func message(for record: TransactionItem, undoable: Bool = false) -> String {
+    /// `refunds`: las devoluciones que se quedarían sin este gasto; la pregunta dice qué pasa con su dinero.
+    static func message(
+        for record: TransactionItem, undoable: Bool = false, refunds: DevolucionesAlEliminar? = nil
+    ) -> String {
         let tail = undoable ? L10n.UXL08D.undoSeconds : L10n.Common.cannotUndo
+        if let refunds { return "\(refunds.mensaje) \(tail)" }
         guard record.balanceAdjustmentType == TransactionItem.adjustmentTypeTransfer else { return tail }
         return "\(L10n.UXL8.deleteTransferAlsoPair) \(tail)"
     }
@@ -97,6 +101,27 @@ enum RecordDeleteConfirmationText {
     }
 }
 
+/// Los botones de la pregunta por un registro. Un gasto con devoluciones ofrece las dos salidas de la propuesta E: eliminar solo
+/// el gasto o también sus devoluciones.
+enum RecordDeleteButtons {
+    @MainActor @ViewBuilder
+    static func buttons(
+        refunds: DevolucionesAlEliminar?, delete: @escaping (DevolucionesService.AlcanceDelBorrado) -> Void
+    ) -> some View {
+        if refunds != nil {
+            Button(DevolucionesEEdicionText.soloGasto, role: .destructive) { delete(.soloElGasto) }
+                .accessibilityIdentifier("record_delete_only_expense")
+            Button(DevolucionesEEdicionText.todo, role: .destructive) { delete(.conSusDevoluciones) }
+                .accessibilityIdentifier("record_delete_with_refunds")
+            Button(L10n.Action.cancel, role: .cancel) {}
+        } else {
+            Button(L10n.Action.cancel, role: .cancel) {}
+            Button(L10n.Action.delete, role: .destructive) { delete(.soloElGasto) }
+                .accessibilityIdentifier("new_transaction_delete_confirm")
+        }
+    }
+}
+
 /// La confirmación del borrado en lote (modo selección), en una alerta centrada como la de un registro (L8-7). Con un
 /// solo registro elegido que se puede borrar, lo nombra; con varios, los cuenta. Va en los dos sitios con modo
 /// selección: Registros y Estadísticas › Registros.
@@ -105,25 +130,43 @@ struct RecordsBulkDeleteAlert: ViewModifier {
     @Binding var isPresented: Bool
     let viewModel: RecordsViewModel
     /// Recibe cómo se llama cada registro, para el aviso «Eliminaste «Uber · S/ 26» · Deshacer» si se borra uno solo.
-    let onDelete: ((TransactionItem) -> String) -> Void
+    let onDelete: (DevolucionesService.AlcanceDelBorrado, (TransactionItem) -> String) -> Void
 
     func body(content: Content) -> some View {
         content.alert(title, isPresented: $isPresented) {
             // Solo con algo que borrar: si todo lo elegido viene de un grupo, el aviso explica dónde se borra.
             if viewModel.bulkDeleteDialog.offersDelete {
-                Button(L10n.Action.cancel, role: .cancel) {}
-                Button(L10n.Action.delete, role: .destructive) {
-                    // Al confirmar, no al tocar la papelera de la barra: ahí solo se pregunta (card C4).
-                    DS.Haptic.warning()
-                    let preferences = appPreferences
-                    onDelete { RecordDeleteConfirmationText.undoName(for: $0, preferences: preferences) }
+                if let refunds = viewModel.bulkDeleteRefunds, !refunds.enLote {
+                    RecordDeleteButtons.buttons(refunds: refunds, delete: confirm)
+                } else if viewModel.bulkDeleteRefunds != nil {
+                    Button(DevolucionesEEdicionText.soloElegidos, role: .destructive) { confirm(.soloElGasto) }
+                        .accessibilityIdentifier("records_delete_only_selected")
+                    Button(DevolucionesEEdicionText.todo, role: .destructive) { confirm(.conSusDevoluciones) }
+                        .accessibilityIdentifier("records_delete_with_refunds")
+                    Button(L10n.Action.cancel, role: .cancel) {}
+                } else {
+                    Button(L10n.Action.cancel, role: .cancel) {}
+                    Button(L10n.Action.delete, role: .destructive) { confirm(.soloElGasto) }
                 }
             } else {
                 Button(L10n.Common.understood, role: .cancel) {}
             }
         } message: {
-            Text(viewModel.bulkDeleteDialog.messageText(preferences: appPreferences))
+            Text(message)
         }
+    }
+
+    private func confirm(_ alcance: DevolucionesService.AlcanceDelBorrado) {
+        // Al confirmar, no al tocar la papelera de la barra: ahí solo se pregunta (card C4).
+        DS.Haptic.warning()
+        let preferences = appPreferences
+        onDelete(alcance) { RecordDeleteConfirmationText.undoName(for: $0, preferences: preferences) }
+    }
+
+    private var message: String {
+        let text = viewModel.bulkDeleteDialog.messageText(preferences: appPreferences)
+        guard viewModel.bulkDeleteDialog.offersDelete, let refunds = viewModel.bulkDeleteRefunds else { return text }
+        return "\(refunds.mensaje) \(text)"
     }
 
     /// El registro, si se borra uno solo: la pregunta y el aviso lo nombran.
@@ -176,7 +219,8 @@ struct RecordRowContextMenu: ViewModifier {
                 viewModel.recurringFromRecord = record
             }
         }
-        if actions.canChangeCategory {
+        // Una devolución tiene la categoría de su gasto: se cambia en el gasto.
+        if actions.canChangeCategory, record.refundBagID == nil || record.amount < 0 {
             Button(L10n.Keyboard.changeCategory, systemImage: "folder") {
                 viewModel.categoryChangeRecord = record
             }
@@ -212,15 +256,15 @@ struct RecordRowActionsPresenter: ViewModifier {
             // Una alerta centrada que nombra el registro (L8-7). Antes, un diálogo anclado arriba, lejos de la fila,
             // sin Cancelar a la vista y titulado «¿Eliminar 1 registro?».
             .alert(pendingDeleteTitle, isPresented: $viewModel.isConfirmingSingleDelete) {
-                Button(L10n.Action.cancel, role: .cancel) {}
-                Button(L10n.Action.delete, role: .destructive) {
+                RecordDeleteButtons.buttons(refunds: viewModel.pendingDeleteRefunds) { alcance in
                     // Borrado al confirmarlo (card C4; mapa de `DS.Haptic`). «Deshacer» vibra éxito en quien deshace.
                     DS.Haptic.warning()
                     viewModel.confirmPendingDelete(
                         context: modelContext,
                         undoName: pendingDeleteRecord.map {
                             RecordDeleteConfirmationText.undoName(for: $0, preferences: appPreferences)
-                        })
+                        },
+                        alcance: alcance)
                 }
             } message: {
                 Text(pendingDeleteMessage)
@@ -246,6 +290,7 @@ struct RecordRowActionsPresenter: ViewModifier {
     }
 
     private var pendingDeleteMessage: String {
-        pendingDeleteRecord.map { RecordDeleteConfirmationText.message(for: $0, undoable: true) } ?? L10n.UXL08D.undoSeconds
+        pendingDeleteRecord.map { RecordDeleteConfirmationText.message(
+            for: $0, undoable: true, refunds: viewModel.pendingDeleteRefunds) } ?? L10n.UXL08D.undoSeconds
     }
 }

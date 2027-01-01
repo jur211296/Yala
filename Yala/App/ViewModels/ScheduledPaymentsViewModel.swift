@@ -457,11 +457,13 @@ final class ScheduledPaymentsViewModel {
     /// pago y el borrador a como estaban. `refresh` repinta el detalle.
     func requestUndoRecordedPayment(_ undo: RecordedPaymentUndo, name: String, refresh: @escaping @MainActor () -> Void) {
         guard let context = modelContext else { return }
+        let onUndo = DevolucionesService.soltarMientrasEspera([undo.transactionID], context: context)
         RecordPendingDeletion.shared.request(
             id: undo.transactionID,
             transferPairID: nil,
             name: name,
-            refreshAfterUndo: { WidgetDataCache.updateCache(context: context); refresh() }
+            refreshAfterUndo: { WidgetDataCache.updateCache(context: context); refresh() },
+            onUndo: onUndo[undo.transactionID]
         ) { [weak self] in
             ScheduledPaymentPayNow.undoRecordedPayment(undo, context: context)
             self?.loadPayments()
@@ -479,7 +481,8 @@ final class ScheduledPaymentsViewModel {
         guard let context = modelContext, !entries.isEmpty else { return }
         RecordPendingDeletion.shared.requestBatch(
             entries,
-            refreshAfterUndo: { WidgetDataCache.updateCache(context: context); refresh() }
+            refreshAfterUndo: { WidgetDataCache.updateCache(context: context); refresh() },
+            onUndo: DevolucionesService.soltarMientrasEspera(entries.map(\.id), context: context)
         ) { [weak self] stillPending in
             ScheduledPaymentPayNow.deleteRecords(Array(stillPending), context: context)
             self?.loadPayments()

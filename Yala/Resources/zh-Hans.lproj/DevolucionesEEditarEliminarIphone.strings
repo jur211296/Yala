@@ -1,0 +1,17 @@
+/* Eliminar, editar y exportar gastos con devoluciones (propuesta E, pieza 9). */
+
+"devolucion.eliminar.una" = "它有 1 笔退款。";
+"devolucion.eliminar.varias %d" = "它有 %d 笔退款。";
+"devolucion.eliminar.lote.una" = "所选支出有 1 笔退款。";
+"devolucion.eliminar.lote.varias %d" = "所选支出有 %d 笔退款。";
+"devolucion.eliminar.queda %@" = "这笔钱确实已到你的账户：如果只删除支出，它会作为收入保留在“%@”中。";
+"devolucion.eliminar.queda.sinCategoria" = "这笔钱确实已到你的账户：如果只删除支出，它会作为未分类收入保留。";
+"devolucion.eliminar.lote.queda %@" = "这笔钱确实已到你的账户：如果不删除，它会作为收入保留在“%@”中。";
+"devolucion.eliminar.lote.queda.sinCategoria" = "这笔钱确实已到你的账户：如果不删除，它会作为未分类收入保留。";
+"devolucion.eliminar.soloGasto" = "只删除支出";
+"devolucion.eliminar.soloElegidos" = "只删除所选记录";
+"devolucion.eliminar.todo" = "同时删除退款";
+"devolucion.editar.una" = "1 笔退款保留其支出的类别。";
+"devolucion.editar.varias %d" = "%d 笔退款保留其支出的类别。";
+"devolucion.csv.titulo" = "支出的退款";
+"devolucion.csv.detalle" = "将每笔支出与其退款关联。";

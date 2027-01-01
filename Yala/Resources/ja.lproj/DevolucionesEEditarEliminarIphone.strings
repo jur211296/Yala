@@ -1,0 +1,17 @@
+/* Eliminar, editar y exportar gastos con devoluciones (propuesta E, pieza 9). */
+
+"devolucion.eliminar.una" = "返金が1件あります。";
+"devolucion.eliminar.varias %d" = "返金が%d件あります。";
+"devolucion.eliminar.lote.una" = "選択した支出には返金が1件あります。";
+"devolucion.eliminar.lote.varias %d" = "選択した支出には返金が%d件あります。";
+"devolucion.eliminar.queda %@" = "このお金は実際に口座へ入金されています。支出だけを削除すると、「%@」の収入として残ります。";
+"devolucion.eliminar.queda.sinCategoria" = "このお金は実際に口座へ入金されています。支出だけを削除すると、カテゴリなしの収入として残ります。";
+"devolucion.eliminar.lote.queda %@" = "このお金は実際に口座へ入金されています。削除しない場合は、「%@」の収入として残ります。";
+"devolucion.eliminar.lote.queda.sinCategoria" = "このお金は実際に口座へ入金されています。削除しない場合は、カテゴリなしの収入として残ります。";
+"devolucion.eliminar.soloGasto" = "支出だけを削除";
+"devolucion.eliminar.soloElegidos" = "選択した項目だけを削除";
+"devolucion.eliminar.todo" = "返金も削除";
+"devolucion.editar.una" = "1件の返金は、対象の支出のカテゴリのままです。";
+"devolucion.editar.varias %d" = "%d件の返金は、対象の支出のカテゴリのままです。";
+"devolucion.csv.titulo" = "支出の返金";
+"devolucion.csv.detalle" = "支出とその返金をつなぎます。";
