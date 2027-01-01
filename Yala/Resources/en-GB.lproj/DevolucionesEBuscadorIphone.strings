@@ -1,0 +1,15 @@
+/* «Elige el gasto»: el buscador de gastos para una devolución (propuesta E, pieza 4). */
+
+"devolucion.buscador.titulo" = "Choose the expense";
+"devolucion.buscador.campo" = "Name, note or amount";
+"devolucion.buscador.para.monto %@" = "For %@";
+"devolucion.buscador.para.nombre %1$@ %2$@" = "For %1$@, %2$@";
+"devolucion.buscador.sugeridos.titulo" = "It could be one of these";
+"devolucion.buscador.sugeridos.texto %@" = "Recent expenses of %@ or more. None is selected.";
+"devolucion.buscador.todos" = "All your expenses";
+"devolucion.buscador.nada.titulo" = "No expenses match";
+"devolucion.buscador.nada.texto %@" = "You searched for “%@”.";
+"devolucion.buscador.nada.borrar" = "Clear text";
+"devolucion.buscador.vacio.titulo" = "You don't have any expenses yet";
+"devolucion.buscador.vacio.texto" = "Add the expense first, then choose it here.";
+"devolucion.buscador.fila.pista" = "Chooses this expense";

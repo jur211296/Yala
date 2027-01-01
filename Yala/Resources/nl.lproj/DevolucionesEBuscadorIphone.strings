@@ -1,0 +1,15 @@
+/* «Elige el gasto»: el buscador de gastos para una devolución (propuesta E, pieza 4). */
+
+"devolucion.buscador.titulo" = "Kies de uitgave";
+"devolucion.buscador.campo" = "Naam, notitie of bedrag";
+"devolucion.buscador.para.monto %@" = "Voor %@";
+"devolucion.buscador.para.nombre %1$@ %2$@" = "Voor %1$@, %2$@";
+"devolucion.buscador.sugeridos.titulo" = "Misschien is het een van deze";
+"devolucion.buscador.sugeridos.texto %@" = "Recente uitgaven van %@ of meer. Er is niets geselecteerd.";
+"devolucion.buscador.todos" = "Al je uitgaven";
+"devolucion.buscador.nada.titulo" = "Geen uitgave gevonden";
+"devolucion.buscador.nada.texto %@" = "Je zocht naar ‘%@’.";
+"devolucion.buscador.nada.borrar" = "Tekst wissen";
+"devolucion.buscador.vacio.titulo" = "Je hebt nog geen uitgaven";
+"devolucion.buscador.vacio.texto" = "Leg eerst de uitgave vast en kies die daarna hier.";
+"devolucion.buscador.fila.pista" = "Kiest deze uitgave";

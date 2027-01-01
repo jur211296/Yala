@@ -1,0 +1,15 @@
+/* «Elige el gasto»: el buscador de gastos para una devolución (propuesta E, pieza 4). */
+
+"devolucion.buscador.titulo" = "支出を選ぶ";
+"devolucion.buscador.campo" = "名前、メモ、金額";
+"devolucion.buscador.para.monto %@" = "%@ の返金";
+"devolucion.buscador.para.nombre %1$@ %2$@" = "%1$@、%2$@ の返金";
+"devolucion.buscador.sugeridos.titulo" = "この中にあるかもしれません";
+"devolucion.buscador.sugeridos.texto %@" = "%@ 以上の最近の支出です。まだ何も選択されていません。";
+"devolucion.buscador.todos" = "すべての支出";
+"devolucion.buscador.nada.titulo" = "一致する支出がありません";
+"devolucion.buscador.nada.texto %@" = "「%@」で検索しました。";
+"devolucion.buscador.nada.borrar" = "文字を消去";
+"devolucion.buscador.vacio.titulo" = "まだ支出がありません";
+"devolucion.buscador.vacio.texto" = "先に支出を記録してから、ここで選んでください。";
+"devolucion.buscador.fila.pista" = "この支出を選びます";

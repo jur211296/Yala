@@ -1,0 +1,13 @@
+{
+  "scenarioIDs": [
+    "2026-12-31-elegir-gasto-en-iphone"
+  ],
+  "coverage": "unit:YalaTests/DevolucionesEBuscador/ElegirGastoTests — 2026-12-31 (YAL-923): encuentra gastos de hoy y de hace meses por nombre, nota y monto; no ofrece transferencias, ajustes, gastos de grupo, préstamos ni devoluciones; sugiere hasta 3 sin elegir; agrupa por mes y día por tramos; no guarda nada. La prueba de interfaz llega con el botón que lo abre (sesión 8 de la cadena).",
+  "lastVerified": "2026-12-31",
+  "codeGlobs": [
+    "Yala/App/Logic/Devoluciones/ElegirGastoLogic.swift",
+    "Yala/App/Views/Records/Devoluciones/ElegirGastoView.swift",
+    "Yala/Utils/L10n+DevolucionesEBuscadorIphone.swift",
+    "YalaTests/DevolucionesEBuscador/**"
+  ]
+}
