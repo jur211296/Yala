@@ -1,0 +1,33 @@
+/* Los filtros de «Elige el gasto»: el buscador de gastos para una devolución (propuesta E, pieza 5). */
+
+"devolucion.filtros.todos" = "Todos los filtros";
+"devolucion.filtros.puestos %d" = "Filtros activos: %d";
+"devolucion.filtros.ver.uno" = "Ver 1 gasto";
+"devolucion.filtros.ver.varios %d" = "Ver %d gastos";
+"devolucion.filtros.ver.nada" = "Sin resultados";
+"devolucion.filtros.limpiar" = "Limpiar";
+"devolucion.filtros.limpiarTodo" = "Limpiar todo";
+"devolucion.filtros.nada.quitar.uno" = "Quitar el filtro";
+"devolucion.filtros.nada.quitar.varios" = "Quitar los filtros";
+"devolucion.filtros.nada.menos" = "Probá con menos filtros.";
+"devolucion.filtros.nada.texto.uno %@" = "Buscaste «%@» con un filtro.";
+"devolucion.filtros.nada.texto.varios %1$@ %2$d" = "Buscaste «%1$@» con %2$d filtros.";
+"devolucion.filtros.periodo.unMes" = "Un mes";
+"devolucion.filtros.periodo.otroMes" = "Otro mes";
+"devolucion.filtros.periodo.fechas" = "Elegí las fechas";
+"devolucion.filtros.desde" = "Desde";
+"devolucion.filtros.hasta" = "Hasta";
+"devolucion.filtros.periodo.elegirFecha" = "Elegir fecha";
+"devolucion.filtros.periodo.quitarFecha" = "Quitar la fecha";
+"devolucion.filtros.desde.valor %@" = "Desde %@";
+"devolucion.filtros.hasta.valor %@" = "Hasta %@";
+"devolucion.filtros.rango.valor %1$@ %2$@" = "%1$@ a %2$@";
+"devolucion.filtros.monto.cerca" = "Cerca de";
+"devolucion.filtros.monto.cerca.valor %@" = "Cerca de %@";
+"devolucion.filtros.monto.mayor.valor %@" = "Más de %@";
+"devolucion.filtros.monto.menor.valor %@" = "Menos de %@";
+"devolucion.filtros.monto.cualquiera" = "Se ven gastos de cualquier monto.";
+"devolucion.filtros.monto.falta" = "Escribí un monto.";
+"devolucion.filtros.monto.cerca.nota %1$@ %2$@" = "Se ven gastos de %1$@ a %2$@.";
+"devolucion.filtros.subcategorias %@" = "Subcategorías de %@";
+"devolucion.filtros.subcategorias.nota" = "Tocá una para ver solo esa.";

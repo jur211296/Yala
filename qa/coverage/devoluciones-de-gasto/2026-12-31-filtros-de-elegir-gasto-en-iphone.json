@@ -1,0 +1,15 @@
+{
+  "scenarioIDs": [
+    "2026-12-31-filtros-de-elegir-gasto-en-iphone"
+  ],
+  "coverage": "unit:YalaTests/DevolucionesEFiltros/FiltrosElegirGastoTests — 2026-12-31 (YAL-924): período (días enteros, mes suelto, dos fechas), cuenta con sus líneas, categoría entera y subcategoría, necesidad, etiqueta, moneda y monto (rango, mayor, menor y cerca de ±10 %), solos y combinados con el texto; «delivery» con octubre y cerca de 100 encuentra el de octubre; no cambia los filtros de la sesión ni guarda. La prueba de interfaz llega con el botón que abre la pantalla (sesión 8 de la cadena).",
+  "lastVerified": "2026-12-31",
+  "codeGlobs": [
+    "Yala/App/Logic/Devoluciones/ElegirGastoLogic.swift",
+    "Yala/App/Logic/Devoluciones/PeriodoElegirGastoLogic.swift",
+    "Yala/App/Views/Records/Devoluciones/ElegirGastoView.swift",
+    "Yala/App/Views/Records/Devoluciones/FiltrosElegirGastoView.swift",
+    "Yala/Utils/L10n+DevolucionesEFiltrosIphone.swift",
+    "YalaTests/DevolucionesEFiltros/**"
+  ]
+}

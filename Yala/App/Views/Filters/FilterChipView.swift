@@ -29,6 +29,8 @@ struct FilterChipView: View {
     /// Tocar la cápsula (fuera de la X) abre la hoja de Filtros del host (UX 2.2 · L8-17). `nil`: no hace nada, como
     /// antes; la X sigue quitando el filtro con su propia área de toque.
     var onOpen: (() -> Void)? = nil
+    /// Relleno del acento: un filtro puesto junto a fichas vacías («Elige el gasto»). Apagado, la cápsula de siempre.
+    var isHighlighted = false
     let onClear: () -> Void
 
     /// Lo que dice la cápsula: «Sin Ahorros USD» si se está ocultando. Un «−» de 9 pt no decía «excluido» y
@@ -86,7 +88,7 @@ struct FilterChipView: View {
             } label: {
                 Image(systemName: "xmark.circle.fill")
                     .font(DS.Typography.chipClose)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(isHighlighted ? AnyShapeStyle(theme.onAccent) : AnyShapeStyle(.secondary))
                     .frame(width: Self.closeHitSize, height: Self.closeHitSize)
                     .contentShape(Rectangle())
             }
@@ -120,7 +122,7 @@ struct FilterChipView: View {
                 EmptyView()
             }
         }
-        .contentControlFill(Capsule())
+        .contentControlFill(Capsule(), tint: isHighlighted ? theme.accent : nil)
         .pointerHighlight(cornerRadius: nil)
     }
 
@@ -131,7 +133,7 @@ struct FilterChipView: View {
 
             Text(displayText)
                 .font(DS.Typography.caption)
-                .foregroundStyle(.primary)
+                .foregroundStyle(isHighlighted ? AnyShapeStyle(theme.onAccent) : AnyShapeStyle(.primary))
                 .lineLimit(1)
         }
     }
@@ -147,6 +149,13 @@ struct FilterChipView: View {
     func filterMembership(_ membership: EntityFilterMembership) -> FilterChipView {
         var copy = self
         copy.membership = membership
+        return copy
+    }
+
+    /// Fluent API: la cápsula rellena del acento.
+    func highlighted() -> FilterChipView {
+        var copy = self
+        copy.isHighlighted = true
         return copy
     }
 

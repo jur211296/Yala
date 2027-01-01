@@ -1,0 +1,33 @@
+/* Los filtros de «Elige el gasto»: el buscador de gastos para una devolución (propuesta E, pieza 5). */
+
+"devolucion.filtros.todos" = "All filters";
+"devolucion.filtros.puestos %d" = "Active filters: %d";
+"devolucion.filtros.ver.uno" = "See 1 expense";
+"devolucion.filtros.ver.varios %d" = "See %d expenses";
+"devolucion.filtros.ver.nada" = "No results";
+"devolucion.filtros.limpiar" = "Clear";
+"devolucion.filtros.limpiarTodo" = "Clear all";
+"devolucion.filtros.nada.quitar.uno" = "Remove the filter";
+"devolucion.filtros.nada.quitar.varios" = "Remove the filters";
+"devolucion.filtros.nada.menos" = "Try fewer filters.";
+"devolucion.filtros.nada.texto.uno %@" = "You searched “%@” with one filter.";
+"devolucion.filtros.nada.texto.varios %1$@ %2$d" = "You searched “%1$@” with %2$d filters.";
+"devolucion.filtros.periodo.unMes" = "One month";
+"devolucion.filtros.periodo.otroMes" = "Another month";
+"devolucion.filtros.periodo.fechas" = "Choose the dates";
+"devolucion.filtros.desde" = "From";
+"devolucion.filtros.hasta" = "To";
+"devolucion.filtros.periodo.elegirFecha" = "Choose date";
+"devolucion.filtros.periodo.quitarFecha" = "Remove the date";
+"devolucion.filtros.desde.valor %@" = "From %@";
+"devolucion.filtros.hasta.valor %@" = "Until %@";
+"devolucion.filtros.rango.valor %1$@ %2$@" = "%1$@ to %2$@";
+"devolucion.filtros.monto.cerca" = "Around";
+"devolucion.filtros.monto.cerca.valor %@" = "Around %@";
+"devolucion.filtros.monto.mayor.valor %@" = "Over %@";
+"devolucion.filtros.monto.menor.valor %@" = "Under %@";
+"devolucion.filtros.monto.cualquiera" = "Showing expenses of any amount.";
+"devolucion.filtros.monto.falta" = "Enter an amount.";
+"devolucion.filtros.monto.cerca.nota %1$@ %2$@" = "Showing expenses from %1$@ to %2$@.";
+"devolucion.filtros.subcategorias %@" = "Subcategories of %@";
+"devolucion.filtros.subcategorias.nota" = "Tap one to see only that one.";
