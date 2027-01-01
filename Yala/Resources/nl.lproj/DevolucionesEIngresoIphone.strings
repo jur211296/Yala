@@ -1,0 +1,11 @@
+/* Marcar un ingreso como devolución de un gasto (propuesta E, pieza 6). */
+
+"devolucion.ingreso.boton.titulo" = "Terugbetaling van een vastgelegde uitgave";
+"devolucion.ingreso.boton.texto" = "Zoek de uitgave. Telt niet als inkomen.";
+"devolucion.ingreso.nombre" = "Terugbetaling van uitgave";
+"devolucion.ingreso.noCuenta" = "Telt niet als inkomen";
+"devolucion.ingreso.cambiar %@" = "Uitgave wijzigen. Nu: %@";
+"devolucion.ingreso.quitar %@" = "%@ verwijderen";
+"devolucion.ingreso.parte %1$@ %2$@" = "Jouw deel gaat van %1$@ naar %2$@";
+"devolucion.ingreso.deMas %@" = "Dat is %@ meer dan je hebt betaald. Je kunt het toch opslaan.";
+"devolucion.ingreso.fallo" = "Deze uitgave kan geen terugbetalingen meer krijgen. Kies een andere.";

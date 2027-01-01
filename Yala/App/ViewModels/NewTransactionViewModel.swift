@@ -37,6 +37,8 @@ final class NewTransactionViewModel {
     /// .expense ↔ .income). Esto preserva `exchangeRate` para TXs foreign-currency no-transfer.
     var transactionType: TransactionType = .expense {
         didSet {
+            // Solo un ingreso puede ser la devolución de un gasto.
+            if transactionType != .income, gastoElegido != nil { gastoElegido = nil }
             guard oldValue == .transfer, transactionType != .transfer else { return }
             editingTransferPair = nil
             destinationAccount = nil
@@ -66,8 +68,27 @@ final class NewTransactionViewModel {
     /// Cuenta destino (solo para transferencias)
     var destinationAccount: Account?
 
-    /// Subcategoría seleccionada (obligatoria)
-    var selectedSubcategory: Subcategory?
+    /// Subcategoría seleccionada (obligatoria, salvo en la devolución de un gasto, que toma la del gasto)
+    var selectedSubcategory: Subcategory? {
+        didSet {
+            if selectedSubcategory != nil, gastoElegido != nil { gastoElegido = nil }
+        }
+    }
+
+    // MARK: - Devolución de un gasto (propuesta E, pieza 6)
+
+    private var gastoElegido: TransactionItem?
+    /// Lo que ya devolvieron los demás ingresos unidos a ese gasto, en la moneda del gasto.
+    private var otrasDevoluciones: [Double] = []
+    /// Cuánto de eso salió de una tasa que no es la exacta.
+    private var dudaDeOtras: Double = 0
+
+    /// El gasto del que este ingreso es devolución. Nada se une hasta «Guardar». `nil` si se borró con el formulario
+    /// abierto: en iOS 27.x leer un modelo borrado aborta.
+    var gastoDevuelto: TransactionItem? {
+        guard let gasto = gastoElegido, !gasto.isDeleted, gasto.modelContext != nil else { return nil }
+        return gasto
+    }
 
     /// Naturaleza seleccionada (nil = usar la de subcategoría)
     var selectedNeed: SubcategoryNeed?
@@ -126,7 +147,7 @@ final class NewTransactionViewModel {
             currencyCode = account.currencyCode
             applied.account = id
         }
-        if let id = plan.subcategory,
+        if gastoDevuelto == nil, let id = plan.subcategory,
            let subcategory = subcategories.first(where: { $0.persistentModelID == id }),
            ManualSubcategoryPickerLogic.isPickable(subcategory, for: transactionType) {
             selectedSubcategory = subcategory
@@ -578,7 +599,7 @@ final class NewTransactionViewModel {
         if isTransfer {
             return true
         }
-        return selectedSubcategory != nil
+        return selectedSubcategory != nil || gastoDevuelto != nil
     }
 
     var canSave: Bool {
@@ -612,7 +633,7 @@ final class NewTransactionViewModel {
             if destinationAccount == nil { missing.append(.destinationAccount) }
         } else {
             if selectedAccount == nil { missing.append(.account) }
-            if selectedSubcategory == nil { missing.append(.category) }
+            if !isSubcategoryValid { missing.append(.category) }
         }
         return missing
     }
@@ -651,6 +672,7 @@ final class NewTransactionViewModel {
         let tags: [PersistentIdentifier]
         let note: String
         let splitTotal: Double?
+        let refundExpense: PersistentIdentifier?
     }
 
     var formSnapshot: FormSnapshot {
@@ -665,7 +687,8 @@ final class NewTransactionViewModel {
             day: Calendar.current.startOfDay(for: transactionDate),
             tags: selectedTags.map(\.persistentModelID),
             note: note,
-            splitTotal: splitTotalAmount
+            splitTotal: splitTotalAmount,
+            refundExpense: gastoDevuelto?.persistentModelID
         )
     }
 
@@ -698,7 +721,7 @@ final class NewTransactionViewModel {
     var subcategoryValidation: FieldValidationState {
         if !showValidationErrors { return .empty }
         if isTransfer { return .valid }
-        return selectedSubcategory != nil
+        return isSubcategoryValid
             ? .valid : .invalid(message: L10n.Validation.selectSubcategory)
     }
 
@@ -833,7 +856,10 @@ final class NewTransactionViewModel {
             note: note,
             exchangeRate: exchangeRate,
             isExchangeRateManual: isExchangeRateManual,
-            destinationAmount: destinationAmount
+            destinationAmount: destinationAmount,
+            refundExpense: gastoDevuelto.map {
+                .init(createdAt: $0.createdAt, syncID: $0.syncID, date: $0.date, amount: $0.amount)
+            }
         )
     }
 
@@ -867,6 +893,112 @@ final class NewTransactionViewModel {
         isExchangeRateManual = draft.isExchangeRateManual
         amountString = draft.amountString
         destinationAmount = draft.destinationAmount
+        if transactionType == .income, let gasto = draft.refundExpense.flatMap(buscarGasto) { elegirGasto(gasto) }
+    }
+
+    // MARK: - El gasto de una devolución
+
+    /// Marca el ingreso como devolución de `gasto`. Ocupa el sitio de la categoría: la pone el gasto al guardar.
+    func elegirGasto(_ gasto: TransactionItem) {
+        selectedSubcategory = nil
+        gastoElegido = gasto
+        otrasDevoluciones = []
+        dudaDeOtras = 0
+        guard let modelContext else { return }
+        do {
+            let otras = try DevolucionesService.devoluciones(de: gasto, context: modelContext)
+                .filter { $0.persistentModelID != editingTransaction?.persistentModelID }
+                .map {
+                    GroupBridgeStatsAdjustment.refundInExpenseCurrency(
+                        $0, expense: gasto, converter: CurrencyConverter.shared)
+                }
+            otrasDevoluciones = otras.map(\.value)
+            dudaDeOtras = otras.reduce(0) { $0 + $1.approximateMagnitude }
+        } catch {
+            #if DEBUG
+            print("NewTransactionViewModel: Error: reading the refunds of the expense: \(error)")
+            #endif
+        }
+    }
+
+    /// Quita el gasto. Un registro guardado vuelve a la categoría que tenía, o a «Reembolsos» si ya era devolución, como
+    /// en el resto de la app; uno nuevo se queda sin categoría.
+    func quitarGasto() {
+        gastoElegido = nil
+        guard let editing = editingTransaction, !editing.isDeleted, let modelContext else { return }
+        guard let bolsa = editing.refundBagID, !bolsa.isEmpty else {
+            selectedSubcategory = editing.subcategory
+            return
+        }
+        do {
+            selectedSubcategory = try DevolucionesService.subcategoriaDeReembolsos(context: modelContext)
+        } catch {
+            #if DEBUG
+            print("NewTransactionViewModel: Error: reading the refunds category: \(error)")
+            #endif
+        }
+    }
+
+    /// Al abrir una devolución guardada: es un ingreso con su gasto. Si el gasto aún no llegó por la nube, no cambia nada.
+    func cargarDevolucion(de tx: TransactionItem) {
+        guard tx.amount > 0, let modelContext else { return }
+        do {
+            guard let gasto = try DevolucionesService.gasto(de: tx, context: modelContext) else { return }
+            transactionType = .income
+            elegirGasto(gasto)
+        } catch {
+            #if DEBUG
+            print("NewTransactionViewModel: Error: reading the expense of a refund: \(error)")
+            #endif
+        }
+    }
+
+    /// `true` si este ingreso puede marcarse como devolución: uno nuevo, o uno guardado corriente.
+    var puedeSerDevolucion: Bool {
+        guard transactionType == .income, let modelContext else { return false }
+        guard let editing = editingTransaction else { return true }
+        return !editing.isDeleted && DevolucionesService.puedeSerDevolucion(editing, context: modelContext)
+    }
+
+    /// Cómo queda tu parte del gasto al guardar este ingreso. `nil` sin gasto o sin monto.
+    var previaDevolucion: VistaPreviaDevolucion? {
+        guard let gasto = gastoDevuelto, amount > 0 else { return nil }
+        var esta = amount
+        var duda = 0.0
+        if amountCurrencyCode != gasto.currencyCode {
+            if let tasa = ForeignManualRateLogic.manualRate(
+                isManual: isExchangeRateManual, isTransfer: false, rate: exchangeRate,
+                amountCurrency: amountCurrencyCode, preferredCurrency: gasto.currencyCode),
+               gasto.currencyCode == CurrencyDefaults.currentPreferred {
+                esta = (ForeignManualRateLogic.converted(amount, rate: tasa) as NSDecimalNumber).doubleValue
+            } else {
+                let convertido = CurrencyConverter.shared.convertChecked(
+                    Decimal(amount), from: amountCurrencyCode, to: gasto.currencyCode, on: transactionDate)
+                esta = (convertido.amount as NSDecimalNumber).doubleValue
+                duda = convertido.quality.isExact ? 0 : esta
+            }
+        }
+        return VistaPreviaDevolucion(
+            gasto: gasto.amount, otras: otrasDevoluciones, esta: esta, dudaDeOtras: dudaDeOtras, dudaDeEsta: duda)
+    }
+
+    private func buscarGasto(_ guardado: SavedNewRecordDraft.RefundExpense) -> TransactionItem? {
+        guard let modelContext else { return nil }
+        let desde = guardado.createdAt.addingTimeInterval(-0.001)
+        let hasta = guardado.createdAt.addingTimeInterval(0.001)
+        do {
+            let candidatos = try modelContext.fetch(FetchDescriptor<TransactionItem>(
+                predicate: #Predicate { $0.createdAt >= desde && $0.createdAt <= hasta }))
+            let gasto = candidatos.first { guardado.syncID != nil && $0.syncID == guardado.syncID }
+                ?? candidatos.first { $0.amount == guardado.amount && $0.date == guardado.date }
+            guard let gasto, DevolucionesService.puedeRecibirDevoluciones(gasto, context: modelContext) else { return nil }
+            return gasto
+        } catch {
+            #if DEBUG
+            print("NewTransactionViewModel: Error: restoring the expense of a refund: \(error)")
+            #endif
+            return nil
+        }
     }
 
     // MARK: - Numeric Keypad
@@ -1098,6 +1230,12 @@ final class NewTransactionViewModel {
 
             isSaving = false
             return result
+        } catch DevolucionesService.Fallo.noEsUnGasto {
+            // Otro teléfono lo borró o lo cambió mientras el formulario estaba abierto. Aún no se escribió nada.
+            saveError = DevolucionesEIngresoText.fallo
+            DS.Haptic.error()
+            isSaving = false
+            return nil
         } catch {
             #if DEBUG
             print("Error saving transaction: \(error)")
@@ -1113,23 +1251,30 @@ final class NewTransactionViewModel {
     /// categoría, +30 en Comida) que sigue en su lado. El formulario la enseña sin signo, y ponerlo por el tipo la
     /// convertía en un gasto con solo abrirla y guardarla. Se lee antes de tocar el registro. Una pata de transferencia no
     /// es una devolución: su signo dice si entra o sale.
-    private func signedAmountToSave() -> Double {
+    private func signedAmountToSave(context: ModelContext) throws -> Double {
         let byType = transactionType.isNegative ? -amount : amount
         guard let editing = editingTransaction,
               editing.balanceAdjustmentType != TransactionItem.adjustmentTypeTransfer else { return byType }
         let wasIncome = TransactionClassificationLogic.isIncome(editing)
         let isRefund = wasIncome ? editing.amount < 0 : editing.amount > 0
+        // La devolución de un gasto se abre como ingreso: si ahora es un gasto, es porque la persona cambió el tipo.
+        if isRefund, !wasIncome, try DevolucionesService.gasto(de: editing, context: context) != nil { return byType }
         return isRefund && wasIncome == (transactionType == .income) ? -byType : byType
     }
 
     private func saveNormalTransaction(context: ModelContext) throws -> TransactionItem {
-        guard let account = selectedAccount,
-            let subcategory = selectedSubcategory
-        else {
+        let gasto = gastoDevuelto
+        guard let account = selectedAccount, gasto != nil || selectedSubcategory != nil else {
             throw TransactionSaveError.missingRequiredFields
         }
+        // Antes de tocar nada: un fallo aquí no deja el registro a medias.
+        if let gasto, !DevolucionesService.puedeRecibirDevoluciones(gasto, context: context) {
+            throw DevolucionesService.Fallo.noEsUnGasto
+        }
+        // Una devolución lleva la categoría de su gasto, para restar de ella.
+        let subcategory = gasto == nil ? selectedSubcategory : gasto?.subcategory
 
-        let finalAmount = signedAmountToSave()
+        let finalAmount = try signedAmountToSave(context: context)
         let preferredCode = CurrencyDefaults.currentPreferred
         // Se lee ANTES de tocar `editingTransaction`: es la divisa en la que la pantalla enseñaba el
         // importe, y es la que se guarda.
@@ -1186,12 +1331,15 @@ final class NewTransactionViewModel {
                 existing.balanceAdjustmentType = nil
             }
 
+            try DevolucionesService.antesDeEditar(
+                existing, nuevoImporte: finalAmount, conGasto: gasto != nil, context: context)
+
             transaction = existing
             transaction.date = FechaDeRegistro.guardable(transactionDate)
             transaction.amount = finalAmount
             transaction.currencyCode = stampedCurrency
             transaction.note = note.isEmpty ? nil : note
-            transaction.category = subcategory.safeCategory
+            transaction.category = gasto == nil ? subcategory?.safeCategory : gasto?.category
             transaction.subcategory = subcategory
             transaction.account = account
             AltaDeMovimiento.etiquetar(transaction, con: selectedTags, en: context)
@@ -1206,6 +1354,8 @@ final class NewTransactionViewModel {
             if transaction.amount != previous.amount, transaction.account === previous.account {
                 transaction = SaldoInicialEnCuotasService.reemplazarAlEditar(transaction, context: context)
             }
+            // Las devoluciones de un gasto restan de su categoría: si cambia, la siguen.
+            try DevolucionesService.llevarCategoria(deLosGastos: [transaction], context: context)
         } else {
             transaction = TransactionItem(
                 date: transactionDate,
@@ -1222,12 +1372,16 @@ final class NewTransactionViewModel {
             // La cuenta, la categoría y las etiquetas van por el alta directa: asignarlas aquí cargaba todos sus
             // movimientos (YAL-120, YAL-785).
             AltaDeMovimiento.insertar(
-                transaction, cuenta: account, categoria: subcategory.category, subcategoria: subcategory,
+                transaction, cuenta: account, categoria: gasto == nil ? subcategory?.category : gasto?.category,
+                subcategoria: subcategory,
                 etiquetas: selectedTags, en: context)
         }
 
         // Persist split data (same for both edit and new)
         applySplitData(to: transaction)
+
+        // En el mismo guardado que el ingreso: o quedan los dos, o ninguno.
+        if let gasto { try DevolucionesService.unir(transaction, con: gasto, context: context) }
 
         return transaction
     }
@@ -1401,6 +1555,7 @@ final class NewTransactionViewModel {
         sourceAccount = nil
         destinationAccount = nil
         selectedSubcategory = nil
+        gastoElegido = nil
         transactionDate = Date.now
         selectedTags = []
         note = ""

@@ -42,6 +42,9 @@ struct SubcategorySelectorSheet: View {
 
     /// Cómo abre la hoja (`SelectorSheetSizing`): `.mediumFirst` desde un registro nuevo, `.large` en el resto.
     var sizing: SelectorSheetSizing = .large
+    /// «Devolución de un gasto registrado», fijo al pie. Solo sale si la pantalla lo pide: la hoja se cierra y quien la
+    /// presentó abre el buscador de gastos.
+    var onDevolucion: (() -> Void)? = nil
     @State private var selectedDetent: PresentationDetent = .medium
     @Environment(\.usesLargeSheets) private var usesLargeSheets
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -149,6 +152,18 @@ struct SubcategorySelectorSheet: View {
                 }
                 .padding(.horizontal, DS.Spacing.lg)
                 .padding(.vertical, DS.Spacing.xl)
+            }
+            .safeAreaBar(edge: .bottom, spacing: DS.Spacing.none) {
+                // Apagado es una pila vacía, que mide cero.
+                HStack(spacing: DS.Spacing.none) {
+                    if let onDevolucion {
+                        BotonDevolucionDeGasto {
+                            DS.Haptic.selection()
+                            onDevolucion()
+                            dismiss()
+                        }
+                    }
+                }
             }
             .yalaScreenBackground(sheetBackground)
             // «Categoría» (UX 2.2 · L2-3): la clave dice «subcategory» por historia; su texto ya es «Categoría».

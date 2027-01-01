@@ -1,0 +1,17 @@
+{
+  "scenarioIDs": [
+    "2026-12-31-marcar-ingreso-como-devolucion-en-iphone"
+  ],
+  "coverage": "unit:YalaTests/DevolucionesEIngreso/DevolucionesEIngresoTests — 2026-12-31 (YAL-925): crear y convertir un ingreso, reabrir, cambiar y quitar el gasto, devolver de más, el gasto que cambia de categoría o pasa a ingreso, el que aún no llegó por la nube, el borrador y quién enciende el botón; xcuitest:YalaUITests/DevolucionesEIngreso/MarcarIngresoComoDevolucionUITests — abrir Categoría, buscar, elegir y guardar; editar un ingreso guardado y quitar con la X.",
+  "lastVerified": "2026-12-31",
+  "codeGlobs": [
+    "Yala/App/Views/Records/Devoluciones/TarjetaDevolucionView.swift",
+    "Yala/App/Views/Transactions/SubcategorySelectorSheet.swift",
+    "Yala/App/Views/Transactions/NewTransactionView.swift",
+    "Yala/App/ViewModels/NewTransactionViewModel.swift",
+    "Yala/App/Logic/NewRecordDraftStore.swift",
+    "Yala/Utils/L10n+DevolucionesEIngresoIphone.swift",
+    "YalaTests/DevolucionesEIngreso/**",
+    "YalaUITests/DevolucionesEIngreso/**"
+  ]
+}

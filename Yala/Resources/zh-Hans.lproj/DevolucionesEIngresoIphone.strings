@@ -1,0 +1,11 @@
+/* Marcar un ingreso como devolución de un gasto (propuesta E, pieza 6). */
+
+"devolucion.ingreso.boton.titulo" = "已记录支出的退款";
+"devolucion.ingreso.boton.texto" = "查找该支出。不计入收入。";
+"devolucion.ingreso.nombre" = "支出退款";
+"devolucion.ingreso.noCuenta" = "不计入收入";
+"devolucion.ingreso.cambiar %@" = "更换支出。当前：%@";
+"devolucion.ingreso.quitar %@" = "移除 %@";
+"devolucion.ingreso.parte %1$@ %2$@" = "你的部分从 %1$@ 变为 %2$@";
+"devolucion.ingreso.deMas %@" = "比你支付的多 %@。仍然可以保存。";
+"devolucion.ingreso.fallo" = "这笔支出不能再接收退款。请选择其他支出。";
