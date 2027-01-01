@@ -225,7 +225,11 @@ struct AvisoPrestamoPersonaTests {
     /// Cambiar el ajuste vuelve a sincronizar lo programado, y volver a la app también.
     @Test func cambiarElAjuste_yVolverALaApp_resincronizan() throws {
         let ajustes = try Repo.texto("Yala/App/ViewModels/NotificationsSettingsViewModel.swift")
-        #expect(ajustes.contains("sincronizarTodosLosPrestamos(context: modelContext)"))
+        #expect(ajustes.contains("reprogramarPorAjustes24(items: items, context: modelContext)"))
+        let avisos = try Repo.texto("Yala/Services/NotificationService.swift")
+        let desde = try #require(avisos.range(of: "func reprogramarPorAjustes24(")).upperBound
+        let hasta = try #require(avisos.range(of: "\n    }\n", range: desde..<avisos.endIndex)).lowerBound
+        #expect(avisos[desde..<hasta].contains("sincronizarTodosLosPrestamos(context: context)"))
         let servicio = try Repo.texto("Yala/Services/Groups/GroupSettlementReminderService.swift")
         #expect(servicio.contains("sincronizarTodosLosPrestamos(context: modelContext, now: now)"))
     }
