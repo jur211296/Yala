@@ -71,6 +71,16 @@ describe("validateConnectorPayload", () => {
     });
   });
 
+  it("una devolución lleva el gasto que nombró la persona; en un gasto, o con un id malo, no entra nada", () => {
+    const yape = { kind: "income", amount: 30, refund_of: ACCOUNT.toUpperCase(), refund_of_name: "Rappi" };
+    expect(validateConnectorPayload(yape)).toMatchObject({ kind: "income", refund_of: ACCOUNT, refund_of_name: "Rappi" });
+    expect(validateConnectorPayload({ ...yape, refund_of_name: undefined })).toMatchObject({ refund_of: ACCOUNT, refund_of_name: null });
+    expect(validateConnectorPayload({ ...yape, kind: "expense" })).toBeNull();
+    expect(validateConnectorPayload({ ...yape, refund_of: "el delivery" })).toBeNull();
+    // Sin gasto, el nombre solo no dice nada.
+    expect(validateConnectorPayload({ ...yape, refund_of: undefined })).not.toHaveProperty("refund_of_name");
+  });
+
   it.each([
     ["sin tipo", { ...almuerzo, kind: "transfer" }],
     ["importe cero", { ...almuerzo, amount: 0 }],
@@ -246,6 +256,7 @@ describe("las rutas de la app", () => {
         client: "Claude",
       }),
     ]);
+    expect(list.drafts[0]).not.toHaveProperty("refund_of");
     expect(typeof list.drafts[0]?.received_at_ms).toBe("number");
     const ajena = (await (await call("GET", "/mail/drafts", "jwt-b")).json()) as { drafts: unknown[] };
     expect(ajena.drafts).toEqual([]);

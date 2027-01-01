@@ -1416,11 +1416,16 @@ final class FullFinancialContextBuilder {
                 .sorted { $0.amount > $1.amount }
                 .prefix(10)
                 .map { entry -> FullFinancialContext.TxLite in
-                    FullFinancialContext.TxLite(
+                    // Un gasto de grupo no: su importe ya es la parte del grupo, no solo lo que devolvieron.
+                    let paid = adjustment.isRefundedExpense(entry.tx) && entry.tx.splitExpenseID == nil
+                        ? safeDouble(entry.tx.chatAmount(in: currencyCode, converter: converter)) : nil
+                    return FullFinancialContext.TxLite(
                         date: Self.isoDateFormatter.string(from: entry.tx.date),
                         amount: entry.amount,
                         merchant: canonicalMerchant(entry.tx),
-                        account: entry.tx.account?.name
+                        account: entry.tx.account?.name,
+                        totalPaid: paid,
+                        refunded: paid.map { safeDouble($0 - entry.amount) }
                     )
                 }
             return FullFinancialContext.SubcategoryTxEntry(

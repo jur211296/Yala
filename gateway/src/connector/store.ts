@@ -58,6 +58,12 @@ export interface ConnectorDraftPayload {
   subcategory_name: string | null;
   /** Qué IA lo apuntó («Claude», «ChatGPT», «Grok»), para la línea de evidencia del borrador. */
   client: string | null;
+  /**
+   * Solo en un ingreso: el `sync_id` del gasto del que es devolución y su nombre (propuesta E, YAL-932). Ausentes en lo demás.
+   * La app deja el borrador con ese gasto elegido; nada se une hasta que la persona lo guarda.
+   */
+  refund_of?: string;
+  refund_of_name?: string | null;
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -109,7 +115,10 @@ export function validateConnectorPayload(raw: unknown): ConnectorDraftPayload | 
   const client = cleanText(r.client, 40);
   const accountId = cleanId(r.account_id);
   const subcategoryId = cleanId(r.subcategory_id);
-  if ([note, accountName, subcategoryName, client, accountId, subcategoryId].some((v) => v === undefined)) return null;
+  const refundOf = cleanId(r.refund_of);
+  const refundOfName = cleanText(r.refund_of_name, CONNECTOR_MAX_TEXT);
+  if ([note, accountName, subcategoryName, client, accountId, subcategoryId, refundOf, refundOfName].some((v) => v === undefined)) return null;
+  if (refundOf && r.kind !== "income") return null;
 
   return {
     kind: r.kind,
@@ -122,6 +131,7 @@ export function validateConnectorPayload(raw: unknown): ConnectorDraftPayload | 
     subcategory_id: subcategoryId ?? null,
     subcategory_name: subcategoryName ?? null,
     client: client ?? null,
+    ...(refundOf ? { refund_of: refundOf, refund_of_name: refundOfName ?? null } : {}),
   };
 }
 
@@ -235,6 +245,8 @@ interface QueueRowPayload {
   subcategory_name?: unknown;
   bank?: unknown;
   account_last4?: unknown;
+  refund_of?: unknown;
+  refund_of_name?: unknown;
 }
 
 const str = (v: unknown): string | null => (typeof v === "string" && v.trim() !== "" ? v : null);
@@ -414,6 +426,8 @@ export interface QueuedDraftView {
   account_last4: string | null;
   /** Cuándo llegó a la cola, ISO. */
   created_at: string;
+  /** Es la devolución de un gasto: cómo se llama ese gasto (`null`, sin nombre). Ausente en lo demás. */
+  refund_of_name?: string | null;
 }
 
 /** La cola de la cuenta en solo lectura (sin purgar: eso lo hace la recogida de la app), del más nuevo al más viejo. */
@@ -441,6 +455,7 @@ export async function listQueuedForConnector(env: Env, userId: string, now = Dat
       bank: str(p.bank),
       account_last4: str(p.account_last4),
       created_at: new Date(row.created_at).toISOString(),
+      ...(str(p.refund_of) ? { refund_of_name: str(p.refund_of_name) } : {}),
     });
   }
   return out.reverse();
@@ -466,6 +481,7 @@ export function commonQueuePayload(p: ConnectorDraftPayload) {
     account_name: p.account_name,
     subcategory_name: p.subcategory_name,
     client: p.client,
+    ...(p.refund_of ? { refund_of: p.refund_of, refund_of_name: p.refund_of_name ?? null } : {}),
   };
 }
 

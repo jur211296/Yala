@@ -43,6 +43,8 @@ enum InboxArrivalJoin {
     /// Lo que hizo una pasada: lo que se unió (ya borrado) y cómo deshacer lo que cambió en los pendientes.
     struct Outcome {
         var absorbed: [InboxDraft] = []
+        /// En qué pendiente quedó cada absorbido.
+        var holders: [ObjectIdentifier: InboxDraft] = [:]
         var undo: [HolderUndo] = []
         /// Borradores de pagos planificados que la unión creó para casar un cargo (lote 4): si el guardado falla, se van.
         var created: [InboxDraft] = []
@@ -51,6 +53,11 @@ enum InboxArrivalJoin {
 
         func isAbsorbed(_ draft: InboxDraft) -> Bool {
             absorbed.contains { $0 === draft }
+        }
+
+        /// El borrador que queda en la Bandeja por `draft`: él mismo o, si se unió a otro, ese.
+        func survivor(of draft: InboxDraft) -> InboxDraft {
+            holders[ObjectIdentifier(draft)] ?? draft
         }
     }
 
@@ -137,6 +144,7 @@ enum InboxArrivalJoin {
                     consumptions[index] = joined
                     context.delete(arrival.draft)
                     outcome.absorbed.append(arrival.draft)
+                    outcome.holders[ObjectIdentifier(arrival.draft)] = holder
                     planned.refresh(holder)
                     continue
                 }
@@ -147,6 +155,7 @@ enum InboxArrivalJoin {
                 now: now, calendar: calendar, rates: rates, outcome: &outcome) {
                 context.delete(arrival.draft)
                 outcome.absorbed.append(arrival.draft)
+                outcome.holders[ObjectIdentifier(arrival.draft)] = holder
                 if let joined = consumption(of: holder) {
                     consumptions.removeAll { holderByID[$0.id] === holder }
                     consumptions.append(joined)

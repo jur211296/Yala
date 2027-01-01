@@ -647,6 +647,15 @@ extension FullFinancialContext {
         let amount: Double
         let merchant: String? // canonicalized
         let account: String?
+        /// Solo en un gasto con devoluciones: lo que se pagó y lo que devolvieron. `amount` ya es «Mi parte». Sin valor, la
+        /// clave no sale en el JSON.
+        var totalPaid: Double? = nil
+        var refunded: Double? = nil
+
+        enum CodingKeys: String, CodingKey {
+            case date, amount, merchant, account, refunded
+            case totalPaid = "total_paid"
+        }
     }
 }
 

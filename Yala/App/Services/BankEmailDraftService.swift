@@ -126,15 +126,18 @@ enum BankEmailDraftService {
         var arrivals: [InboxArrivalJoin.Arrival] = []
         // Capa de IA liviana (2.3.1): los del correo, para juntarlos con un planificado cercano tras guardar.
         var bandeja: [BandejaIAServicio.Pendiente] = []
+        // Devoluciones que pidió la persona a su IA (YAL-932): el gasto se apunta tras guardar.
+        var refunds: [(draft: InboxDraft, expense: TransactionItem)] = []
 
         // Lo que apuntó la IA tiene su propio paso (cuenta y subcategoría por id o por nombre, y el freno contra el
         // duplicado de otro aparato). Si sus lecturas fallan, no se crea nada de la vuelta y no se confirma nada.
         let aiDTOs = dtos.filter { AIConnectorDraftLogic.isAI(source: $0.source) }
         if !aiDTOs.isEmpty {
             guard let aiDrafts = aiConnectorDrafts(aiDTOs, accounts: accounts, context: context) else { return nil }
-            aiDrafts.forEach { context.insert($0) }
-            inserted.append(contentsOf: aiDrafts)
-            arrivals.append(contentsOf: aiDrafts.map { InboxArrivalJoin.Arrival(draft: $0, currencyCode: $0.cachedCurrencyCode) })
+            aiDrafts.forEach { context.insert($0.draft) }
+            inserted.append(contentsOf: aiDrafts.map(\.draft))
+            arrivals.append(contentsOf: aiDrafts.map { InboxArrivalJoin.Arrival(draft: $0.draft, currencyCode: $0.draft.cachedCurrencyCode) })
+            refunds = aiDrafts.compactMap { item in item.refundedExpense.map { (item.draft, $0) } }
         }
 
         for dto in dtos where !AIConnectorDraftLogic.isAI(source: dto.source) {
@@ -241,6 +244,15 @@ enum BankEmailDraftService {
         // Bandeja sin duplicados (lote 2): el mismo consumo que ya llegó por otra fuente (Apple Pay, el aviso del banco, o
         // el correo y la IA de esta misma tanda) se une al pendiente que lo tiene, en este mismo guardado.
         let joined = InboxArrivalJoin.joinBeforeSave(arrivals, context: context)
+        // El yape que ya esperaba en la Bandeja se queda con el gasto, salvo que la persona ya le hubiera elegido otro.
+        refunds = refunds.map { (joined.survivor(of: $0.draft), $0.expense) }
+            .filter { ($0.0.amount ?? 0) > 0 && !$0.0.tieneGastoApuntado }
+        for refund in refunds {
+            refund.draft.subcategory = nil
+            if !refund.draft.needsUserInput.contains(DraftInputRequirement.subcategory) {
+                refund.draft.needsUserInput.append(DraftInputRequirement.subcategory)
+            }
+        }
 
         do {
             SaveBreadcrumb.willSave("BankEmailDraftService.materialize")
@@ -254,6 +266,7 @@ enum BankEmailDraftService {
             InboxArrivalJoin.revert(joined)
             return nil
         }
+        refunds.forEach { DraftService.apuntarGasto($0.expense, en: $0.draft) }
         BandejaIAServicio.lanzar(bandeja.filter { !joined.isAbsorbed($0.draft) }, context: context)
         return inserted.count
     }
@@ -296,7 +309,7 @@ enum BankEmailDraftService {
     /// lo que lo frena es el borrador que ya le llegó por el sync, reconocido por el instante en que la IA lo apuntó
     /// (`createdAt`), el importe y la nota. Residual aceptado: dos aparatos que traen la cola a la vez, antes de que el sync
     /// lleve el borrador del uno al otro, crean dos; la persona descarta uno.
-    private static func aiConnectorDrafts(_ dtos: [BankEmailDraftDTO], accounts: [Account], context: ModelContext) -> [InboxDraft]? {
+    private static func aiConnectorDrafts(_ dtos: [BankEmailDraftDTO], accounts: [Account], context: ModelContext) -> [(draft: InboxDraft, refundedExpense: TransactionItem?)]? {
         let subcategories: [Subcategory]
         let existing: [InboxDraft]
         do {
@@ -314,13 +327,14 @@ enum BankEmailDraftService {
         }
         let known = InboxArrivalJoin.aiMaterializations(in: existing)
 
-        var drafts: [InboxDraft] = []
+        var drafts: [(draft: InboxDraft, refundedExpense: TransactionItem?)] = []
         for dto in dtos {
             let fields = AIConnectorDraftLogic.fields(from: dto)
             let receivedAt = Date(timeIntervalSince1970: dto.receivedAtMs / 1000)
             if AIConnectorDraftLogic.alreadyMaterialized(receivedAt: receivedAt, fields: fields, among: known) { continue }
             let account = AIConnectorDraftLogic.account(for: fields, in: accounts)
-            let subcategory = AIConnectorDraftLogic.subcategory(for: fields, in: subcategories)
+            // La categoría de una devolución es la de su gasto: el borrador no lleva la suya.
+            let subcategory = fields.refundOf == nil ? AIConnectorDraftLogic.subcategory(for: fields, in: subcategories) : nil
 
             let draft = InboxDraft(
                 note: fields.note,
@@ -343,7 +357,7 @@ enum BankEmailDraftService {
             // El instante en que la IA lo apuntó, que es el mismo en todos los aparatos: con él, otro aparato reconoce este
             // borrador cuando le llega por el sync (`alreadyMaterialized`).
             draft.createdAt = receivedAt
-            drafts.append(draft)
+            drafts.append((draft, AIConnectorDraftLogic.refundedExpense(for: fields, context: context)))
         }
         return drafts
     }

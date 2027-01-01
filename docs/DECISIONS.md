@@ -228,7 +228,7 @@ boleta sin foto eligiendo al entrar foto, dictar o escribir (A).
 ingreso, un botón grande abre un buscador completo para ligar la devolución a un gasto, y el detalle de ese gasto enseña «Mi
 parte». Se descartan A, B y C. Se construye para la 2.4.
 
-**Dónde está el detalle.** `tickets/backlog/implementar-devoluciones-de-gasto.md`.
+**Dónde está el detalle.** `tickets/done/implementar-devoluciones-de-gasto.md`.
 
 ### [2026-12-30] Los seis arreglos de fluidez del iPhone 14 van en dos sesiones
 

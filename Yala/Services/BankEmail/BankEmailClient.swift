@@ -103,6 +103,8 @@ nonisolated struct BankEmailDraftDTO: Decodable, Equatable, Sendable {
     var accountName: String? = nil
     var subcategoryName: String? = nil
     var client: String? = nil
+    /// Solo en un ingreso de la IA: el gasto del que la persona dijo que es devolución, por su id de la nube (`syncID`).
+    var refundOf: String? = nil
     /// Aviso del banco (2.3): con qué se hizo, si el aviso lo dice (`credit_card`, `debit_card`, `account`, `wallet`).
     var accountKind: String? = nil
     /// Lo que propuso la IA de la lectura con la lista de la persona (para todos desde el 2026-11-29). Nombres de esa lista.
@@ -125,6 +127,7 @@ nonisolated struct BankEmailDraftDTO: Decodable, Equatable, Sendable {
         case subcategoryRef = "subcategory_ref"
         case accountName = "account_name"
         case subcategoryName = "subcategory_name"
+        case refundOf = "refund_of"
     }
 }
 

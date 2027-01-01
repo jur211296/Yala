@@ -78,6 +78,11 @@ Si lo que vas a apuntar se parece a algo que ya está en la Bandeja, esperando a
 lo apunta: te enseña lo que encontró y te pregunta. Si le dices que es otro, lo apunta igual. Y si lo saca de un correo,
 usa su identificador como referencia: el mismo correo leído dos veces no deja dos borradores.
 
+Si te devolvieron dinero de un gasto, dilo con el gasto: «registra que Ana me yapeó 30 del delivery». El borrador llega a
+la Bandeja unido a ese gasto y, al confirmarlo, no cuenta como ingreso: baja tu parte del gasto. Si encajan varios gastos,
+la IA te los enseña para que elijas. Yala no lo deduce sola: si no lo dices, es un ingreso normal. Pide la versión 2.4 de
+la app. Al consultar tus movimientos, un gasto con devoluciones dice el total, lo devuelto y tu parte.
+
 Si nombras una cuenta o una categoría que no existe, o que encaja con varias, la IA recibe las opciones y te pregunta.
 Si no las nombras, el borrador las pide en la Bandeja (salvo que tengas una sola cuenta en esa divisa). Límites: 50
 movimientos al día y 100 esperando en la Bandeja.
