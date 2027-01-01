@@ -1,0 +1,11 @@
+/* Marcar un ingreso como devolución de un gasto (propuesta E, pieza 6). */
+
+"devolucion.ingreso.boton.titulo" = "Devolución de un gasto registrado";
+"devolucion.ingreso.boton.texto" = "Busca el gasto. No cuenta como ingreso.";
+"devolucion.ingreso.nombre" = "Devolución de gasto";
+"devolucion.ingreso.noCuenta" = "No cuenta como ingreso";
+"devolucion.ingreso.cambiar %@" = "Cambiar el gasto. Ahora: %@";
+"devolucion.ingreso.quitar %@" = "Quitar %@";
+"devolucion.ingreso.parte %1$@ %2$@" = "Tu parte pasa de %1$@ a %2$@";
+"devolucion.ingreso.deMas %@" = "Son %@ más de lo que pagaste. Puedes guardarlo igual.";
+"devolucion.ingreso.fallo" = "Ese gasto ya no puede recibir devoluciones. Elige otro.";

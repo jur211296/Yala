@@ -1,0 +1,11 @@
+/* Marcar un ingreso como devolución de un gasto (propuesta E, pieza 6). */
+
+"devolucion.ingreso.boton.titulo" = "Rimborso di una spesa registrata";
+"devolucion.ingreso.boton.texto" = "Cerca la spesa. Non conta come entrata.";
+"devolucion.ingreso.nombre" = "Rimborso di spesa";
+"devolucion.ingreso.noCuenta" = "Non conta come entrata";
+"devolucion.ingreso.cambiar %@" = "Cambia la spesa. Attuale: %@";
+"devolucion.ingreso.quitar %@" = "Rimuovi %@";
+"devolucion.ingreso.parte %1$@ %2$@" = "La tua parte passa da %1$@ a %2$@";
+"devolucion.ingreso.deMas %@" = "Sono %@ in più di quanto hai pagato. Puoi salvarlo lo stesso.";
+"devolucion.ingreso.fallo" = "Questa spesa non può più ricevere rimborsi. Scegline un’altra.";

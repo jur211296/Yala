@@ -34,6 +34,17 @@ struct SavedNewRecordDraft: Codable, Equatable {
     var exchangeRate: Double
     var isExchangeRateManual: Bool
     var destinationAmount: Double
+    /// El gasto del que este ingreso es devolución. Opcional: los borradores de antes no lo traen.
+    var refundExpense: RefundExpense? = nil
+
+    /// Cómo volver a encontrar el gasto: un `PersistentIdentifier` no sirve en disco. Su instante de creación no cambia
+    /// (la nube lo recorta al milisegundo); lo demás desempata entre dos creados a la vez.
+    struct RefundExpense: Codable, Equatable {
+        var createdAt: Date
+        var syncID: UUID?
+        var date: Date
+        var amount: Double
+    }
 
     /// Un borrador con algo que conservar. Abrir el formulario y salir sin tocar nada no es un borrador: lo que trae
     /// precargado (cuenta, tipo, fecha de hoy) no lo escribió nadie.
@@ -42,6 +53,7 @@ struct SavedNewRecordDraft: Codable, Equatable {
         return amount > 0
             || !note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             || subcategoryID != nil
+            || refundExpense != nil
             || !tagIDs.isEmpty
     }
 }

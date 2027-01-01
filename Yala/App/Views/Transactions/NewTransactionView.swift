@@ -109,6 +109,10 @@ struct NewTransactionView: View {
     @State private var showDiscardAlert = false
     /// «Hacer recurrente» (L2-15): la hoja corta, y si se pidió el editor completo al cerrarla.
     @State private var showRecurringQuickSheet = false
+    /// El buscador «Elige el gasto» de una devolución. Desde Categoría espera a que esa hoja se cierre: las dos cuelgan
+    /// del formulario y UIKit no presenta una sobre otra que se va.
+    @State private var showsExpensePicker = false
+    @State private var opensExpensePickerAfterSelector = false
     @State private var opensFullRecurringEditor = false
     /// La frecuencia tocada en la hoja corta: se crea al cerrarse la hoja, con el formulario ya delante.
     @State private var pendingRecurrence: RecurrenceType?
@@ -518,8 +522,9 @@ struct NewTransactionView: View {
                     }
                 },
                 // Las dos ofertas del éxito (B1): abren las hojas de siempre sobre el registro ya guardado.
-                onFavorite: { viewModel.showSaveAsFavoriteSheet = true },
-                onRecurring: data.isTransfer ? nil : { showRecurringQuickSheet = true },
+                // Una devolución es de un gasto concreto: no se repite ni se guarda como favorito.
+                onFavorite: viewModel.gastoDevuelto != nil ? nil : { viewModel.showSaveAsFavoriteSheet = true },
+                onRecurring: data.isTransfer || viewModel.gastoDevuelto != nil ? nil : { showRecurringQuickSheet = true },
                 recurrence: successRecurrence
             )
             .transition(.opacity.combined(with: .scale(scale: 0.95)))
@@ -642,7 +647,7 @@ struct NewTransactionView: View {
                 isShowing: NewRecordTutorialGuide.isShowing(
                     isActive: tutorialGuideActive, keyboardVisible: isKeyboardVisible, sheetOpen: isAnySelectorOpen),
                 hasAmount: viewModel.amount > 0,
-                hasCategory: viewModel.selectedSubcategory != nil,
+                hasCategory: viewModel.isSubcategoryValid,
                 hasSingleAccount: NewRecordTutorialGuide.hasSingleAccount(viewModel.accounts),
                 onWriteName: { isNoteFieldFocused = true }
             ))
@@ -702,12 +707,16 @@ struct NewTransactionView: View {
                     onCreatedAccount: { adoptCreatedAccount($0, into: \.destinationAccount) }
                 )
             }
-            .sheet(isPresented: $viewModel.showSubcategorySelector, onDismiss: returnToKeyboardBarField) {
+            .sheet(isPresented: $viewModel.showSubcategorySelector, onDismiss: afterSubcategorySelector) {
                 SubcategorySelectorSheet(
                     selectedSubcategory: $viewModel.selectedSubcategory,
                     transactionType: viewModel.transactionType,
-                    sizing: .mediumFirst
+                    sizing: .mediumFirst,
+                    onDevolucion: offersRefund ? { opensExpensePickerAfterSelector = true } : nil
                 )
+            }
+            .fullScreenCover(isPresented: $showsExpensePicker, onDismiss: returnToKeyboardBarField) {
+                expensePickerContent
             }
             .sheet(isPresented: $viewModel.showTagSelector, onDismiss: returnToKeyboardBarField) {
                 TagSelectorSheet(selectedTags: $viewModel.selectedTags, sizing: .mediumFirst)
@@ -871,7 +880,8 @@ struct NewTransactionView: View {
             resolveGroupConversion()
             openAsDuplicateIfAsked()
             // Force expense type in expenses-only mode
-            if sessionState.isExpensesOnlyMode {
+            // Una devolución guardada sigue siendo un ingreso: como gasto perdería la unión.
+            if sessionState.isExpensesOnlyMode, viewModel.gastoDevuelto == nil {
                 viewModel.transactionType = .expense
             }
             // La foto de lo precargado, una vez: el `onAppear` vuelve a correr al cerrarse una hoja encima (L2-4). Es
@@ -1011,26 +1021,32 @@ struct NewTransactionView: View {
                 .accessibilityIdentifier("new_transaction_split_action")
             }
 
-            Button {
-                viewModel.showSaveAsFavoriteSheet = true
-            } label: {
-                Text(NuevoRegistroB1Text.string("more.favorite"))
-                Image(systemName: "star")
+            // Una devolución es de un gasto concreto: ni favorito ni recurrente.
+            if viewModel.gastoDevuelto == nil {
+                Button {
+                    viewModel.showSaveAsFavoriteSheet = true
+                } label: {
+                    Text(NuevoRegistroB1Text.string("more.favorite"))
+                    Image(systemName: "star")
+                }
+                .accessibilityIdentifier("new_transaction_favorite_action")
             }
-            .accessibilityIdentifier("new_transaction_favorite_action")
 
             // No en transferencias ni en lo que viene de un grupo (B7 del lote 2 de 2.2, L8-6).
             if !viewModel.isTransfer && !isBridgedReadOnly {
-                Button {
-                    startRecurring()
-                } label: {
-                    Text(NuevoRegistroB1Text.string("more.recurring"))
-                    if readableTransactionToEdit?.scheduledPaymentID == nil {
-                        Text(NuevoRegistroB1Text.string("more.recurringState.once"))
+                // Una devolución es de un gasto concreto: no se repite.
+                if viewModel.gastoDevuelto == nil {
+                    Button {
+                        startRecurring()
+                    } label: {
+                        Text(NuevoRegistroB1Text.string("more.recurring"))
+                        if readableTransactionToEdit?.scheduledPaymentID == nil {
+                            Text(NuevoRegistroB1Text.string("more.recurringState.once"))
+                        }
+                        Image(systemName: "repeat")
                     }
-                    Image(systemName: "repeat")
+                    .accessibilityIdentifier("new_transaction_recurring_action")
                 }
-                .accessibilityIdentifier("new_transaction_recurring_action")
             }
 
             // Duplicar y Eliminar solo mientras se edita el registro guardado, y nunca en lo que viene de un grupo
@@ -1173,7 +1189,11 @@ struct NewTransactionView: View {
             // La subcategoría sube bajo el monto (ajuste 2): el chip relleno de su color y, elegida, su categoría y su
             // necesidad como texto con puntito (B1).
             if !viewModel.isTransfer {
-                subcategoryBlock
+                if let gasto = viewModel.gastoDevuelto {
+                    refundBlock(gasto)
+                } else {
+                    subcategoryBlock
+                }
             }
 
             // «Tu parte», con el total del que sale (L2-12). Se toca para cambiarla.
@@ -1285,6 +1305,67 @@ struct NewTransactionView: View {
                 .padding(.horizontal, DS.Spacing.xl)
             }
         }
+    }
+
+    // MARK: - Devolución de un gasto
+
+    /// Con el gasto elegido, el sitio de la categoría dice «Devolución de gasto • Cena» y debajo va la tarjeta.
+    private func refundBlock(_ gasto: TransactionItem) -> some View {
+        VStack(spacing: DS.Spacing.sm) {
+            SelectionChip(
+                icon: "arrow.uturn.backward",
+                text: DevolucionesEIngresoText.nombre(de: TarjetaDevolucionView.nombre(de: gasto)),
+                isSelected: true,
+                color: Color.incomeFill
+            ) {
+                leaveKeyboardForSelector()
+                viewModel.showSubcategorySelector = true
+            }
+            .accessibilityIdentifier("new_transaction_subcategory_chip")
+            Text(DevolucionesEIngresoText.noCuenta)
+                .font(DS.Typography.caption)
+                .multilineTextAlignment(.center)
+                .foregroundStyle(.secondary)
+            TarjetaDevolucionView(
+                gasto: gasto,
+                previa: viewModel.previaDevolucion,
+                onCambiar: {
+                    leaveKeyboardForSelector()
+                    showsExpensePicker = true
+                },
+                onQuitar: {
+                    DS.Haptic.selection()
+                    dsWithAnimation(reduceMotion) { viewModel.quitarGasto() }
+                })
+        }
+        .padding(.horizontal, DS.Spacing.xl)
+    }
+
+    /// Un ingreso a mano, nuevo o guardado. No el que llega del chat, ni lo que viene de un grupo.
+    private var offersRefund: Bool {
+        prefillFromChatDraft == nil && !isBridgedReadOnly && !isBridgedCasoA && viewModel.puedeSerDevolucion
+    }
+
+    private var expensePickerContent: some View {
+        ElegirGastoView(ingreso: .init(
+            nombre: viewModel.note,
+            importe: viewModel.amount > 0 ? viewModel.amount : nil,
+            divisa: viewModel.amountCurrencyCode,
+            fecha: viewModel.transactionDate
+        )) { gasto in
+            // Sin teclado de vuelta: taparía cómo queda tu parte.
+            keyboardBarReturnField = nil
+            viewModel.elegirGasto(gasto)
+        }
+    }
+
+    private func afterSubcategorySelector() {
+        guard opensExpensePickerAfterSelector else {
+            returnToKeyboardBarField()
+            return
+        }
+        opensExpensePickerAfterSelector = false
+        showsExpensePicker = true
     }
 
     /// El tamaño del monto: el de siempre y, con texto de accesibilidad, el que cabe (con CHF a AccessibilityXL «1,249.50»
@@ -2463,6 +2544,9 @@ struct NewTransactionView: View {
             VueloDelGasto.shared.preparar(record.persistentModelID, ventana: navigation.id)
         }
 
+        let refundName = viewModel.gastoDevuelto.map {
+            DevolucionesEIngresoText.nombre(de: TarjetaDevolucionView.nombre(de: $0))
+        }
         successData = TransactionSuccessData(
             transactionType: viewModel.transactionType,
             date: viewModel.transactionDate,
@@ -2471,8 +2555,8 @@ struct NewTransactionView: View {
             note: viewModel.note,
             amount: Decimal(viewModel.amount),
             currencyCode: viewModel.amountCurrencyCode,
-            subcategoryName: viewModel.selectedSubcategory?.name,
-            subcategoryColorHex: viewModel.selectedSubcategory?.colorHex,
+            subcategoryName: refundName ?? viewModel.selectedSubcategory?.name,
+            subcategoryColorHex: refundName == nil ? viewModel.selectedSubcategory?.colorHex : Color.incomeAmountLightHex,
             categoryName: viewModel.selectedSubcategory?.safeCategory.name,
             categoryColorHex: viewModel.selectedSubcategory?.safeCategory.colorHex,
             tags: viewModel.selectedTags.map { ($0.name, $0.colorHex) },
@@ -2550,6 +2634,9 @@ struct NewTransactionView: View {
             } else {
                 viewModel.transactionType = .expense
             }
+
+            // La devolución de un gasto sí es un ingreso para quien la edita: se abre con su gasto.
+            viewModel.cargarDevolucion(de: tx)
 
             // Load date
             viewModel.transactionDate = tx.date
@@ -2884,6 +2971,8 @@ struct NewTransactionView: View {
         viewModel.editingTransaction = nil
         viewModel.editingTransferPair = nil
         viewModel.transactionDate = Date.now
+        // La original también cuenta: la copia sería otra devolución del mismo gasto.
+        if let gasto = viewModel.gastoDevuelto { viewModel.elegirGasto(gasto) }
 
         // Animate form out
         dsWithAnimation(reduceMotion) {
@@ -3093,6 +3182,7 @@ struct NewTransactionView: View {
         }
 
         // Set subcategory if available
+        viewModel.quitarGasto()
         viewModel.selectedSubcategory = favorite.subcategory
 
         // Set nature override if available

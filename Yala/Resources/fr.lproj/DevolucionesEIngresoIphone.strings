@@ -1,0 +1,11 @@
+/* Marcar un ingreso como devolución de un gasto (propuesta E, pieza 6). */
+
+"devolucion.ingreso.boton.titulo" = "Remboursement d’une dépense enregistrée";
+"devolucion.ingreso.boton.texto" = "Cherche la dépense. Ne compte pas comme un revenu.";
+"devolucion.ingreso.nombre" = "Remboursement de dépense";
+"devolucion.ingreso.noCuenta" = "Ne compte pas comme un revenu";
+"devolucion.ingreso.cambiar %@" = "Changer la dépense. Actuelle : %@";
+"devolucion.ingreso.quitar %@" = "Retirer %@";
+"devolucion.ingreso.parte %1$@ %2$@" = "Ta part passe de %1$@ à %2$@";
+"devolucion.ingreso.deMas %@" = "C’est %@ de plus que ce que tu as payé. Tu peux quand même enregistrer.";
+"devolucion.ingreso.fallo" = "Cette dépense ne peut plus recevoir de remboursements. Choisis-en une autre.";

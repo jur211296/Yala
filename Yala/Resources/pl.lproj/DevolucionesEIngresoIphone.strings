@@ -1,0 +1,11 @@
+/* Marcar un ingreso como devolución de un gasto (propuesta E, pieza 6). */
+
+"devolucion.ingreso.boton.titulo" = "Zwrot za zapisany wydatek";
+"devolucion.ingreso.boton.texto" = "Znajdź wydatek. Nie liczy się jako dochód.";
+"devolucion.ingreso.nombre" = "Zwrot wydatku";
+"devolucion.ingreso.noCuenta" = "Nie liczy się jako dochód";
+"devolucion.ingreso.cambiar %@" = "Zmień wydatek. Teraz: %@";
+"devolucion.ingreso.quitar %@" = "Usuń: %@";
+"devolucion.ingreso.parte %1$@ %2$@" = "Twoja część zmienia się z %1$@ na %2$@";
+"devolucion.ingreso.deMas %@" = "To o %@ więcej, niż zapłacono. Możesz mimo to zapisać.";
+"devolucion.ingreso.fallo" = "Ten wydatek nie może już przyjmować zwrotów. Wybierz inny.";
