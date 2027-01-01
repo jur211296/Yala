@@ -15,6 +15,7 @@ import { moneyCompleto, moneyParts } from "../format";
 import { Hoja } from "../Hoja";
 import { importeDeLaCuenta } from "../importe";
 import { monedaDelMonto, pendientes, porQueNo, textoDeFalloEnLote } from "./seleccion";
+import { AvisoDeConservan } from "./MiParteGasto";
 import "../apuntar/apuntar.css";
 
 const t = texts();
@@ -184,6 +185,7 @@ export function EditarVarios({
           <SelectorCategoria grupos={grupos} valor={subcategoria} onCambio={setSubcategoria} deshabilitado={false} />
         </div>
         <span className="nr-pista">{ahora(e.subcategorias, (id) => (id ? (subs.get(id) ?? "") : t.app.sinCategoria), tv.categoriasDistintas)}</span>
+        <AvisoDeConservan ids={ids} visible={subcategoria !== ""} />
       </div>
 
       <div className="nr-campo">

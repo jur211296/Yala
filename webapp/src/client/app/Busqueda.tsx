@@ -28,14 +28,15 @@ import { tRegistros as tr } from "../i18n/areas/registros";
 import { tVarios as tv } from "../i18n/areas/registros-varios";
 import type { ParaPartir } from "../../worker/recetaDeTuParte";
 import type { CampoDeBusqueda, DetalleRegistro as Extra } from "../../worker/lecturas/registros";
-import { anotarReciente, borrarRecientes, getJson, recientes, type Cuenta, type Movimiento, type OpcionesRegistros, type PaginaRegistros, type Presupuestos } from "./api";
+import { anotarReciente, borrarRecientes, getJson, recientes, type ConDevoluciones, type Cuenta, type Movimiento, type OpcionesRegistros, type PaginaRegistros, type Presupuestos } from "./api";
 import { consultaDeTexto } from "./buscarEnCampo";
 import { dayLabel, moneyCompleto, named } from "./format";
 import { Icons } from "./icons";
 import { Hoja } from "./Hoja";
 import { Gota } from "./mascota/Gota";
 import { COLOR_POR_DEFECTO, colorSeguro, iconoLucide } from "./simbolos";
-import { tituloDe } from "./registro";
+import { CirculoRegistro } from "./FilaRegistro";
+import { categoriaDeFila, tituloDe, tonoDeFila } from "./registro";
 import { ChipsDeCampo } from "./registros/CampoDeBusqueda";
 import { HacerRecurrente } from "./registros/HacerRecurrente";
 import { PartirTuParte } from "./registros/PartirTuParte";
@@ -254,10 +255,10 @@ export function Busqueda({
         group: t.bus.registros,
         dia: dayLabel(m.fecha),
         label: tituloDe(m) || t.app.detalle,
-        hint: [m.subcategoria ?? m.categoria, m.cuenta].filter(Boolean).join(" · ") || undefined,
+        hint: m.devolucion ? categoriaDeFila(m) : [m.subcategoria ?? m.categoria, m.cuenta].filter(Boolean).join(" · ") || undefined,
         circulo: true,
-        icon: deSimbolo(m.icono, m.color),
-        amount: <span className={`amt${m.tipo === "ingreso" ? " in" : ""}`}>{moneyCompleto(m.importe, m.divisa, { sign: m.tipo === "ingreso" })}</span>,
+        icon: m.devolucion ? <CirculoRegistro m={m} /> : deSimbolo(m.icono, m.color),
+        amount: <span className={`amt${tonoDeFila(m) === " in" ? " in" : ""}`}>{moneyCompleto(m.importe, m.divisa, { sign: m.tipo === "ingreso" })}</span>,
         run: conTexto(() => {
           recordar(m);
           onDetalle(m.id);
@@ -290,10 +291,10 @@ export function Busqueda({
   };
 
   /** Borra el registro del detalle, con «Deshacer» al pie de los resultados. */
-  const borrar = (m: Movimiento, extra: Extra | null) => {
+  const borrar = (m: Movimiento, extra: Extra | null, con?: ConDevoluciones) => {
     const par = extra?.edicion.transferencia;
     const ids = [...new Set([m.id, ...(par ? [par.sale.id, par.entra.id] : [])])];
-    pedirBorrado(ids, tv.borraste(tituloDe(m) || td.esteRegistro));
+    pedirBorrado(ids, tv.borraste(tituloDe(m) || td.esteRegistro), con);
     for (const id of ids) olvidar(id);
     onClose();
   };
@@ -399,6 +400,8 @@ export function Busqueda({
           onClose={onClose}
           refresco={refresco}
           onCuotas={(m) => setAccion({ que: "cuotas", m })}
+          onAbrir={onDetalle}
+          onQuitada={onCambio}
           pie={(extra, m) => (
             <AccionesRegistro
               m={m}
@@ -409,7 +412,7 @@ export function Busqueda({
               onDuplicar={() => onDuplicar(m)}
               onRecurrente={() => setAccion({ que: "recurrente", m })}
               onPartir={(p) => setAccion({ que: "partir", p })}
-              onBorrar={() => borrar(m, extra)}
+              onBorrar={(con) => borrar(m, extra, con)}
             />
           )}
         /> : null}

@@ -6,7 +6,7 @@
  * como `csvEscaped`. El Excel (`xlsx.ts`) usa las mismas celdas.
  *
  * Las columnas son las de la app; «Tarjeta» solo se ofrece con una tarjeta de varias divisas (`offeredOrder`). La tarjeta, la
- * hora, la tasa, el reparto, la necesidad cambiada a mano, el tipo y la pareja de una transferencia los manda el servidor con
+ * hora, la tasa, el reparto, la necesidad cambiada a mano, el tipo, la pareja de una transferencia y la unión de un gasto con sus devoluciones los manda el servidor con
  * `exportar=1` (`columnasDelArchivo`, en `worker/lecturas/registros.ts`).
  *
  * El archivo va del registro más antiguo al más reciente y sin tope, como el de la app (YAL-865): `leerParaExportar` pide de
@@ -61,6 +61,7 @@ export const COLUMNAS = [
   "need",
   "kind",
   "transfer_id",
+  "refund_id",
 ] as const;
 export type Columna = (typeof COLUMNAS)[number];
 

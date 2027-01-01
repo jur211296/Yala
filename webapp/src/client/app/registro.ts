@@ -5,6 +5,7 @@
 import { localeNumeros, texts } from "../i18n";
 import { tRegistrosDetalle as td } from "../i18n/areas/registros-detalle";
 import { tLista as tl } from "../i18n/areas/registros-lista";
+import { tDevolucion } from "../i18n/areas/devoluciones-e";
 import { money } from "./format";
 
 const t = texts();
@@ -24,15 +25,19 @@ export interface RegistroBase {
   cobro?: "por_cobrar" | "cobrado" | null;
   /** La cuenta es la de Grupos, que la app lleva por dentro: la fila nombra el grupo en su lugar. */
   cuenta_de_sistema?: boolean;
+  /** Un gasto con devoluciones: lo que te queda. Y una devolución: su gasto (YAL-931). */
+  mi_parte?: { importe: number; aprox: boolean };
+  devolucion?: { gasto: string; nombre: string | null };
 }
 
 /** Lo que dice la fila en grande: la nota y, sin nota, la subcategoría, la categoría o el tipo. */
 export function tituloDe(m: RegistroBase): string {
-  return m.nota || m.subcategoria || m.categoria || t.app.tipos[m.tipo] || "";
+  return m.nota || (m.devolucion && tDevolucion.nombre) || m.subcategoria || m.categoria || t.app.tipos[m.tipo] || "";
 }
 
-/** La categoría como la dice la fila (`RecordRowPresentationLogic.categoryCaption`): «Venta • Por cobrar». */
+/** La categoría como la dice la fila (`RecordRowPresentationLogic.categoryCaption`): «Venta • Por cobrar», «Devolución de gasto • Cena». */
 export function categoriaDeFila(m: RegistroBase): string {
+  if (m.devolucion) return `${tDevolucion.nombre} • ${m.devolucion.nombre ?? t.app.tipos.gasto}`;
   const nombre = m.subcategoria ?? m.categoria ?? t.app.sinCategoria;
   return m.cobro ? `${nombre} • ${m.cobro === "por_cobrar" ? tl.porCobrar : tl.cobrado}` : nombre;
 }
@@ -42,20 +47,23 @@ export function cuentaDeFila(m: RegistroBase, grupo?: string | null): string {
   return (m.cuenta_de_sistema && grupo) || (m.cuenta ?? t.app.sinCuenta);
 }
 
-/** Las dos líneas de la fila: «Uber / Taxi • BCP» y, sin nota, «Taxi / BCP», sin repetir la categoría. */
+/**
+ * Las dos líneas de la fila: «Uber / Taxi • BCP» y, sin nota, «Taxi / BCP», sin repetir la categoría. Una devolución dice su gasto en
+ * el sitio de la cuenta, como en el iPhone.
+ */
 export function lineasDeFila(m: RegistroBase, grupo?: string | null): { titulo: string; debajo: string } {
   const cuenta = cuentaDeFila(m, grupo);
-  return m.nota ? { titulo: m.nota, debajo: `${categoriaDeFila(m)} • ${cuenta}` } : { titulo: categoriaDeFila(m), debajo: cuenta };
+  return m.nota ? { titulo: m.nota, debajo: m.devolucion ? categoriaDeFila(m) : `${categoriaDeFila(m)} • ${cuenta}` } : { titulo: categoriaDeFila(m), debajo: cuenta };
 }
 
-/** El tono del importe (`RecordRowPresentationLogic.amountStyle`): lo que no es gasto ni ingreso va en gris. */
+/** El tono del importe (`RecordRowPresentationLogic.amountStyle`): lo que no es gasto ni ingreso va en gris; una devolución es dinero que entró. */
 export function tonoDeFila(m: RegistroBase): "" | " in" | " neutro" {
-  return m.tipo === "ingreso" ? " in" : m.tipo === "gasto" ? "" : " neutro";
+  return m.tipo === "ingreso" || m.devolucion ? " in" : m.tipo === "gasto" ? "" : " neutro";
 }
 
 /** La píldora de necesidad solo en los gastos con subcategoría (`RecordRowPresentationLogic.showsNeedPill`). */
 export function muestraNecesidad(m: RegistroBase): boolean {
-  return m.tipo === "gasto" && !!m.subcategoria && !!m.necesidad;
+  return m.tipo === "gasto" && !m.devolucion && !!m.subcategoria && !!m.necesidad;
 }
 
 /**
@@ -64,14 +72,15 @@ export function muestraNecesidad(m: RegistroBase): boolean {
  * hay nada que enseñar: ningún gasto, un total de 0 o algún gasto sin importe convertido (no se inventa una conversión).
  *
  * Es el respaldo de cuando no llegó el resumen del servidor, que es quien sabe tu parte de un gasto de grupo. La fila de
- * ese gasto trae el importe entero: con uno en el día, tampoco hay total (no se inventa la parte).
+ * ese gasto trae el importe entero: con uno en el día, tampoco hay total (no se inventa la parte). Una devolución no cuenta en su día
+ * y «Mi parte» de un gasto viene en su moneda, no en la preferida: con uno en el día, tampoco.
  */
 export function gastadoDelDia(rows: RegistroBase[]): number | null {
   let gastado = 0;
   let hay = false;
   for (const m of rows) {
-    if (m.tipo !== "gasto") continue;
-    if (m.importe_en_divisa_preferida == null || m.gasto_de_grupo) return null;
+    if (m.tipo !== "gasto" || m.devolucion) continue;
+    if (m.mi_parte || m.importe_en_divisa_preferida == null || m.gasto_de_grupo) return null;
     gastado -= m.importe_en_divisa_preferida;
     hay = true;
   }

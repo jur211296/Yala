@@ -1,0 +1,227 @@
+/* Un gasto con devoluciones (YAL-931): la píldora de la fila, las tarjetas del detalle, la lista de devoluciones y la pregunta al eliminar. */
+
+.circ.circ-dev {
+  background: #0f766e;
+}
+.circ.circ-dev svg {
+  color: #fff;
+}
+.fila-mip {
+  max-width: 100%;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--acc) 14%, transparent);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Una devolución dice su gasto en las columnas de la categoría y la cuenta. */
+.fila.ancha .fila-c.fila-c2 {
+  width: calc(38% + 12px);
+}
+@media (max-width: 1120px) {
+  .fila.ancha .fila-c.fila-c2 {
+    width: calc(30% + 12px);
+  }
+}
+@media (max-width: 760px) {
+  /* El nombre del gasto cabe en dos líneas. */
+  .fila.de-gasto .fila-t > span:not(.fila-tags) {
+    white-space: normal;
+  }
+  /* La píldora comparte la segunda línea con la categoría: el título conserva su ancho. */
+  .fila.con-mip .fila-t > span:not(.fila-tags) {
+    padding-inline-end: 52px;
+  }
+  .fila.con-mip .fila-mip {
+    max-width: none;
+    margin-inline-start: -52px;
+  }
+}
+
+/* ─── En el detalle ───────────────────────────────────────────────────────────────────────────────────────────── */
+
+.mip {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 12px 0;
+  padding: 14px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--ink2) 8%, transparent);
+}
+.mip p {
+  margin: 0;
+}
+.mip-t,
+.mip-l {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+  font-size: 15px;
+}
+.mip-t b {
+  font-size: 17px;
+  font-weight: 600;
+}
+.mip-t .mip-c {
+  font-size: 22px;
+}
+.mip-l > span:first-child {
+  color: var(--ink2);
+}
+.mip-l > b {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.mip-l small {
+  display: block;
+  font-size: 13px;
+}
+.mip-barra {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+}
+.mip-barra span {
+  flex: 0 1 0;
+  min-width: 4px;
+  border-radius: 99px;
+  background: var(--fill);
+}
+.mip-barra .mip-dev {
+  background: var(--in);
+}
+/* Toda la línea es el botón. */
+.mip-ver {
+  flex-wrap: nowrap;
+  align-items: center;
+  min-height: 44px;
+  margin: 0 -8px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--ink);
+  font-family: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.mip-ver > :nth-child(2) {
+  margin-inline-start: auto;
+  text-align: end;
+}
+.mip-ver > svg,
+.mip-lista button > svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--ink2);
+}
+.mip-ver:hover,
+.mip-lista button:hover {
+  background: color-mix(in srgb, var(--ink2) 10%, transparent);
+}
+.mip-nota {
+  color: var(--ink2);
+  font-size: 13px;
+}
+.mip-demas {
+  display: flex;
+  gap: 6px;
+  font-size: 13px;
+}
+.mip-demas svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--ambt);
+}
+.mip-boton {
+  min-height: 44px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: none;
+  color: var(--acc);
+  font: 600 15px/1.3 var(--letra);
+  cursor: pointer;
+}
+.mip-boton:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.mip .mip-quitar {
+  margin-top: 0;
+}
+
+/* ─── La lista de devoluciones ────────────────────────────────────────────────────────────────────────────────── */
+
+.mip-h h2 {
+  flex: 1;
+  text-align: center;
+}
+.mip-de {
+  color: var(--ink2);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.mip-lista {
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+.mip-lista li + li {
+  border-top: 1px solid var(--line);
+}
+.mip-lista button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 8px 4px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--ink);
+  font-family: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.mip-d {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.mip-d b {
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.mip-d small {
+  color: var(--ink2);
+  font-size: 13px;
+}
+.mip-otra {
+  text-align: center;
+}
+
+/* ─── Al eliminar: tres salidas, una debajo de otra ───────────────────────────────────────────────────────────── */
+
+.reg-acc.mip-tres {
+  flex-direction: column;
+}
+.reg-acc.mip-tres .btn-s {
+  width: 100%;
+  min-height: 44px;
+  justify-content: center;
+}
+.reg-borrar-s.mip-aviso {
+  color: var(--ink);
+}

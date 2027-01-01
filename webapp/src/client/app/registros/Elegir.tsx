@@ -7,7 +7,9 @@ import { Pencil, Trash2, X } from "lucide-react";
 import { texts } from "../../i18n";
 import { tRegistrosDetalle as td } from "../../i18n/areas/registros-detalle";
 import { tVarios as tv } from "../../i18n/areas/registros-varios";
+import type { ConDevoluciones } from "../api";
 import { Hoja } from "../Hoja";
+import { CuerpoDeBorrado, type Sueltas } from "./MiParteGasto";
 import "./elegir.css";
 
 const t = texts();
@@ -58,25 +60,35 @@ export function BarraDeEleccion({
   );
 }
 
-export function PreguntaDeBorrado({ titulo, cifra, mensaje, accion, onBorrar, onCerrar }: { titulo: ReactNode; cifra?: string | null; mensaje: string; accion: string; onBorrar?: () => void; onCerrar: () => void }) {
+export function PreguntaDeBorrado({ titulo, cifra, mensaje, accion, sueltas = null, enLote = false, onBorrar, onCerrar }: {
+  titulo: ReactNode;
+  cifra?: string | null;
+  mensaje: string;
+  accion: string;
+  /** Las devoluciones que se quedarían sin su gasto: con ellas se pregunta qué hacer. */
+  sueltas?: Sueltas;
+  enLote?: boolean;
+  onBorrar?: (d?: ConDevoluciones) => void;
+  onCerrar: () => void;
+}) {
   return (
     <Hoja className="eleg-pregunta" etiquetadaPor="eleg-pregunta-t" onClose={onCerrar}>
-      <h2 id="eleg-pregunta-t">{titulo}</h2>
-      <p>
-        {cifra ? <span className="eleg-cifra">{cifra} </span> : null}
-        {mensaje}
-      </p>
-      <div className="reg-acc">
-        <button className="btn-s" type="button" onClick={onCerrar}>
-          {onBorrar ? t.app.cancelar : t.app.cerrar}
-        </button>
-        {onBorrar ? (
-          <button className="btn-s reg-peligro" type="button" onClick={onBorrar}>
-            <Trash2 aria-hidden={true} focusable={false} />
-            {accion}
-          </button>
-        ) : null}
-      </div>
+      <h2 id="eleg-pregunta-t">
+        <span>{titulo}</span>
+      </h2>
+      <CuerpoDeBorrado
+        mensaje={
+          <>
+            {cifra ? <span className="eleg-cifra">{cifra} </span> : null}
+            {mensaje}
+          </>
+        }
+        accion={accion}
+        sueltas={sueltas}
+        enLote={enLote}
+        onBorrar={onBorrar}
+        onCerrar={onCerrar}
+      />
     </Hoja>
   );
 }

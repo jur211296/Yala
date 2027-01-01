@@ -10,6 +10,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Download, X } from "lucide-react";
 import { texts } from "../../i18n";
+import { tMiParte } from "../../i18n/areas/devoluciones-e-detalle";
 import { tExportar as tx } from "../../i18n/areas/exportar";
 import { tRegistrosDetalle as td } from "../../i18n/areas/registros-detalle";
 import type { CuantosSaldran } from "../../../worker/lecturas/registros";
@@ -39,6 +40,7 @@ const NOMBRE_COLUMNA: Record<Columna, () => string> = {
   need: () => td.cNeed,
   kind: () => td.cKind,
   transfer_id: () => td.cTransferID,
+  refund_id: () => tMiParte.columna,
 };
 
 export interface LoQueSale {
