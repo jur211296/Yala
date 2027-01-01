@@ -27,7 +27,7 @@
 "mascotaBandeja.pestanas.paraTi.verSugerencias" = "Zobacz sugestie";
 
 /* Bandeja: Yala IA explica, en primera persona, qué llega aquí. */
-"mascotaBandeja.pestanas.bandeja.explicacion" = "Tu trafia to, co zapisałam za ciebie: głos, zdjęcia, Apple Pay i płatności do zapłaty. Sprawdź i zapisz.";
+"mascotaBandeja.pestanas.bandeja.explicacion" = "Tu trafia to, co zapisałam za ciebie: głos, zdjęcia, e-mail, Apple Pay i płatności do zapłaty. Sprawdź i zapisz.";
 
 /* Bandeja vacía: Yala IA explica, en primera persona, qué llegará. */
 "mascotaBandeja.pestanas.bandeja.vacio" = "Tu trafia to, co zapiszę za ciebie: głos, zdjęcia, e-mail, Apple Pay, Siri i zaplanowane płatności.";

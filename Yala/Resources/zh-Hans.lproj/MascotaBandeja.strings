@@ -27,7 +27,7 @@
 "mascotaBandeja.pestanas.paraTi.verSugerencias" = "查看所有建议";
 
 /* Bandeja: Yala IA explica, en primera persona, qué llega aquí. */
-"mascotaBandeja.pestanas.bandeja.explicacion" = "这里是我替你记下的内容：语音、照片、Apple Pay 和到期付款。检查一下再保存。";
+"mascotaBandeja.pestanas.bandeja.explicacion" = "这里是我替你记下的内容：语音、照片、邮件、Apple Pay 和到期付款。检查一下再保存。";
 
 /* Bandeja vacía: Yala IA explica, en primera persona, qué llegará. */
 "mascotaBandeja.pestanas.bandeja.vacio" = "我替你记下的内容会出现在这里：语音、照片、邮件、Apple Pay、Siri 和计划付款。";

@@ -1,4 +1,4 @@
-/** Los textos nuevos de la Bandeja (YAL-877) son los de la app, en los 16 idiomas; y la tarjeta «Apunta desde tu IA». */
+/** Los textos nuevos de la Bandeja (YAL-877) son los de la app, en los 16 idiomas; y la tarjeta «Conecta tu IA». */
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { direccionDelConector } from "../../src/client/app/bandejaMotor";
@@ -38,9 +38,17 @@ describe.each(Object.keys(TEXTOS))("%s", (idioma) => {
     expect([x.tarjeta, x.tarjetaTexto, x.conectar]).toEqual(["title", "message", "button"].map((k) => suyos.get(`conectaTuIA.inbox.${k}`)));
     for (const ia of ["claude", "chatgpt", "grok"] as const) expect(x.pasos[ia].every((p) => p.length > 0)).toBe(true);
   });
+  it("la tarjeta se titula como la hoja que abre: «Conecta tu IA»", () => {
+    const x = DE_IA[idioma as keyof typeof DE_IA];
+    expect(x.tarjeta).toBe(suyos.get("conectaTuIA.header.title"));
+    expect(x.titulo).toBe(x.tarjeta);
+    if (idioma.startsWith("es")) expect(x.tarjeta).toBe(idioma === "es-AR" ? "Conectá tu IA" : "Conecta tu IA");
+  });
   it("el mismo nombre de pantalla y el correo entre lo que llega", () => {
     expect(suyos.get("inbox.noPendingDescription")).toMatch(/correo|e-?mail|メール|邮件/i);
+    expect(suyos.get("mascotaBandeja.pestanas.bandeja.explicacion")).toMatch(/correo|e-?mail|メール|邮件/i);
     if (idioma.startsWith("es")) expect(suyos.get("inbox.title")).toBe("Bandeja");
+    if (idioma.startsWith("es")) expect(suyos.get("inbox.openInbox")).toMatch(/^Abrir bandeja$/i);
   });
 });
 
