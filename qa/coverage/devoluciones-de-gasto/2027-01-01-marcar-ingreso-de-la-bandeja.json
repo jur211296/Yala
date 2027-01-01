@@ -1,0 +1,18 @@
+{
+  "scenarioIDs": [
+    "2027-01-01-marcar-ingreso-de-la-bandeja-como-devolucion"
+  ],
+  "coverage": "unit:YalaTests/DevolucionesEBandeja/DevolucionesEBandejaTests — 2027-01-01 (YAL-926): aprobar un ingreso como devolución cuenta igual que uno hecho a mano, sin gasto elegido entra normal, el gasto borrado o la cuenta que falta no guardan nada, la elección se conserva al dejarlo para después y al reabrirlo, y el lote no une nada; xcuitest:YalaUITests/DevolucionesEBandeja/DevolucionesEBandejaUITests — elegir el gasto desde Categoría, dejarlo para después, reabrir y guardar.",
+  "lastVerified": "2027-01-01",
+  "codeGlobs": [
+    "Yala/App/Logic/DevolucionesEBandeja/**",
+    "Yala/App/Views/Inbox/InboxDraftEditSheet.swift",
+    "Yala/App/Views/Inbox/InboxDraftRowView.swift",
+    "Yala/App/Logic/InboxDraftSourceName.swift",
+    "Yala/Models/InboxDraft.swift",
+    "Yala/Services/DraftService.swift",
+    "Yala/Utils/DataWipeService.swift",
+    "YalaTests/DevolucionesEBandeja/**",
+    "YalaUITests/DevolucionesEBandeja/**"
+  ]
+}

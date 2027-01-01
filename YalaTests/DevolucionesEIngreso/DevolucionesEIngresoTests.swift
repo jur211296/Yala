@@ -310,8 +310,8 @@ struct DevolucionesEIngresoTests {
         #expect(leido.refundExpense == nil)
     }
 
-    /// Solo el formulario enciende el botón: las demás pantallas que usan la hoja no lo pasan.
-    @Test func elBoton_soloLoEnciendeElFormulario() throws {
+    /// Solo Nuevo registro y la Bandeja encienden el botón: las demás pantallas que usan la hoja no lo pasan.
+    @Test func elBoton_soloLoEnciendenNuevoRegistroYLaBandeja() throws {
         let raiz = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("Yala/App")
@@ -321,7 +321,7 @@ struct DevolucionesEIngresoTests {
             let texto = try String(contentsOf: url, encoding: .utf8)
             if texto.replacingOccurrences(of: "var onDevolucion: ", with: "").contains("onDevolucion: ") { quienes.append(url.lastPathComponent) }
         }
-        #expect(quienes == ["NewTransactionView.swift"])
+        #expect(quienes.sorted() == ["InboxDraftEditSheet.swift", "NewTransactionView.swift"])
     }
 
     @Test(arguments: [

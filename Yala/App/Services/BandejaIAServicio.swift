@@ -139,8 +139,9 @@ enum BandejaIAServicio {
             draft.note = nota
             cambio = true
         }
-        // La categoría: el correo ya la propuso su lectura; aquí, solo si sigue vacía, como en el correo.
-        if draft.subcategory == nil,
+        // La categoría: el correo ya la propuso su lectura; aquí, solo si sigue vacía, como en el correo. La de una
+        // devolución está vacía a propósito: la pone su gasto.
+        if draft.subcategory == nil, !draft.tieneGastoApuntado,
            AvisoBancoIALogica.usaCategoriaDeIA(
                historialDio: false, iaCategoria: r.subcategoria, iaConfianza: r.confianzaSubcategoria),
            let hint = r.subcategoria,

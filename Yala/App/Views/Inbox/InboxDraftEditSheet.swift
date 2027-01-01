@@ -35,6 +35,12 @@ struct InboxDraftEditSheet: View {
     @State private var transactionDate: Date = Date.now
     @State private var selectedAccount: Account?
     @State private var selectedSubcategory: Subcategory?
+    /// El gasto del que este ingreso es devolución (propuesta E): ocupa el sitio de la subcategoría. Nada se une hasta
+    /// «Guardar».
+    @State private var gastoElegido: GastoElegidoEnBandeja?
+    /// El buscador «Elige el gasto». Desde Categoría espera a que esa hoja se cierre: las dos cuelgan del editor.
+    @State private var showsExpensePicker = false
+    @State private var opensExpensePickerAfterSelector = false
     @State private var selectedTags: [Tag] = []
     @State private var isExpense: Bool = true
     /// Convertir en transferencia (YAL-362): el borrador se guarda como transferencia entre su cuenta y la de enfrente. La
@@ -118,6 +124,7 @@ struct InboxDraftEditSheet: View {
     @State private var initialDate: Date = Date.now
     @State private var initialAccount: Account?
     @State private var initialSubcategory: Subcategory?
+    @State private var initialGasto: PersistentIdentifier?
     @State private var initialTags: [Tag] = []
     @State private var initialIsExpense: Bool = true
     @State private var initialIsTransfer = false
@@ -177,8 +184,19 @@ struct InboxDraftEditSheet: View {
     }
 
     private var isReadyToApprove: Bool {
-        selectedAccount != nil && amount != nil && selectedSubcategory != nil
+        selectedAccount != nil && amount != nil && hasCategory
     }
+
+    /// El gasto elegido, si este ingreso es su devolución y el gasto sigue existiendo.
+    private var gastoDevuelto: TransactionItem? {
+        isExpense || isTransfer ? nil : gastoElegido?.gasto
+    }
+
+    /// Una devolución no necesita subcategoría: la pone su gasto.
+    private var hasCategory: Bool { selectedSubcategory != nil || gastoDevuelto != nil }
+
+    /// Cualquier ingreso de la Bandeja que no venga de un grupo.
+    private var offersRefund: Bool { !isExpense && !isTransfer && !draft.isFromGroup }
 
     /// El grupo del chip, si sigue entre los elegibles.
     private var chosenGroup: SplitGroup? {
@@ -205,7 +223,7 @@ struct InboxDraftEditSheet: View {
         let hasGroup = chosenGroup != nil
         if !hasGroup, selectedAccount == nil { missing.append(L10n.Transaction.account) }
         if amount == nil { missing.append(L10n.Transaction.amount) }
-        if !hasGroup, selectedSubcategory == nil { missing.append(L10n.Transaction.subcategory) }
+        if !hasGroup, !hasCategory { missing.append(L10n.Transaction.subcategory) }
         guard !missing.isEmpty else { return nil }
         return "\(L10n.Inbox.missingLabel) \(missing.joined(separator: ", "))"
     }
@@ -249,7 +267,7 @@ struct InboxDraftEditSheet: View {
 
     /// «Transferencia» en el menú del tipo: un borrador personal pendiente, fuera de «solo gastos» y de «Pagar ahora».
     private var offersTransfer: Bool {
-        initialStatus == .pending && !draft.isFromGroup && !draft.requiresApprovalForm
+        initialStatus == .pending && !draft.isFromGroup && (!draft.requiresApprovalForm || draft.tieneGastoApuntado)
     }
 
     private var currentType: TransactionType {
@@ -362,7 +380,8 @@ struct InboxDraftEditSheet: View {
                     alCambiarCuenta: accountChangedForInstallments
                 ))
                 .sheet(isPresented: $showAccountSelector) { accountSheet }
-                .sheet(isPresented: $showSubcategorySelector) { subcategorySheet }
+                .sheet(isPresented: $showSubcategorySelector, onDismiss: afterSubcategorySelector) { subcategorySheet }
+                .fullScreenCover(isPresented: $showsExpensePicker) { expensePicker }
                 .sheet(isPresented: $showTagSelector) { tagSheet }
                 .sheet(isPresented: $showDatePicker) { dateSheet }
                 .sheet(isPresented: $showNeedSelector) { needSheet }
@@ -379,6 +398,7 @@ struct InboxDraftEditSheet: View {
                 }
                 .onChange(of: selectedSubcategory) { _, newSubcategory in
                     if let subcategory = newSubcategory {
+                        gastoElegido = nil
                         selectedNeed = subcategory.need
                     } else {
                         selectedNeed = nil
@@ -514,6 +534,7 @@ struct InboxDraftEditSheet: View {
         if type == .transfer {
             dsWithAnimation(reduceMotion) {
                 isTransfer = true
+                gastoElegido = nil
                 chosenGroupID = nil
                 cuotasElegidas = nil
             }
@@ -524,7 +545,10 @@ struct InboxDraftEditSheet: View {
             let changesSide = wantsExpense != isExpense
             isTransfer = false
             isExpense = wantsExpense
-            if changesSide { selectedSubcategory = nil }
+            if changesSide {
+                selectedSubcategory = nil
+                gastoElegido = nil
+            }
         }
     }
 
@@ -615,7 +639,7 @@ struct InboxDraftEditSheet: View {
                 isPending: initialStatus == .pending
             ),
             hasChosenGroup: chosenGroup != nil
-        ) && !isTransfer
+        ) && !isTransfer && gastoDevuelto == nil   // Una devolución es de un gasto concreto: no se repite.
     }
 
     private var canDeleteForever: Bool {
@@ -663,8 +687,23 @@ struct InboxDraftEditSheet: View {
     private var subcategorySheet: some View {
         SubcategorySelectorSheet(
             selectedSubcategory: $selectedSubcategory,
-            transactionType: isExpense ? .expense : .income
+            transactionType: isExpense ? .expense : .income,
+            onDevolucion: offersRefund ? { opensExpensePickerAfterSelector = true } : nil
         )
+    }
+
+    private func afterSubcategorySelector() {
+        guard opensExpensePickerAfterSelector else { return }
+        opensExpensePickerAfterSelector = false
+        showsExpensePicker = true
+    }
+
+    private var expensePicker: some View {
+        ElegirGastoView(ingreso: .init(
+            nombre: note, importe: amount, divisa: displayCurrencyCode, fecha: transactionDate)) { gasto in
+            selectedSubcategory = nil
+            gastoElegido = GastoElegidoEnBandeja(gasto, context: modelContext)
+        }
     }
 
     private var tagSheet: some View {
@@ -725,7 +764,11 @@ struct InboxDraftEditSheet: View {
             amountDisplay
                 .padding(.horizontal, DS.Spacing.lg)
 
-            if !isTransfer { subcategoryBlock }
+            if let gasto = gastoDevuelto {
+                refundBlock(gasto)
+            } else if !isTransfer {
+                subcategoryBlock
+            }
 
             // Source indicator
             sourceIndicator
@@ -820,6 +863,39 @@ struct InboxDraftEditSheet: View {
                 .padding(.horizontal, DS.Spacing.xl)
             }
         }
+    }
+
+    /// Con el gasto elegido, lo mismo que Nuevo registro: «Devolución de gasto • Cena» y debajo la tarjeta del gasto.
+    private func refundBlock(_ gasto: TransactionItem) -> some View {
+        VStack(spacing: DS.Spacing.sm) {
+            SelectionChip(
+                icon: "arrow.uturn.backward",
+                text: DevolucionesEIngresoText.nombre(de: TarjetaDevolucionView.nombre(de: gasto)),
+                isSelected: true,
+                color: Color.incomeFill,
+                fillsWhenSelected: true
+            ) {
+                dismissKeyboard()
+                showSubcategorySelector = true
+            }
+            .accessibilityIdentifier("draft_editor_subcategory_chip")
+            Text(DevolucionesEIngresoText.noCuenta)
+                .font(DS.Typography.caption)
+                .multilineTextAlignment(.center)
+                .foregroundStyle(.secondary)
+            TarjetaDevolucionView(
+                gasto: gasto,
+                previa: gastoElegido?.previa(importe: amount, divisa: displayCurrencyCode, fecha: transactionDate),
+                onCambiar: {
+                    dismissKeyboard()
+                    showsExpensePicker = true
+                },
+                onQuitar: {
+                    DS.Haptic.selection()
+                    dsWithAnimation(reduceMotion) { gastoElegido = nil }
+                })
+        }
+        .padding(.horizontal, DS.Spacing.xl)
     }
 
     /// La moneda del borrador es la de su cuenta (o la principal, sin cuenta).
@@ -1112,7 +1188,7 @@ struct InboxDraftEditSheet: View {
         }
         // Sin memoria de comercios para ese texto, la subcategoría en que coinciden tus registros con él (chips).
         let fromRecords = fromMemory == nil ? recordsSubcategory(for: trimmed) : nil
-        if let suggested = fromMemory ?? fromRecords, InboxLiveSuggestionLogic.subcategoryToApply(
+        if gastoDevuelto == nil, let suggested = fromMemory ?? fromRecords, InboxLiveSuggestionLogic.subcategoryToApply(
             suggested: suggested.persistentModelID, current: selectedSubcategory?.persistentModelID,
             chosenByHand: subcategoryChosenByHand) != nil {
             selectedSubcategory = suggested
@@ -1559,14 +1635,19 @@ struct InboxDraftEditSheet: View {
             isExpense = true // Default to expense
         }
 
-        // Force expense in expenses-only mode
-        if sessionState.isExpensesOnlyMode {
+        gastoElegido = DraftService.gastoApuntado(de: draft, in: modelContext)
+            .map { GastoElegidoEnBandeja($0, context: modelContext) }
+        // El gasto elegido manda sobre la subcategoría que le pusiera un aviso unido después.
+        if gastoElegido != nil { selectedSubcategory = nil }
+
+        // Force expense in expenses-only mode (una devolución sigue siendo un ingreso: como gasto perdería la unión)
+        if sessionState.isExpensesOnlyMode, gastoElegido == nil {
             isExpense = true
         }
 
         // Merchant Memory: suggest subcategory if not already set
         merchantSuggestedSubcategory = nil
-        if !isTransfer && selectedSubcategory == nil && !note.trimmingCharacters(in: .whitespaces).isEmpty {
+        if !isTransfer && gastoElegido == nil && selectedSubcategory == nil && !note.trimmingCharacters(in: .whitespaces).isEmpty {
             let merchantService = MerchantMemoryService(modelContext: modelContext)
             let suggestion = merchantService.suggest(for: note, isExpense: isExpense)
             switch suggestion {
@@ -1587,6 +1668,7 @@ struct InboxDraftEditSheet: View {
         initialDate = transactionDate
         initialAccount = selectedAccount
         initialSubcategory = selectedSubcategory
+        initialGasto = gastoDevuelto?.persistentModelID
         initialTags = selectedTags
         initialIsExpense = isExpense
         initialIsTransfer = isTransfer
@@ -1615,6 +1697,7 @@ struct InboxDraftEditSheet: View {
         if !Calendar.current.isDate(transactionDate, inSameDayAs: initialDate) { return true }
         if selectedAccount?.persistentModelID != initialAccount?.persistentModelID { return true }
         if selectedSubcategory?.persistentModelID != initialSubcategory?.persistentModelID { return true }
+        if gastoDevuelto?.persistentModelID != initialGasto { return true }
         if isExpense != initialIsExpense { return true }
         if isTransfer != initialIsTransfer { return true }
         if counterpartyAccount?.persistentModelID != initialCounterparty?.persistentModelID { return true }
@@ -1649,6 +1732,7 @@ struct InboxDraftEditSheet: View {
             // La marca de transferencia (YAL-362): su subcategoría y la cuenta de enfrente, o se quita la que tuviera.
             try draftService.setTransferMark(
                 on: draft, asTransfer: isTransfer, counterparty: counterpartyAccount, isOutflow: isExpense)
+            DraftService.apuntarGasto(gastoDevuelto, en: draft)
             try draftService.saveDraft(draft)
         } catch {
             #if DEBUG
@@ -1687,7 +1771,7 @@ struct InboxDraftEditSheet: View {
             return
         }
 
-        guard selectedSubcategory != nil else {
+        guard hasCategory else {
             approveErrorMessage = L10n.Inbox.errorNoSubcategory
             DS.Haptic.error()
             showApproveError = true
@@ -1711,6 +1795,10 @@ struct InboxDraftEditSheet: View {
         // «Crear de todas formas» del aviso de duplicado, sobre una transferencia.
         if isTransfer {
             commitTransfer(partner: nil)
+            return
+        }
+        if let gasto = gastoDevuelto {
+            commitRefund(of: gasto)
             return
         }
         guard let account = selectedAccount,
@@ -1772,6 +1860,7 @@ struct InboxDraftEditSheet: View {
         draft.date = transactionDate
         draft.account = account
         draft.subcategory = subcategory
+        DraftService.apuntarGasto(nil, en: draft)
         draft.setTags(from: selectedTags)
         // Aprobado como gasto personal: ya no lleva grupo (si lo tuviera, «Guardar» lo habría convertido).
         draft.chosenGroupID = nil
@@ -1855,6 +1944,51 @@ struct InboxDraftEditSheet: View {
         }
     }
 
+    /// «Guardar» de una devolución: el ingreso real queda unido a su gasto (`DraftService.approveDraftAsRefund`).
+    private func commitRefund(of gasto: TransactionItem) {
+        guard let account = selectedAccount, let amt = amount else { return }
+        let refundName = DevolucionesEIngresoText.nombre(de: TarjetaDevolucionView.nombre(de: gasto))
+        draft.note = note
+        draft.amount = abs(amt)
+        draft.date = transactionDate
+        draft.account = account
+        draft.setTags(from: selectedTags)
+
+        draftService.setContext(modelContext)
+        do {
+            approvedTransaction = try draftService.approveDraftAsRefund(
+                draft, of: gasto, currencyConverter: currencyConverter)
+            successData = InboxApproveSuccessData(
+                date: transactionDate,
+                accountName: account.name,
+                accountColorHex: account.colorHex,
+                note: note,
+                amount: abs(amt),
+                currencyCode: account.currencyCode,
+                subcategoryName: refundName,
+                categoryName: "",
+                categoryColorHex: Color.incomeAmountLightHex,
+                isExpense: false
+            )
+            DS.Haptic.success()
+            if payNowTitle != nil || onBack != nil {
+                onApproved?()
+                close()
+                return
+            }
+            dsWithAnimation(reduceMotion) {
+                showSuccessView = true
+            }
+        } catch {
+            #if DEBUG
+            print("InboxDraftEditSheet: Error approving refund: \(error)")
+            #endif
+            presentApproveError(error is DevolucionesService.Fallo
+                ? DevolucionesEIngresoText.fallo
+                : (error as? LocalizedError)?.errorDescription ?? L10n.Inbox.cannotApprove)
+        }
+    }
+
     /// «Guardar» de una transferencia (YAL-362): dos cuentas distintas y activas y un monto. Si la otra pierna también está
     /// pendiente en la Bandeja, pregunta antes si es la misma; si alguna pata ya parece guardada, avisa como siempre.
     private func approveAsTransfer() {
@@ -1924,6 +2058,7 @@ struct InboxDraftEditSheet: View {
         draft.date = transactionDate
         draft.account = account
         draft.chosenGroupID = nil
+        DraftService.apuntarGasto(nil, en: draft)
         draft.setTags(from: selectedTags)
 
         draftService.setContext(modelContext)
@@ -2007,6 +2142,7 @@ struct InboxDraftEditSheet: View {
             draft.amount = isExpense ? -abs(amt) : abs(amt)
         }
         draft.date = transactionDate
+        DraftService.apuntarGasto(gastoDevuelto, en: draft)
 
         draftService.setContext(modelContext)
         do {

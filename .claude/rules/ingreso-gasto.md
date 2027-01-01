@@ -101,6 +101,10 @@ grupo), **y un saldo no lee la unión nunca**. Cuál es el gasto y cuánto queda
 - **En el formulario el gasto elegido no es la subcategoría** (`NewTransactionViewModel.gastoDevuelto`, YAL-925): ponérsela al
   ingreso antes de guardar la copiaría a favoritos y recurrentes. Una devolución guardada se abre como **ingreso** con su gasto
   (`cargarDevolucion`), y se une con `DevolucionesService.unir` en el mismo guardado. Pin: `YalaTests/DevolucionesEIngreso/`.
+- **En la Bandeja el gasto elegido se apunta en el iPhone hasta aprobar** (`BandejaDevolucionMarca`, YAL-926), y el borrador
+  se guarda sin subcategoría: otro dispositivo la pide. `requiresApprovalForm` lo saca de deslizar, del lote y de la tarjeta
+  de la pantalla bloqueada, que no unen nada. Un camino nuevo que apruebe borradores mira esa propiedad. Pin:
+  `YalaTests/DevolucionesEBandeja/`.
 
 En el Flujo de caja lo que el saldo mueve y el flujo no cuenta va en `Partida.devoluciones`; con fecha por delante,
 `DevolucionesEnFlujo`. Los casos numéricos, `YalaTests/DevolucionesECalculo/casos-mi-parte.json`, los repite la web.

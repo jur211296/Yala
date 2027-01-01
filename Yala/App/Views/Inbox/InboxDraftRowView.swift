@@ -318,8 +318,17 @@ struct InboxDraftRowView: View {
             .foregroundStyle(draft.note.isEmpty && settlementName == nil ? .secondary : .primary)
             .lineLimit(conceptLineLimit)
 
+        // Un ingreso con el gasto elegido (YAL-926): su categoría la pone el gasto.
+        if let gasto = DraftService.gastoApuntado(de: draft, in: modelContext) {
+            Text(DevolucionesEIngresoText.nombre(de: TarjetaDevolucionView.nombre(de: gasto)))
+                .font(DS.Typography.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(conceptLineLimit)
+                .accessibilityIdentifier("inbox_draft_refund")
+        }
+
         // Line 2: Missing fields indicators
-        if !draft.needsUserInput.isEmpty {
+        if !draft.camposQueFaltan.isEmpty {
             missingFieldsRow
         }
 
@@ -547,7 +556,7 @@ struct InboxDraftRowView: View {
                 .font(DS.Typography.captionSmall)
                 .foregroundStyle(.secondary)
 
-            ForEach(draft.needsUserInput.prefix(2), id: \.self) { field in
+            ForEach(draft.camposQueFaltan.prefix(2), id: \.self) { field in
                 Text(localizedFieldName(field))
                     .font(DS.Typography.labelTiny)
                     .foregroundStyle(.thPrimaryText)
@@ -559,8 +568,8 @@ struct InboxDraftRowView: View {
                     )
             }
 
-            if draft.needsUserInput.count > 2 {
-                Text("+\(draft.needsUserInput.count - 2)")
+            if draft.camposQueFaltan.count > 2 {
+                Text("+\(draft.camposQueFaltan.count - 2)")
                     .font(DS.Typography.labelTiny)
                     .foregroundStyle(.secondary)
             }
