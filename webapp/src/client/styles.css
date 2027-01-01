@@ -1,10 +1,12 @@
 /* Base visual (lote 1 de «Yala web como la app», docs/web-app/parecida-a-la-app/): los colores de la app medidos en
    su código Swift (YalaTheme.swift). Una sola fuente para la entrada y la app con sesión; app.css no define colores.
 
-   Cuatro temas, como el selector de Ajustes (src/client/tema.ts):
+   Los temas de la app, que se eligen en Ajustes (src/client/tema.ts):
    - «Como el sistema» (sin `data-tema`): claro u oscuro según el sistema. Es el de por defecto.
    - `data-tema="claro"` y `"oscuro"` (el azul noche) lo fuerzan; `"liquid"` es el extra opcional.
-   Cada bloque define TODAS las variables: lo comprueba test/base-visual.test.ts. */
+   - Con Pro: `indigo`, `rosa`, `teal`, `minimalista` y `traslucido` (con `-rosa` y `-teal`). Lo común va en un bloque y cada uno lleva
+     lo suyo, con los colores de `YalaTheme.swift`.
+   Entre lo común y lo suyo, cada tema define TODAS las variables: lo comprueba test/base-visual.test.ts. */
 
 /* Inter para quien no tiene la letra del sistema de Apple. Se sirve desde aquí (la CSP solo deja `font-src 'self'`) y el
    navegador solo la baja si no encuentra SF. */
@@ -52,6 +54,7 @@
   --acc: #5053d9;
   --fill: #6063f1;
   --fill-h: #5154de;
+  --on-fill: #ffffff;
   --tinte: rgba(96, 99, 241, 0.11);
   --sel: #ffffff;
   --cristal: #ffffff;
@@ -98,6 +101,7 @@
     --acc: #9aa2fb;
     --fill: #6063f1;
     --fill-h: #5154de;
+    --on-fill: #ffffff;
     --tinte: rgba(129, 140, 248, 0.18);
     --sel: #33334a;
     --cristal: #14141f;
@@ -143,6 +147,7 @@
   --acc: #818cf8;
   --fill: #6063f1;
   --fill-h: #5154de;
+  --on-fill: #ffffff;
   --tinte: rgba(129, 140, 248, 0.2);
   --sel: rgba(120, 120, 190, 0.5);
   --cristal: rgba(58, 58, 110, 0.5);
@@ -187,6 +192,7 @@
   --acc: #9aa2fb;
   --fill: #6063f1;
   --fill-h: #5154de;
+  --on-fill: #ffffff;
   --tinte: rgba(129, 140, 248, 0.18);
   --sel: #33334a;
   --cristal: #14141f;
@@ -216,18 +222,171 @@
   color-scheme: dark;
 }
 
+/* Los temas de Yala Pro (YAL-883): todos oscuros. Lo común, y debajo lo de cada uno. */
+:root:is([data-tema="indigo"], [data-tema="rosa"], [data-tema="teal"], [data-tema="minimalista"], [data-tema="traslucido"], [data-tema="traslucido-rosa"], [data-tema="traslucido-teal"]) {
+  --bg-velo: none;
+  --sombra: none;
+  --ink: #ffffff;
+  --line: rgba(255, 255, 255, 0.1);
+  --suave: rgba(255, 255, 255, 0.08);
+  --fill: #6063f1;
+  --fill-h: #5154de;
+  --on-fill: #ffffff;
+  --acc: #9aa2fb;
+  --tinte: rgba(129, 140, 248, 0.18);
+  --btn-fuerte: #ffffff;
+  --btn-fuerte-texto: #000000;
+  --pink: #ff0080;
+  --aviso: #d6006c;
+  --bad: #ff8fa2;
+  --badb: rgba(255, 77, 128, 0.16);
+  --ok: #4fd393;
+  --okb: rgba(74, 222, 128, 0.14);
+  --in: #2ccbd3;
+  --inb: #0f9ba3;
+  --owe: #ff66b2;
+  --owed: #4fd393;
+  --amb: #f59e0b;
+  --ambt: #fbbf24;
+  --risk: #fbbf24;
+  --risk-fill: #f59e0b;
+  --nota-alta: #6d7cff;
+  --nota-baja: #ff375f;
+  --ant: #7a7a8c;
+  --logo: url("/logo-oscuro.png");
+  color-scheme: dark;
+}
+:root[data-tema="indigo"] {
+  --bg: #0f172a;
+  --card: #1e293b;
+  --card-borde: rgba(96, 99, 241, 0.15);
+  --sheet: #1e293b;
+  --ink2: #a3b1c6;
+  --sel: #3a4a63;
+  --cristal: #1e293b;
+  --cristal-borde: rgba(96, 99, 241, 0.15);
+  --barra: #0f172a;
+  --side: #1e293b;
+}
+:root[data-tema="rosa"] {
+  --bg: #1f0a18;
+  --card: #301228;
+  --card-borde: rgba(255, 0, 128, 0.15);
+  --sheet: #301228;
+  --ink2: #d79bb1;
+  --sel: #54223f;
+  --cristal: #301228;
+  --cristal-borde: rgba(255, 0, 128, 0.15);
+  --barra: #1f0a18;
+  --side: #301228;
+  --fill: #ff0080;
+  --fill-h: #ff3399;
+  --on-fill: #000000;
+  --acc: #ff66b2;
+  --tinte: rgba(255, 0, 128, 0.2);
+}
+:root[data-tema="teal"] {
+  --bg: #0a1a1a;
+  --card: #0f2828;
+  --card-borde: rgba(0, 194, 203, 0.15);
+  --sheet: #0f2828;
+  --ink2: #7bbfbf;
+  --sel: #1d4545;
+  --cristal: #0f2828;
+  --cristal-borde: rgba(0, 194, 203, 0.15);
+  --barra: #0a1a1a;
+  --side: #0f2828;
+  --fill: #00c2cb;
+  --fill-h: #26d0d8;
+  --on-fill: #000000;
+  --acc: #00c2cb;
+  --tinte: rgba(0, 194, 203, 0.18);
+}
+/* Sin color, como en la app: también las categorías y las gráficas. En la raíz, el filtro no descoloca lo que va fijo. */
+:root[data-tema="minimalista"] {
+  --bg: #000000;
+  --card: #1a1a1a;
+  --card-borde: rgba(255, 255, 255, 0.1);
+  --sheet: #1a1a1a;
+  --ink2: #a3a3a3;
+  --sel: #3d3d3d;
+  --cristal: #1a1a1a;
+  --cristal-borde: rgba(255, 255, 255, 0.1);
+  --barra: #000000;
+  --side: #1a1a1a;
+  --fill: #bfbfbf;
+  --fill-h: #d4d4d4;
+  --on-fill: #000000;
+  --acc: #d0d0d0;
+  --tinte: rgba(255, 255, 255, 0.14);
+  filter: grayscale(1);
+}
+:root[data-tema="traslucido"] {
+  --bg: #0a0a1a;
+  --bg-velo: linear-gradient(180deg, #30317a 0%, #18183f 34%, #0a0a1a 70%);
+  --card: rgba(255, 255, 255, 0.055);
+  --card-borde: rgba(255, 255, 255, 0.1);
+  --sheet: color-mix(in srgb, #0a0a1a 92%, #ffffff);
+  --ink2: rgba(255, 255, 255, 0.72);
+  --sel: rgba(74, 75, 160, 0.5);
+  --cristal: rgba(74, 75, 160, 0.5);
+  --cristal-borde: rgba(255, 255, 255, 0.12);
+  --barra: rgba(26, 26, 69, 0.6);
+  --side: rgba(26, 26, 69, 0.6);
+  --acc: #b0b6fd;
+}
+:root[data-tema="traslucido-rosa"] {
+  --bg: #1a0a12;
+  --bg-velo: linear-gradient(180deg, #70103f 0%, #38071f 34%, #1a0a12 70%);
+  --card: rgba(255, 255, 255, 0.055);
+  --card-borde: rgba(255, 255, 255, 0.1);
+  --sheet: color-mix(in srgb, #1a0a12 92%, #ffffff);
+  --ink2: rgba(255, 255, 255, 0.72);
+  --sel: rgba(150, 30, 90, 0.5);
+  --cristal: rgba(150, 30, 90, 0.5);
+  --cristal-borde: rgba(255, 255, 255, 0.12);
+  --barra: rgba(64, 10, 36, 0.6);
+  --side: rgba(64, 10, 36, 0.6);
+  --fill: #ff0080;
+  --fill-h: #ff3399;
+  --on-fill: #000000;
+  --acc: #ff9ccb;
+  --tinte: rgba(255, 0, 128, 0.2);
+}
+:root[data-tema="traslucido-teal"] {
+  --bg: #0a1a18;
+  --bg-velo: linear-gradient(180deg, #00565b 0%, #06302f 34%, #0a1a18 70%);
+  --card: rgba(255, 255, 255, 0.055);
+  --card-borde: rgba(255, 255, 255, 0.1);
+  --sheet: color-mix(in srgb, #0a1a18 92%, #ffffff);
+  --ink2: rgba(255, 255, 255, 0.72);
+  --sel: rgba(20, 110, 112, 0.5);
+  --cristal: rgba(20, 110, 112, 0.5);
+  --cristal-borde: rgba(255, 255, 255, 0.12);
+  --barra: rgba(8, 48, 48, 0.6);
+  --side: rgba(8, 48, 48, 0.6);
+  --fill: #00c2cb;
+  --fill-h: #26d0d8;
+  --on-fill: #000000;
+  --acc: #5fe0e6;
+  --tinte: rgba(0, 194, 203, 0.18);
+}
+
 * {
   box-sizing: border-box;
 }
 html {
   background: var(--bg);
 }
+/* Sin `font-size`: es la medida de un `rem`, y la pone la letra del navegador (`letraRelativa.ts`). */
 html,
 body {
   margin: 0;
   color: var(--ink);
-  font: 15px/1.4 var(--letra);
   -webkit-font-smoothing: antialiased;
+}
+body {
+  font: 15px/1.4 var(--letra);
 }
 /* El velo de Liquid Glass: arriba de la página, del alto de la pantalla. Los demás temas no lo llevan. */
 body {
@@ -487,7 +646,7 @@ table.solo-lectores {
 .e-btn.fuerte {
   border-color: transparent;
   background: var(--fill);
-  color: #fff;
+  color: var(--on-fill);
 }
 .e-btn.fuerte:hover:not(:disabled) {
   background: var(--fill-h);

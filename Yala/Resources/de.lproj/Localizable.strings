@@ -610,7 +610,6 @@
 
 "profile.title" = "Einstellungen";
 "profile.defaultName" = "Benutzer";
-"profile.personalDetails" = "Persönliche Daten";
 "profile.dataManagement" = "Datenverwaltung";
 "profile.appearance" = "Erscheinungsbild";
 "empty.noExpenses" = "Noch keine Ausgaben erfasst";

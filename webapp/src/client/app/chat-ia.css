@@ -65,7 +65,7 @@
   padding: 10px 16px;
   border-radius: 20px 20px 6px 20px;
   background: var(--fill);
-  color: #fff;
+  color: var(--on-fill);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -206,7 +206,7 @@
   padding: 10px;
   border-radius: 50%;
   background: var(--fill);
-  color: #fff;
+  color: var(--on-fill);
 }
 .ia-caminos b {
   display: block;
@@ -326,7 +326,7 @@
   border: 0;
   border-radius: 50%;
   background: var(--fill);
-  color: #fff;
+  color: var(--on-fill);
   cursor: pointer;
 }
 .ia-enviar:hover:not(:disabled) {

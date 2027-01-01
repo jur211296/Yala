@@ -262,6 +262,11 @@ struct AppPreferencesSyncedMirrorResetTests {
         .insightsShowWeekday: { $0.insightsShowWeekday },
         .insightsShowNature: { $0.insightsShowNature },
         .insightsShowTexts: { $0.insightsShowTexts },
+        .showWidgetHints: { $0.showWidgetHints },
+        .mascotaVisible: { $0.mascotaVisible },
+        .mascotaEnVacios: { $0.mascotaEnVacios },
+        .mascotaEnPresupuestos: { $0.mascotaEnPresupuestos },
+        .mascotaEnGrupos: { $0.mascotaEnGrupos },
         .firstWeekday: { $0.firstWeekday },
         .decimalPlaces: { $0.decimalPlaces },
         .averageLineMode: { $0.averageLineMode },
@@ -279,6 +284,11 @@ struct AppPreferencesSyncedMirrorResetTests {
         .bandejaSugeridosIA,
         // La cifra grande: `CifraGrandeStore`, que relee en `resetLive`.
         .mainFigure,
+        // Los ajustes de avisos: mandan en el App Group y `Ajustes24Almacen` lo lee en cada aviso.
+        .avisosGeneral, .avisosSilencio, .avisosSilencioHoras, .avisosGastosPorRevisar, .avisosTarjeta, .avisosPrestamos,
+        .avisosInteligentes,
+        // El tema para la web: ningún teléfono lo lee.
+        .temaDeLaApp,
     ]
 
     /// Un valor de dueño por key, válido para su tipo y distinto del de fábrica.
@@ -294,6 +304,7 @@ struct AppPreferencesSyncedMirrorResetTests {
         d.set("Ahorros|Corriente", forKey: AppPreferences.Keys.accountsSortOrderNames)
         d.set("Viaje|Casa", forKey: AppPreferences.Keys.tagsSortOrderNames)
         d.set("queda", forKey: PrefSyncKey.mainFigure.rawValue)
+        d.set("rosa", forKey: PrefSyncKey.temaDeLaApp.rawValue)
         d.set(InsightTone.allCases.first { $0 != .normal }?.rawValue, forKey: AppPreferences.Keys.insightsTone)
         d.set(InsightFocus.allCases.first { $0 != .balanced }?.rawValue, forKey: AppPreferences.Keys.insightsFocus)
         for key in [AppPreferences.Keys.panelTendenciasOrder, AppPreferences.Keys.panelTendenciasHidden,

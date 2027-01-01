@@ -53,7 +53,7 @@ import {
 import { enviarDesdeHoja } from "../envioDesdeHoja";
 import { dayLabel, moneyCompleto, todayKey } from "../format";
 import { CompartirNuevo } from "../BandejaCompartir";
-import { usePreferencias } from "../preferencias";
+import { idiomaDeVoz, usePreferencias } from "../preferencias";
 import { propuestaALaVista } from "../soloGastos";
 import { importeDeLaCuenta } from "../importe";
 import { usePermiso } from "../yala-ia/Permiso";
@@ -297,7 +297,7 @@ export function CapturaIA({
         await leerFotos(idioma, zona);
         return;
       }
-      const r = modo === "texto" ? await capturaDeTexto(texto.trim(), idioma, zona) : await capturaDeVoz(audio!, nombreDeAudio(audio!.type), idioma, zona);
+      const r = modo === "texto" ? await capturaDeTexto(texto.trim(), idioma, zona) : await capturaDeVoz(audio!, nombreDeAudio(audio!.type), idiomaDeVoz(), zona);
       sumar([r]);
       // Lo leído ya está en las tarjetas: la siguiente frase o grabación empieza en blanco.
       setTexto("");

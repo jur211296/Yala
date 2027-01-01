@@ -49,6 +49,7 @@ import { DINERO_DE_PERSONA } from "./escrituraPrestamosPersona";
 import { guardarPreferencias } from "./lecturas/preferencias";
 import { BORRAR_ALERTA, GUARDAR_ALERTA, LISTAR_ALERTAS } from "./escrituraAlertas";
 import { ACTIVAR_CORREO, ESTADO_CORREO, GUARDAR_REGLAS, type ClienteCorreo } from "./correoBanco";
+import { LISTAR_IA, QUITAR_IA, type ClienteConexiones } from "./iaConectadas";
 import { CONSERVAR } from "./limitesDelPlan";
 import { ACTIVAR_ALTA, COMPLETAR_ALTA } from "./onboarding";
 import { REGISTRAR_INTERES, SALIO_DE_META, TASA_DE_CUENTA, USAR_META } from "./escrituraMetas";
@@ -82,6 +83,8 @@ export interface PeticionDeEscritura {
    * `GATEWAY_WEB_MAIL`, `undefined`: las rutas del correo lo dicen y las reglas de captura siguen.
    */
   correo?: ClienteCorreo;
+  /** Las IA conectadas (YAL-884): la entrada `WebConnections` del conector. Sin el binding `MCP_CONNECTIONS`, `undefined`. */
+  conexiones?: ClienteConexiones;
   /** Un grupo tuyo, ya descifrado por el gateway, o `null` si no es tuyo. Sin el binding `GATEWAY_GROUPS`, `undefined`. */
   grupo?: (id: string) => Promise<WebGroupRows | null>;
   /**
@@ -237,6 +240,8 @@ export const RUTAS_DE_ESCRITURA: MapaDeEscritura = new Map<string, RutaDeEscritu
   ["/api/correo/estado", ESTADO_CORREO],
   ["/api/correo/activar", ACTIVAR_CORREO],
   ["/api/correo/reglas", GUARDAR_REGLAS],
+  ["/api/ia-conectadas/listar", LISTAR_IA],
+  ["/api/ia-conectadas/quitar", QUITAR_IA],
   ["/api/alertas/listar", LISTAR_ALERTAS],
   ["/api/alertas/guardar", GUARDAR_ALERTA],
   ["/api/alertas/borrar", BORRAR_ALERTA],

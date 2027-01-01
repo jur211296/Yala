@@ -317,6 +317,9 @@
   border: 1px solid var(--cristal-borde);
   color: var(--ink);
 }
+.av-foto {
+  object-fit: cover;
+}
 .main {
   min-width: 0;
   position: relative;
@@ -415,7 +418,7 @@
 }
 .btn-p {
   background: var(--fill);
-  color: #fff;
+  color: var(--on-fill);
 }
 .btn-p:hover:not(:disabled) {
   background: var(--fill-h);
@@ -536,7 +539,7 @@
 .gacts .pseg.prim {
   background: var(--fill);
   border-color: var(--fill);
-  color: #fff;
+  color: var(--on-fill);
 }
 /* «Más» (celular): lo que no cabe en las pestañas, en tarjetas de dos en dos. */
 .tiles {
@@ -1274,7 +1277,7 @@
     border-radius: 50%;
     background: var(--fill);
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-    color: #fff;
+    color: var(--on-fill);
     cursor: pointer;
   }
   .fab svg {

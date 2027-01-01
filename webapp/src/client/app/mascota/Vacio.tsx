@@ -5,7 +5,7 @@
 import type { ReactNode } from "react";
 import { tMascota, type VacioDe } from "../../i18n/areas/mascota";
 import { Gota } from "./Gota";
-import type { Estado } from "./mascota";
+import type { Estado, Sitio } from "./mascota";
 
 const ESTADO_DE: Record<VacioDe, Estado> = {
   registros: "primerRegistro",
@@ -19,14 +19,14 @@ const ESTADO_DE: Record<VacioDe, Estado> = {
   estadisticas: "ayuda",
 };
 
-type Propio = { de?: undefined; estado?: Estado; titulo: string; texto: ReactNode };
-type DeLaMaqueta = { de: VacioDe; estado?: Estado; titulo?: string; texto?: ReactNode };
+type Propio = { de?: undefined; /** Los de grupos y personas van con su interruptor. */ sitio?: Sitio; estado?: Estado; titulo: string; texto: ReactNode };
+type DeLaMaqueta = { de: VacioDe; sitio?: undefined; estado?: Estado; titulo?: string; texto?: ReactNode };
 
-export function Vacio({ de, estado, titulo, texto, accion }: (Propio | DeLaMaqueta) & { /** El botón del primer paso. */ accion?: ReactNode }) {
+export function Vacio({ de, sitio = de === "grupos" || de === "cuentasClaras" ? "grupos" : "vacios", estado, titulo, texto, accion }: (Propio | DeLaMaqueta) & { /** El botón del primer paso. */ accion?: ReactNode }) {
   const t = de ? tMascota.vacios[de] : null;
   return (
     <div className="gota-vacio">
-      <Gota estado={estado ?? (de ? ESTADO_DE[de] : "ayuda")} lado={112} mov="gesto" amplia />
+      <Gota estado={estado ?? (de ? ESTADO_DE[de] : "ayuda")} lado={112} mov="gesto" amplia sitio={sitio} />
       <h2>{titulo ?? t?.titulo}</h2>
       <p>{texto ?? t?.texto}</p>
       {accion ? <div className="gota-accion">{accion}</div> : null}

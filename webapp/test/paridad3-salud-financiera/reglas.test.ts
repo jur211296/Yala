@@ -70,9 +70,9 @@ describe("PANEL-49 · el anillo", () => {
     const { tinteDe } = (await cargar("SaludFinanciera.tsx")) as { tinteDe: (n: number) => string };
     for (const [nota, rosa] of casos.anillo as [number, number][]) expect(tinteDe(nota)).toBe(`color-mix(in oklab, var(--nota-alta), var(--nota-baja) ${rosa}%)`);
   });
-  it("sus dos extremos están en los cuatro temas", () => {
+  it("sus dos extremos están en los cuatro temas gratis y en lo común de los de Pro", () => {
     const css = readFileSync(new URL("../../src/client/styles.css", import.meta.url), "utf8");
-    expect([...css.matchAll(/--nota-alta: (#\w+);\s+--nota-baja: (#\w+);/g)].map((m) => m[1])).toEqual(["#6155f5", "#6d7cff", "#6d7cff", "#6d7cff"]);
+    expect([...css.matchAll(/--nota-alta: (#\w+);\s+--nota-baja: (#\w+);/g)].map((m) => m[1])).toEqual(["#6155f5", "#6d7cff", "#6d7cff", "#6d7cff", "#6d7cff"]);
   });
 });
 

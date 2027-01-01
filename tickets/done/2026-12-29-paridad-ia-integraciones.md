@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-ia-integraciones
-status: backlog
+status: done
 priority: medium
 area: "web, app, inbox"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-31
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - Yala/App/Views/Panel/PanelView.swift
@@ -62,3 +62,14 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-31, YAL-884)
+
+- **BAN-47:** decidido: en Estadísticas de la web el resumen sale solo con Pro y el permiso de Yala IA dado, con los topes del iPhone. Sin eso, sigue el botón. En Ajustes, «Qué sale en el resumen» elige qué partes se ven, y vale en los dos lados.
+- **BAN-51:** «Tu IA» en Ajustes: qué está conectado y desde cuándo, desconectar, y los pasos para Claude, ChatGPT y Grok. Si hay otra IA conectada, también sale para poder cortarla.
+- **BAN-52:** guía del correo por proveedor (Gmail, Outlook, iCloud), con el botón para abrirlo, la confirmación de Gmail, qué hacer si no llega nada y el enlace a la guía pública (solo en español). «Leer correos de alguien más» es en el iPhone un enlace a esta misma guía; en la web la guía ya está a la vista y sus pasos se repiten por cada remitente.
+- **BAN-54:** ya estaba: el chat de la web apunta con confirmación desde YAL-861. No se repitió.
+
+Falta desplegar `mcp/` antes que la web (lo hace Dan): «Tu IA» lee las conexiones del conector.
+
+Pruebas: `webapp/test/paridad3-avisos-ia/` y `mcp/test/conectaTuIA/webConnections.test.ts`.

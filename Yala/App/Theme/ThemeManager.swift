@@ -49,6 +49,7 @@ final class ThemeManager {
     }() {
         didSet {
             UserDefaults.standard.set(userChoice.rawValue, forKey: "userTheme")
+            TemaEnLaCuenta.publicar(userChoice, variante: translucentVariant)
         }
     }
 
@@ -58,6 +59,7 @@ final class ThemeManager {
     ) ?? .indigo {
         didSet {
             UserDefaults.standard.set(translucentVariant.rawValue, forKey: "translucentVariant")
+            TemaEnLaCuenta.publicar(userChoice, variante: translucentVariant)
         }
     }
 

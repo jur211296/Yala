@@ -2459,7 +2459,6 @@
 "profile.editAvatar" = "Editar avatar";
 "profile.importError" = "Erro na importação";
 "profile.importSuccess" = "Importação concluída";
-"profile.personalDetails" = "Detalhes pessoais";
 "profile.privacyDesc" = "No teu iCloud, os teus dados ficam no teu dispositivo e no teu iCloud. Na tua conta Yala, ficam nos servidores do Yala. O que registas num grupo, com o teu alias, fica nos servidores do Yala para que o grupo o veja. As funções de IA (voz, imagem e insights) são opcionais: o que lhes envias passa pelo nosso servidor até um serviço de IA, que o processa. A Política de Privacidade indica qual é. Com os teus dados na tua conta Yala, a IA pode também ler todos os teus dados necessários para ser precisa e detalhada.";
 "profile.privacyTitle" = "Onde vivem os teus dados";
 "profile.proMember" = "Membro PRO";

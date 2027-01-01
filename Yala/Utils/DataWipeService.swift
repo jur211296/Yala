@@ -1394,6 +1394,7 @@ final class DataWipeService {
             appGroup.removeObject(forKey: WidgetDataCache.showVariationsKey)      // espejo de AppPreferences (widgets)
             appGroup.removeObject(forKey: AppPreferences.Keys.lastUsedAccountID)  // shortcutID de una Account ya borrada
             appGroup.removeObject(forKey: ApplePayCurrencyHint.storageKey)        // su moneda, para la notificación de Apple Pay
+            AvisosEnLaCuenta.borrarDelGrupo(appGroup)                            // el silencio y qué avisos suenan (YAL-884)
         }
     }
 
@@ -1529,6 +1530,8 @@ final class DataWipeService {
         defaults.removeObject(forKey: "defaultPeriod")          // Default: DetailPeriod.allTime.rawValue
         defaults.removeObject(forKey: "userTheme")              // Default: resolved by ThemeManager (liquidGlass for new users)
         defaults.removeObject(forKey: "translucentVariant")     // Default: TranslucentVariant.indigo.rawValue (0)
+        defaults.removeObject(forKey: PrefSyncKey.temaDeLaApp.rawValue)  // La copia para la web y su marca. Default: ninguna
+        defaults.removeObject(forKey: TemaEnLaCuenta.subidoKey)
         defaults.removeObject(forKey: "colorfulIcons")          // Default: true
         defaults.removeObject(forKey: "firstWeekday")           // Default: 2 (Monday)
         defaults.removeObject(forKey: "showWidgetHints")        // Default: true
@@ -1661,6 +1664,9 @@ final class DataWipeService {
         FXPnLDismissalStore.Keys.all.forEach { defaults.removeObject(forKey: $0) }  // La tarjeta de tipo de cambio cerrada. Default: a la vista
         CicloDeCobroStore.Keys.all.forEach { defaults.removeObject(forKey: $0) }  // El día en que te pagan («Mi mes»). Default: sin elegir
         defaults.removeObject(forKey: "groupSettlementRemindersEnabled")    // Default: false
+        // La copia que viaja de los ajustes de avisos y su marca; los del App Group, en `resetAllUserPreferences`.
+        AvisosEnLaCuenta.claves.forEach { defaults.removeObject(forKey: $0.rawValue) }
+        defaults.removeObject(forKey: AvisosEnLaCuenta.subidosKey)
 
         // --- Grupos (toggles personales de visibilidad/bridge) ---
         defaults.removeObject(forKey: AppPreferences.Keys.includeGroupTransactionsInFeed)   // Default: true

@@ -3,7 +3,7 @@
  * envía. El micrófono se suelta al parar y al salir de la pantalla.
  */
 import { useEffect, useRef, useState } from "react";
-import { lang } from "../../i18n";
+import { idiomaDeVoz } from "../preferencias";
 import { dictadoIA } from "../api";
 import { nombreDeAudio, VOZ_MAX_SEGUNDOS } from "../apuntar/CapturaIA";
 
@@ -40,7 +40,7 @@ export function useDictado({ onTexto, onFalla }: { onTexto: (texto: string) => v
     }
     setFase("escribiendo");
     try {
-      const texto = await dictadoIA(new Blob(trozos, { type: tipo }), nombreDeAudio(tipo), lang());
+      const texto = await dictadoIA(new Blob(trozos, { type: tipo }), nombreDeAudio(tipo), idiomaDeVoz());
       if (!viva.current) return;
       if (texto) onTexto(texto);
       else onFalla("nada");

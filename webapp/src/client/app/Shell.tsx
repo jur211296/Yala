@@ -30,7 +30,7 @@ import { UserRound, WalletCards } from "lucide-react";
 import type { Cuentas as CuentasData } from "../../worker/lecturas/cuentas";
 import { texts } from "../i18n";
 import { avisosAlPie, deArea, TEXTOS } from "../i18n/areas/comun";
-import { borrarRegistros, empaquetar, getJson, huellaDe, motivoDeEscritura, valores, type Categoria, type Cuenta, type Enviado, type Movimiento, type Panel as PanelData } from "./api";
+import { alCerrarSesion, borrarRegistros, empaquetar, getJson, huellaDe, motivoDeEscritura, valores, type Categoria, type Cuenta, type Enviado, type Movimiento, type Panel as PanelData } from "./api";
 import { tApuntar } from "../i18n/areas/apuntar";
 import { tNuevo } from "../i18n/areas/nuevo-registro";
 import { tRegistrosDetalle as td } from "../i18n/areas/registros-detalle";
@@ -38,6 +38,7 @@ import { tAcciones } from "../i18n/areas/registros-acciones";
 import { named, todayKey } from "./format";
 import { Icons } from "./icons";
 import { Gota, useGotaVisible } from "./mascota/Gota";
+import { fijarPersonaDeLaGota } from "./mascota/mascota";
 import { Monto } from "./Monto";
 import { contenidoAvatar, estiloDePreferencias, fijarPreferencias, periodoInicial, prefs, textoSobre, urlDePresupuestos, usePreferencias, type Preferencias } from "./preferencias";
 import { colorSeguro, COLOR_POR_DEFECTO, iconoLucide } from "./simbolos";
@@ -70,6 +71,8 @@ import { Personas } from "./Personas";
 import { Presupuestos } from "./Presupuestos";
 import { atajoDe, teclaDe, type Atajo } from "./atajos";
 import { Busqueda, type Destino } from "./Busqueda";
+import { anotarTemaDelIPhone, aplicarTema, olvidarTemaDeLaCuenta, temaElegido } from "../tema";
+import { useFoto } from "./ajustes/foto";
 import { abrirCompartidos, destinoCompartido, olvidarCompartidos } from "./filtrosCompartidos";
 import { urlRegistros, type FiltroInicial } from "./Registros";
 import { capaDe, escribirDireccion, FULL_CLOUD, isPlan, leerDireccion, nav, pathOf, segmentOf, shortcutLabel, SIDE, sideOf, tabOf, TABS_SOLO, barraCon, usePaso, type Sec } from "./navegacion";
@@ -178,8 +181,11 @@ function avisosDelPanel(p: PanelData): string[] {
 }
 
 if (typeof document !== "undefined") {
+  alCerrarSesion(olvidarTemaDeLaCuenta);
   document.addEventListener("submit", (e) => {
-    if (e.target instanceof HTMLFormElement && e.target.action.endsWith("/auth/logout")) olvidarCompartidos();
+    if (!(e.target instanceof HTMLFormElement && e.target.action.endsWith("/auth/logout"))) return;
+    olvidarCompartidos();
+    olvidarTemaDeLaCuenta();
   });
 }
 
@@ -255,6 +261,8 @@ function rellenoAvatar(): CSSProperties | undefined {
 /** El avatar de la app, en la barra lateral y en Ajustes (`grande`). Sin nada elegido, el de siempre de la web. */
 export function Avatar({ nombre, grande = false }: { nombre: string; grande?: boolean }) {
   const cls = `av${grande ? " grande" : ""}`;
+  const foto = useFoto();
+  if (foto) return <img className={`${cls} av-foto`} src={foto} alt="" />;
   return (
     <span className={cls} style={rellenoAvatar()} aria-hidden="true">
       {interiorAvatar(nombre, grande) ?? Icons.avatar}
@@ -312,6 +320,7 @@ function CuentasDeLaBarra({ data, abierta, reemplazar, periodo, delPanel, alCamb
 
 export function Shell({ me }: { me: Me }) {
   // Antes de pintar nada: lo guardado en este navegador va por persona.
+  fijarPersonaDeLaGota(me.persona);
   fijarQuienEs({ persona: me.persona, soloGrupos: me.soloGrupos === true, equipoCompartido: me.equipoCompartido });
   const solo = me.soloGrupos === true;
   const home: Sec = solo ? "grupos" : "panel";
@@ -421,6 +430,9 @@ export function Shell({ me }: { me: Me }) {
     getJson<Preferencias>("/api/preferencias").then(
       (p) => {
         fijarPreferencias(p);
+        // El tema del iPhone, mientras en este navegador no se elija otro.
+        anotarTemaDelIPhone(prefs().temaDeLaApp);
+        aplicarTema(temaElegido());
         if (vivo) setPreferencias(prefs());
       },
       () => {

@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "2026-12-31-editar-perfil-titulo"
+  ],
+  "coverage": "unit:YalaTests/Paridad3PerfilAjustes/Paridad3PerfilAjustesTests — 2026-12-31 (YAL-883, AJU-37): la pantalla que abre «Editar perfil» se llama «Editar perfil».",
+  "lastVerified": "2026-12-31",
+  "codeGlobs": [
+    "Yala/App/Views/Profile/PersonalDetailsView.swift"
+  ]
+}

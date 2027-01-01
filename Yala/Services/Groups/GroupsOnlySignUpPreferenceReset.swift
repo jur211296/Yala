@@ -72,7 +72,7 @@ enum GroupsOnlySignUpPreferenceReset {
     ///   instalación nueva (`AppPreferences.isAwaitingDefaultsSeed`).
     /// - Los espejos del App Group que esas keys alimentan: `expensesOnlyMode`, `firstWeekday` y `showVariations` (los
     ///   que limpia el borrado de preferencias de `DataWipeService`) y `defaultPeriod`, que escribe la foto de los
-    ///   widgets (`WidgetDataCache.saveSnapshot`) y el widget lee.
+    ///   widgets (`WidgetDataCache.saveSnapshot`) y el widget lee. Y los ajustes de avisos, que mandan ahí (`AvisosEnLaCuenta`).
     ///
     /// - Returns: las keys que estaban presentes, para que quien llama sepa qué copias en memoria avisar.
     ///
@@ -96,6 +96,7 @@ enum GroupsOnlySignUpPreferenceReset {
         stores.appGroup?.removeObject(forKey: "firstWeekday")
         stores.appGroup?.removeObject(forKey: "defaultPeriod")
         stores.appGroup?.removeObject(forKey: WidgetDataCache.showVariationsKey)
+        AvisosEnLaCuenta.borrarDelGrupo(stores.appGroup)
         return removed
     }
 

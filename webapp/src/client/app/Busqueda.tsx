@@ -378,7 +378,7 @@ export function Busqueda({
           {q.trim() && !solo && searching ? <p className="kstate">{t.bus.buscando}</p> : null}
           {q.trim() && !searching && items.length === 0 ? (
             <div className="knada" role="status">
-              <Gota estado="ayuda" lado={64} mov="gesto" />
+              <Gota estado="ayuda" lado={64} mov="gesto" sitio="vacios" />
               <p>{t.bus.sinResultados(q.trim())}</p>
             </div>
           ) : null}

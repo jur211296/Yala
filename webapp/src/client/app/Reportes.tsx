@@ -546,6 +546,7 @@ function Movio({ d, lapso, home, abre }: { d: Comparativa; lapso: string; home: 
       </section>
       <div className="rep-col">
         <GotaDice
+          sitio="presupuestos"
           acciones={
             <button type="button" className="rep-ir" onClick={() => nav().ir(escribirDireccion({ sec: "ia" }, home))}>
               {tr.preguntale}

@@ -114,6 +114,7 @@ export function PresupuestosParaTi({ hoy, refresco, onAplicado }: { hoy: string;
     <section className="cd pre-pt" aria-label={tp.titulo}>
       <h2>{tp.titulo}</h2>
       <GotaDice
+        sitio="presupuestos"
         estado="propone"
         acciones={
           <>

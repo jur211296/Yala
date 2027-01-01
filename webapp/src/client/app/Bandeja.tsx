@@ -669,7 +669,7 @@ export function Bandeja({
                 <Icono size={20} strokeWidth={2} />
               </span>
             ))}
-            <Gota estado={hecho ? "loHizo" : "reposo"} lado={112} mov="gesto" amplia />
+            <Gota estado={hecho ? "loHizo" : "reposo"} lado={112} mov="gesto" amplia sitio="vacios" />
           </div>
           <h2>{hecho ? t.app.todoRevisado : tb.sinPendientes}</h2>
           <p>{tb.vacioTexto}</p>

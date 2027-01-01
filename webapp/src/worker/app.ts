@@ -90,6 +90,7 @@ import { rutaDeEscritura, RUTAS_DE_ALTA, RUTAS_DE_ESCRITURA, type MapaDeEscritur
 import { estadoDelAlta } from "./onboarding";
 import { conRenovacion, llamarRpc, nodoWeb, RelojHlc, respuestaDeError } from "./escrituraPersonal";
 import { clienteCorreo } from "./correoBanco";
+import { clienteConexiones } from "./iaConectadas";
 import { permisosDeIA, SIN_PERMISOS } from "./lecturas/permisosIA";
 import { clienteIA, leerCuerpoDeIA, respuestaDeErrorIA, rutaDeIA, RUTAS_DE_IA, type MapaDeIA, type RutaDeIA } from "./ia";
 import { diaDelCupo, discardWebDraft, editWebDraft, insertWebDraft, parseWebDraft, WEB_DRAFTS_PER_DAY } from "./drafts";
@@ -887,6 +888,7 @@ async function personalWrite(request: Request, ctx: Ctx, live: Live, ruta: RutaD
   try {
     // El correo del banco (paridad 8/9) va por la entrada `WebMailSettings` del gateway, con el mismo token y su renovación.
     const correo = ctx.env.GATEWAY_WEB_MAIL ? clienteCorreo(ctx.env.GATEWAY_WEB_MAIL, () => live.session.access, renovar) : undefined;
+    const conexiones = ctx.env.MCP_CONNECTIONS ? clienteConexiones(ctx.env.MCP_CONNECTIONS, () => live.session.access, renovar) : undefined;
     const lectorDeGrupos = ctx.env.GATEWAY_GROUPS;
     const grupo = lectorDeGrupos ? (id: string) => unGrupo(lectorDeGrupos, live.session.access, id) : undefined;
     const escritorDeGrupos = ctx.env.GATEWAY_GROUPS_WRITER;
@@ -899,7 +901,7 @@ async function personalWrite(request: Request, ctx: Ctx, live: Live, ruta: RutaD
       : undefined;
     const subirFoto: PeticionDeEscritura["subirFoto"] = (ref, bytes) =>
       conRenovacion(live.session.access, (token) => subirFotoA(ctx.env, ctx.fetcher, token, live.session.sub, ref, bytes), renovar);
-    r = await ruta.escribir({ cuerpo, sub: live.session.sub, nowMs: ctx.now * 1000, env: ctx.env, reloj, rpc, lector: readCtx(ctx, live), correo, grupo, gastoDeGrupo, subirFoto, ...extra });
+    r = await ruta.escribir({ cuerpo, sub: live.session.sub, nowMs: ctx.now * 1000, env: ctx.env, reloj, rpc, lector: readCtx(ctx, live), correo, conexiones, grupo, gastoDeGrupo, subirFoto, ...extra });
   } catch (err) {
     // Un throw se saltaría el guardado de los tokens renovados en `withLive`: se devuelve un 503.
     if (err instanceof InvalidInputError) return json({ error: "entrada" }, 400);

@@ -14,10 +14,11 @@
 import { CandadoProIPhone } from "../CandadoProIPhone/CandadoProIPhone";
 import { QueIncluyePro } from "../PlanGratis/TablaPro";
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
-import { ArrowDown, ArrowUp, ArrowUpDown, BookOpen, Check, ChevronRight, CircleHelp, Download, ExternalLink, FileText, Hand, Hash, Mail, Megaphone, Pencil, Plus, Sparkles, Tag, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, BookOpen, Check, ChevronRight, CircleHelp, Download, ExternalLink, FileText, Hand, Hash, Mail, Megaphone, Pencil, Plus, Share, Sparkles, Tag, X } from "lucide-react";
 import { lang, texts } from "../../i18n";
 import { tPasos } from "../../i18n/areas/primeros-pasos";
-import { enlacesDeAyuda, GUIAS, lineaDelPlan, tAjustes as ta } from "../../i18n/areas/ajustes";
+import { APP_STORE, enlacesDeAyuda, GUIAS, lineaDelPlan, tAjustes as ta } from "../../i18n/areas/ajustes";
+import { tApariencia as tx } from "../../i18n/areas/apariencia";
 import { tPresupuestos as tp } from "../../i18n/areas/presupuestos";
 import type { Catalogos, CategoriaDeCatalogo, EtiquetaDeCatalogo, SubcategoriaDeCatalogo } from "../../../worker/lecturas/catalogos";
 import type { Plan } from "../../../worker/lecturas/plan";
@@ -147,7 +148,7 @@ export function Organizacion({ soloGrupos, refresco }: { soloGrupos: boolean; re
               <Cuadro color="#30B0C7">
                 <Download {...I} />
               </Cuadro>
-              <span className="aj-t">{ta.exportar}</span>
+              <span className="aj-t">{tx.exportarRegistros}</span>
               <ChevronRight className="aj-chev" {...I} />
             </button>
           </>
@@ -789,6 +790,33 @@ function Externo({ href, color, icono, titulo, nota }: { href: string; color: st
   );
 }
 
+/** «Recomendar Yala»: en el celular, la hoja de compartir; en la computadora, copia el mensaje con el enlace. */
+function Recomendar() {
+  const [dicho, setDicho] = useState("");
+  const texto = `${tx.recomendarTexto} ${APP_STORE}`;
+  const copiar = () =>
+    void navigator.clipboard.writeText(texto).then(
+      () => setDicho(tx.enlaceCopiado),
+      () => setDicho(texto),
+    );
+  const recomendar = () => {
+    if (typeof navigator.share !== "function" || !window.matchMedia("(pointer: coarse)").matches) return copiar();
+    // Cerrar la hoja de compartir no es un fallo.
+    navigator.share({ text: tx.recomendarTexto, url: APP_STORE }).catch((e: unknown) => ((e as Error)?.name === "AbortError" ? undefined : copiar()));
+  };
+  return (
+    <button className="aj-fila aj-ir" type="button" onClick={recomendar}>
+      <Cuadro color="#34C759">
+        <Share {...I} />
+      </Cuadro>
+      <span className="aj-t">
+        {tx.recomendar}
+        <span role="status">{dicho}</span>
+      </span>
+    </button>
+  );
+}
+
 /** «¿Necesitas ayuda?» y «Legal», como al final de Ajustes de la app. */
 export function Ayuda() {
   const e = enlacesDeAyuda(lang());
@@ -803,6 +831,7 @@ export function Ayuda() {
           <Externo href={e.faq} color="#FF9500" icono={<CircleHelp {...I} />} titulo={ta.faq} />
           <Externo href={e.novedades} color="#FF2D55" icono={<Megaphone {...I} />} titulo={ta.novedades} />
           <Externo href={e.contacto} color="#30B0C7" icono={<Mail {...I} />} titulo={ta.contacto} />
+          <Recomendar />
         </div>
       </section>
       <section aria-labelledby="aj-legal">

@@ -1,21 +1,19 @@
 /**
  * «Apunta desde tu IA» en la Bandeja vacía (`ConectaTuIAInboxCard` de la app): la tarjeta y, en una hoja, los pasos para conectar
- * Claude, ChatGPT o Grok con la dirección del conector. Sale mientras ninguna IA haya apuntado nada. Las conexiones hechas se
- * ven en su propia pantalla (BAN-51).
+ * Claude, ChatGPT o Grok con la dirección del conector. Sale mientras ninguna IA haya apuntado nada. Las conexiones hechas se ven y se
+ * quitan en Ajustes › «Tu IA» (`ajustes/TuIA.tsx`), que usa los mismos pasos.
  */
 import { useState } from "react";
 import { Check, Copy, Sparkles, X } from "lucide-react";
 import { texts } from "../i18n";
 import { tConectaIA as tx } from "../i18n/areas/conecta-ia";
 import { direccionDelConector } from "./bandejaMotor";
+import { NOMBRES_DE_IA, type CualIA } from "./ajustes/iaVistas";
 import { Hoja } from "./Hoja";
 
+export type { CualIA };
 const t = texts();
-const IAS = [
-  ["claude", "Claude"],
-  ["chatgpt", "ChatGPT"],
-  ["grok", "Grok"],
-] as const;
+export const IAS = Object.entries(NOMBRES_DE_IA) as [CualIA, string][];
 
 export function ConectaIA() {
   const [abierta, setAbierta] = useState(false);
@@ -34,8 +32,8 @@ export function ConectaIA() {
   );
 }
 
-function HojaConecta({ onCerrar }: { onCerrar: () => void }) {
-  const [ia, setIa] = useState<(typeof IAS)[number][0]>("claude");
+/** Los pasos de una IA, con la dirección para copiarla en el segundo. */
+export function PasosDeIA({ ia }: { ia: CualIA }) {
   const [copiada, setCopiada] = useState(false);
   const direccion = direccionDelConector(window.location.hostname);
   const copiar = async () => {
@@ -48,21 +46,7 @@ function HojaConecta({ onCerrar }: { onCerrar: () => void }) {
     }
   };
   return (
-    <Hoja className="band-ia-hoja" etiquetadaPor="conecta-t" onClose={onCerrar}>
-      <div className="det-h">
-        <h2 id="conecta-t">{tx.titulo}</h2>
-        <button className="ib cerrar" type="button" onClick={onCerrar} aria-label={t.app.cerrar}>
-          <X aria-hidden={true} focusable={false} />
-        </button>
-      </div>
-      <p className="bd-pista">{tx.texto}</p>
-      <span className="seg seg3" role="group" aria-label={tx.como}>
-        {IAS.map(([id, nombre]) => (
-          <button key={id} type="button" aria-pressed={ia === id} onClick={() => setIa(id)}>
-            {nombre}
-          </button>
-        ))}
-      </span>
+    <>
       {ia === "chatgpt" ? <p className="bd-pista">{tx.notaChatGPT}</p> : null}
       <ol className="band-ia-pasos">
         {tx.pasos[ia].map((paso, i) => (
@@ -80,6 +64,29 @@ function HojaConecta({ onCerrar }: { onCerrar: () => void }) {
           </li>
         ))}
       </ol>
+    </>
+  );
+}
+
+function HojaConecta({ onCerrar }: { onCerrar: () => void }) {
+  const [ia, setIa] = useState<CualIA>("claude");
+  return (
+    <Hoja className="band-ia-hoja" etiquetadaPor="conecta-t" onClose={onCerrar}>
+      <div className="det-h">
+        <h2 id="conecta-t">{tx.titulo}</h2>
+        <button className="ib cerrar" type="button" onClick={onCerrar} aria-label={t.app.cerrar}>
+          <X aria-hidden={true} focusable={false} />
+        </button>
+      </div>
+      <p className="bd-pista">{tx.texto}</p>
+      <span className="seg seg3" role="group" aria-label={tx.como}>
+        {IAS.map(([id, nombre]) => (
+          <button key={id} type="button" aria-pressed={ia === id} onClick={() => setIa(id)}>
+            {nombre}
+          </button>
+        ))}
+      </span>
+      <PasosDeIA ia={ia} />
       <p className="bd-pista">{tx.pie}</p>
     </Hoja>
   );

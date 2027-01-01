@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-avisos-y-silencio
-status: backlog
+status: done
 priority: medium
 area: "web, app, inbox, settings"
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-31
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - Yala/App/Logic/Avisos24/Ajustes24.swift
@@ -58,3 +58,14 @@ toca:
 ## Cómo se sabe que está listo
 
 Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuando cambie un cálculo. Las líneas citadas son del árbol `2c7e52e73`: vuelve a medirlas antes de editar.
+
+## Resolución (2026-12-31, YAL-884)
+
+- **AJU-12:** la web tiene los mismos avisos que el iPhone, con sus grupos y nombres, y el interruptor general. De los del iPhone, siete no salían del teléfono (general, gastos por revisar, tarjetas, préstamos, avisos inteligentes, silencio y sus horas): ahora viajan con la cuenta.
+- **AJU-13:** horas de silencio en la web, con su desde y su hasta. Quien calla es el teléfono.
+- **BAN-37:** nombres y grupos de la app; los informes están en «En la Bandeja, sin sonar».
+- **BAN-38:** una alerta nueva empieza a las 12:00 en los dos lados; la hora sigue al día elegido; con «Solo gastos» no se ofrecen saldo ni ingresos; los íconos son los de la app. «Próximo envío» ya estaba hecho (YAL-876).
+
+Falta aplicar `webapp/supabase/web9_32_paridad_avisos.sql` (lo hace Dan). Hasta entonces la web enseña los avisos y, al cambiar uno, dice que aún no se puede.
+
+Pruebas: `webapp/test/paridad3-avisos-ia/` y `YalaTests/Paridad3AvisosIa/`.

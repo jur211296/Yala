@@ -444,6 +444,15 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
 
     // MARK: - Avisos 2.4 programados
 
+    /// Vuelve a programar lo que depende de los ajustes de 2.4: recordatorios, tarjeta y préstamos.
+    func reprogramarPorAjustes24(items: [NotificationItem], context: ModelContext?) async {
+        if !Ajustes24Almacen.leer().general { await retirarAplazados24() }
+        await rescheduleAllNotifications(items: items)
+        CreditCardReminderScheduler.shared.requestReplan()
+        // Apagar «Préstamos con personas» (o el general) retira lo programado; encenderlo lo vuelve a poner.
+        GroupSettlementReminderService.shared.sincronizarTodosLosPrestamos(context: context)
+    }
+
     /// Con «Avisos de Yala» apagado, lo que esperaba al final del silencio tampoco sale.
     func retirarAplazados24() async {
         let ids = await notificationCenter.pendingNotificationRequests().filter(Self.esAvisoAplazado24).map(\.identifier)

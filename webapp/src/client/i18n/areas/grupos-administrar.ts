@@ -23,7 +23,7 @@ const ES = {
   fijarPresupuesto: "Fijar presupuesto",
   quitarPresupuesto: "Quitar presupuesto",
   quitarPresupuestoConfirma: "¿Quitar el presupuesto del grupo? Dejará de verse para todos.",
-  presupuestoInvalido: "Escribe un importe mayor que cero.",
+  presupuestoInvalido: "Escribe un monto mayor que cero.",
   presupuestoPregunta: "¿Cuánto quieren gastar como máximo?",
   presupuestoHoy: (i: string) => `Hoy llevan ${i}`,
   presupuestoSinGastos: "Todavía no hay gastos en el grupo.",
@@ -193,7 +193,7 @@ type Textos = typeof ES;
 const AR: Textos = {
   ...ES,
   menosPagosEjemplo: "Si Ana te debe y vos le debés a Beto, Ana le paga directo a Beto.",
-  presupuestoInvalido: "Escribí un importe mayor que cero.",
+  presupuestoInvalido: "Escribí un monto mayor que cero.",
   presupuestoLoVen: "Lo ve todo el grupo, no solo vos.",
   notaPares: "Así quedan las deudas de cada par, sin juntar. Para saldar, volvé a menos pagos.",
   leDebes: (n, i) => `Le debés ${i} a ${n}.`,

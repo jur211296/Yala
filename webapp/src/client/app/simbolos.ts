@@ -38,8 +38,10 @@ import {
   Bus,
   Cake,
   Calendar,
+  Camera,
   Car,
   CarFront,
+  Cat,
   ChartColumn,
   ChartLine,
   ChartPie,
@@ -60,6 +62,7 @@ import {
   Crown,
   CupSoda,
   Diff,
+  Dog,
   Droplet,
   Dumbbell,
   Earth,
@@ -136,6 +139,7 @@ import {
   ShoppingBasket,
   ShoppingCart,
   Smartphone,
+  Smile,
   Snowflake,
   Sofa,
   Sparkle,
@@ -322,6 +326,8 @@ export const SIMBOLOS: Readonly<Record<string, LucideIcon>> = {
   calendar: Calendar,
   "clock.fill": Clock,
   // Mascotas
+  "cat.fill": Cat,
+  "dog.fill": Dog,
   "pawprint.fill": PawPrint,
   pawprint: PawPrint,
   "hare.fill": Rabbit,
@@ -408,6 +414,10 @@ export const SIMBOLOS: Readonly<Record<string, LucideIcon>> = {
   "questionmark.folder": BadgeQuestionMark,
   questionmark: CircleQuestionMark,
   "person.2.circle.fill": Users,
+  // Los del avatar que no están en ninguna otra lista (`ProfileStyleLogic.symbols`)
+  "face.smiling.fill": Smile,
+  "camera.fill": Camera,
+  "mountain.2.fill": Mountain,
 };
 
 /**

@@ -3,6 +3,7 @@
  * que no haya otra hoja abierta y, tras «Más tarde», no vuelve hasta la próxima visita. Si no se puede preguntar, no sale.
  */
 import { useEffect, useState } from "react";
+import { anotarPro, aplicarTema, temaElegido } from "../../tema";
 import { getJson } from "../api";
 import { porElegir, type LimitesDelPlan } from "../planGratis";
 import { ElegirQueConservar } from "./ElegirQueConservar";
@@ -24,7 +25,13 @@ export function AlTerminarPro({ libre, onHecho }: { /** No hay otra hoja abierta
     if (yaDijoLuego()) return;
     let vivo = true;
     getJson<LimitesDelPlan>("/api/plan/limites").then(
-      (l) => vivo && porElegir(l) && setLimites(l),
+      (l) => {
+        if (!vivo) return;
+        // Un tema de Pro no se queda puesto cuando Pro termina, como en la app.
+        anotarPro(l.pro);
+        aplicarTema(temaElegido());
+        if (porElegir(l)) setLimites(l);
+      },
       () => undefined,
     );
     return () => {

@@ -508,6 +508,9 @@ describe("app.ts · las rutas de escritura directa", () => {
       "/api/correo/estado",
       "/api/correo/activar",
       "/api/correo/reglas",
+      // «Tu IA» (YAL-884).
+      "/api/ia-conectadas/listar",
+      "/api/ia-conectadas/quitar",
       "/api/alertas/listar",
       "/api/alertas/guardar",
       "/api/alertas/borrar",

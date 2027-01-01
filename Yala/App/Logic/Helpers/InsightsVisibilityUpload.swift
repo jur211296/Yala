@@ -3,8 +3,9 @@
 //  Yala
 //
 //  Los interruptores de «Personalizar resumen» se guardaban solo en este teléfono. Desde YAL-875 viajan con las demás
-//  preferencias, y lo que ya estaba cambiado sube una vez. Molde: `TagOrderUpload`. Son siete y cada uno lleva su cuenta:
-//  que llegue uno de otro aparato no puede dejar sin subir los que solo se cambiaron aquí.
+//  preferencias, y lo que ya estaba cambiado sube una vez. Molde: `TagOrderUpload`. Cada uno lleva su cuenta: que llegue uno de
+//  otro aparato no puede dejar sin subir los que solo se cambiaron aquí. Desde YAL-883 van también los cuatro de la mascota y
+//  «Textos de ayuda».
 //
 
 import Foundation
@@ -16,6 +17,7 @@ enum InsightsVisibilityUpload {
     nonisolated static let keys: [PrefSyncKey] = [
         .insightsShowQuickStats, .insightsShowPendingPayments, .insightsShowSubscriptions, .insightsShowBudgetsAtRisk,
         .insightsShowWeekday, .insightsShowNature, .insightsShowTexts,
+        .showWidgetHints, .mascotaVisible, .mascotaEnVacios, .mascotaEnPresupuestos, .mascotaEnGrupos,
     ]
 
     /// Al arrancar. Sin destino a mano no marca lo pendiente y lo intenta en el siguiente arranque.

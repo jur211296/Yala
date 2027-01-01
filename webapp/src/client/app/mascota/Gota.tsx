@@ -8,7 +8,7 @@
  * entenderse sin ella (`useGotaVisible`). Es decorativa: lo que dice va siempre en texto.
  */
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type AnimationEvent, type ReactNode } from "react";
-import { gotaVisible, ladoVisible, suscribirGotaVisible, turno, type Estado, type Movimiento } from "./mascota";
+import { gotaVisible, ladoVisible, suscribirGotaVisible, turno, type Estado, type Movimiento, type Sitio } from "./mascota";
 import "./mascota.css";
 
 const C = {
@@ -227,9 +227,10 @@ const OBJETO: Partial<Record<Estado, ReactNode>> = {
 
 // ─── El componente ─────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** Si la persona la tiene a la vista (Ajustes › En esta web), y la vista se repinta cuando lo cambia. */
-export function useGotaVisible(): boolean {
-  return useSyncExternalStore(suscribirGotaVisible, gotaVisible, gotaVisible);
+/** Si la persona la tiene a la vista en ese sitio (Ajustes › Mascota de Yala IA), y la vista se repinta cuando lo cambia. */
+export function useGotaVisible(sitio?: Sitio): boolean {
+  const ver = () => gotaVisible(sitio);
+  return useSyncExternalStore(suscribirGotaVisible, ver, ver);
 }
 
 export interface GotaProps {
@@ -239,10 +240,12 @@ export interface GotaProps {
   mov?: Movimiento;
   /** Vacíos, esperas y la entrada: sin el tope de 64. */
   amplia?: boolean;
+  /** Dónde está, si ese sitio tiene interruptor propio. */
+  sitio?: Sitio;
 }
 
-export function Gota(props: GotaProps) {
-  return useGotaVisible() ? <Dibujo {...props} /> : null;
+export function Gota({ sitio, ...props }: GotaProps) {
+  return useGotaVisible(sitio) ? <Dibujo {...props} /> : null;
 }
 
 function Dibujo({ estado = "reposo", lado = 56, mov = "saluda", amplia = false }: GotaProps) {

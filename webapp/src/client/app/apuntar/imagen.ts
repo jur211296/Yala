@@ -23,14 +23,14 @@ export function jpegDe(lienzo: HTMLCanvasElement): string | null {
 }
 
 /** La foto elegida, reducida y en JPEG. `null`: el navegador no pudo abrirla. */
-export async function fotoReducida(archivo: Blob): Promise<string | null> {
+export async function fotoReducida(archivo: Blob, lado = FOTO_LADO_MAX): Promise<string | null> {
   let imagen: ImageBitmap;
   try {
     imagen = await createImageBitmap(archivo);
   } catch {
     return null;
   }
-  const { ancho, alto } = medidasReducidas(imagen.width, imagen.height);
+  const { ancho, alto } = medidasReducidas(imagen.width, imagen.height, lado);
   const lienzo = document.createElement("canvas");
   lienzo.width = ancho;
   lienzo.height = alto;

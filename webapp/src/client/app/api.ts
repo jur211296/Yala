@@ -4,6 +4,7 @@ import type { Calendario } from "../../worker/lecturas/periodos";
 import type { PresupuestoDeGrupo, ResumenDeGrupo } from "../../worker/lecturas/grupoEstadisticas";
 import type { CampoDeBusqueda, ColumnasDelArchivo, DetalleRegistro } from "../../worker/lecturas/registros";
 import { casaImporte, importeBuscado } from "../../worker/lecturas/importe";
+import type { IAConectada } from "../../worker/lecturas/iaConectadas";
 import type { Alerta, DatoDeReporte, DiaDeReporte } from "../../worker/lecturas/alertas";
 import type { CuentaConReglas, ModoDeRegla, Regla, TipoDeRegla } from "../../worker/lecturas/reglasCaptura";
 import type { TipoDeReparto } from "../../worker/repartoDePago";
@@ -2073,9 +2074,10 @@ export function olvidarCacheIA(ruta: RutaDeInsights): void {
 }
 
 /** Pide una ruta de insights y guarda la respuesta en la caché de la pestaña. Solo lo que contestó bien se guarda. */
-export async function pedirInsightsIA<T>(ruta: RutaDeInsights, consulta: string, idioma: string, extra: Record<string, unknown> = {}): Promise<T> {
+/** `guardar: false`: la respuesta la guarda quien la pide (`panel/insightsAuto.ts`), con las cifras con que se escribió. */
+export async function pedirInsightsIA<T>(ruta: RutaDeInsights, consulta: string, idioma: string, extra: Record<string, unknown> = {}, guardar = true): Promise<T> {
   const r = await postJson<T>(`/api/ia/${ruta}`, { consulta, idioma, ...extra });
-  guardarCacheIA(claveDeCacheIA(ruta, consulta, idioma), r);
+  if (guardar) guardarCacheIA(claveDeCacheIA(ruta, consulta, idioma), r);
   return r;
 }
 
@@ -2461,6 +2463,15 @@ export function estadoCorreo(): Promise<PantallaCorreo> {
 
 export function activarCorreo(): Promise<{ correo: EstadoCorreo | null }> {
   return postJson("/api/correo/activar", {});
+}
+
+/** Las IA con acceso a los datos (`/api/ia-conectadas`). `null`: el conector todavía no contesta a la web. */
+export function iasConectadas(): Promise<{ conexiones: IAConectada[] | null }> {
+  return postJson("/api/ia-conectadas/listar", {});
+}
+
+export function quitarIA(id: string): Promise<{ quitada: boolean }> {
+  return postJson("/api/ia-conectadas/quitar", { id });
 }
 
 /** Lo que la hoja manda por regla: las que ya existían, con su `id` (conservan su fecha). */

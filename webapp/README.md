@@ -370,6 +370,42 @@ primero sus líneas: si algo falla a medias, repetirlo lo termina.
   suyo (`filtrosDeFila`); con un solo tipo a la vista no hay «Te quedó».
 - **El próximo resumen** (`ajustes/proximoEnvio.ts`) es el port de `ReportUpcomingLogic`: si cambia uno, cambia el otro.
 
+## Perfil, temas y letra (YAL-883)
+
+- **Temas** (`src/client/tema.ts`, `app/ajustes/Temas.tsx`): los nueve de la app. La web sigue el del iPhone (`temaDeLaApp`, que solo sube
+  él) mientras en ese navegador no se elija otro; elegir aquí no cambia el teléfono. Sin Pro, uno de Pro se ve como Liquid Glass. Un tema
+  nuevo: sus variables en `styles.css`, su fondo en `FONDO`, su miniatura en `Temas.tsx` y su nombre en `TEMA_DE_LA_APP`. Encima de un
+  relleno `--fill` o `--acc` va `--on-fill`, nunca `#fff`: en Rosa, Teal y Minimalista es negro.
+- **La letra sigue a la del navegador.** Las hojas de estilo se escriben en px y `letraRelativa.ts` las pasa a `rem` al compilar, también los
+  cortes de ancho (y los de `matchMedia` en el código). Por eso `html` no lleva `font-size`. Se mira con
+  `--blink-settings=defaultFontSize=32` en Chrome.
+- **La Gota** se enciende por sitios (`gotaVisible("grupos")`), con los interruptores del iPhone. Una Gota nueva en un vacío, en presupuestos y
+  estadísticas o en grupos lleva su `sitio`; la IA, la ayuda y la bienvenida no.
+- **«Textos de ayuda»** apagado quita los «?» (`useAyuda`, `CifraPrincipal`) y **la línea de promedio** sale en el saldo, en las necesidades por
+  mes y, con «Solo gastos», en las barras de gasto (`estadisticas/promedio.ts`), como en la app.
+- **La foto del perfil** se queda en el navegador donde se puso (`app/ajustes/foto.ts`) y se borra al salir, como en cada aparato de la app.
+- **Los textos** que comparten con la app salen de ella: `python3 scripts/textos_apariencia.py`.
+- **SQL:** `supabase/web9_31_paridad_apariencia.sql`, después de web6_01. Prueba: `bash test/paridad3-perfil-ajustes/sql/correr.sh`. Sin ella
+  todo se lee igual, la Gota se sigue ocultando en ese navegador y lo demás contesta `escritura_apagada`.
+
+## Avisos, horas de silencio y «Tu IA» (YAL-884)
+
+- **Los avisos son los del iPhone**, con sus grupos y nombres (`app/ajustes/Avisos.tsx`). La web solo los enciende y apaga: quien suena es el
+  teléfono. Los siete que vivían en el App Group del iPhone viajan ahora en la cuenta como `avisos24.*` (`AvisosEnLaCuenta.swift`), y las
+  horas de silencio como «minuto de inicio-minuto de fin» (`1320-420` = de 22:00 a 7:00). Sin fila en la cuenta, vale lo de fábrica.
+- **El editor de alertas** copia al del iPhone: nueva a las 12:00, la hora sigue al día elegido (`cambiosDeAlerta.ts`) y, con «Solo gastos»,
+  sin saldo ni ingresos.
+- **«Tu IA»** (`app/ajustes/TuIA.tsx`) lista y desconecta las IA conectadas. Las conexiones viven en el Worker de `mcp/`, así que la web se
+  las pide por un *service binding* (`MCP_CONNECTIONS` → entrada `WebConnections`). **`mcp/` se despliega antes que la web**: sin esa
+  entrada, `wrangler deploy` de la web falla. Sin el binding, la hoja enseña los pasos para conectar y dice que la lista no está disponible.
+- **La IA sale sola en Estadísticas** solo con Pro y el permiso dado, con los topes del iPhone (`panel/insightsAuto.ts`, port de
+  `StatsAIAutoRefreshLogic`: si cambia uno, cambia el otro). Pide solo las tarjetas; una respuesta vacía no borra las observaciones por
+  reglas. Qué partes se ven se elige en «Qué sale en el resumen», con las mismas claves `insightsShow…` de la app.
+- **La guía del correo** va por proveedor (`GuiaCorreo.tsx`). Las guías públicas solo están en español; en otro idioma la hoja lo dice.
+- **Los textos** salen de la app: `python3 scripts/textos_avisos_ia.py`.
+- **SQL:** `supabase/web9_32_paridad_avisos.sql`, después de web3_02 y web6_01. Prueba: `bash test/paridad3-avisos-ia/sql/correr.sh`. Sin ella los
+  avisos y el resumen se leen igual, y al cambiarlos la web dice que aún no se puede.
+
 ## El Panel: la cifra grande, los filtros y la torta (YAL-881)
 
 - **La cifra grande** («Tu saldo hoy», «Tu dinero hoy» o «Te queda») es la preferencia `cifraGrande.elegida`, la misma del iPhone, y vale en

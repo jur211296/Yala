@@ -375,7 +375,7 @@ button.est-dia {
 }
 :is(.est-dia, .est-escala i).k3 {
   background: var(--fill);
-  color: white;
+  color: var(--on-fill);
 }
 /* El más fuerte se aleja del fondo: más oscuro en claro y más claro en oscuro, con la letra que se lea encima. */
 :is(.est-dia, .est-escala i).k4 {

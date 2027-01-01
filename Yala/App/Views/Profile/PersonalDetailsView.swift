@@ -4,7 +4,7 @@
 //
 //  Created by Yala Refactoring.
 //
-//  «Detalles personales», rediseñada el 2026-11-18 (encargo «perfil con personalización de verdad», variante A): arriba la
+//  «Editar perfil» (hasta YAL-883, «Detalles personales»), rediseñada el 2026-11-18 (encargo «perfil con personalización de verdad», variante A): arriba la
 //  tarjeta de perfil con la vista previa en vivo y, debajo, el nombre, qué lleva el avatar (símbolo, emoji, iniciales o
 //  foto), su color y el fondo de la tarjeta, con las plantillas de las tarjetas de cuentas. «Dónde viven tus datos» va al
 //  final, más pequeño.
@@ -98,7 +98,7 @@ struct PersonalDetailsView: View {
                 .background { Color.clear.dismissKeyboardOnTap() }
             }
             .scrollDismissesKeyboard(.interactively)
-            .navigationTitle(L10n.Profile.personalDetails)
+            .navigationTitle(L10n.Profile.edit)
             .navigationBarTitleDisplayMode(.inline)
             .yalaScreenBackground(.subtle)
             // UX 2.2 · L16-2: «Listo» arriba a la derecha, que es como se cierra una hoja que guarda.

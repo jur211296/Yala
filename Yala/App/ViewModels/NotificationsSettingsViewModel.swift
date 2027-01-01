@@ -30,7 +30,7 @@ final class NotificationsSettingsViewModel {
     var showPermissionAlert = false
     var permissionStatus: UNAuthorizationStatus = .notDetermined
 
-    // MARK: - Ajustes 2.4 (App Group, no el modelo sincronizado)
+    // MARK: - Ajustes 2.4 (App Group; viajan por `AvisosEnLaCuenta`)
 
     /// Mientras se cargan de disco no se guardan ni se reprograma nada.
     private var cargandoAjustes24 = false
@@ -115,7 +115,9 @@ final class NotificationsSettingsViewModel {
     /// llegan varios cambios seguidos (el selector de hora cambia minuto a minuto).
     private func guardarAjustes24(_ guardar: () -> Void) {
         guard !cargandoAjustes24 else { return }
+        let antes = AvisosEnLaCuenta.foto(Ajustes24Almacen.defaults)
         guardar()
+        AvisosEnLaCuenta.publicar(desde: antes)
         reprogramacion?.cancel()
         let items = notifications
         reprogramacion = Task {
@@ -124,11 +126,7 @@ final class NotificationsSettingsViewModel {
             } catch {
                 return
             }
-            if !Ajustes24Almacen.leer().general { await NotificationService.shared.retirarAplazados24() }
-            await NotificationService.shared.rescheduleAllNotifications(items: items)
-            CreditCardReminderScheduler.shared.requestReplan()
-            // Apagar «Préstamos con personas» (o el general) retira lo programado; encenderlo lo vuelve a poner.
-            GroupSettlementReminderService.shared.sincronizarTodosLosPrestamos(context: modelContext)
+            await NotificationService.shared.reprogramarPorAjustes24(items: items, context: modelContext)
         }
     }
 
