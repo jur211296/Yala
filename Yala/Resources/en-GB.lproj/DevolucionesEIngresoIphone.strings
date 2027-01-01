@@ -1,0 +1,11 @@
+/* Marcar un ingreso como devolución de un gasto (propuesta E, pieza 6). */
+
+"devolucion.ingreso.boton.titulo" = "Refund for a recorded expense";
+"devolucion.ingreso.boton.texto" = "Find the expense. It doesn’t count as income.";
+"devolucion.ingreso.nombre" = "Expense refund";
+"devolucion.ingreso.noCuenta" = "Doesn’t count as income";
+"devolucion.ingreso.cambiar %@" = "Change the expense. Current: %@";
+"devolucion.ingreso.quitar %@" = "Remove %@";
+"devolucion.ingreso.parte %1$@ %2$@" = "Your share goes from %1$@ to %2$@";
+"devolucion.ingreso.deMas %@" = "That’s %@ more than you paid. You can still save it.";
+"devolucion.ingreso.fallo" = "That expense can no longer receive refunds. Choose another one.";

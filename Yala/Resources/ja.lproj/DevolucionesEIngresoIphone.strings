@@ -1,0 +1,11 @@
+/* Marcar un ingreso como devolución de un gasto (propuesta E, pieza 6). */
+
+"devolucion.ingreso.boton.titulo" = "記録済みの支出の返金";
+"devolucion.ingreso.boton.texto" = "支出を探します。収入には含まれません。";
+"devolucion.ingreso.nombre" = "支出の返金";
+"devolucion.ingreso.noCuenta" = "収入には含まれません";
+"devolucion.ingreso.cambiar %@" = "支出を変更。現在: %@";
+"devolucion.ingreso.quitar %@" = "%@ を外す";
+"devolucion.ingreso.parte %1$@ %2$@" = "あなたの分が %1$@ から %2$@ になります";
+"devolucion.ingreso.deMas %@" = "支払った額より %@ 多くなります。このまま保存できます。";
+"devolucion.ingreso.fallo" = "この支出にはもう返金を付けられません。別の支出を選んでください。";

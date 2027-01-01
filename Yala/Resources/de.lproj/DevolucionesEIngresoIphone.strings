@@ -1,0 +1,11 @@
+/* Marcar un ingreso como devolución de un gasto (propuesta E, pieza 6). */
+
+"devolucion.ingreso.boton.titulo" = "Rückerstattung einer erfassten Ausgabe";
+"devolucion.ingreso.boton.texto" = "Suche die Ausgabe. Zählt nicht als Einnahme.";
+"devolucion.ingreso.nombre" = "Rückerstattung";
+"devolucion.ingreso.noCuenta" = "Zählt nicht als Einnahme";
+"devolucion.ingreso.cambiar %@" = "Ausgabe ändern. Aktuell: %@";
+"devolucion.ingreso.quitar %@" = "%@ entfernen";
+"devolucion.ingreso.parte %1$@ %2$@" = "Dein Anteil ändert sich von %1$@ auf %2$@";
+"devolucion.ingreso.deMas %@" = "Das sind %@ mehr, als du bezahlt hast. Du kannst trotzdem speichern.";
+"devolucion.ingreso.fallo" = "Diese Ausgabe kann keine Rückerstattungen mehr erhalten. Wähle eine andere.";

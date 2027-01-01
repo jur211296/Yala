@@ -86,6 +86,12 @@ enum DevolucionesService {
     /// Une `devolucion` a `gasto`: comparten el texto de la unión y la devolución toma la categoría del gasto. Si ya
     /// estaba unida a otro gasto, cambia de gasto.
     static func enlazar(_ devolucion: TransactionItem, con gasto: TransactionItem, context: ModelContext) throws {
+        try unir(devolucion, con: gasto, context: context)
+        try guardar(context)
+    }
+
+    /// Lo mismo que `enlazar`, sin guardar: para quien guarda la devolución y su unión a la vez (el formulario).
+    static func unir(_ devolucion: TransactionItem, con gasto: TransactionItem, context: ModelContext) throws {
         guard puedeRecibirDevoluciones(gasto, context: context) else { throw Fallo.noEsUnGasto }
         guard puedeSerDevolucion(devolucion, context: context) else { throw Fallo.noEsUnaDevolucion }
         let bolsa: String
@@ -99,7 +105,6 @@ enum DevolucionesService {
         }
         if devolucion.refundBagID != bolsa { devolucion.refundBagID = bolsa }
         ponerCategoria(de: gasto, a: devolucion)
-        try guardar(context)
     }
 
     /// «Quitar de este gasto»: la devolución pasa a ingreso en «Reembolsos» y el gasto recupera ese monto.
@@ -144,6 +149,22 @@ enum DevolucionesService {
         let quedan = try devolucionesDeLosGastos(registros, context: context)
             .filter { !seVan.contains($0.persistentModelID) }
         try pasarAReembolsos(quedan, context: context)
+    }
+
+    /// Antes de escribir la edición de `registro`: suelta la unión que deja de valer. Una devolución a la que le quitaron el
+    /// gasto sale de la unión; un gasto que pasa a ingreso deja sus devoluciones en «Reembolsos». Una devolución cuyo gasto
+    /// aún no llegó por la nube conserva la suya: nadie pudo quitarle lo que no se ve.
+    static func antesDeEditar(
+        _ registro: TransactionItem, nuevoImporte: Double, conGasto: Bool, context: ModelContext
+    ) throws {
+        guard let bolsa = registro.refundBagID, !bolsa.isEmpty else { return }
+        if registro.amount < 0 {
+            guard nuevoImporte > 0 else { return }
+            try soltarDevoluciones(deLosQueSeBorran: [registro], context: context)
+            registro.refundBagID = nil
+        } else if try nuevoImporte < 0 || (!conGasto && gasto(de: registro, context: context) != nil) {
+            registro.refundBagID = nil
+        }
     }
 
     /// Tras cambiar la categoría de `registros`: las devoluciones de los gastos cambiados la siguen.

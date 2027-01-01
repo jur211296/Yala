@@ -98,6 +98,9 @@ grupo), **y un saldo no lee la unión nunca**. Cuál es el gasto y cuánto queda
 - **Huérfana** (el gasto aún no llegó por la nube): resta por su cuenta en su fecha. No se borra ni se cambia nada.
 - **Quien borre un gasto o le cambie la categoría** sin pasar por `TransactionService` llama antes a
   `DevolucionesService.soltarDevoluciones` o después a `llevarCategoria`.
+- **En el formulario el gasto elegido no es la subcategoría** (`NewTransactionViewModel.gastoDevuelto`, YAL-925): ponérsela al
+  ingreso antes de guardar la copiaría a favoritos y recurrentes. Una devolución guardada se abre como **ingreso** con su gasto
+  (`cargarDevolucion`), y se une con `DevolucionesService.unir` en el mismo guardado. Pin: `YalaTests/DevolucionesEIngreso/`.
 
 En el Flujo de caja lo que el saldo mueve y el flujo no cuenta va en `Partida.devoluciones`; con fecha por delante,
 `DevolucionesEnFlujo`. Los casos numéricos, `YalaTests/DevolucionesECalculo/casos-mi-parte.json`, los repite la web.
