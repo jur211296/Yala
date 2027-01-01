@@ -39,6 +39,8 @@ struct RecordBulkEditUndo {
         let splitMyValue: Double?
         let note: String?
         let tagIDs: Set<UUID>
+        /// La unión con su gasto: si alguien la quitó después del lote, «Deshacer» no pisa ese cambio.
+        let refundBagID: String?
 
         /// Lo que la persona ve y eligió. Las derivadas de la divisa (`exchangeRate`, `amountInPreferredCurrency`…) las
         /// puede reescribir el reparador de tasas en segundo plano, y eso no es «otro cambio» que deshacer deba respetar.
@@ -46,6 +48,7 @@ struct RecordBulkEditUndo {
             accountID == other.accountID && categoryID == other.categoryID && subcategoryID == other.subcategoryID
                 && currencyCode == other.currencyCode && amount == other.amount && note == other.note
                 && tagIDs == other.tagIDs && splitTotalAmount == other.splitTotalAmount && splitMyValue == other.splitMyValue
+                && refundBagID == other.refundBagID
         }
 
         func sameDerived(as other: Fields) -> Bool {
@@ -68,6 +71,7 @@ struct RecordBulkEditUndo {
             splitMyValue = tx.splitMyValue
             note = tx.note
             tagIDs = tx.resolvedTagIDs(scheduleBackfill: false) ?? []
+            refundBagID = tx.refundBagID
         }
     }
 
@@ -78,7 +82,8 @@ struct RecordBulkEditUndo {
         let account: Account?
         let category: Category?
         let subcategory: Subcategory?
-        /// Elegido por la persona. La otra pata de una transferencia entra en la foto, pero no en la cifra del aviso.
+        /// Elegido por la persona. La otra pata de una transferencia y las devoluciones de un gasto, que siguen su
+        /// categoría, entran en la foto, pero no en la cifra del aviso.
         let isSelected: Bool
         var after: Fields?
     }
@@ -87,7 +92,7 @@ struct RecordBulkEditUndo {
 
     /// La foto de antes, tomada justo antes de aplicar el lote. `records` son los elegidos; sus parejas de transferencia
     /// entran solas, porque las etiquetas, la nota y el importe se propagan a ellas.
-    static func capture(_ records: [TransactionItem], context: ModelContext) -> RecordBulkEditUndo {
+    static func capture(_ records: [TransactionItem], context: ModelContext) throws -> RecordBulkEditUndo {
         var seen: Set<PersistentIdentifier> = []
         var entries: [Entry] = []
         entries.reserveCapacity(records.count)
@@ -102,6 +107,9 @@ struct RecordBulkEditUndo {
             if let partner = TransferPartnerLookup.partnerSkipIfAmbiguous(of: tx, in: context) {
                 add(partner, isSelected: false)
             }
+        }
+        for refund in try DevolucionesService.devolucionesSinElegir(records, context: context) {
+            add(refund, isSelected: false)
         }
         return RecordBulkEditUndo(entries: entries)
     }
@@ -198,6 +206,9 @@ struct RecordBulkEditUndo {
         RelacionesEnLote.reasignar(subcategories, uno: \.subcategory, muchos: \.transactions)
         RelacionesEnLote.ponerEtiquetas(tagChanges)
         do {
+            // Un gasto o una devolución que cambió en estos segundos no se devuelve: las demás siguen al gasto como quedó.
+            let vivos = entries.map(\.record).filter { !$0.isDeleted && $0.modelContext != nil }
+            try DevolucionesService.llevarCategoria(deLosGastos: vivos, context: context)
             try context.save()
         } catch {
             #if DEBUG

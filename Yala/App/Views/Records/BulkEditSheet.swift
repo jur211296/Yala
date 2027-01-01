@@ -71,6 +71,8 @@ struct BulkEditSheet: View {
     let onComplete: () -> Void
 
     // Sheet navigation state
+    /// Las devoluciones elegidas cuyo gasto no lo está: conservan la categoría de su gasto.
+    @State private var refundsKeepingCategory = 0
     @State private var showAccountSelector = false
     @State private var showSubcategorySelector = false
     @State private var showTagEditor = false
@@ -191,6 +193,7 @@ struct BulkEditSheet: View {
         .onAppear {
             bulkEditViewModel.setContext(modelContext)
             bulkEditViewModel.loadSelection(viewModel.selectedTransactions(context: modelContext))
+            refundsKeepingCategory = viewModel.refundsKeepingCategory(context: modelContext)
         }
         .onChange(of: changes.signature) {
             bulkEditViewModel.dropAmountIfCurrencyIsUnclear()
@@ -325,6 +328,12 @@ struct BulkEditSheet: View {
 
             if bulkEditViewModel.pendingAccountChangesCurrency {
                 notice(icon: "exclamationmark.triangle.fill", text: L10n.BulkEdit.currencyWarning)
+            }
+
+            if changes.subcategory != nil, refundsKeepingCategory > 0 {
+                notice(icon: "arrow.uturn.backward", text: DevolucionesEEdicionText.conservan(refundsKeepingCategory))
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("bulk_edit_refunds_keep")
             }
 
             if let blocker = bulkEditViewModel.blocker {

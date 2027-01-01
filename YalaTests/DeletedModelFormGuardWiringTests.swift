@@ -155,7 +155,7 @@ struct DeletedModelFormGuardWiringTests {
     /// Tras borrar y guardar, el ViewModel suelta el registro ANTES de cerrar; la divisa se lee antes de borrar.
     @Test func newTransaction_deleteReleasesTheViewModelBeforeClosing() throws {
         let source = try Self.readSource(of: "Yala/App/Views/Transactions/NewTransactionView.swift")
-        let start = try #require(source.range(of: "private func deleteTransaction() {"))
+        let start = try #require(source.range(of: "private func deleteTransaction(_ alcance: DevolucionesService.AlcanceDelBorrado) {"))
         // Hasta el cierre de la función (la llave a cuatro espacios): dentro hay un `catch` del fetch de la pareja antes
         // del del borrado.
         let end = try #require(source.range(of: "\n    }\n", range: start.upperBound..<source.endIndex))

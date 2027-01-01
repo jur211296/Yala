@@ -577,7 +577,10 @@ enum LiveActivities24ApplePay {
     /// «Deshacer»: el registro que se guardó desde la tarjeta se borra y el gasto vuelve a la Bandeja.
     static func devolverALaBandeja(referencia: String, context: ModelContext) {
         guard let draft = borrador(referencia: referencia, context: context), draft.status == .approved else { return }
-        if let registro = draft.approvedTransaction { context.delete(registro) }
+        if let registro = draft.approvedTransaction {
+            DevolucionesService.soltarSiSePuede(deLosQueSeBorran: [registro], context: context)
+            context.delete(registro)
+        }
         draft.approvedTransaction = nil
         draft.status = .pending
         draft.updatedAt = .now

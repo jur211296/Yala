@@ -114,15 +114,15 @@ struct ExportarImportarIdaVueltaTests {
         case .csv:
             let data = TransactionsExportService.makeCSVData(transactions: transactions, columns: .default)
             let text = try #require(String(data: data.dropFirst(3), encoding: .utf8))
-            #expect(text.split(separator: "\n").first?.hasSuffix(",need,kind,transfer_id") == true)
+            #expect(text.split(separator: "\n").first?.hasSuffix(",need,kind,transfer_id,refund_id") == true)
             // El saldo inicial y el ajuste ya no salen con la categoría vacía.
-            let initialLine = try #require(text.split(separator: "\n").first { $0.hasSuffix(",initial_balance,") })
+            let initialLine = try #require(text.split(separator: "\n").first { $0.hasSuffix(",initial_balance,,") })
             let categoryCell = initialLine.split(separator: ",", omittingEmptySubsequences: false)[4]
             #expect(!categoryCell.isEmpty)
             url = try write(data, ext: "csv")
         case .xlsx:
             let (headers, rows) = TransactionsExportService.makeExportData(transactions: transactions, columns: .default)
-            #expect(Array(headers.suffix(2)) == ["kind", "transfer_id"])
+            #expect(Array(headers.suffix(3)) == ["kind", "transfer_id", "refund_id"])
             url = temporaryURL(ext: "xlsx")
             try XLSXWriter.write(to: url, headers: headers, rows: rows)
         }

@@ -1,0 +1,17 @@
+/* Eliminar, editar y exportar gastos con devoluciones (propuesta E, pieza 9). */
+
+"devolucion.eliminar.una" = "Elle a 1 remboursement.";
+"devolucion.eliminar.varias %d" = "Elle a %d remboursements.";
+"devolucion.eliminar.lote.una" = "Les dépenses choisies ont 1 remboursement.";
+"devolucion.eliminar.lote.varias %d" = "Les dépenses choisies ont %d remboursements.";
+"devolucion.eliminar.queda %@" = "Cet argent est bien arrivé sur ton compte : si tu supprimes seulement la dépense, il reste comme revenu dans « %@ ».";
+"devolucion.eliminar.queda.sinCategoria" = "Cet argent est bien arrivé sur ton compte : si tu supprimes seulement la dépense, il reste comme revenu sans catégorie.";
+"devolucion.eliminar.lote.queda %@" = "Cet argent est bien arrivé sur ton compte : si tu ne le supprimes pas, il reste comme revenu dans « %@ ».";
+"devolucion.eliminar.lote.queda.sinCategoria" = "Cet argent est bien arrivé sur ton compte : si tu ne le supprimes pas, il reste comme revenu sans catégorie.";
+"devolucion.eliminar.soloGasto" = "Supprimer seulement la dépense";
+"devolucion.eliminar.soloElegidos" = "Supprimer seulement la sélection";
+"devolucion.eliminar.todo" = "Supprimer aussi les remboursements";
+"devolucion.editar.una" = "1 remboursement garde la catégorie de sa dépense.";
+"devolucion.editar.varias %d" = "%d remboursements gardent la catégorie de leur dépense.";
+"devolucion.csv.titulo" = "Remboursement d’une dépense";
+"devolucion.csv.detalle" = "Relie chaque dépense à ses remboursements.";

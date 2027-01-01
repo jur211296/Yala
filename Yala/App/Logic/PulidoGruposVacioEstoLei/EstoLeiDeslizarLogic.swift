@@ -108,6 +108,7 @@ enum EstoLeiBorrarRegistro {
                 context.delete(pair)
             }
         }
+        try DevolucionesService.soltarDevoluciones(deLosQueSeBorran: [transaction], context: context)
         context.delete(transaction)
         try context.save()
         WidgetDataCache.updateCache(context: context)

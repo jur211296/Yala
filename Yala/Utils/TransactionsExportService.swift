@@ -526,6 +526,9 @@ struct TransactionsExportService {
 
                 case .transferID:
                     value = Self.transferIDCode(for: transaction)
+
+                case .refundID:
+                    value = ImportUnionesLogic.exportID(of: transaction)
                 }
 
                 rowValues.append(csvEscaped(value))
@@ -703,6 +706,8 @@ struct TransactionsExportService {
                     value = kindCode(for: transaction)
                 case .transferID:
                     value = transferIDCode(for: transaction)
+                case .refundID:
+                    value = ImportUnionesLogic.exportID(of: transaction)
                 }
 
                 rowValues.append(value)

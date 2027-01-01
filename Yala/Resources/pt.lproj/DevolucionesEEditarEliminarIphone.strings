@@ -1,0 +1,17 @@
+/* Eliminar, editar y exportar gastos con devoluciones (propuesta E, pieza 9). */
+
+"devolucion.eliminar.una" = "Ela tem 1 reembolso.";
+"devolucion.eliminar.varias %d" = "Ela tem %d reembolsos.";
+"devolucion.eliminar.lote.una" = "As despesas que você escolheu têm 1 reembolso.";
+"devolucion.eliminar.lote.varias %d" = "As despesas que você escolheu têm %d reembolsos.";
+"devolucion.eliminar.queda %@" = "Esse dinheiro entrou mesmo na sua conta: se você excluir só a despesa, ele fica como receita em “%@”.";
+"devolucion.eliminar.queda.sinCategoria" = "Esse dinheiro entrou mesmo na sua conta: se você excluir só a despesa, ele fica como receita sem categoria.";
+"devolucion.eliminar.lote.queda %@" = "Esse dinheiro entrou mesmo na sua conta: se você não o excluir, ele fica como receita em “%@”.";
+"devolucion.eliminar.lote.queda.sinCategoria" = "Esse dinheiro entrou mesmo na sua conta: se você não o excluir, ele fica como receita sem categoria.";
+"devolucion.eliminar.soloGasto" = "Excluir só a despesa";
+"devolucion.eliminar.soloElegidos" = "Excluir só o que escolhi";
+"devolucion.eliminar.todo" = "Excluir também os reembolsos";
+"devolucion.editar.una" = "1 reembolso mantém a categoria da despesa.";
+"devolucion.editar.varias %d" = "%d reembolsos mantêm a categoria da despesa.";
+"devolucion.csv.titulo" = "Reembolso de uma despesa";
+"devolucion.csv.detalle" = "Liga cada despesa aos seus reembolsos.";

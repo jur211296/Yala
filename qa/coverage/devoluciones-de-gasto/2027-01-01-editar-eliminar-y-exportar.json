@@ -1,0 +1,19 @@
+{
+  "scenarioIDs": [
+    "2027-01-01-eliminar-editar-y-exportar-un-gasto-con-devoluciones"
+  ],
+  "coverage": "unit:YalaTests/DevolucionesEEdicion/EliminarConDevolucionesTests — 2027-01-01 (YAL-928): eliminar el gasto de las dos formas, una devolución, en lote y en el acto, con y sin «Deshacer»; cambiar la categoría en lote y deshacerlo; eliminar la cuenta; mover registros sin cuenta; 16 idiomas; unit:YalaTests/DevolucionesEEdicion/ExportarImportarDevolucionesTests — la columna `refund_id`, ida y vuelta, copia, duplicados, devolución que faltaba, archivo anterior y deshacer la importación; xcuitest:YalaUITests/DevolucionesEEdicion/EliminarConDevolucionesUITests — la pregunta del detalle, las dos salidas, «Deshacer» y eliminar una devolución.",
+  "lastVerified": "2027-01-01",
+  "codeGlobs": [
+    "Yala/App/Logic/Devoluciones/DevolucionesAlEliminar.swift",
+    "Yala/App/Logic/Devoluciones/ImportUnionesLogic.swift",
+    "Yala/App/Services/RecordPendingDeletion.swift",
+    "Yala/App/Services/RecordBulkEditUndo.swift",
+    "Yala/App/Views/Records/Components/RecordRowContextMenu.swift",
+    "Yala/App/Views/Records/BulkEditSheet.swift",
+    "Yala/Services/DevolucionesService.swift",
+    "Yala/Utils/L10n+DevolucionesEEditarEliminarIphone.swift",
+    "YalaTests/DevolucionesEEdicion/**",
+    "YalaUITests/DevolucionesEEdicion/**"
+  ]
+}

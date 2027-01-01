@@ -212,7 +212,7 @@ struct UXAudit22Lote8CWiringTests {
         #expect(code.range(of: "TransactionDetailSheet(", range: sheet.upperBound..<code.endIndex) != nil)
         // Duplicar y Eliminar al pie del detalle también en Buscar (L8-4): el mismo registro se abre igual en toda la app.
         #expect(code.contains("onDuplicate: {"))
-        #expect(code.contains("RecordsViewModel().deleteRecords(ids: [record.persistentModelID], context: modelContext)"))
+        #expect(code.contains("RecordsViewModel().deleteRecord(record, alcance: pendingDeleteScope, context: modelContext)"))
         // `item:`: con `isPresented:` y el registro en otro `@State`, la hoja salía vacía (medido el 17-oct).
         #expect(code.contains(".sheet(item: $detailTransaction, onDismiss: handleDetailDismiss)"))
         let fn = try #require(code.range(of: "private func handleDetailDismiss()"))

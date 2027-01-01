@@ -1,0 +1,17 @@
+/* Eliminar, editar y exportar gastos con devoluciones (propuesta E, pieza 9). */
+
+"devolucion.eliminar.una" = "It has 1 refund.";
+"devolucion.eliminar.varias %d" = "It has %d refunds.";
+"devolucion.eliminar.lote.una" = "The expenses you selected have 1 refund.";
+"devolucion.eliminar.lote.varias %d" = "The expenses you selected have %d refunds.";
+"devolucion.eliminar.queda %@" = "That money did reach your account: if you delete only the expense, it stays as income in “%@”.";
+"devolucion.eliminar.queda.sinCategoria" = "That money did reach your account: if you delete only the expense, it stays as uncategorized income.";
+"devolucion.eliminar.lote.queda %@" = "That money did reach your account: if you don’t delete it, it stays as income in “%@”.";
+"devolucion.eliminar.lote.queda.sinCategoria" = "That money did reach your account: if you don’t delete it, it stays as uncategorized income.";
+"devolucion.eliminar.soloGasto" = "Delete only the expense";
+"devolucion.eliminar.soloElegidos" = "Delete only what I selected";
+"devolucion.eliminar.todo" = "Delete the refunds too";
+"devolucion.editar.una" = "1 refund keeps the category of its expense.";
+"devolucion.editar.varias %d" = "%d refunds keep the category of their expense.";
+"devolucion.csv.titulo" = "Expense refund";
+"devolucion.csv.detalle" = "Links each expense with its refunds.";

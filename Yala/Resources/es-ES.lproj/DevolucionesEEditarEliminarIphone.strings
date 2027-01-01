@@ -1,0 +1,17 @@
+/* Eliminar, editar y exportar gastos con devoluciones (propuesta E, pieza 9). */
+
+"devolucion.eliminar.una" = "Tiene 1 devolución.";
+"devolucion.eliminar.varias %d" = "Tiene %d devoluciones.";
+"devolucion.eliminar.lote.una" = "Los gastos que has elegido tienen 1 devolución.";
+"devolucion.eliminar.lote.varias %d" = "Los gastos que has elegido tienen %d devoluciones.";
+"devolucion.eliminar.queda %@" = "Ese dinero sí ha llegado a tu cuenta: si eliminas solo el gasto, queda como ingreso en «%@».";
+"devolucion.eliminar.queda.sinCategoria" = "Ese dinero sí ha llegado a tu cuenta: si eliminas solo el gasto, queda como ingreso sin categoría.";
+"devolucion.eliminar.lote.queda %@" = "Ese dinero sí ha llegado a tu cuenta: si no lo eliminas, queda como ingreso en «%@».";
+"devolucion.eliminar.lote.queda.sinCategoria" = "Ese dinero sí ha llegado a tu cuenta: si no lo eliminas, queda como ingreso sin categoría.";
+"devolucion.eliminar.soloGasto" = "Eliminar solo el gasto";
+"devolucion.eliminar.soloElegidos" = "Eliminar solo lo elegido";
+"devolucion.eliminar.todo" = "Eliminar también las devoluciones";
+"devolucion.editar.una" = "1 devolución conserva la categoría de su gasto.";
+"devolucion.editar.varias %d" = "%d devoluciones conservan la categoría de su gasto.";
+"devolucion.csv.titulo" = "Devolución de un gasto";
+"devolucion.csv.detalle" = "Une cada gasto con sus devoluciones.";

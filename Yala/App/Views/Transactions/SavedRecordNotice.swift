@@ -162,6 +162,7 @@ enum SavedRecordUndo {
                !recordIDs.contains(partner.persistentModelID) {
                 context.delete(partner)
             }
+            DevolucionesService.soltarSiSePuede(deLosQueSeBorran: [record], context: context)
             context.delete(record)
         }
         do {

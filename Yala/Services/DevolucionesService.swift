@@ -145,10 +145,83 @@ enum DevolucionesService {
     /// Antes de borrar `registros`: las devoluciones de los gastos que se van, y que no se borran también, pasan a
     /// «Reembolsos». Sin esto quedarían restando de una categoría sin su gasto.
     static func soltarDevoluciones(deLosQueSeBorran registros: [TransactionItem], context: ModelContext) throws {
+        try pasarAReembolsos(devolucionesSinElegir(registros, context: context), context: context)
+    }
+
+    /// `soltarDevoluciones` para quien borra sin preguntar y no puede parar si falla la lectura (deshacer un guardado o un
+    /// pago): el borrado sigue y la devolución queda unida a un gasto que ya no está, que cuenta igual en tu saldo.
+    static func soltarSiSePuede(deLosQueSeBorran registros: [TransactionItem], context: ModelContext) {
+        do {
+            try soltarDevoluciones(deLosQueSeBorran: registros, context: context)
+        } catch {
+            #if DEBUG
+            print("DevolucionesService: Error: \(error)")
+            #endif
+        }
+    }
+
+    /// Las devoluciones a la vista que se quedarían sin su gasto al eliminar `registros`. Las que también se eliminan no
+    /// cuentan.
+    static func devolucionesQueQuedan(
+        alEliminar registros: [TransactionItem], context: ModelContext
+    ) throws -> [TransactionItem] {
+        RecordPendingDeletion.shared.visible(try devolucionesSinElegir(registros, context: context))
+    }
+
+    /// «Eliminar solo el gasto» con «Deshacer»: las devoluciones pasan a «Reembolsos» en el acto y se guarda. El gasto espera
+    /// unos segundos, y con él escondido y ellas aún unidas restarían solas de su categoría. Devuelve, por gasto, lo que hace
+    /// falta para unirlas otra vez.
+    static func soltarParaEliminar(
+        _ registros: [TransactionItem], context: ModelContext
+    ) throws -> [PersistentIdentifier: DevolucionesSueltas] {
         let seVan = Set(registros.map(\.persistentModelID))
-        let quedan = try devolucionesDeLosGastos(registros, context: context)
-            .filter { !seVan.contains($0.persistentModelID) }
-        try pasarAReembolsos(quedan, context: context)
+        var fotos: [PersistentIdentifier: DevolucionesSueltas] = [:]
+        for (gasto, suyas) in try unionesDeLosGastos(registros, context: context) {
+            let quedan = suyas.filter { !seVan.contains($0.persistentModelID) }
+            guard !quedan.isEmpty else { continue }
+            var foto = DevolucionesSueltas(quedan)
+            try pasarAReembolsos(quedan, context: context)
+            foto.sellar()
+            fotos[gasto.persistentModelID] = foto
+        }
+        if !fotos.isEmpty { try guardar(context) }
+        return fotos
+    }
+
+    /// `soltarParaEliminar` para un borrado con «Deshacer» que no pregunta por las devoluciones: lo que hay que rehacer si vuelve
+    /// cada registro. Si falla la lectura no se suelta nada aquí; lo hace el borrado al vencer.
+    static func soltarMientrasEspera(
+        _ ids: [PersistentIdentifier], context: ModelContext
+    ) -> [PersistentIdentifier: @MainActor () -> Void] {
+        do {
+            let registros = try ids.compactMap { id in
+                try context.fetch(FetchDescriptor<TransactionItem>(predicate: #Predicate { $0.persistentModelID == id })).first
+            }
+            return try soltarParaEliminar(registros, context: context)
+                .mapValues { sueltas in { sueltas.unirDeNuevo(context: context) } }
+        } catch {
+            #if DEBUG
+            print("DevolucionesService: Error: \(error)")
+            #endif
+            return [:]
+        }
+    }
+
+    /// Las devoluciones de `registros` cuyo gasto está a la vista y no está entre ellos: su categoría es la de su gasto, y una
+    /// edición múltiple no se la cambia.
+    static func siguenASuGasto(
+        _ registros: [TransactionItem], context: ModelContext
+    ) throws -> Set<PersistentIdentifier> {
+        let devoluciones = registros.filter { $0.refundBagID?.isEmpty == false && esPositivaSinTipo($0) }
+        guard !devoluciones.isEmpty else { return [] }
+        let elegidos = Set(registros.map(\.persistentModelID))
+        let bolsas = Set(devoluciones.compactMap(\.refundBagID))
+        let conGastoFuera = Dictionary(grouping: try filas(bolsas: bolsas, context: context)) { $0.refundBagID ?? "" }
+            .filter { _, filas in
+                guard let gasto = elegirGasto(filas) else { return false }
+                return !elegidos.contains(gasto.persistentModelID)
+            }
+        return Set(devoluciones.filter { conGastoFuera[$0.refundBagID ?? ""] != nil }.map(\.persistentModelID))
     }
 
     /// Antes de escribir la edición de `registro`: suelta la unión que deja de valer. Una devolución a la que le quitaron el
@@ -209,10 +282,13 @@ enum DevolucionesService {
             }
     }
 
-    private static func devolucionesDeLosGastos(
+    /// Las devoluciones de los gastos de `registros` que no están también en `registros`.
+    static func devolucionesSinElegir(
         _ registros: [TransactionItem], context: ModelContext
     ) throws -> [TransactionItem] {
-        try unionesDeLosGastos(registros, context: context).flatMap(\.devoluciones)
+        let elegidos = Set(registros.map(\.persistentModelID))
+        return try unionesDeLosGastos(registros, context: context).flatMap(\.devoluciones)
+            .filter { !elegidos.contains($0.persistentModelID) }
     }
 
     /// Un registro tuyo corriente: ni transferencia ni ajuste, ni de un grupo, ni de un préstamo o de una venta.
