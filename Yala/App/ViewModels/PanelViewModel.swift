@@ -4209,6 +4209,7 @@ final class PanelViewModel {
             indice?.elementos(en: panelDateInterval) ?? transactions,
             accounts: accounts.map(\.persistentModelID),
             in: panelDateInterval,
+            adjustment: statsAdjustment,
             key: \.persistentModelID
         )
         if newExpenses != accountPeriodExpenses { accountPeriodExpenses = newExpenses }

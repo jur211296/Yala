@@ -1,0 +1,16 @@
+{
+  "scenarioIDs": [
+    "DEVOLUCIONES-E-SYNC-V20",
+    "DEVOLUCIONES-E-BASE-ANTERIOR"
+  ],
+  "coverage": "unit:YalaTests/DevolucionesEModeloSyncTests (la columna refund_bag_id solo desde v20; con un servidor v19 se apunta al unir y al quitar, y al subir se reemite sola; viaja entre dos teléfonos también con NULL; una página v19 no la borra; con los relojes ilegibles el apunte no se pierde) y YalaTests/DevolucionesEModeloMigracionTests (una base sin el campo abre con sus registros y la unión sobrevive a reabrir). iCloud: PersonalCloudKitSchemaParityTests, con CD_refundBagID pendiente de Production. Sin probar: dos iPhones reales, hasta desplegar el esquema y el servidor.",
+  "lastVerified": "2026-12-31",
+  "codeGlobs": [
+    "Yala/Models/TransactionItem.swift",
+    "Yala/Services/CloudSync/SyncCapability.swift",
+    "Yala/Services/CloudSync/EntityEmissionMap.swift",
+    "Yala/Services/CloudSync/EntityApplyMap.swift",
+    "Yala/Services/CloudSync/DeltaEmitter.swift",
+    "Yala/Services/CloudSync/AccountLinkReemit.swift"
+  ]
+}

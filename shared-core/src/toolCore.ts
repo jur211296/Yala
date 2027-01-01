@@ -134,7 +134,8 @@ export function todayUtcKey(ctx: ToolContext): string {
 
 /**
  * Ajuste de gastos de grupo construido con el conjunto MÁS AMPLIO: los movimientos leídos más las patas hermanas que
- * se quedaron fuera del rango (misma `split_expense_id`), como pide `GroupBridgeStatsAdjustment.build`.
+ * se quedaron fuera del rango (misma `split_expense_id`), como pide `GroupBridgeStatsAdjustment.build`. Y, de un gasto con
+ * devoluciones, su unión entera en todo el historial (`refund_bag_id`): una devolución de enero baja el gasto de diciembre.
  */
 export async function loadGroupAdjustment(
   ctx: ToolContext,
@@ -142,21 +143,49 @@ export async function loadGroupAdjustment(
   lookup: Lookup,
   rates: RateBook,
 ): Promise<GroupAdjustment> {
-  const ids = [...new Set(txs.map((t) => t.split_expense_id).filter((v): v is string => !!v))];
+  // Primero las uniones: un gasto de grupo que llegue por ahí trae también a sus hermanas.
+  const bags = await loadSiblings(ctx, "refund_bag_id", txs);
+  const all = [...txs, ...bags, ...(await loadSiblings(ctx, "split_expense_id", [...txs, ...bags]))];
+  const sales = await loadRepaymentSales(ctx);
+  return buildGroupAdjustment(all, lookup.accounts, lookup.subcategories, rates, saleRepaymentLegIds(all, sales), await loadRefundRates(ctx, bags, rates));
+}
+
+/** Las filas de todo el historial que comparten esa unión con alguna de `txs`. Sin ninguna unión, no se pide nada. */
+async function loadSiblings(ctx: ToolContext, column: "split_expense_id" | "refund_bag_id", txs: readonly TxRow[]): Promise<TxRow[]> {
+  const ids = [...new Set(txs.map((t) => t[column]).filter((v): v is string => !!v))];
   const siblings: TxRow[] = [];
   for (let i = 0; i < ids.length; i += 50) {
     const chunk = ids.slice(i, i + 50).map(quoteValue).join(",");
-    const { rows } = await ctx.reader.all<TxRow>("tx_items", [
-      ["select", COLUMNS.tx],
-      NOT_DELETED,
-      ["split_expense_id", `in.(${chunk})`],
-      ORDER_ID,
-    ]);
+    const { rows } = await ctx.reader.all<TxRow>("tx_items", [["select", COLUMNS.tx], NOT_DELETED, [column, `in.(${chunk})`], ORDER_ID]);
     siblings.push(...rows);
   }
-  const all = [...txs, ...siblings];
-  const sales = await loadRepaymentSales(ctx);
-  return buildGroupAdjustment(all, lookup.accounts, lookup.subcategories, rates, saleRepaymentLegIds(all, sales));
+  return siblings;
+}
+
+/**
+ * Las tasas para restar una devolución: la de su día, que puede quedar fuera de lo que cargó quien llama (un presupuesto solo
+ * trae la de hoy). Solo se piden si alguna unión las necesita: una devolución en otra moneda sin su importe guardado en la
+ * del gasto, o un importe sin convertir.
+ */
+async function loadRefundRates(ctx: ToolContext, bags: readonly TxRow[], rates: RateBook): Promise<RateBook> {
+  const currencyOf = (t: TxRow) => (t.currency_code ?? "USD").toUpperCase();
+  const preferredOf = (t: TxRow) => (t.preferred_currency_code ?? "PEN").toUpperCase();
+  const expenses = bags.filter((t) => (num(t.amount) ?? 0) < 0);
+  const days = bags
+    .filter(
+      (t) =>
+        storedConversionMissing(t) ||
+        expenses.some(
+          (e) =>
+            e.refund_bag_id === t.refund_bag_id &&
+            currencyOf(e) !== currencyOf(t) &&
+            (preferredOf(t) !== currencyOf(e) || preferredOf(t) !== preferredOf(e)),
+        ),
+    )
+    .map((t) => (t.date ? utcDateKey(t.date) : null) ?? t.local_day)
+    .filter((d): d is string => !!d)
+    .sort();
+  return days.length > 0 ? loadRates(ctx, days[0]!, days[days.length - 1]!) : rates;
 }
 
 /**

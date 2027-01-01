@@ -78,10 +78,11 @@ final class TransactionService {
 
     // MARK: - Delete Operations
 
-    /// Deletes a transaction and saves
+    /// Deletes a transaction and saves. Las devoluciones de un gasto borrado pasan a ingreso en «Reembolsos».
     /// - Parameter transaction: The transaction to delete
     func delete(_ transaction: TransactionItem) throws {
         let context = try requireContext()
+        try DevolucionesService.soltarDevoluciones(deLosQueSeBorran: [transaction], context: context)
         context.delete(transaction)
         try context.save()
 
@@ -94,6 +95,7 @@ final class TransactionService {
     /// - Parameter transactions: The transactions to delete
     func deleteMultiple(_ transactions: [TransactionItem]) throws {
         let context = try requireContext()
+        try DevolucionesService.soltarDevoluciones(deLosQueSeBorran: transactions, context: context)
         for transaction in transactions {
             context.delete(transaction)
         }
@@ -141,6 +143,18 @@ final class TransactionService {
     // cual lo pone rojo). El comportamiento de la ruta viva lo fija, aparte,
     // `RecordsViewModelBulkAccountCurrencyTests`.
 
+    // MARK: - Devoluciones de un gasto
+
+    /// Une una devolución a su gasto (`DevolucionesService.enlazar`).
+    func linkRefund(_ refund: TransactionItem, to expense: TransactionItem) throws {
+        try DevolucionesService.enlazar(refund, con: expense, context: try requireContext())
+    }
+
+    /// «Quitar de este gasto»: la devolución pasa a ingreso en «Reembolsos».
+    func unlinkRefund(_ refund: TransactionItem) throws {
+        try DevolucionesService.quitarUnion(refund, context: try requireContext())
+    }
+
     /// Updates subcategory for multiple transactions.
     /// Throws si la selección contiene transferencias — usan subcat sistema obligatoria.
     func bulkUpdateSubcategory(_ transactions: [TransactionItem], subcategory: Subcategory) throws {
@@ -152,6 +166,8 @@ final class TransactionService {
             transaction.subcategory = subcategory
             transaction.category = subcategory.safeCategory
         }
+        // Las devoluciones de un gasto siguen su categoría.
+        try DevolucionesService.llevarCategoria(deLosGastos: transactions, context: context)
         try context.save()
         WidgetDataCache.updateCache(context: context)
         SessionState.shared.incrementDataVersion()

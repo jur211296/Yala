@@ -39,7 +39,7 @@ import Foundation
 nonisolated enum SyncCapability {
 
     /// La versión del manifest que este build entiende. Súbela SOLO junto con la columna que la estrena.
-    static let clientManifestVersion = 19
+    static let clientManifestVersion = 20
 
     /// Versión del manifest que estrena `accounts.parent_account_id`.
     static let accountLinksSince = 2
@@ -148,6 +148,10 @@ nonisolated enum SyncCapability {
     /// iCloud viaja en `CD_installmentPrepaidCount` desde el mismo build.
     static let cuotasAdelantoSince = 19
 
+    /// Versión del manifest que estrena la unión entre un gasto y sus devoluciones (cards YAL-919 y YAL-920):
+    /// `tx_items.refund_bag_id`. Por iCloud viaja en `CD_refundBagID` desde el mismo build.
+    static let devolucionesSince = 20
+
     static let backendManifestVersionKey = "cloudSync.backendManifestVersion"
     static let lastDeclaredLevelKey = "cloudSync.lastDeclaredLevel"
     static let upgradePendingKey = "cloudSync.capabilityUpgradePending"
@@ -172,6 +176,7 @@ nonisolated enum SyncCapability {
     static let suppressedMetaRefsKey = "cloudSync.metaRefsSuppressed"
     static let suppressedSalesKey = "cloudSync.salesSuppressed"
     static let suppressedInstallmentPrepaidKey = "cloudSync.installmentPrepaidSuppressed"
+    static let suppressedRefundBagsKey = "cloudSync.refundBagsSuppressed"
 
     /// Bajo tests NUNCA `.standard`: el host es la app del simulador y un valor de una suite se leería luego en
     /// una corrida a mano. Inyectable (los tests que lo fijan lo restauran en `defer`).
@@ -485,6 +490,24 @@ nonisolated enum SyncCapability {
         let remaining = suppressedInstallmentPrepaid.subtracting(syncIDs)
         if remaining.isEmpty { defaults.removeObject(forKey: suppressedInstallmentPrepaidKey) }
         else { defaults.set(remaining.map(\.uuidString).sorted(), forKey: suppressedInstallmentPrepaidKey) }
+    }
+
+    /// Los gastos y devoluciones (`syncID`) cuya unión cambió mientras este teléfono hablaba una versión menor que la v20
+    /// (una sola columna: molde de `meta_ref`).
+    static var suppressedRefundBags: Set<UUID> {
+        Set((defaults.stringArray(forKey: suppressedRefundBagsKey) ?? []).compactMap(UUID.init(uuidString:)))
+    }
+
+    static func noteSuppressedRefundBag(_ syncID: UUID) {
+        var current = suppressedRefundBags
+        guard current.insert(syncID).inserted else { return }
+        defaults.set(current.map(\.uuidString).sorted(), forKey: suppressedRefundBagsKey)
+    }
+
+    static func clearSuppressedRefundBags(_ syncIDs: Set<UUID>) {
+        let remaining = suppressedRefundBags.subtracting(syncIDs)
+        if remaining.isEmpty { defaults.removeObject(forKey: suppressedRefundBagsKey) }
+        else { defaults.set(remaining.map(\.uuidString).sorted(), forKey: suppressedRefundBagsKey) }
     }
 
     /// La venta en cuotas, por pago planificado (`id`) y POR COLUMNA.

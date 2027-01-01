@@ -11,7 +11,6 @@
 import { addMonths, InvalidInputError, monthStart, type Day } from "../../../../shared-core/src/logic/dates";
 import { convertOn, utcDateKey } from "../../../../shared-core/src/logic/fx";
 import { STATIC_RATES_PER_USD } from "../../../../shared-core/src/logic/fx-static";
-import { NO_GROUP_ADJUSTMENT } from "../../../../shared-core/src/logic/groups";
 import { categoryOf } from "../../../../shared-core/src/logic/lookup";
 import { preferredAmount } from "../../../../shared-core/src/logic/summary";
 import { num, round2, type CategoryRow, type SubcategoryRow } from "../../../../shared-core/src/logic/types";
@@ -236,10 +235,12 @@ export function opcionesParaLineas(l: Leido): OpcionesParaLineas {
   // Seis meses contados desde hoy, no meses completos.
   const desde = `${addMonths(este, -6).slice(0, 8)}${l.hoy.slice(8, 10)}`;
   const movido = new Map<string, number>();
+  // Un gasto con devoluciones cuenta «mi parte»; los de grupo, enteros, como en la app.
+  const devoluciones = l.grupos.refundsOnly;
   for (const tx of l.txs) {
     const c = categoryOf(l.lookup, tx);
-    if (!c || !tx.date || (p.diaDe.get(tx) ?? "") < desde) continue;
-    movido.set(c.sync_id, (movido.get(c.sync_id) ?? 0) + Math.abs(preferredAmount(tx, l.divisa, l.rates, NO_GROUP_ADJUSTMENT)?.value ?? 0));
+    if (!c || !tx.date || devoluciones.isSuppressed(tx) || (p.diaDe.get(tx) ?? "") < desde) continue;
+    movido.set(c.sync_id, (movido.get(c.sync_id) ?? 0) + devoluciones.magnitude(preferredAmount(tx, l.divisa, l.rates, devoluciones)?.value ?? 0, tx));
   }
   const opcion = (c: CategoryRow, s: SubcategoryRow | null): OpcionDeLinea => ({
     id: (s ?? c).sync_id,

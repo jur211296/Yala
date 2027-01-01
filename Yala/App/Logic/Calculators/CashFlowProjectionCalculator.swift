@@ -544,6 +544,7 @@ struct CashFlowProjectionCalculator {
             let fechados = result.esPasado ? [] : fechadosPorMes[month] ?? []
             let fechado = fechados.reduce(0.0) { $0 + $1.importe }
             let deVentas = fechados.filter(\.esVenta).reduce(0.0) { $0 + $1.importe }
+            let deDevoluciones = fechados.filter(\.esDevolucion).reduce(0.0) { $0 + $1.importe }
             let mueveElSaldo = conFecha.reduce(0.0) { $0 + $1.entra - $1.sale } - yaEnElSaldo + fechado
             let closing: Double?
             if result.esPasado {
@@ -571,8 +572,9 @@ struct CashFlowProjectionCalculator {
             if balance != nil, let opening, let closing {
                 var explicado = explicadoPorMes[month] ?? FlujoPartidaDeSaldo.Partida()
                 explicado.prestamos = -yaEnElSaldo
-                explicado.grupos += fechado - deVentas
+                explicado.grupos += fechado - deVentas - deDevoluciones
                 explicado.ventas += deVentas
+                explicado.devoluciones += deDevoluciones
                 partida = FlujoPartidaDeSaldo.cuadrar(
                     explicado,
                     diferencia: closing - (opening + totalIncome - totalExpense)

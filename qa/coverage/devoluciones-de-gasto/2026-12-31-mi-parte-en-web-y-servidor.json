@@ -1,0 +1,16 @@
+{
+  "scenarioIDs": [
+    "DEVOLUCIONES-E-MI-PARTE-WEB"
+  ],
+  "coverage": "mcp/test/devoluciones-e-calculo + webapp/test/devoluciones-e-calculo — 2026-12-31 (YAL-922): los casos de YalaTests/DevolucionesECalculo/casos-mi-parte.json dan lo mismo en el núcleo, en las herramientas del conector y en Panel, Estadísticas, Tendencias, Comparar, Registros, presupuestos y cuentas de la web. Flujo de caja: «Devoluciones de tus gastos» cuadra con el saldo, también con fecha por delante y en 16 idiomas. De más resta en etiquetas y día de la semana. Sin uniones o sin la columna en la nube, las cifras de antes. Saldos intactos.",
+  "lastVerified": "2026-12-31",
+  "codeGlobs": [
+    "shared-core/src/logic/devoluciones.ts",
+    "shared-core/src/logic/groups.ts",
+    "webapp/src/worker/lecturas/cuentas.ts",
+    "webapp/src/worker/lecturas/flujo.ts",
+    "webapp/src/worker/lecturas/compartido.ts",
+    "mcp/test/devoluciones-e-calculo/**",
+    "webapp/test/devoluciones-e-calculo/**"
+  ]
+}

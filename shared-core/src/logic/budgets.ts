@@ -203,8 +203,10 @@ export function budgetExpenses(
     // Nativo ya proyectado a «tu parte» si es la pata real de un gasto de grupo.
     const native = groups.amount(tx) ?? 0;
     const from = (tx.currency_code ?? "USD").toUpperCase();
+    // Lo que se le restó por una devolución en otra moneda, si la tasa de aquel día era aproximada.
+    const nativeDoubt = groups.approximateNativeMagnitude(tx);
     if (from === currency) {
-      expenses.push({ tx, day, value: 0 - native, approximate: 0 });
+      expenses.push({ tx, day, value: 0 - native, approximate: nativeDoubt });
       continue;
     }
     const out = convertOn(native, from, currency, ctx.todayUtc, ctx.rates);
@@ -212,8 +214,9 @@ export function budgetExpenses(
       unconvertible += 1;
       continue;
     }
+    const inherited = nativeDoubt > 0 ? Math.abs(convertOn(nativeDoubt, from, currency, ctx.todayUtc, ctx.rates)?.value ?? 0) : 0;
     // Lo dudoso va en magnitud: una devolución dudosa no compensa la duda de un gasto (`ApproximateMarkThreshold`).
-    expenses.push({ tx, day, value: 0 - out.value, approximate: out.quality === "exact" ? 0 : Math.abs(out.value) });
+    expenses.push({ tx, day, value: 0 - out.value, approximate: (out.quality === "exact" ? 0 : Math.abs(out.value)) + inherited });
   }
   return { expenses, unconvertible, filters: { subs: subs.size, tags: tags.size, natures, unknownNatures: rawNatures.length > natures.length } };
 }

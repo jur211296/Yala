@@ -176,6 +176,8 @@ export interface Fila {
   ingreso: boolean;
   /** En la divisa principal y hacia su lado: un gasto es positivo, y su devolución, negativa. */
   valor: number;
+  /** Lo que suma donde se cuenta sin signo (etiquetas, lo de tus grupos): `valor` en positivo, salvo un gasto devuelto de más, que resta. */
+  tamano: number;
   aprox: number;
 }
 
@@ -190,7 +192,7 @@ export function filasDe(txs: readonly TxRow[], lookup: Lookup, { desde, hasta }:
     if (!v) continue;
     const cat = categoryOf(lookup, tx);
     const ingreso = isIncomeOf(cat, tx);
-    out.push({ tx, cat, sub: subDe(lookup, tx), ingreso, valor: ingreso ? v.value : 0 - v.value, aprox: v.approximate });
+    out.push({ tx, cat, sub: subDe(lookup, tx), ingreso, valor: ingreso ? v.value : 0 - v.value, tamano: groups.magnitude(v.value, tx), aprox: v.approximate });
   }
   return out;
 }
@@ -213,7 +215,7 @@ function amontonar(filas: readonly Fila[], claves: (f: Fila) => (string | null)[
   for (const fila of filas) {
     for (const id of claves(fila)) {
       const m = out.get(id) ?? { fila, mayor: fila, id, importe: 0, aprox: 0, movimientos: 0 };
-      m.importe += magnitud ? Math.abs(fila.valor) : fila.valor;
+      m.importe += magnitud ? fila.tamano : fila.valor;
       m.aprox += fila.aprox;
       m.movimientos += 1;
       if (fila.valor > m.mayor.valor) m.mayor = fila;
@@ -286,7 +288,7 @@ export function repartir(filas: readonly Fila[], antes: readonly Fila[] | null, 
   const total = ahora.reduce((s, f) => s + f.valor, 0);
   const cabeza = cabezas(lookup);
   // Lo que suman las etiquetas, con lo de las que ya no salen este período. No es el total: lo que no lleva etiqueta no entra.
-  const conEtiqueta = (f: readonly Fila[]) => f.reduce((s, x) => s + Math.abs(x.valor) * new Set((x.tx.tag_refs ?? []).filter((id) => lookup.tags.has(id))).size, 0);
+  const conEtiqueta = (f: readonly Fila[]) => f.reduce((s, x) => s + x.tamano * new Set((x.tx.tag_refs ?? []).filter((id) => lookup.tags.has(id))).size, 0);
   const etiquetado = conEtiqueta(ahora);
   return {
     total: round2(total),
@@ -336,14 +338,14 @@ const diasDe = ({ desde, hasta }: Limites) => daysInclusive(desde, hasta);
  */
 export function loCompartido(ahora: readonly Fila[], antes: readonly Fila[] | null, groups: Pick<GroupAdjustment, "isSuppressed">): Compartidos | null {
   const suyos = (f: readonly Fila[]) => f.filter(({ tx }) => tx.split_expense_id && !tx.balance_adjustment_type && !groups.isSuppressed(tx) && !isCollectedLeg(tx.split_lines_raw));
-  const suma = (f: readonly Fila[]) => f.reduce((s, x) => s + Math.abs(x.valor), 0);
+  const suma = (f: readonly Fila[]) => f.reduce((s, x) => s + x.tamano, 0);
   const filas = suyos(ahora);
   if (filas.length === 0) return null;
   const previas = antes ? suyos(antes) : [];
   const porNombre = new Map<string, number>();
   for (const f of filas) {
     const n = f.sub?.name ?? f.cat?.name ?? "";
-    porNombre.set(n, (porNombre.get(n) ?? 0) + Math.abs(f.valor));
+    porNombre.set(n, (porNombre.get(n) ?? 0) + f.tamano);
   }
   const [mayor] = [...porNombre].sort(([a, x], [b, y]) => y - x || (a < b ? -1 : 1));
   const total = suma(filas);
@@ -449,9 +451,9 @@ export async function estadisticas(todo: ToolContext, q: URLSearchParams): Promi
       gasto_mas_alto: highestExpense(filtradas, lookup, { ...lim, etiqueta: "" }, pctx),
       hormiga: gastosHormiga(
         ahora.map((f) => {
-          // En la misma divisa no hay conversión que dudar (`InsightsCalculator.txAmountChecked`).
+          // En la misma divisa solo duda lo que restó una devolución en otra moneda (`InsightsCalculator.txAmountChecked`).
           const igual = (f.tx.currency_code ?? "USD").toUpperCase() === sctx.preferredCurrency.toUpperCase();
-          return { tx: f.tx, ingreso: f.ingreso, subcategoria: f.sub?.name ?? null, importe: Math.abs(igual ? (sctx.groups.amount(f.tx) ?? 0) : f.valor), aprox: igual ? 0 : f.aprox };
+          return { tx: f.tx, ingreso: f.ingreso, subcategoria: f.sub?.name ?? null, importe: igual ? sctx.groups.magnitude(sctx.groups.amount(f.tx) ?? 0, f.tx) : f.tamano, aprox: igual ? sctx.groups.approximateNativeMagnitude(f.tx) : f.aprox };
         }),
         dias,
         periodo.tipo === "mes" ? Number(monthEnd(cal.hoy).slice(8, 10)) : periodo.tipo === "cobro" ? diasDe(cicloEntero(periodo, cal)!) : null,

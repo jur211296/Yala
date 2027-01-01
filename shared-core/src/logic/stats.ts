@@ -196,7 +196,11 @@ export function highestExpense(txs: TxRow[], lookup: Lookup, period: Period, ctx
     let magnitude: number | null;
     const native = groups.amount(tx);
     if (native === null) continue;
-    if ((tx.currency_code ?? "USD").toUpperCase() === pref) {
+    if (groups.isRefundedExpense(tx)) {
+      // Con su signo: un gasto devuelto entero, o de más, no es el mayor de nada.
+      const mine = preferredAmount(tx, ctx.preferredCurrency, ctx.rates, groups);
+      magnitude = mine && mine.value < 0 ? groups.magnitude(mine.value, tx) : null;
+    } else if ((tx.currency_code ?? "USD").toUpperCase() === pref) {
       magnitude = Math.abs(native);
     } else if (
       (tx.preferred_currency_code ?? "PEN").toUpperCase() === pref &&

@@ -28,6 +28,9 @@ enum FlujoPartidaDeSaldo {
         var grupos: Double = 0
         /// Cuotas de una venta «Me están devolviendo», cobradas o por cobrar: suben tu cuenta y no son ingreso (YAL-740).
         var ventas: Double = 0
+        /// Devoluciones de tus gastos: el flujo cuenta «mi parte» en el mes del gasto, y el saldo mueve lo que pagaste ese
+        /// día y cada devolución el día que llegó (propuesta E).
+        var devoluciones: Double = 0
         /// Préstamos con personas que el mes espera cobrar o devolver y el saldo ya cuenta en la cuenta de Grupos: entran
         /// en Ingresos o Gastos y no mueven el cierre (YAL-126).
         var prestamos: Double = 0
@@ -36,7 +39,7 @@ enum FlujoPartidaDeSaldo {
         var tipoDeCambio: Double = 0
 
         /// Lo que la partida suma al cierre.
-        var total: Double { ajustes + transferencias + grupos + ventas + prestamos + tipoDeCambio }
+        var total: Double { ajustes + transferencias + grupos + ventas + devoluciones + prestamos + tipoDeCambio }
 
         /// Los motivos que se ven (los que no se pintarían como cero), en orden fijo.
         var motivos: [Motivo] {
@@ -52,6 +55,7 @@ enum FlujoPartidaDeSaldo {
             case .transferencias: return transferencias
             case .grupos: return grupos
             case .ventas: return ventas
+            case .devoluciones: return devoluciones
             case .prestamos: return prestamos
             case .tipoDeCambio: return tipoDeCambio
             }
@@ -59,7 +63,7 @@ enum FlujoPartidaDeSaldo {
     }
 
     enum Motivo: CaseIterable, Equatable {
-        case ajustes, transferencias, grupos, ventas, prestamos, tipoDeCambio
+        case ajustes, transferencias, grupos, ventas, devoluciones, prestamos, tipoDeCambio
     }
 
     /// Lo que explica cada movimiento, por mes (sin el tipo de cambio): los movimientos de una cuenta que suma, desde
@@ -79,6 +83,7 @@ enum FlujoPartidaDeSaldo {
         let elegibles = Set(cuentas.filter(\.sumsInBalance).map(\.persistentModelID))
         var buckets = MonthBucketer(calendar: calendar)
         var result: [Date: Partida] = [:]
+        let soloDevoluciones = adjustment.refundsOnly
         for tx in transacciones {
             let fecha = tx.date
             guard fecha >= desde, fecha < hasta else { continue }
@@ -100,13 +105,24 @@ enum FlujoPartidaDeSaldo {
                 partida.ajustes += entero
             } else if adjustment.isSaleRepayment(tx) {
                 partida.ventas += entero
+            } else if adjustment.isLinkedRefund(tx) {
+                partida.devoluciones += entero
             } else if suprimida {
                 partida.grupos += entero
             } else {
                 let miParte = CashFlowCalculator.resolvedAmount(
                     tx, currencyCode: currencyCode, adjustment: adjustment, converter: converter
                 ).value
-                partida.grupos += entero - miParte
+                var fuera = entero - miParte
+                if adjustment.isRefundedExpense(tx) {
+                    // En un gasto de grupo con devoluciones, cada motivo se lleva lo suyo.
+                    let sinDevoluciones = CashFlowCalculator.resolvedAmount(
+                        tx, currencyCode: currencyCode, adjustment: soloDevoluciones, converter: converter
+                    ).value
+                    partida.devoluciones += entero - sinDevoluciones
+                    fuera = sinDevoluciones - miParte
+                }
+                partida.grupos += fuera
             }
             result[mes] = partida
         }
@@ -118,7 +134,8 @@ enum FlujoPartidaDeSaldo {
     static func cuadrar(_ explicado: Partida, diferencia: Double) -> Partida {
         var partida = explicado
         partida.tipoDeCambio = diferencia
-            - (explicado.ajustes + explicado.transferencias + explicado.grupos + explicado.ventas + explicado.prestamos)
+            - (explicado.ajustes + explicado.transferencias + explicado.grupos + explicado.ventas
+                + explicado.devoluciones + explicado.prestamos)
         return partida
     }
 }

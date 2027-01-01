@@ -1,0 +1,12 @@
+{
+  "_nota": "«Mi parte» de un gasto con devoluciones (propuesta E). Los casos valen para el iPhone y para shared-core/webapp: importes con signo, tasas a la moneda del gasto el día en que llegó cada devolución. Una devolución sin «tasa» va en la moneda del gasto. miParte < 0 = la categoría queda a favor.",
+  "casos": [
+    { "nombre": "sin devoluciones", "gasto": -100, "devoluciones": [], "devuelto": 0, "miParte": 100, "deMas": 0 },
+    { "nombre": "la primera de la mesa", "gasto": -100, "devoluciones": [{ "importe": 30 }], "devuelto": 30, "miParte": 70, "deMas": 0 },
+    { "nombre": "la segunda de la mesa", "gasto": -100, "devoluciones": [{ "importe": 30 }, { "importe": 30 }], "devuelto": 60, "miParte": 40, "deMas": 0 },
+    { "nombre": "las tres de la mesa", "gasto": -100, "devoluciones": [{ "importe": 30 }, { "importe": 30 }, { "importe": 25 }], "devuelto": 85, "miParte": 15, "deMas": 0 },
+    { "nombre": "US$ 7.00 a 3.50", "gasto": -100, "devoluciones": [{ "importe": 7, "tasa": 3.5 }], "devuelto": 24.5, "miParte": 75.5, "deMas": 0 },
+    { "nombre": "devuelto entero con céntimos", "gasto": -100, "devoluciones": [{ "importe": 33.33 }, { "importe": 33.33 }, { "importe": 33.34 }], "devuelto": 100, "miParte": 0, "deMas": 0 },
+    { "nombre": "de más", "gasto": -100, "devoluciones": [{ "importe": 60 }, { "importe": 60 }], "devuelto": 120, "miParte": -20, "deMas": 20 }
+  ]
+}

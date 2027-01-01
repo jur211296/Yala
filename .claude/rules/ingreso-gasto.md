@@ -83,6 +83,30 @@ tipo la volvía un gasto. Lo decide `NewTransactionViewModel.signedAmountToSave`
 (`escrituraMovimientos.ts`): si el importe iba al revés que su categoría y sigue en ese lado, sigue al revés. Un editor nuevo
 de un registro que ya existe hace lo mismo.
 
+## Un gasto con devoluciones cuenta «mi parte», en su fecha (propuesta E, YAL-921, 31-dic-2026)
+
+El gasto y sus devoluciones comparten `TransactionItem.refundBagID`. `GroupBridgeStatsAdjustment` deja el gasto en lo que
+queda y suprime cada devolución enlazada, venga del mes que venga: un yape de enero baja diciembre y sube el saldo en enero.
+Las busca en TODO el historial con `build(from:context:)`; con la versión pura sin `refundRows` solo ve las filas que le das.
+⇒ **una cifra nueva de gasto pasa por el ajuste** (o por `refundsOnly` si es de una cuenta, que cuenta enteros los gastos de
+grupo), **y un saldo no lee la unión nunca**. Cuál es el gasto y cuánto queda lo dice `BolsaDelGastoLogic`:
+- **La moneda.** Devolución en la moneda del gasto: a la tasa del gasto, para que devolverlo entero deje 0. En otra: al cambio
+  del día en que llegó. Esa conversión puede ser dudosa, así que el importe NATIVO también lleva «≈»
+  (`approximateNativeMagnitude`).
+- **De más**, tu parte queda a favor: el importe ajustado puede ser positivo. Quien quiera la magnitud de un gasto pide
+  `adjustment.magnitude(_:of:)`, no el `abs`. Y de qué lado cae lo decide el importe guardado, nunca el ajustado.
+- **Huérfana** (el gasto aún no llegó por la nube): resta por su cuenta en su fecha. No se borra ni se cambia nada.
+- **Quien borre un gasto o le cambie la categoría** sin pasar por `TransactionService` llama antes a
+  `DevolucionesService.soltarDevoluciones` o después a `llevarCategoria`.
+
+En el Flujo de caja lo que el saldo mueve y el flujo no cuenta va en `Partida.devoluciones`; con fecha por delante,
+`DevolucionesEnFlujo`. Los casos numéricos, `YalaTests/DevolucionesECalculo/casos-mi-parte.json`, los repite la web.
+
+**En TypeScript la misma regla (YAL-922):** `buildGroupAdjustment` de `shared-core` con `refundsOnly`, `magnitude` e
+`isRefundedExpense`; las uniones enteras las lee `loadGroupAdjustment`, también con lo de grupos fuera de Estadísticas
+(`compartido.ts`). La web suma sin signo con `Fila.tamano`, no con `Math.abs(valor)`. Cambia el JSON y se prueban los tres:
+iPhone, `mcp/test/devoluciones-e-calculo/` y `webapp/test/devoluciones-e-calculo/`.
+
 ## Qué filas entran en un saldo: `LiveBalanceCalculator.entersBalance`
 
 Las que tienen cuenta. Lo leen el saldo vivo, la curva del widget de inicio y su saldo de período: la cifra del widget
@@ -215,7 +239,7 @@ mes. Lo fijan `FlujoAisladosPromedioTests` y el caso «partida apagada» de `Flu
 **El mes cuadra siempre: «Empezaste con + Entró − Salió ± partida = Terminas con» (6-dic-2026).**
 `CashFlowMonth.balanceAdjustment` (`FlujoPartidaDeSaldo`, nil sin cuentas) nombra lo que mueve el saldo fuera de
 ingresos y gastos: ajustes de saldo y saldos iniciales, transferencias con una cuenta que no suma, la parte de grupos que
-no es tuya, y el **tipo de cambio**, que es el resto (`cuadrar`): con cuentas solo en la divisa del plan da 0. Es la
+no es tuya, las devoluciones de tus gastos, y el **tipo de cambio**, que es el resto (`cuadrar`): con cuentas solo en la divisa del plan da 0. Es la
 misma cifra que «Ajustes de saldo» del detalle del mes. Lo fija `YalaTests/FlujoMesQueNoCuadra/`.
 
 **Un préstamo con persona mueve el saldo solo si el saldo no lo cuenta ya (YAL-126, 21-dic-2026).** Al prestar, el puente

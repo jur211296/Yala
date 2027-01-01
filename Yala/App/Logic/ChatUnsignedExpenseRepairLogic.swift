@@ -83,6 +83,8 @@ enum ChatUnsignedExpenseRepairLogic {
         let splitExpenseID: String?
         let splitSettlementID: String?
         let scheduledPaymentID: String?
+        /// La unión de una devolución con su gasto: una devolución va en positivo en una categoría de gasto a propósito.
+        let refundBagID: String?
 
         init(
             amount: Double,
@@ -93,7 +95,8 @@ enum ChatUnsignedExpenseRepairLogic {
             transferPairID: String? = nil,
             splitExpenseID: String? = nil,
             splitSettlementID: String? = nil,
-            scheduledPaymentID: String? = nil
+            scheduledPaymentID: String? = nil,
+            refundBagID: String? = nil
         ) {
             self.amount = amount
             self.categoryIsIncome = categoryIsIncome
@@ -104,9 +107,10 @@ enum ChatUnsignedExpenseRepairLogic {
             self.splitExpenseID = splitExpenseID
             self.splitSettlementID = splitSettlementID
             self.scheduledPaymentID = scheduledPaymentID
+            self.refundBagID = refundBagID
         }
 
-        /// `true` si la fila la generó un flujo de sistema con origen conocido. Ninguno de estos cinco
+        /// `true` si la fila la generó un flujo de sistema con origen conocido. Ninguno de estos seis
         /// campos lo escribe `saveDraft`, así que descartarlos no pierde ni una fila del corpus.
         var hasSystemMarker: Bool {
             balanceAdjustmentType != nil
@@ -114,6 +118,7 @@ enum ChatUnsignedExpenseRepairLogic {
                 || splitExpenseID != nil
                 || splitSettlementID != nil
                 || scheduledPaymentID != nil
+                || refundBagID != nil
         }
     }
 

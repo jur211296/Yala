@@ -21,7 +21,7 @@ import { round2, type TxRow } from "../../../../shared-core/src/logic/types";
 import type { ToolContext } from "../../../../shared-core/src/toolCore";
 import { compartidoDe, sumaEnElSaldo } from "./compartido";
 import { filtroDe } from "./estadisticas";
-import { id, leerFlujo, preparar, type Alcance, type Leido, type PagoRow } from "./flujo";
+import { devolucionesFechadas, id, leerFlujo, preparar, type Alcance, type Leido, type PagoRow } from "./flujo";
 import { detectar, type Lado, type Movimiento } from "./flujoCalculo";
 import { prestamosEnFlujo, type LectorDePrestamos } from "./flujoPrestamos";
 import { leerPeriodo } from "./periodos";
@@ -109,7 +109,9 @@ function porDia(l: Leido, alcance: Alcance, dias: readonly Day[], cuentasDelSald
       sumar(f.fecha > hoy ? f.fecha : manana, f.sentido === "lePreste" ? f.importe : 0, f.sentido === "mePresto" ? f.importe : 0);
     }
     for (const f of prestamos.fechados) sumar(f.dia, Math.max(f.importe, 0), Math.max(-f.importe, 0));
-    if (prestamos.aproximado) aproximado = true;
+    const porLlegar = devolucionesFechadas(l, cuentasDelSaldo, p.diaDe, dias.at(-1)!);
+    for (const f of porLlegar.fechados) sumar(f.dia, Math.max(f.importe, 0), Math.max(-f.importe, 0));
+    if (prestamos.aproximado || porLlegar.aproximado) aproximado = true;
   }
   return { flujo, aproximado, estima: estimaciones(l, alcance, p.movimientos, p.historia) };
 }

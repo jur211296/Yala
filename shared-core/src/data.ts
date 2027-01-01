@@ -61,18 +61,23 @@ export class YalaReader {
   }
 
   private async page<T>(table: string, params: [string, string][], offset: number, limit: number): Promise<T[]> {
-    const asked = this.withoutMissing(params);
-    try {
-      return await this.pageOnce<T>(table, asked, offset, limit);
-    } catch (e) {
-      // Una columna opcional (`OPTIONAL_COLUMNS`) que esta nube no tiene o no deja leer: se lee sin ella, como si
-      // viniera nula. Se recuerda solo si la relectura funciona; si no, el error es otro y sale el de la relectura.
-      const select = asked.find(([k]) => k === "select")?.[1] ?? "";
-      const drop = e instanceof UpstreamError ? optionalColumnsToDrop(e.message, select) : [];
-      if (drop.length === 0) throw e;
-      const rows = await this.pageOnce<T>(table, asked.map(([k, v]) => (k === "select" ? [k, dropColumns(v, new Set(drop))] : [k, v])), offset, limit);
-      for (const c of drop) this.missing.add(c);
-      return rows;
+    let asked = this.withoutMissing(params);
+    const dropped: string[] = [];
+    // Una columna opcional (`OPTIONAL_COLUMNS`) que esta nube no tiene o no deja leer: se lee sin ella, como si viniera
+    // nula. Un 42703 nombra solo la primera que falta, así que se repite mientras quede alguna por quitar. Se recuerda solo
+    // si la relectura funciona; si no, el error es otro y sale el de la relectura.
+    for (;;) {
+      try {
+        const rows = await this.pageOnce<T>(table, asked, offset, limit);
+        for (const c of dropped) this.missing.add(c);
+        return rows;
+      } catch (e) {
+        const select = asked.find(([k]) => k === "select")?.[1] ?? "";
+        const drop = e instanceof UpstreamError ? optionalColumnsToDrop(e.message, select) : [];
+        if (drop.length === 0) throw e;
+        dropped.push(...drop);
+        asked = asked.map(([k, v]) => (k === "select" ? [k, dropColumns(v, new Set(drop))] : [k, v]));
+      }
     }
   }
 
@@ -116,9 +121,10 @@ export class YalaReader {
  * Columnas que una nube puede no tener todavía (llegan con una migración posterior al conector). Si PostgREST contesta
  * que no existe (42703) o que no se puede leer (42501, un permiso por columnas que no la incluye), `YalaReader` la quita
  * del `select` y relee: la fila llega sin ella y la lógica la trata como nula. `meta_ref`: metas 2.4 (manifest v17), el
- * «Usar» de una meta que no cuenta en el presupuesto.
+ * «Usar» de una meta que no cuenta en el presupuesto. `refund_bag_id`: la unión de un gasto con sus devoluciones (2.4,
+ * `qa/cloud/devoluciones_2_4_refund_bag.sql`); sin ella, cada devolución resta por su cuenta, como antes.
  */
-export const OPTIONAL_COLUMNS: readonly string[] = Object.freeze(["meta_ref"]);
+export const OPTIONAL_COLUMNS: readonly string[] = Object.freeze(["meta_ref", "refund_bag_id"]);
 
 /**
  * Las columnas opcionales de `select` que pueden explicar el error: la que nombra un 42703, o todas las pedidas ante un
@@ -146,7 +152,7 @@ export const COLUMNS = {
   tx:
     "sync_id,date,local_day,amount,currency_code,note,category_ref,subcategory_ref,account_ref,tag_refs," +
     "amount_in_preferred_currency,preferred_currency_code,is_exchange_rate_provisional,need_override," +
-    "scheduled_payment_ref,balance_adjustment_type,transfer_pair_id,split_expense_id,split_lines_raw,meta_ref",
+    "scheduled_payment_ref,balance_adjustment_type,transfer_pair_id,split_expense_id,split_lines_raw,meta_ref,refund_bag_id",
   txBalance: "account_ref,amount,currency_code,date,local_day",
   budgets:
     "sync_id,name,currency_code,limit_amount,period_type,start_date,end_date,natures,subcategory_ids,account_ids,tag_refs," +

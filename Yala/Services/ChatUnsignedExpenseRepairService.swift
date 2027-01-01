@@ -166,7 +166,8 @@ enum ChatUnsignedExpenseRepairService {
                         transferPairID: transaction.transferPairID,
                         splitExpenseID: transaction.splitExpenseID,
                         splitSettlementID: transaction.splitSettlementID,
-                        scheduledPaymentID: transaction.scheduledPaymentID
+                        scheduledPaymentID: transaction.scheduledPaymentID,
+                        refundBagID: transaction.refundBagID
                     ),
                     sweepRunAt: sweepRunAt
                 )

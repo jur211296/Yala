@@ -19,6 +19,8 @@ Pedido de Jürgen del 29-dic-2026: una cuarta propuesta que junte A y B, en la m
 
 ## Falta: publicar en el mismo enlace
 
+Autorizada por Jürgen el 2026-12-31 a las 11:21: esta sesión corta se fija en la Max.
+
 Una sesión corta en la Max, sin tocar el repo ni crear otro artifact:
 
 1. Leer los votos (`db_list`, artifact `1d331b51-faee-4628-b0c8-0bf943170624`, colección `votos`) y anotar cuántos hay.

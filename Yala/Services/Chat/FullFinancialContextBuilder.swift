@@ -1502,10 +1502,11 @@ final class FullFinancialContextBuilder {
         // reconvierte desde el nativo. Resto: `chatAmount` con conversión de moneda intacta.
         // Se pregunta al ajuste, no se comparan valores: con "mi parte" = 0 y la pata guardada a 0 los
         // dos coinciden, la fila caía en `chatAmount` y éste reconvertía el gasto ENTERO.
+        // Con el signo cambiado y no en valor absoluto: un gasto con devoluciones de más queda a favor y resta.
         if adjustment.isAdjusted(tx) {
-            return abs(CashFlowCalculator.resolvedAmount(
+            return -CashFlowCalculator.resolvedAmount(
                 tx, currencyCode: currencyCode, adjustment: adjustment, converter: converter
-            ).value)
+            ).value
         }
         return tx.chatAmount(in: currencyCode, converter: converter)
     }

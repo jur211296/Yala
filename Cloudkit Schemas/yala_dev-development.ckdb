@@ -555,6 +555,7 @@ DEFINE SCHEMA
         CD_needOverride              STRING QUERYABLE SEARCHABLE SORTABLE,
         CD_note                      STRING QUERYABLE SEARCHABLE SORTABLE,
         CD_preferredCurrencyCode     STRING QUERYABLE SEARCHABLE SORTABLE,
+        CD_refundBagID               STRING,
         CD_scheduledPaymentID        STRING QUERYABLE SEARCHABLE SORTABLE,
         CD_splitDivisor              DOUBLE QUERYABLE SORTABLE,
         CD_splitExpenseID            STRING QUERYABLE SEARCHABLE SORTABLE,

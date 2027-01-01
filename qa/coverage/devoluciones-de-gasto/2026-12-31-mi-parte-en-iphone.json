@@ -1,0 +1,16 @@
+{
+  "scenarioIDs": [
+    "DEVOLUCIONES-E-MI-PARTE",
+    "DEVOLUCIONES-E-OTRA-MONEDA",
+    "DEVOLUCIONES-E-HUERFANA",
+    "DEVOLUCIONES-E-UNIR-QUITAR-ELIMINAR"
+  ],
+  "coverage": "unit:YalaTests/DevolucionesECalculo/MiParteDelGastoTests (S/ 100 con 30, 30 y 25 cuenta 100, 70, 40 y 15 en Panel, Estadísticas, categorías, presupuesto, widget y cuenta, en la fecha del gasto; ingresos quietos y saldo real; avisos con la devolución fuera del período; US$ 7 a 3,50 = 24,50; de más; huérfana; borrado pendiente; gasto de grupo; sin devoluciones, las mismas cifras; Flujo de caja y su partida en 16 idiomas) y YalaTests/DevolucionesECalculo/DevolucionesServiceTests (enlazar, cambiar de gasto, quitar, eliminar y TransactionService). Los casos numéricos para la web: YalaTests/DevolucionesECalculo/casos-mi-parte.json. Sin pantalla todavía: no hay XCUITest.",
+  "lastVerified": "2026-12-31",
+  "codeGlobs": [
+    "Yala/App/Logic/Devoluciones/**",
+    "Yala/Services/DevolucionesService.swift",
+    "Yala/App/Logic/GroupBridgeStatsAdjustment.swift",
+    "YalaTests/DevolucionesECalculo/**"
+  ]
+}

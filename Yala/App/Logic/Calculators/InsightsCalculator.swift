@@ -647,10 +647,15 @@ struct InsightsCalculator {
         let hasPreviousPeriod = resumen.hasPreviousPeriod
         let daysInPeriod = resumen.daysInPeriod
 
+        // Un gasto devuelto entero o de más no es una compra.
+        let isNotAPurchase: (TransactionItem) -> Bool = {
+            adjustment.isSuppressed($0) || (adjustment.isRefundedExpense($0) && txAmount(
+                $0, currencyCode: currencyCode, adjustment: adjustment, converter: converter) <= 0)
+        }
         var antExpenses = AntExpensesCalculator.calculate(
             transactions: periodTxns,
             amountOf: { txAmount($0, currencyCode: currencyCode, adjustment: adjustment, converter: converter) },
-            isSuppressed: { adjustment.isSuppressed($0) },
+            isSuppressed: isNotAPurchase,
             approximateOf: {
                 txAmountChecked($0, currencyCode: currencyCode, adjustment: adjustment, converter: converter).approximate
             },
@@ -662,7 +667,7 @@ struct InsightsCalculator {
             antExpenses?.previousCandidates = AntExpensesCalculator.smallGroups(
                 transactions: prevTxns,
                 amountOf: { txAmount($0, currencyCode: currencyCode, adjustment: adjustment, converter: converter) },
-                isSuppressed: { adjustment.isSuppressed($0) },
+                isSuppressed: isNotAPurchase,
                 threshold: threshold
             )
         }
@@ -798,12 +803,12 @@ struct InsightsCalculator {
         let sharedTxns = periodTxns.filter(isSharedExpense)
         if !sharedTxns.isEmpty {
             // Precompute converted amounts once per transaction (avoid repeated currency conversion)
-            let sharedAmounts = sharedTxns.map { abs(txAmount($0, currencyCode: currencyCode, adjustment: adjustment, converter: converter)) }
+            let sharedAmounts = sharedTxns.map { txAmount($0, currencyCode: currencyCode, adjustment: adjustment, converter: converter) }
             let totalShared = sharedAmounts.reduce(0.0, +)
             let totalPersonal = cashFlow.totalExpense - totalShared
 
             let prevSharedTxns = prevTxns.filter(isSharedExpense)
-            let prevShared: Double? = prevSharedTxns.isEmpty ? nil : prevSharedTxns.reduce(0.0) { $0 + abs(txAmount($1, currencyCode: currencyCode, adjustment: adjustment, converter: converter)) }
+            let prevShared: Double? = prevSharedTxns.isEmpty ? nil : prevSharedTxns.reduce(0.0) { $0 + txAmount($1, currencyCode: currencyCode, adjustment: adjustment, converter: converter) }
 
             let groupNameLookup = Dictionary(splitGroups.map { ($0.cloudKitZoneID, $0.name) }, uniquingKeysWith: { a, _ in a })
             let indexed = zip(sharedTxns, sharedAmounts)
@@ -884,7 +889,13 @@ struct InsightsCalculator {
     /// `adjustment` proyecta un gasto de grupo Caso A a "mi parte" (neto) antes de convertir.
     /// El guardado solo se ofrece si `resolvedAmount` también lo leería (`readsStoredAmount`): un
     /// convertido sin escribir (0) no es un importe y se reconvierte desde el nativo.
+    /// Positivo siempre, salvo un gasto en el que devolvieron de más: tu parte quedó a favor y resta de lo gastado.
     private static func txAmount(_ tx: TransactionItem, currencyCode: String, adjustment: GroupBridgeStatsAdjustment, converter: CurrencyConverting) -> Double {
+        if adjustment.isRefundedExpense(tx) {
+            let resolved = CashFlowCalculator.resolvedAmount(
+                tx, currencyCode: currencyCode, adjustment: adjustment, converter: converter)
+            return adjustment.magnitude(resolved.value, of: tx)
+        }
         let readsStored = CashFlowCalculator.readsStoredAmount(
             tx, currencyCode: currencyCode, adjustment: adjustment
         )
@@ -900,21 +911,28 @@ struct InsightsCalculator {
     }
 
     /// `txAmount` y cuánto de él salió de una tasa aproximada, con las ramas de `txAmount` y la regla de la duda de
-    /// `CashFlowCalculator.resolvedAmount`: en la misma divisa no hay conversión; leído del guardado, la duda es la del
-    /// `adjustment` (`Σ|patas provisionales|` en un gasto de grupo); reconvertido, la de ESA conversión.
+    /// `CashFlowCalculator.resolvedAmount`: en la misma divisa solo duda lo que restó una devolución en
+    /// otra moneda; leído del guardado, la duda es la del `adjustment` (`Σ|patas provisionales|` en un gasto de grupo);
+    /// reconvertido, la de ESA conversión.
     /// `internal` para los tests (`ResumenAproximadosYEstabilidad`).
     static func txAmountChecked(
         _ tx: TransactionItem, currencyCode: String, adjustment: GroupBridgeStatsAdjustment, converter: CurrencyConverting
     ) -> (amount: Double, approximate: Double) {
         let native = adjustment.amount(tx)
-        if tx.currencyCode == currencyCode { return (abs(native), 0) }
+        let nativeDoubt = adjustment.approximateNativeMagnitude(tx)
+        if tx.currencyCode == currencyCode { return (abs(native), nativeDoubt) }
         if CashFlowCalculator.readsStoredAmount(tx, currencyCode: currencyCode, adjustment: adjustment) {
             let magnitude = abs(adjustment.amountInPreferredCurrency(tx))
             return (magnitude, adjustment.approximateMagnitude(tx, magnitude: magnitude))
         }
         let outcome = converter.convertChecked(Decimal(abs(native)), from: tx.currencyCode, to: currencyCode, on: tx.date)
         let magnitude = NSDecimalNumber(decimal: outcome.amount).doubleValue
-        return (magnitude, outcome.quality.isExact ? 0 : magnitude)
+        var doubt = outcome.quality.isExact ? 0 : magnitude
+        if nativeDoubt > 0 {
+            let converted = converter.convert(Decimal(nativeDoubt), from: tx.currencyCode, to: currencyCode, on: tx.date)
+            doubt += NSDecimalNumber(decimal: converted).doubleValue
+        }
+        return (magnitude, doubt)
     }
 
     /// El importe de un pago planificado en la divisa de la pantalla (con la tasa de `date`, como `convertedAmount`) y
@@ -946,6 +964,8 @@ struct InsightsCalculator {
             guard tx.balanceAdjustmentType == nil else { continue }
 
             let amount = txAmount(tx, currencyCode: currencyCode, adjustment: adjustment, converter: converter)
+            // Un gasto devuelto entero no es el mayor de nada.
+            guard amount > 0 || !adjustment.isRefundedExpense(tx) else { continue }
 
             if highest.map({ amount > $0.amount }) ?? true {
                 let categoryLabel = tx.subcategory?.name ?? tx.category?.name ?? L10n.Report.uncategorized

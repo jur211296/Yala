@@ -123,7 +123,10 @@ export function preferredAmount(
   const out = convertOn(Math.abs(native), from, preferredCurrency, key, rates);
   if (!out) return null;
   const magnitude = Math.abs(out.value);
-  return { value: native < 0 ? -magnitude : magnitude, approximate: out.quality === "exact" ? 0 : magnitude };
+  // Lo devuelto en otra moneda se convirtió antes de restarlo: esa duda ya va dentro del nativo.
+  const nativeDoubt = groups.approximateNativeMagnitude(tx);
+  const inherited = nativeDoubt > 0 ? Math.abs(convertOn(nativeDoubt, from, preferredCurrency, key, rates)?.value ?? 0) : 0;
+  return { value: native < 0 ? -magnitude : magnitude, approximate: (out.quality === "exact" ? 0 : magnitude) + inherited };
 }
 
 /**
@@ -136,7 +139,8 @@ export function preferredAmount(
 function chatMagnitude(tx: TxRow, preferredCurrency: string, rates: RateBook, groups: GroupAdjustment): number | null {
   if (groups.isAdjusted(tx)) {
     const resolved = preferredAmount(tx, preferredCurrency, rates, groups);
-    return resolved ? Math.abs(resolved.value) : null;
+    // Con su signo: un gasto al que le devolvieron de más queda a favor y resta.
+    return resolved ? groups.magnitude(resolved.value, tx) : null;
   }
   const pref = preferredCurrency.toUpperCase();
   const native = num(tx.amount) ?? 0;

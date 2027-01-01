@@ -8,7 +8,7 @@
  * - Lo real son los movimientos de las cuentas que suman en el saldo del Panel; los promedios salen de todas las cuentas.
  * - Un mes pasado cierra con el saldo que había; el de hoy, con el saldo de hoy más lo que falta; los que vienen, con el
  *   cierre anterior más lo que entra menos lo que sale.
- * - `movio` es lo que movió el saldo sin ser ingreso ni gasto (transferencias, ajustes, grupos, ventas, tipo de cambio): con
+ * - `movio` es lo que movió el saldo sin ser ingreso ni gasto (transferencias, ajustes, grupos, ventas, devoluciones, tipo de cambio): con
  *   ella, empieza + entra − sale + movio = cierra.
  *
  * Cada categoría trae sus líneas (`Fila.lineas`), y cada línea lo que la explica: sus pagos, su moneda y cómo cierra el mes.
@@ -57,7 +57,7 @@ import { centimos } from "./cuotasCalculo";
 
 // ─── La respuesta ──────────────────────────────────────────────────────────────────────────────────────────────
 
-export type Motivo = "ajustes" | "transferencias" | "grupos" | "ventas" | "prestamos" | "cambio";
+export type Motivo = "ajustes" | "transferencias" | "grupos" | "ventas" | "devoluciones" | "prestamos" | "cambio";
 
 /** Lo de una categoría, o de una línea sin categoría, en un mes. */
 export interface Fila {
@@ -702,6 +702,7 @@ export function calcularFlujo(l: Leido): Omit<FlujoDeCaja, "disponible" | "hay_p
   const { meses, enSaldo, diaDe, calculado, venir, planeado } = p;
   const prestamos = prestamosEnFlujo(l, enSaldo, meses.at(-1)!);
   const primero = meses[0]!;
+  const porLlegar = devolucionesFechadas(l, enSaldo, diaDe, monthEnd(meses.at(-1)!));
   const saldo = saldos(l, enSaldo, diaDe);
   const explicado = loQueMovio(l, enSaldo, diaDe, primero);
   const saldoHoy = saldo && saldo(addDays(hoy, 1));
@@ -718,7 +719,8 @@ export function calcularFlujo(l: Leido): Omit<FlujoDeCaja, "disponible" | "hay_p
     const yaEnElSaldo = suma(conFecha.filter((f) => f.ya_en_el_saldo).map((f) => ({ importe: f.sentido === "lePreste" ? f.importe : -f.importe })));
     // Lo que un préstamo o un abono con fecha por delante mueve en tus cuentas: ni ingreso ni gasto.
     const fechado = tipo === "real" ? 0 : suma(prestamos.fechados.filter((f) => f.mes === m.mes));
-    const mueve = vuelve - devuelves - yaEnElSaldo + fechado;
+    const devoluciones = tipo === "real" ? 0 : suma(porLlegar.fechados.filter((f) => monthStart(f.dia) === m.mes));
+    const mueve = vuelve - devuelves - yaEnElSaldo + fechado + devoluciones;
     const devuelto = tipo === "real" ? 0 : venir.devoluciones.filter((d) => d.mes === m.mes).reduce((a, d) => a + d.importe, 0);
     const empieza = tipo === "hoy" ? saldo && saldo(mesDeHoy) : anterior;
     const cierra =
@@ -731,10 +733,11 @@ export function calcularFlujo(l: Leido): Omit<FlujoDeCaja, "disponible" | "hay_p
     anterior = cierre;
     let movio: MesDelFlujo["movio"] = [];
     if (empieza !== null && cierre !== null) {
-      const x = { ...(explicado.get(m.mes) ?? { ajustes: 0, transferencias: 0, grupos: 0, ventas: 0 }), prestamos: -yaEnElSaldo };
+      const x = { ...(explicado.get(m.mes) ?? SIN_PARTIDA), prestamos: -yaEnElSaldo };
       x.ventas += devuelto;
       x.grupos += fechado;
-      const cambio = cierre - (empieza + i.total + vuelve - g.total - devuelves) - (x.ajustes + x.transferencias + x.grupos + x.ventas + x.prestamos);
+      x.devoluciones += devoluciones;
+      const cambio = cierre - (empieza + i.total + vuelve - g.total - devuelves) - (x.ajustes + x.transferencias + x.grupos + x.ventas + x.devoluciones + x.prestamos);
       movio = Object.entries({ ...x, cambio })
         .map(([motivo, importe]) => ({ motivo: motivo as Motivo, importe: round2(importe) }))
         .filter((f) => f.importe !== 0);
@@ -768,7 +771,7 @@ export function calcularFlujo(l: Leido): Omit<FlujoDeCaja, "disponible" | "hay_p
     saldo_hoy: saldoHoy === null ? null : round2(saldoHoy),
     llevas: planeadoHoy > 0 ? Math.trunc((llevado / planeadoHoy) * 100) : null,
     prediccion_desde: haySuficiente(prediccion) ? null : prediccion.desde,
-    aproximado: p.aproximado || planeado.aproximado || venir.aproximado || prestamos.aproximado,
+    aproximado: p.aproximado || planeado.aproximado || venir.aproximado || prestamos.aproximado || porLlegar.aproximado,
     horizonte: { adelante: entreMeses(l.plan.default_months_ahead, MESES_ADELANTE), atras: entreMeses(l.plan.default_months_back, MESES_ATRAS) },
     prestamos_leidos: !!l.prestamos,
     meses: salida,
@@ -797,9 +800,35 @@ function saldos(l: Leido, enSaldo: ReadonlySet<string> | null, diaDe: ReadonlyMa
   };
 }
 
+type Partida = Record<Exclude<Motivo, "cambio" | "prestamos">, number>;
+const SIN_PARTIDA: Partida = { ajustes: 0, transferencias: 0, grupos: 0, ventas: 0, devoluciones: 0 };
+
+/**
+ * Las devoluciones de un gasto con fecha por delante (`DevolucionesEnFlujo.fechados`): no son ingreso ni gasto, porque el flujo ya
+ * cuenta «mi parte» en la fecha del gasto, pero el dinero sí entrará. Si el que va por delante es el gasto, lo que pagarás de más
+ * sobre tu parte. De mañana a `ultimo`, en las cuentas del saldo.
+ */
+export function devolucionesFechadas(l: Leido, enSaldo: ReadonlySet<string> | null, diaDe: ReadonlyMap<TxRow, Day>, ultimo: Day): { fechados: { dia: Day; importe: number }[]; aproximado: boolean } {
+  const devoluciones = l.grupos.refundsOnly;
+  const fechados: { dia: Day; importe: number }[] = [];
+  let aproximado = false;
+  for (const tx of l.txs) {
+    const dia = diaDe.get(tx);
+    if (!dia || dia <= l.hoy || dia > ultimo || !devoluciones.isAdjusted(tx) || !tx.account_ref || !enSaldo?.has(tx.account_ref)) continue;
+    const entero = preferredAmount(tx, l.divisa, l.rates, NO_GROUP_ADJUSTMENT);
+    const miParte = preferredAmount(tx, l.divisa, l.rates, devoluciones);
+    const importe = (entero?.value ?? 0) - (miParte?.value ?? 0);
+    if (Math.abs(importe) < 0.005) continue;
+    fechados.push({ dia, importe });
+    if ((entero?.approximate ?? 0) + (miParte?.approximate ?? 0) > 0 || (tx.currency_code ?? "USD").toUpperCase() !== l.divisa) aproximado = true;
+  }
+  return { fechados, aproximado };
+}
+
 /** Lo que movió el saldo hasta hoy sin ser ingreso ni gasto (`FlujoPartidaDeSaldo.explicadoPorMes`). */
 function loQueMovio(l: Leido, enSaldo: ReadonlySet<string> | null, diaDe: ReadonlyMap<TxRow, Day>, desde: Day) {
-  const out = new Map<Day, Record<Exclude<Motivo, "cambio" | "prestamos">, number>>();
+  const out = new Map<Day, Partida>();
+  const soloDevoluciones = l.grupos.refundsOnly;
   const deVentas = saleRepaymentLegIds(l.txs, l.pagos.map((p) => ({ sync_id: p.sync_id, sale_total: p.sale_total, sale_counts_as: p.sale_counts_as })));
   for (const tx of l.txs) {
     const dia = diaDe.get(tx);
@@ -807,12 +836,18 @@ function loQueMovio(l: Leido, enSaldo: ReadonlySet<string> | null, diaDe: Readon
     const suprimida = l.grupos.isSuppressed(tx);
     if (!tx.balance_adjustment_type && !suprimida && !l.grupos.isAdjusted(tx)) continue;
     const entero = preferredAmount(tx, l.divisa, l.rates, NO_GROUP_ADJUSTMENT)?.value ?? 0;
-    const x = out.get(monthStart(dia)) ?? { ajustes: 0, transferencias: 0, grupos: 0, ventas: 0 };
+    const x = out.get(monthStart(dia)) ?? { ...SIN_PARTIDA };
     if (tx.balance_adjustment_type === "transfer") x.transferencias += entero;
     else if (tx.balance_adjustment_type) x.ajustes += entero;
     else if (deVentas.has(tx.sync_id)) x.ventas += entero;
+    else if (l.grupos.isLinkedRefund(tx)) x.devoluciones += entero;
     else if (suprimida) x.grupos += entero;
-    else x.grupos += entero - (preferredAmount(tx, l.divisa, l.rates, l.grupos)?.value ?? 0);
+    else {
+      // En un gasto de grupo con devoluciones, cada motivo se lleva lo suyo.
+      const sinDevoluciones = l.grupos.isRefundedExpense(tx) ? (preferredAmount(tx, l.divisa, l.rates, soloDevoluciones)?.value ?? 0) : entero;
+      x.devoluciones += entero - sinDevoluciones;
+      x.grupos += sinDevoluciones - (preferredAmount(tx, l.divisa, l.rates, l.grupos)?.value ?? 0);
+    }
     out.set(monthStart(dia), x);
   }
   return out;

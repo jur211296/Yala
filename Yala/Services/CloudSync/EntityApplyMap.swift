@@ -263,6 +263,8 @@ enum EntityApplyMap {
             "installment_first_due_date": Apply.dateOpt(\.installmentFirstDueDate),
             // Las cuotas adelantadas (`since: 19`, card YAL-598): con la key presente manda el servidor, también con NULL.
             "installment_prepaid_count": Apply.intOpt(\.installmentPrepaidCount),
+            // La unión con las devoluciones (`since: 20`): con la key presente manda el servidor, también con NULL (se quitó).
+            "refund_bag_id": Apply.textOpt(\.refundBagID),
             // De qué meta salió el gasto (`since: Metas 2.4`): con la key presente manda el servidor, también con NULL.
             "meta_ref": Apply.textOpt(\.metaRef),
         ]

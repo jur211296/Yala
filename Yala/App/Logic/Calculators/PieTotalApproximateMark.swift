@@ -68,7 +68,7 @@ enum PieTotalApproximateMark {
                 let times = Double((tx.resolvedTagIDs(scheduleBackfill: false) ?? []).count)
                 guard times > 0 else { continue }
                 approximate += resolved.approximateMagnitude * times
-                tagTotal += abs(resolved.value) * times
+                tagTotal += adjustment.magnitude(resolved.value, of: tx) * times
             case .categories, .subcategories:
                 approximate += resolved.approximateMagnitude
                 sideTotal += isIncome ? resolved.value : -resolved.value

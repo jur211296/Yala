@@ -52,9 +52,9 @@ struct TagSpendingCalculator {
         var tagMap: [UUID: Tag] = [:]
 
         for transaction in filteredTransactions {
-            let absAmount = abs(CashFlowCalculator.resolvedAmount(
+            let absAmount = adjustment.magnitude(CashFlowCalculator.resolvedAmount(
                 transaction, currencyCode: currencyCode, adjustment: adjustment, converter: converter
-            ).value)
+            ).value, of: transaction)
             let txTagUUIDs = transaction.resolvedTagIDs(scheduleBackfill: true) ?? []
             for tagID in txTagUUIDs {
                 tagTotals[tagID, default: 0] += absAmount
@@ -66,7 +66,7 @@ struct TagSpendingCalculator {
         }
 
         // 3. Calculate Total
-        let totalAmount = tagTotals.values.reduce(0, +)
+        let totalAmount = BreakdownSide.base(tagTotals.values)
 
         // 4. Sort by amount descending
         let sortedTags = tagTotals.sorted { $0.value > $1.value }
@@ -74,7 +74,7 @@ struct TagSpendingCalculator {
         // 5. Create Summaries (huérfanos sin Tag resuelto se descartan).
         return sortedTags.compactMap { (id, amount) -> TagSpendingSummary? in
             guard let tag = tagMap[id] else { return nil }
-            let percentage = totalAmount > 0 ? (amount / totalAmount) * 100 : 0
+            let percentage = BreakdownSide.percentage(amount, of: totalAmount)
             return TagSpendingSummary(tag: tag, amount: amount, percentage: percentage)
         }
     }

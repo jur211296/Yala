@@ -362,11 +362,15 @@ final class AccountFormViewModel {
         }
     }
 
+    /// «Mi parte» de los gastos con devoluciones, leído con los movimientos.
+    private var refunds: GroupBridgeStatsAdjustment = .none
+
     /// Lo gastado en la cuenta hasta hoy, con la regla de la tarjeta de cuenta del Panel.
     var gastadoHastaHoy: GastadoHastaHoyLogica.Resumen {
-        GastadoHastaHoyLogica.resumen(accountTransactions.map {
-            GastadoHastaHoyLogica.Fila(fecha: $0.date, importe: $0.amount, tipoAjuste: $0.balanceAdjustmentType,
-                                       categoriaEsIngreso: $0.category?.isIncome)
+        GastadoHastaHoyLogica.resumen(accountTransactions.filter { !refunds.isSuppressed($0) }.map {
+            GastadoHastaHoyLogica.Fila(
+                fecha: $0.date, importe: $0.amount, importeAjustado: refunds.amount($0),
+                tipoAjuste: $0.balanceAdjustmentType, categoriaEsIngreso: $0.category?.isIncome)
         })
     }
 
@@ -621,6 +625,7 @@ final class AccountFormViewModel {
         let descriptor = FetchDescriptor<TransactionItem>()
         do {
             allTransactions = try context.fetch(descriptor)
+            refunds = GroupBridgeStatsAdjustment.build(from: [], context: context).refundsOnly
             didFailToLoadTransactions = false
         } catch {
             #if DEBUG

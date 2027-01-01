@@ -25,12 +25,12 @@ export async function contarSinCuenta({ reader }: Pick<ToolContext, "reader">): 
 
 /**
  * El mismo contexto, sin los movimientos que no tienen una cuenta: lo que entra y sale del Panel los deja fuera, como la app y como
- * Estadísticas (`onScreen`).
+ * Estadísticas (`onScreen`). La unión de un gasto con sus devoluciones se lee entera: no suma, dice cuánto queda del gasto.
  */
 export function soloConCuenta(ctx: ToolContext): ToolContext {
   const reader = Object.create(ctx.reader) as YalaReader;
   reader.all = (async (tabla: string, params: [string, string][], max?: number) => {
-    if (tabla !== "tx_items") return ctx.reader.all(tabla, params, max);
+    if (tabla !== "tx_items" || params.some(([k]) => k === "refund_bag_id")) return ctx.reader.all(tabla, params, max);
     const [r, { accounts }] = await Promise.all([ctx.reader.all<{ account_ref?: string | null }>(tabla, params, max), loadLookup(ctx)]);
     return { ...r, rows: r.rows.filter((t) => t.account_ref === undefined || (t.account_ref !== null && accounts.has(t.account_ref))) };
   }) as YalaReader["all"];

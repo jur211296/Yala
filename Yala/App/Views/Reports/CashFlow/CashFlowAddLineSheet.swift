@@ -222,6 +222,8 @@ struct CashFlowAddFromExpensesView: View {
 
     /// El índice de movimientos del plan, armado una vez al aparecer: recorre todos los movimientos.
     @State private var index: TransactionIndex?
+    /// «Mi parte» de los gastos con devoluciones, para «en 6 meses».
+    @State private var refunds: GroupBridgeStatsAdjustment = .none
     @State private var selectedCategory: Category?
     @State private var selectedSubcategory: Subcategory?
     @State private var name: String = ""
@@ -301,10 +303,12 @@ struct CashFlowAddFromExpensesView: View {
 
     private func buildIndex() {
         guard index == nil else { return }
+        let adjustment = GroupBridgeStatsAdjustment.build(from: transactions, context: modelContext)
+        refunds = adjustment.refundsOnly
         index = TransactionIndex(
             transactions: FlujoCrearPlanLogica.movimientosDelPlan(transactions),
             currencyCode: currencyCode.isEmpty ? "USD" : currencyCode,
-            adjustment: GroupBridgeStatsAdjustment.build(from: transactions, context: modelContext),
+            adjustment: adjustment,
             converter: CurrencyConverter.shared,
             calendar: .current
         )
@@ -530,10 +534,10 @@ struct CashFlowAddFromExpensesView: View {
         let calendar = Calendar.current
         let sixMonthsAgo = calendar.date(byAdding: .month, value: -6, to: .now) ?? .now
         var total: Double = 0
-        for tx in transactions where tx.date >= sixMonthsAgo && matches(tx) {
-            total += abs(CashFlowCalculator.resolvedAmount(
-                tx, currencyCode: currencyCode, adjustment: .none, converter: CurrencyConverter.shared
-            ).value)
+        for tx in transactions where tx.date >= sixMonthsAgo && matches(tx) && !refunds.isSuppressed(tx) {
+            total += refunds.magnitude(CashFlowCalculator.resolvedAmount(
+                tx, currencyCode: currencyCode, adjustment: refunds, converter: CurrencyConverter.shared
+            ).value, of: tx)
         }
         return total
     }

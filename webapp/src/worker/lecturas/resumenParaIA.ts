@@ -32,6 +32,8 @@ export interface FilaParaIA {
   ingreso: boolean;
   /** En la divisa principal: un gasto es positivo, y su devolución, negativa. */
   valor: number;
+  /** `Fila.tamano` de Estadísticas: lo que suma donde se cuenta sin signo. */
+  tamano?: number;
   categoria: string | null;
   subcategoria: string | null;
   nota: string | null;
@@ -92,7 +94,7 @@ export function resumenDeFilas(filas: readonly FilaParaIA[], hoy: Day, soloGasto
     const f = entre(filas, m, monthEnd(m));
     return f.length ? [{ month: m.slice(0, 7), ...totales(f, soloGastos), top_categories: masAltas(f, (x) => x.categoria, 3) } as Record<string, unknown> & { month: string }] : [];
   });
-  const semana = gastoPorDia(filas.map((f) => ({ dia: f.dia, ingreso: f.ingreso, valor: f.valor, aprox: 0 })), { desde: desde30, hasta: hoy });
+  const semana = gastoPorDia(filas.map((f) => ({ dia: f.dia, ingreso: f.ingreso, valor: f.valor, tamano: f.tamano, aprox: 0 })), { desde: desde30, hasta: hoy });
   const conGasto = semana.filter((d) => d.total > 0).sort((a, b) => b.promedio - a.promedio);
   const raros = gastosRaros(filas, desde30, hoy);
   const out: Record<string, unknown> = {
@@ -174,6 +176,7 @@ export async function resumenParaIA(ctx: ToolContext): Promise<Record<string, un
     dia: eligibleForStats(f.tx, lookup, sctx.today, sctx.tz)!,
     ingreso: f.ingreso,
     valor: f.valor,
+    tamano: f.tamano,
     categoria: f.cat?.name ?? null,
     subcategoria: f.sub?.name ?? null,
     nota: f.tx.note ?? null,
