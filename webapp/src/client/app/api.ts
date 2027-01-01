@@ -106,6 +106,8 @@ export interface DatosRegistro {
   necesidad?: string | null;
   /** «Mi parte»; `null` la quita. Al editar, sin ella no se toca. */
   parte?: Parte | null;
+  /** El gasto al que devuelve un ingreso, que le pone su categoría. Al editar, `null` lo quita y sin él no se toca. */
+  devolucion_de?: string | null;
 }
 
 /** Lo que cambia en un gasto de grupo: el monto, la fecha y la nota se cambian en el grupo. */
@@ -389,7 +391,11 @@ export interface AprobacionBorrador {
   /** Siempre en positivo: el signo lo pone el Worker. */
   importe: number;
   cuenta: string;
-  subcategoria: string;
+  /** Falta solo en una devolución: la pone su gasto. */
+  subcategoria?: string;
+  /** El gasto al que devuelve este ingreso, y el idioma en el que se nombra. */
+  devolucion_de?: string;
+  idioma?: string;
   /** «AAAA-MM-DD». */
   fecha: string;
   nota?: string;

@@ -76,6 +76,15 @@ const SPANISH_FORBIDDEN =
  * de prueba. Se comparan por su ruta.
  */
 const SAME_AS_SPANISH = new Set([
+  // Iguales en portugués en la app (`devolucion.buscador.para.*`, `devolucion.filtros.*` y `search.resultsCount`); `rangoX`, también en italiano (YAL-930).
+  "paraMonto",
+  "paraNombre",
+  "verUno",
+  "verVarios",
+  "desdeX",
+  "rangoX",
+  "menorX",
+  "resultados",
   // Igual en portugués en la app: `saludDetalle.budgets.seeAll` (YAL-893).
   "bVerTodos",
   // Igual en portugués en la app: `setup.deck.step.record` (YAL-882).

@@ -51,15 +51,17 @@ import { tBandejaGrupos as tg } from "../i18n/areas/bandeja-grupos";
 import { tAjustes } from "../i18n/areas/ajustes";
 import { tCuentas } from "../i18n/areas/cuentas";
 import { tRegistros } from "../i18n/areas/registros";
-import { texts } from "../i18n";
+import { tDevolucion } from "../i18n/areas/devoluciones-e";
+import { lang, texts } from "../i18n";
 import { dayLabel, moneyCompleto, shortDate, todayKey } from "./format";
 import { usePreferencias } from "./preferencias";
 import { importeALaVista } from "./soloGastos";
 import { MontoCompleto } from "./Monto";
 import { simboloPorNombre, type Simbolo } from "./categorias";
-import { aprobarBorrador, otraParteDe, transferirBorrador, type OpcionesRegistros, type OtraParte, descartarBorrador, devolverBorrador, editarBorrador, eliminarBorrador, getJson, guardarDigitos, motivoDeEscritura, parecidoDe, separarBorrador, type Categoria, type Cuenta, type Movimiento } from "./api";
+import { alCerrarSesion, aprobarBorrador, otraParteDe, transferirBorrador, type OpcionesRegistros, type OtraParte, descartarBorrador, devolverBorrador, editarBorrador, eliminarBorrador, getJson, guardarDigitos, motivoDeEscritura, parecidoDe, separarBorrador, type AprobacionBorrador, type Categoria, type Cuenta, type Movimiento } from "./api";
 import type { FilaParaSugerir } from "./apuntar/sugerencias";
-import { aprobacionDe, busquedasPara, cambiosDe, confianzaBaja, cuentaHabitual, editableEnLaWeb, gruposDe, hayCambios, importeDe, proponer, saleDeSuCuenta, seApuntaEnSuGrupo, sePuedeCompartir, sigueSugerido, subValida, transferenciaDe, valoresDe, type Edicion, type Valores } from "./bandejaMotor";
+import { useDevolucion } from "./apuntar/ElegirGasto";
+import { aprobacionDe, busquedasPara, cambiosDe, confianzaBaja, cuentaHabitual, editableEnLaWeb, etiquetasCambiadas, gruposDe, hayCambios, importeDe, proponer, saleDeSuCuenta, seApuntaEnSuGrupo, sePuedeCompartir, sigueSugerido, subValida, transferenciaDe, valoresDe, type Edicion, type Valores } from "./bandejaMotor";
 import { HojaCuotas, textoCuotas } from "./BandejaCuotas";
 import { tituloDe } from "./BandejaPiezas";
 import { CompletarDeGrupo } from "./BandejaGrupo";
@@ -177,6 +179,7 @@ export function textoDeFallo(err: unknown): string {
   if (m === "no_existe") return tb.yaNoEsta;
   if (m === "cambio") return tAjustes.eliminar.cambio;
   if (m === "campo:fecha") return tb.fechaHasta;
+  if (m === "campo:devolucion_de") return tDevolucion.fallo;
   const clave = (m.startsWith("campo:") ? m.slice(6) : m) as keyof typeof tApuntar.noGuardado;
   return tApuntar.noGuardado[clave] ?? tApuntar.noGuardado.otro;
 }
@@ -546,6 +549,32 @@ export function olvidarPropuestas(): void {
  * El formulario de un pendiente. Enseña lo que el borrador trae y lo corregido; «Guardar» manda lo que se ve y «Dejar para
  * después», solo lo que cambió. El importe va en positivo: el signo lo pone Gasto o Ingreso.
  */
+/**
+ * El gasto al que devuelve cada pendiente (YAL-930). Un pendiente no tiene dónde guardarlo: se recuerda aquí al pasar de uno a otro, y
+ * se guarda al aprobarlo.
+ */
+const ELEGIDOS = new Map<string, string>();
+alCerrarSesion(() => ELEGIDOS.clear());
+
+/** Lo que se manda para guardarlo como devolución de `gasto`, que le pone la categoría; `null` si le falta algo. */
+export function devolucionDe(b: Borrador, ed: Edicion | undefined, gasto: string, hoy: string): AprobacionBorrador | null {
+  const ini = valoresDe(b, hoy);
+  const v = { ...ini, ...ed };
+  const importe = importeDeLaCuenta(v.importe);
+  if (v.tipo !== "ingreso" || importe == null || !v.cuenta) return null;
+  const nota = v.nota.trim();
+  return {
+    tipo: "ingreso",
+    importe,
+    cuenta: v.cuenta,
+    devolucion_de: gasto,
+    idioma: lang(),
+    fecha: v.fecha || ini.fecha,
+    ...(nota !== ini.nota ? { nota } : {}),
+    ...(etiquetasCambiadas(v, ini) ? { etiquetas: [...v.etiquetas] } : {}),
+  };
+}
+
 function EditorBorrador({
   b,
   v,
@@ -589,6 +618,14 @@ function EditorBorrador({
   const [enCuotas, setEnCuotas] = useState(false);
   const { soloGastos } = usePreferencias();
 
+  const [gastoElegido, ponerGasto] = useState<string | null>(ELEGIDOS.get(b.sync_id) ?? null);
+  const setGastoElegido = (id: string | null) => {
+    if (id) ELEGIDOS.set(b.sync_id, id);
+    else ELEGIDOS.delete(b.sync_id);
+    ponerGasto(id);
+  };
+  const gasto = v.tipo === "ingreso" ? gastoElegido : null;
+
   const pasa = v.tipo === "transferencia";
   const valor = importeDeLaCuenta(v.importe);
   const grupos = gruposDe(cats, v.tipo);
@@ -596,8 +633,8 @@ function EditorBorrador({
   // Las visibles, más la del borrador si se archivó después (se conserva y se enseña como archivada).
   const opcionesCuenta = (cuentas ?? []).filter((c) => !c.archivada || c.id.toLowerCase() === ini.cuenta);
   const sinCuenta = cuentas !== null && !v.cuenta;
-  const propuesta = usePropuestas(b, v, cats, cuentas, cats !== null && (!conCategoria || sinCuenta) && !pasa);
-  const sugeridas = conCategoria ? [] : propuesta.categorias;
+  const propuesta = usePropuestas(b, v, cats, cuentas, cats !== null && ((!conCategoria && !gasto) || sinCuenta) && !pasa);
+  const sugeridas = conCategoria || gasto ? [] : propuesta.categorias;
   const cuentaSugerida = sinCuenta ? propuesta.cuenta : null;
   const cuentaElegida = cuentas?.find((c) => c.id.toLowerCase() === v.cuenta);
   const archivada = cuentaElegida?.archivada === true;
@@ -607,7 +644,7 @@ function EditorBorrador({
   const cambios = cambiosDe(b, edicion, hoy);
   const sucio = hayCambios(cambios);
   // El día lo valida el Worker con la zona de la persona: el «hoy» del navegador puede ser otro.
-  const datos = aprobacionDe(b, edicion, cats, hoy);
+  const datos = gasto ? devolucionDe(b, edicion, gasto, hoy) : aprobacionDe(b, edicion, cats, hoy);
   const transferencia = transferenciaDe(b, edicion, hoy);
   const listo = archivada ? null : pasa ? transferencia : datos;
 
@@ -640,6 +677,18 @@ function EditorBorrador({
     setPareja(undefined);
     onEdicion(cambio);
   };
+  const divisa = cuentaElegida?.divisa ?? b.divisa ?? "";
+  const devolucion = useDevolucion({
+    gasto,
+    onGasto: (id) => {
+      setError(null);
+      setParecido(null);
+      setGastoElegido(id);
+    },
+    para: { nombre: v.nota, importe: valor, divisa, enPreferida: null },
+    dia: v.fecha || ini.fecha,
+    deshabilitado: ocupado !== null,
+  });
   const nombre = (c: string) => cuentas?.find((x) => x.id.toLowerCase() === c)?.nombre ?? "";
   const aprobar = (aunqueSeParezca: boolean, contestada = pareja, recurrente = yRecurrente) => {
     if (!listo || ocupado) return;
@@ -734,7 +783,11 @@ function EditorBorrador({
             <span>{t.app.tipo}</span>
             <span className="seg" role="group" aria-label={t.app.tipo}>
               {(conGrupos ? (["gasto", "ingreso", "transferencia"] as const) : (["gasto", "ingreso"] as const)).map((x) => (
-                <button key={x} type="button" aria-pressed={v.tipo === x} onClick={() => (x === v.tipo ? undefined : corregir({ tipo: x, sub: "", necesidad: null }))}>
+                <button key={x} type="button" aria-pressed={v.tipo === x} onClick={() => {
+                    if (x === v.tipo) return;
+                    setGastoElegido(null);
+                    corregir({ tipo: x, sub: "", necesidad: null });
+                  }}>
                   {x === "gasto" ? t.app.gasto : x === "ingreso" ? t.app.ingreso : tApuntar.transferencia}
                 </button>
               ))}
@@ -771,7 +824,8 @@ function EditorBorrador({
         {pasa ? null : (
           <div className="bd-campo bd-campo-cat">
             <span>{tb.categoria}</span>
-            <SelectorCategoria grupos={grupos} valor={conCategoria ? v.sub : ""} onCambio={(sub) => corregir({ sub, necesidad: null })} deshabilitado={cats === null} ninguna={t.app.sinCategoria} />
+            {gasto ? null : <SelectorCategoria grupos={grupos} valor={conCategoria ? v.sub : ""} onCambio={(sub) => corregir({ sub, necesidad: null })} deshabilitado={cats === null} ninguna={t.app.sinCategoria} />}
+            {v.tipo === "ingreso" ? devolucion.campo : null}
           </div>
         )}
         {v.tipo === "gasto" && conCategoria ? (
@@ -848,7 +902,7 @@ function EditorBorrador({
               {tb.guardarCambios}
             </button>
           ) : null}
-          {datos && !archivada && !b.pago && !DE_UN_PAGO.has(b.source_type_raw ?? "") ? (
+          {datos && !gasto && !archivada && !b.pago && !DE_UN_PAGO.has(b.source_type_raw ?? "") ? (
             <button className="btn-s bd-luego" type="button" disabled={!!ocupado} onClick={() => aprobar(false, pareja, true)}>
               <Repeat aria-hidden={true} focusable={false} />
               {tb.guardarYRecurrente}
@@ -857,6 +911,7 @@ function EditorBorrador({
         </div>
       )}
     </form>
+    {v.tipo === "ingreso" ? devolucion.buscador : null}
     {enCuotas ? (
       <HojaCuotas
         elegidas={v.cuotas ?? null}
