@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "YAL-938-TITULO-CONECTA-TU-IA"
+  ],
+  "coverage": "2026-12-31 (card YAL-938): la tarjeta de la Bandeja vacía se titula «Conecta tu IA», igual que la hoja que abre, en la app y en la web y en los 16 idiomas; el globo de la Gota nombra el correo y el botón dice «Abrir Bandeja» en español. webapp:webapp/test/paridad3-bandeja/textos.test.ts (lee los .strings de la app) + xcuitest:YalaUITests/ConectaTuIAUITests.",
+  "lastVerified": "2026-12-31",
+  "codeGlobs": [
+    "Yala/Resources/*.lproj/MascotaBandeja.strings"
+  ]
+}

@@ -4,7 +4,7 @@ status: backlog
 priority: low
 area: "web, inbox, notificaciones"
 created: 2026-12-30
-updated: 2026-12-30
+updated: 2026-12-31
 source: BAN-20 de la auditoría de paridad (YAL-877). La franja «Por vencer» ya está hecha; esto es lo que quedó.
 toca:
   - Yala/App/Views/Inbox/InboxView.swift
@@ -16,12 +16,18 @@ toca:
 
 **Por qué no está.** El historial de avisos vive solo en el teléfono. Para enseñarlo en la web hay que subirlo a la nube, y son textos con montos y nombres.
 
-## Decisión pendiente de Jürgen
+## Decisión de Jürgen (30-dic-2026)
 
-- **A (recomendada):** no subirlo. La web ya enseña «Por vencer», que es lo que pide hacer algo.
-- **B:** subir solo el tipo, la fecha y el enlace, y que la web escriba el texto. Pide SQL y tocar la política de privacidad.
-- **C:** subir el texto completo. Pide lo mismo y guarda más datos.
+**Por ahora la web muestra solo «Por vencer».** Los avisos llegarán a la web más adelante, y este ticket queda aparte
+para ese trabajo futuro. No se implementa ni se encola hasta que él lo pida.
+
+## Cuando se retome
+
+Hay que elegir qué se sube a la nube. Las dos opciones piden SQL y revisar la política de privacidad:
+
+- **Solo el tipo, la fecha y el enlace**, y la web escribe el texto. Guarda menos datos.
+- **El texto completo**, con sus montos y nombres.
 
 ## Cómo se sabe que está listo
 
-Con B o C, un aviso de presupuesto recibido en el iPhone aparece en la web el mismo día, y se borra al vaciar los datos. Con A, se cierra este ticket.
+Un aviso de presupuesto recibido en el iPhone aparece en la web el mismo día, y se borra al vaciar los datos.

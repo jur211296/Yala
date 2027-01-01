@@ -45,7 +45,7 @@
 "conectaTuIA.disconnect.confirmTitle" = "Disconnect %@?";
 "conectaTuIA.disconnect.confirmBody" = "It stops reading and logging right away. What you already confirmed stays in Yala.";
 "conectaTuIA.disconnect.failed" = "Couldn’t disconnect. Try again.";
-"conectaTuIA.inbox.title" = "Log from your AI";
+"conectaTuIA.inbox.title" = "Connect your AI";
 "conectaTuIA.inbox.message" = "Tell Claude, ChatGPT or Grok “log 25 for lunch” and it lands here.";
 "conectaTuIA.inbox.button" = "Connect";
 "conectaTuIA.filter.fromAI" = "From your AI";

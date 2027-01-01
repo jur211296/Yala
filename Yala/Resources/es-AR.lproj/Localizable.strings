@@ -240,7 +240,7 @@
 /* A0-Bridge V2.0 — P0+P1 sheets + read-only banner (voseo) */
 "groups.settlement.fromAccount" = "¿De qué cuenta sale?";
 "groups.settlement.fromAccountNone" = "Ninguna — finalizá después";
-"inbox.openInbox" = "Abrir Inbox";
+"inbox.openInbox" = "Abrir Bandeja";
 "groups.detail.openGroup" = "Abrir grupo";
 "inbox.groupExpenseDraft.title" = "Elegí la categoría";
 "inbox.groupExpenseDraft.assignSubcategory" = "Categoría";
