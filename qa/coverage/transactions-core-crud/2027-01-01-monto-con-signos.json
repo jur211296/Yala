@@ -1,0 +1,14 @@
+{
+  "scenarioIDs": [
+    "TX-MONTO-SIGNOS-01"
+  ],
+  "coverage": "2027-01-01 (card YAL-940): con el teclado del monto abierto en Nuevo registro salen «+» y «−», se ve el resultado y se guarda; un resultado de cero o negativo no deja guardar y lo dice; con el monto de un favorito seleccionado, «+» le suma. ui:YalaUITests/MontoYFavoritoUITests/test_sumarYRestar_guardaElResultado; unit:YalaTests/MontoYFavoritoIphone/MontoConSignosTests (signos seguidos y al final, coma y punto, cursor, borrador, 16 idiomas).",
+  "lastVerified": "2027-01-01",
+  "codeGlobs": [
+    "Yala/App/Logic/MontoConSignos/**",
+    "Yala/App/Views/Transactions/Components/MontoSignosBarra.swift",
+    "Yala/Utils/L10n+MontoYFavorito.swift",
+    "Yala/App/ViewModels/NewTransactionViewModel.swift",
+    "Yala/Utils/AmountInputHelper.swift"
+  ]
+}

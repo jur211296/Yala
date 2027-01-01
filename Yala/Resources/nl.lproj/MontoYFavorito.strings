@@ -1,0 +1,10 @@
+/* Sumar y restar en el monto, y registrar un favorito deslizando la fila (YAL-940). */
+
+"monto.sumar" = "Optellen";
+"monto.restar" = "Aftrekken";
+"monto.resultado %@" = "Resultaat: %@";
+"monto.noPositivo" = "Het resultaat moet groter dan nul zijn.";
+"monto.noSeEntiende" = "De berekening is onduidelijk. Controleer de tekens.";
+"favorito.registrar" = "Boeken";
+"favorito.registrado %1$@ %2$@" = "%1$@, %2$@ geboekt";
+"favorito.pista" = "Veeg een favoriet naar rechts om hem te boeken.";

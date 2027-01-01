@@ -77,7 +77,7 @@ struct DataWipeServiceTests {
         "lastSeenAppVersion", "appUpdate.latestVersion", "appUpdate.lastChecked", "appUpdate.trackId",
         // Tours / one-shots
         "hasSeenSettingsTour", "hasSeenCashFlowSetupTour", "hasSeenCashFlowTableTour",
-        "hasSeenChatContextHint", "hasSeenTodayFXCoachMark", "showSiriTip",
+        "hasSeenChatContextHint", "favorites.swipeHintSeen", "hasSeenTodayFXCoachMark", "showSiriTip",
         "hasSeenNotificationPrimer",
         // Contadores derivados de datos
         "transactionsSavedCount", "pro.milestone.lastShown", "hasExportedData",

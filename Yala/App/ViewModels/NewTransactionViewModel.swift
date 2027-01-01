@@ -247,9 +247,9 @@ final class NewTransactionViewModel {
     /// regiones de punto de miles (es-ES, pt-BR; YAL-382). Se inyecta en las pruebas.
     var amountLocale: Locale = .current
 
-    /// Monto como Double
+    /// Monto como Double. Con una cuenta escrita («12+8.50»), su resultado; 0 si no se puede guardar.
     var amount: Double {
-        AmountInputHelper.parseDecimal(amountString, locale: amountLocale)
+        MontoConSignosLogic.monto(amountString, locale: amountLocale)
     }
 
     /// Monto formateado para display
@@ -642,6 +642,11 @@ final class NewTransactionViewModel {
     /// cuentas distintas» si origen y destino coinciden. `nil` cuando se puede guardar.
     var saveBlockedMessage: String? {
         guard !canSave else { return nil }
+        switch MontoConSignosLogic.estado(amountString, locale: amountLocale) {
+        case .noPositivo: return MontoYFavoritoText.noPositivo
+        case .noSeEntiende: return MontoYFavoritoText.noSeEntiende
+        case .sinCuenta, .resultado: break
+        }
         if isTransfer, sourceAccount != nil, destinationAccount != nil, !isTransferAccountsValid {
             return L10n.UXL2.chooseTwoDifferentAccounts
         }
@@ -844,7 +849,8 @@ final class NewTransactionViewModel {
         SavedNewRecordDraft(
             savedAt: now,
             type: transactionType.rawValue,
-            amountString: amountString,
+            // Una cuenta se guarda ya hecha, como al salir del campo.
+            amountString: MontoConSignosLogic.cerrado(amountString, locale: amountLocale),
             currencyCode: currencyCode,
             accountID: selectedAccount?.shortcutID,
             sourceAccountID: isTransfer ? sourceAccount?.shortcutID : nil,

@@ -1,0 +1,10 @@
+/* Sumar y restar en el monto, y registrar un favorito deslizando la fila (YAL-940). */
+
+"monto.sumar" = "足す";
+"monto.restar" = "引く";
+"monto.resultado %@" = "結果：%@";
+"monto.noPositivo" = "結果は0より大きい必要があります。";
+"monto.noSeEntiende" = "計算式を読み取れません。記号を確認してください。";
+"favorito.registrar" = "記録";
+"favorito.registrado %1$@ %2$@" = "%1$@、%2$@を記録しました";
+"favorito.pista" = "お気に入りを右にスワイプすると記録できます。";
