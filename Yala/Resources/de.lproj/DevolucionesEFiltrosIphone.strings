@@ -1,0 +1,33 @@
+/* Los filtros de «Elige el gasto»: el buscador de gastos para una devolución (propuesta E, pieza 5). */
+
+"devolucion.filtros.todos" = "Alle Filter";
+"devolucion.filtros.puestos %d" = "Aktive Filter: %d";
+"devolucion.filtros.ver.uno" = "1 Ausgabe ansehen";
+"devolucion.filtros.ver.varios %d" = "%d Ausgaben ansehen";
+"devolucion.filtros.ver.nada" = "Keine Ergebnisse";
+"devolucion.filtros.limpiar" = "Löschen";
+"devolucion.filtros.limpiarTodo" = "Alles löschen";
+"devolucion.filtros.nada.quitar.uno" = "Filter entfernen";
+"devolucion.filtros.nada.quitar.varios" = "Filter entfernen";
+"devolucion.filtros.nada.menos" = "Versuche es mit weniger Filtern.";
+"devolucion.filtros.nada.texto.uno %@" = "Du hast „%@“ mit einem Filter gesucht.";
+"devolucion.filtros.nada.texto.varios %1$@ %2$d" = "Du hast „%1$@“ mit %2$d Filtern gesucht.";
+"devolucion.filtros.periodo.unMes" = "Ein Monat";
+"devolucion.filtros.periodo.otroMes" = "Anderer Monat";
+"devolucion.filtros.periodo.fechas" = "Wähle den Zeitraum";
+"devolucion.filtros.desde" = "Von";
+"devolucion.filtros.hasta" = "Bis";
+"devolucion.filtros.periodo.elegirFecha" = "Datum wählen";
+"devolucion.filtros.periodo.quitarFecha" = "Datum entfernen";
+"devolucion.filtros.desde.valor %@" = "Ab %@";
+"devolucion.filtros.hasta.valor %@" = "Bis %@";
+"devolucion.filtros.rango.valor %1$@ %2$@" = "%1$@ bis %2$@";
+"devolucion.filtros.monto.cerca" = "Ungefähr";
+"devolucion.filtros.monto.cerca.valor %@" = "Ungefähr %@";
+"devolucion.filtros.monto.mayor.valor %@" = "Mehr als %@";
+"devolucion.filtros.monto.menor.valor %@" = "Weniger als %@";
+"devolucion.filtros.monto.cualquiera" = "Ausgaben mit jedem Betrag werden angezeigt.";
+"devolucion.filtros.monto.falta" = "Gib einen Betrag ein.";
+"devolucion.filtros.monto.cerca.nota %1$@ %2$@" = "Ausgaben von %1$@ bis %2$@ werden angezeigt.";
+"devolucion.filtros.subcategorias %@" = "Unterkategorien von %@";
+"devolucion.filtros.subcategorias.nota" = "Tippe auf eine, um nur diese zu sehen.";

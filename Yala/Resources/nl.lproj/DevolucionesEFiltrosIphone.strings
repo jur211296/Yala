@@ -1,0 +1,33 @@
+/* Los filtros de «Elige el gasto»: el buscador de gastos para una devolución (propuesta E, pieza 5). */
+
+"devolucion.filtros.todos" = "Alle filters";
+"devolucion.filtros.puestos %d" = "Actieve filters: %d";
+"devolucion.filtros.ver.uno" = "Bekijk 1 uitgave";
+"devolucion.filtros.ver.varios %d" = "Bekijk %d uitgaven";
+"devolucion.filtros.ver.nada" = "Geen resultaten";
+"devolucion.filtros.limpiar" = "Wissen";
+"devolucion.filtros.limpiarTodo" = "Alles wissen";
+"devolucion.filtros.nada.quitar.uno" = "Filter verwijderen";
+"devolucion.filtros.nada.quitar.varios" = "Filters verwijderen";
+"devolucion.filtros.nada.menos" = "Probeer het met minder filters.";
+"devolucion.filtros.nada.texto.uno %@" = "Je zocht ‘%@’ met één filter.";
+"devolucion.filtros.nada.texto.varios %1$@ %2$d" = "Je zocht ‘%1$@’ met %2$d filters.";
+"devolucion.filtros.periodo.unMes" = "Eén maand";
+"devolucion.filtros.periodo.otroMes" = "Andere maand";
+"devolucion.filtros.periodo.fechas" = "Kies de datums";
+"devolucion.filtros.desde" = "Van";
+"devolucion.filtros.hasta" = "Tot en met";
+"devolucion.filtros.periodo.elegirFecha" = "Datum kiezen";
+"devolucion.filtros.periodo.quitarFecha" = "Datum verwijderen";
+"devolucion.filtros.desde.valor %@" = "Vanaf %@";
+"devolucion.filtros.hasta.valor %@" = "Tot en met %@";
+"devolucion.filtros.rango.valor %1$@ %2$@" = "%1$@ tot %2$@";
+"devolucion.filtros.monto.cerca" = "Rond";
+"devolucion.filtros.monto.cerca.valor %@" = "Rond %@";
+"devolucion.filtros.monto.mayor.valor %@" = "Meer dan %@";
+"devolucion.filtros.monto.menor.valor %@" = "Minder dan %@";
+"devolucion.filtros.monto.cualquiera" = "Je ziet uitgaven van elk bedrag.";
+"devolucion.filtros.monto.falta" = "Vul een bedrag in.";
+"devolucion.filtros.monto.cerca.nota %1$@ %2$@" = "Je ziet uitgaven van %1$@ tot %2$@.";
+"devolucion.filtros.subcategorias %@" = "Subcategorieën van %@";
+"devolucion.filtros.subcategorias.nota" = "Tik op één om alleen die te zien.";

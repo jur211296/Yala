@@ -7,7 +7,7 @@
 //  recientes que podrían ser. Un toque devuelve el gasto a quien la abrió y se cierra: **aquí no se guarda nada**.
 //
 //  Se presenta con `fullScreenCover`. Tiene estado propio: no lee ni cambia los filtros de Registros ni del Panel.
-//  Los filtros llegan en la pieza 5, en `barraDeFiltros` y `ElegirGastoLogic.Filtros`.
+//  Los filtros (pieza 5) están en `FiltrosElegirGastoView` y `ElegirGastoLogic.Filtros`.
 //
 
 import SwiftData
@@ -29,6 +29,7 @@ struct ElegirGastoView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.tagCatalog) private var tagCatalog
     @Environment(AppPreferences.self) private var appPreferences
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private enum Carga { case leyendo, lista, fallo }
 
@@ -45,6 +46,8 @@ struct ElegirGastoView: View {
     @State private var resultado: ElegirGastoLogic.Resultado?
     @State private var limite = ElegirGastoLogic.tramo
     @State private var yaEligio = false
+    @State private var opciones = ElegirGastoLogic.Opciones()
+    @State private var hoja: HojaDeFiltrosDeGasto?
 
     var body: some View {
         NavigationStack {
@@ -64,22 +67,58 @@ struct ElegirGastoView: View {
                     YalaToolbarButton(systemName: "xmark", label: L10n.Action.close) { dismiss() }
                         .accessibilityIdentifier("elegir_gasto_cerrar")
                 }
+                ToolbarItem(placement: .topBarTrailing) {
+                    if hayFiltros { botonDeFiltros }
+                }
             }
             .searchable(
                 text: $criterio.texto, placement: .navigationBarDrawer(displayMode: .always),
                 prompt: DevolucionesEBuscadorText.campo)
+            // Al escribir, iOS escondía la barra y con ella «Todos los filtros».
+            .searchPresentationToolbarBehavior(.avoidHidingContent)
             .autocorrectionDisabled()
             .textInputAutocapitalization(.never)
             .yalaScreenBackground()
+        }
+        // Colgada de la pila, no de su raíz: así no se rehace al cambiar el tamaño del texto.
+        .sheet(item: $hoja) { hoja in
+            HojaDeFiltrosDeGastoView(
+                hoja: hoja, filtros: $criterio.filtros, opciones: opciones,
+                encontrados: resultado?.criterio == criterio ? resultado?.gastos.count : nil)
         }
         .task(id: intento) { await leer() }
         .task(id: Consulta(criterio: criterio, leidos: candidatos.count)) { await buscar() }
     }
 
-    /// El sitio de las fichas de filtros (pieza 5): bajo el campo y fijas al desplazarse. Vacía va como pila, que mide
-    /// cero: un `EmptyView` en `safeAreaBar` ocupaba la pantalla entera y empujaba la lista fuera.
+    private var hayFiltros: Bool { carga == .lista && !candidatos.isEmpty }
+
+    private var botonDeFiltros: some View {
+        let puestos = criterio.filtros.activos
+        return YalaToolbarButton(
+            systemName: "line.3.horizontal.decrease", label: DevolucionesEFiltrosText.todos
+        ) { hoja = .todos }
+            .badge(puestos)
+            // Al volver a cero, la barra se quedaba con el contador anterior pintado: sin filtros es otro botón.
+            .id(puestos == 0)
+            .accessibilityValue(puestos == 0 ? "" : DevolucionesEFiltrosText.puestos(puestos))
+            .accessibilityIdentifier("elegir_gasto_filtros")
+    }
+
+    private var fichas: some View {
+        FichasDeFiltrosDeGasto(filtros: $criterio.filtros, opciones: opciones) { hoja = $0 }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, DS.Spacing.lg)
+            .padding(.vertical, DS.Spacing.sm)
+    }
+
+    /// Las fichas, bajo el campo y fijas al desplazarse. Con texto de accesibilidad ocupaban media pantalla: ahí van
+    /// dentro de la lista. Vacía es una pila, que mide cero; un `EmptyView` aquí ocupaba la pantalla entera.
     private var barraDeFiltros: some View {
-        HStack(spacing: DS.Spacing.sm) {}
+        HStack(spacing: DS.Spacing.none) {
+            if hayFiltros && !dynamicTypeSize.isAccessibilitySize {
+                fichas.readableColumn()
+            }
+        }
     }
 
     // MARK: - Leer y buscar
@@ -89,6 +128,7 @@ struct ElegirGastoView: View {
         do {
             let gastos = try ElegirGastoLogic.leer(modelContext)
             let preferida = appPreferences.defaultCurrencyCode.rawValue
+            let principales = ElegirGastoLogic.principales(try modelContext.fetch(FetchDescriptor<Account>()))
             var copias: [ElegirGastoLogic.Candidato] = []
             copias.reserveCapacity(gastos.count)
             for (indice, tx) in gastos.enumerated() {
@@ -98,11 +138,17 @@ struct ElegirGastoView: View {
                     if Task.isCancelled { return }
                 }
                 guard !tx.isDeleted, tx.modelContext != nil else { continue }
-                let etiquetas = (tx.resolvedTagIDs(scheduleBackfill: false) ?? []).compactMap { tagCatalog[$0]?.name }
+                let etiquetaIDs = tx.resolvedTagIDs(scheduleBackfill: false) ?? []
                 copias.append(ElegirGastoLogic.candidato(
-                    tx, preferida: preferida, etiquetas: etiquetas, converter: CurrencyConverter.shared))
+                    tx, preferida: preferida, etiquetas: etiquetaIDs.compactMap { tagCatalog[$0]?.name },
+                    etiquetaIDs: etiquetaIDs, cuenta: tx.account.flatMap { principales[$0.persistentModelID] },
+                    converter: CurrencyConverter.shared))
                 registros[tx.persistentModelID] = tx
             }
+            opciones = ElegirGastoLogic.opciones(
+                gastos, candidatos: copias, principales: principales, etiquetas: tagCatalog)
+            criterio.filtros.divisaBase = ElegirGastoLogic.divisaBase(
+                ingreso: ingreso.divisa, preferida: preferida, disponibles: opciones.divisas)
             candidatos = copias
             carga = .lista
         } catch {
@@ -152,8 +198,15 @@ struct ElegirGastoView: View {
 
     // MARK: - Contenido
 
-    @ViewBuilder
     private var contenido: some View {
+        VStack(spacing: DS.Spacing.none) {
+            if hayFiltros && dynamicTypeSize.isAccessibilitySize { fichas }
+            cuerpo
+        }
+    }
+
+    @ViewBuilder
+    private var cuerpo: some View {
         switch carga {
         case .fallo:
             RecordsLoadErrorState { intento += 1 }
@@ -179,14 +232,29 @@ struct ElegirGastoView: View {
     }
 
     private func sinResultados(_ criterio: ElegirGastoLogic.Criterio) -> some View {
-        YalaEmptyState(
-            icon: "magnifyingglass",
-            title: DevolucionesEBuscadorText.nadaTitulo,
-            message: criterio.textoLimpio.isEmpty ? nil : DevolucionesEBuscadorText.nadaTexto(criterio.textoLimpio),
-            actionTitle: criterio.textoLimpio.isEmpty ? nil : DevolucionesEBuscadorText.borrarTexto,
-            action: { self.criterio.texto = "" },
-            actionAccessibilityIdentifier: "elegir_gasto_borrar_texto")
-            .padding(.top, DS.Spacing.xxxl)
+        let puestos = criterio.filtros.activos
+        let texto = criterio.textoLimpio
+        let borrarTexto = { self.criterio.texto = "" }
+        return VStack(spacing: DS.Spacing.none) {
+            YalaEmptyState(
+                icon: "magnifyingglass",
+                title: DevolucionesEBuscadorText.nadaTitulo,
+                message: texto.isEmpty ? DevolucionesEFiltrosText.menosFiltros
+                    : puestos == 0 ? DevolucionesEBuscadorText.nadaTexto(texto)
+                    : DevolucionesEFiltrosText.nadaTexto(texto, filtros: puestos),
+                actionTitle: puestos == 0
+                    ? DevolucionesEBuscadorText.borrarTexto : DevolucionesEFiltrosText.quitarFiltros(puestos),
+                action: puestos == 0 ? borrarTexto : { self.criterio.filtros.limpiar() },
+                actionAccessibilityIdentifier: puestos == 0 ? "elegir_gasto_borrar_texto" : "elegir_gasto_quitar_filtros")
+            if puestos > 0 && !texto.isEmpty {
+                Button(DevolucionesEBuscadorText.borrarTexto, action: borrarTexto)
+                    .font(DS.Typography.label)
+                    .foregroundStyle(.thAccentText)
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("elegir_gasto_borrar_texto")
+            }
+        }
+        .padding(.top, DS.Spacing.xxxl)
     }
 
     private func lista(_ resultado: ElegirGastoLogic.Resultado) -> some View {
@@ -204,12 +272,25 @@ struct ElegirGastoView: View {
                 sugeridos(resultado.sugerencias)
             }
 
-            Text(resultado.criterio.estaVacio
-                 ? DevolucionesEBuscadorText.todos : L10n.Search.resultsCount(resultado.gastos.count))
-                .font(DS.Typography.headline)
-                .padding(.top, DS.Spacing.lg)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier("elegir_gasto_encabezado")
+            AdaptiveRowStack {
+                Text(resultado.criterio.estaVacio
+                     ? DevolucionesEBuscadorText.todos : L10n.Search.resultsCount(resultado.gastos.count))
+                    .font(DS.Typography.headline)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("elegir_gasto_encabezado")
+            } trailing: {
+                if criterio.filtros.activos > 0 {
+                    Button(DevolucionesEFiltrosText.limpiarTodo) {
+                        criterio.filtros.limpiar()
+                        criterio.texto = ""
+                    }
+                    .font(DS.Typography.label)
+                    .foregroundStyle(.thAccentText)
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("elegir_gasto_limpiar_todo")
+                }
+            }
+            .padding(.top, DS.Spacing.lg)
 
             ForEach(meses) { mes in
                 Section {

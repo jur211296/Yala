@@ -2,8 +2,8 @@
 //  ElegirGastoLogic.swift
 //  Yala
 //
-//  El buscador «Elige el gasto» (devoluciones, propuesta E, pieza 4): qué gastos se ofrecen, cómo se buscan, cuáles se
-//  sugieren y cómo se agrupan por mes y día. Trabaja sobre copias sueltas (`Candidato`), sin SwiftData, para buscar en
+//  El buscador «Elige el gasto» (devoluciones, propuesta E, piezas 4 y 5): qué gastos se ofrecen, cómo se buscan y se filtran,
+//  cuáles se sugieren y cómo se agrupan por mes y día. Trabaja sobre copias sueltas (`Candidato`), sin SwiftData, para buscar en
 //  todo el historial fuera del hilo principal. No guarda nada.
 //
 //  La regla de texto y monto es la de Buscar (`RecordsListSearchLogic`), aplicada palabra por palabra: «delivery visa»
@@ -55,15 +55,142 @@ nonisolated enum ElegirGastoLogic {
         var cuenta: String?
         var necesidad: String?
         var etiquetas: [String] = []
+        // Lo que miran los filtros: por identificador, para no confundir dos cuentas con el mismo nombre.
+        /// La cuenta; en una tarjeta con varias monedas, la principal, así «Visa» trae también sus gastos en dólares.
+        var cuentaID: PersistentIdentifier?
+        var categoriaID: PersistentIdentifier?
+        var subcategoriaID: PersistentIdentifier?
+        var necesidadValor: SubcategoryNeed = .unclassified
+        var etiquetaIDs: Set<UUID> = []
     }
 
     // MARK: - Lo que se pide
 
-    /// El lugar de los filtros (período, cuenta, categoría, necesidad y monto), que llegan en la pieza 5: aquí van sus
-    /// campos, `activos` los cuenta y `admite` los aplica. La pantalla ya los lee para buscar, sugerir y limpiar.
+    /// Los filtros del buscador. Son suyos: nacen vacíos al abrirlo y se van al cerrarlo; no tocan los de la sesión
+    /// (Registros, Panel y Estadísticas). Se suman entre sí y con el texto.
     struct Filtros: Equatable, Sendable {
-        var activos: Int { 0 }
-        func admite(_ gasto: Candidato) -> Bool { true }
+        var periodo: PeriodoElegirGastoLogic.Periodo = .todo
+        var cuentas: Set<PersistentIdentifier> = []
+        /// Cada categoría elegida con sus subcategorías. Sin ninguna es la categoría entera, también lo que no tiene
+        /// subcategoría.
+        var categorias: [PersistentIdentifier: Set<PersistentIdentifier>] = [:]
+        var necesidades: Set<SubcategoryNeed> = []
+        var etiquetas: Set<UUID> = []
+        var divisa: String?
+        var monto = Monto()
+        /// La moneda del monto cuando no se eligió una: la del ingreso. No es un filtro.
+        var divisaBase = ""
+
+        var divisaDelMonto: String { divisa ?? divisaBase }
+
+        var activos: Int {
+            [periodo.estaActivo, !cuentas.isEmpty, !categorias.isEmpty, !necesidades.isEmpty, !etiquetas.isEmpty,
+             divisa != nil, monto.tope != nil].filter { $0 }.count
+        }
+
+        mutating func limpiar() { self = Filtros(divisaBase: divisaBase) }
+
+        /// La regla completa, con el período ya resuelto para no recalcular las fechas en cada gasto.
+        func admite(_ gasto: Candidato, tramo: PeriodoElegirGastoLogic.Tramo) -> Bool {
+            guard tramo.contiene(gasto.fecha) else { return false }
+            if !cuentas.isEmpty {
+                guard let cuenta = gasto.cuentaID, cuentas.contains(cuenta) else { return false }
+            }
+            if !categorias.isEmpty {
+                guard let categoria = gasto.categoriaID, let elegidas = categorias[categoria] else { return false }
+                if !elegidas.isEmpty {
+                    guard let subcategoria = gasto.subcategoriaID, elegidas.contains(subcategoria) else { return false }
+                }
+            }
+            if !necesidades.isEmpty && !necesidades.contains(gasto.necesidadValor) { return false }
+            if !etiquetas.isEmpty && etiquetas.isDisjoint(with: gasto.etiquetaIDs) { return false }
+            if let divisa, gasto.divisa != divisa { return false }
+            if let tope = monto.tope {
+                // El monto se compara en la moneda del registro, como en toda la app: 100 soles no son 100 dólares.
+                return gasto.divisa == divisaDelMonto && tope.contiene(gasto.importe)
+            }
+            return true
+        }
+
+        mutating func alternarCategoria(_ id: PersistentIdentifier) {
+            categorias[id] = categorias[id] == nil ? [] : nil
+        }
+
+        /// Con la categoría entera, tocar una subcategoría deja solo esa. Al quitar la última, vuelve a ser entera.
+        mutating func alternarSubcategoria(_ id: PersistentIdentifier, de categoria: PersistentIdentifier) {
+            categorias[categoria, default: []].formSymmetricDifference([id])
+        }
+    }
+
+    /// El filtro de monto. Guarda lo escrito para que el campo no lo pierda al cerrar y volver a abrir la hoja.
+    struct Monto: Equatable, Sendable {
+        enum Tipo: CaseIterable, Sendable { case cualquiera, cerca, mayor, menor, entre }
+
+        /// Sin signo y con los dos extremos incluidos.
+        struct Tope: Equatable, Sendable {
+            var minimo: Double?
+            var maximo: Double?
+
+            /// Medio céntimo de holgura: el importe es `Double`.
+            func contiene(_ importe: Double) -> Bool {
+                (minimo.map { importe > $0 - 0.005 } ?? true) && (maximo.map { importe < $0 + 0.005 } ?? true)
+            }
+        }
+
+        var tipo: Tipo = .cualquiera
+        var textoA = ""
+        var textoB = ""
+        private(set) var a: Double?
+        private(set) var b: Double?
+
+        /// Lee lo escrito con el separador de la región. Un campo vacío o ilegible no vale 0: no filtra.
+        @MainActor mutating func leer(locale: Locale = .current) {
+            a = Self.numero(textoA, locale)
+            b = Self.numero(textoB, locale)
+        }
+
+        @MainActor private static func numero(_ texto: String, _ locale: Locale) -> Double? {
+            let limpio = sinMiles(texto, separador: locale.decimalSeparator ?? ".")
+            guard limpio.filter({ !$0.isNumber }).count <= 1,
+                limpio.allSatisfy({ $0.isNumber || $0 == "." || $0 == "," }) else { return nil }
+            guard let valor = AmountFilterTextLogic.amount(from: limpio, locale: locale) else { return nil }
+            let numero = NSDecimalNumber(decimal: valor).doubleValue
+            return numero.isFinite && numero >= 0 ? numero : nil
+        }
+
+        /// «1,000» con punto decimal son mil: `Decimal(string:)` se quedaba en el 1. Un «12,5» suelto sí son doce y medio.
+        private static func sinMiles(_ texto: String, separador: String) -> String {
+            let miles = separador == "." ? "," : "."
+            let limpio = texto.filter { !$0.isWhitespace }
+            let grupos = limpio.components(separatedBy: separador)[0].components(separatedBy: miles)
+            let sonMiles = grupos.count > 1 && grupos.dropFirst().allSatisfy { $0.count == 3 }
+            return sonMiles
+                ? limpio.replacingOccurrences(of: miles, with: "") : limpio.replacingOccurrences(of: miles, with: separador)
+        }
+
+        /// «Cerca de» es un 10 % por cada lado.
+        static let margen = 0.1
+
+        /// `nil`: no filtra, porque no se eligió ninguno o falta el monto.
+        var tope: Tope? {
+            func centimos(_ valor: Double) -> Double { (valor * 100).rounded() / 100 }
+            switch tipo {
+            case .cualquiera:
+                return nil
+            case .cerca:
+                guard let a, a > 0 else { return nil }
+                return Tope(minimo: centimos(a * (1 - Self.margen)), maximo: centimos(a * (1 + Self.margen)))
+            case .mayor:
+                return a.map { Tope(minimo: $0 + 0.01) }
+            case .menor:
+                guard let a, a > 0 else { return nil }
+                return Tope(maximo: a - 0.01)
+            case .entre:
+                guard a != nil || b != nil else { return nil }
+                if let a, let b, a > b { return Tope(minimo: b, maximo: a) }
+                return Tope(minimo: a, maximo: b)
+            }
+        }
     }
 
     struct Criterio: Equatable, Sendable {
@@ -85,12 +212,15 @@ nonisolated enum ElegirGastoLogic {
     // MARK: - Buscar
 
     /// Los gastos que cumplen, del más reciente al más antiguo.
-    static func buscar(_ gastos: [Candidato], _ criterio: Criterio) -> [Candidato] {
+    static func buscar(
+        _ gastos: [Candidato], _ criterio: Criterio, ahora: Date = .now, calendar: Calendar = .current
+    ) -> [Candidato] {
+        let tramo = PeriodoElegirGastoLogic.tramo(criterio.filtros.periodo, ahora: ahora, calendar: calendar)
         let texto = criterio.textoLimpio
         let entero = RecordsListSearchLogic.query(texto)
         let partes = palabras(texto).map(RecordsListSearchLogic.query)
         return gastos.filter { gasto in
-            guard criterio.filtros.admite(gasto) else { return false }
+            guard criterio.filtros.admite(gasto, tramo: tramo) else { return false }
             guard !texto.isEmpty else { return true }
             let campos = campos(gasto)
             if RecordsListSearchLogic.matches(campos, query: entero) { return true }
@@ -191,7 +321,7 @@ nonisolated enum ElegirGastoLogic {
     ) -> Resultado {
         Resultado(
             criterio: criterio,
-            gastos: buscar(gastos, criterio),
+            gastos: buscar(gastos, criterio, ahora: ahora, calendar: calendar),
             sugerencias: criterio.estaVacio
                 ? sugerencias(gastos, para: referencia, ahora: ahora, calendar: calendar) : [])
     }
@@ -225,8 +355,8 @@ extension ElegirGastoLogic {
 
     @MainActor
     static func candidato(
-        _ tx: TransactionItem, preferida: String, etiquetas: [String], converter: CurrencyConverting,
-        ahora: Date = .now
+        _ tx: TransactionItem, preferida: String, etiquetas: [String], etiquetaIDs: Set<UUID> = [],
+        cuenta: Account? = nil, converter: CurrencyConverting, ahora: Date = .now
     ) -> Candidato {
         let sinNecesidad = tx.subcategory == nil && tx.needOverride == nil
         return Candidato(
@@ -234,7 +364,11 @@ extension ElegirGastoLogic {
             divisa: tx.currencyCode,
             importeEnPreferida: enPreferida(tx, preferida: preferida, converter: converter, ahora: ahora),
             nota: tx.note, categoria: tx.category?.name, subcategoria: tx.subcategory?.name, cuenta: tx.account?.name,
-            necesidad: sinNecesidad ? nil : tx.effectiveNeed.displayName, etiquetas: etiquetas)
+            necesidad: sinNecesidad ? nil : tx.effectiveNeed.displayName, etiquetas: etiquetas,
+            cuentaID: (cuenta ?? tx.account)?.persistentModelID,
+            categoriaID: (tx.category ?? tx.subcategory?.category)?.persistentModelID,
+            subcategoriaID: tx.subcategory?.persistentModelID, necesidadValor: tx.effectiveNeed,
+            etiquetaIDs: etiquetaIDs)
     }
 
     /// El importe en la moneda principal. Si el guardado falta o es de otra moneda principal, se reconvierte, pero solo
@@ -248,5 +382,92 @@ extension ElegirGastoLogic {
         guard seLee || tx.date >= ahora.addingTimeInterval(-margen) else { return nil }
         return abs(CashFlowCalculator.resolvedAmount(
             tx, currencyCode: preferida, adjustment: .none, converter: converter).value)
+    }
+
+    // MARK: - Qué se puede filtrar
+
+    /// Una opción de un filtro: lo que se pinta y su identificador.
+    struct Opcion<ID: Hashable>: Identifiable {
+        let id: ID
+        let nombre: String
+        let color: String
+    }
+
+    struct OpcionDeCategoria: Identifiable {
+        let id: PersistentIdentifier
+        let nombre: String
+        let color: String
+        let subcategorias: [Opcion<PersistentIdentifier>]
+    }
+
+    /// Solo lo que tiene algún gasto que elegir: una opción nunca lleva a una lista vacía por sí sola, y una cuenta
+    /// archivada o una categoría oculta con gastos viejos sí sale.
+    struct Opciones {
+        var cuentas: [Opcion<PersistentIdentifier>] = []
+        var categorias: [OpcionDeCategoria] = []
+        var etiquetas: [Opcion<UUID>] = []
+        var divisas: [String] = []
+        var meses: [PeriodoElegirGastoLogic.Mes] = []
+    }
+
+    /// La cuenta con la que se filtra cada cuenta: la línea de una tarjeta, su principal; las demás, ellas mismas.
+    @MainActor
+    static func principales(_ cuentas: [Account]) -> [PersistentIdentifier: Account] {
+        let roles = AccountLineLogic.resolve(cuentas.map { AccountLineNode($0) })
+        let porID = Dictionary(cuentas.map { ($0.shortcutID, $0) }, uniquingKeysWith: { primera, _ in primera })
+        return Dictionary(uniqueKeysWithValues: cuentas.map { cuenta in
+            if case .line(let principal)? = roles[cuenta.shortcutID], let tarjeta = porID[principal] {
+                return (cuenta.persistentModelID, tarjeta)
+            }
+            return (cuenta.persistentModelID, cuenta)
+        })
+    }
+
+    @MainActor
+    static func opciones(
+        _ gastos: [TransactionItem], candidatos: [Candidato], principales: [PersistentIdentifier: Account],
+        etiquetas: [UUID: Tag], ahora: Date = .now, calendar: Calendar = .current
+    ) -> Opciones {
+        var cuentas: [PersistentIdentifier: Account] = [:]
+        var categorias: [PersistentIdentifier: Category] = [:]
+        var subcategorias: [PersistentIdentifier: [PersistentIdentifier: Subcategory]] = [:]
+        for gasto in gastos where !gasto.isDeleted && gasto.modelContext != nil {
+            if let cuenta = gasto.account {
+                let principal = principales[cuenta.persistentModelID] ?? cuenta
+                cuentas[principal.persistentModelID] = principal
+            }
+            guard let categoria = gasto.category ?? gasto.subcategory?.category else { continue }
+            categorias[categoria.persistentModelID] = categoria
+            if let subcategoria = gasto.subcategory {
+                subcategorias[categoria.persistentModelID, default: [:]][subcategoria.persistentModelID] = subcategoria
+            }
+        }
+        func porNombre(_ a: String, _ b: String) -> Bool { a.localizedStandardCompare(b) == .orderedAscending }
+        let usadas = candidatos.reduce(into: Set<UUID>()) { $0.formUnion($1.etiquetaIDs) }
+        return Opciones(
+            cuentas: cuentas.values.sorted { porNombre($0.name, $1.name) }
+                .map { Opcion(id: $0.persistentModelID, nombre: $0.name, color: $0.colorHex) },
+            categorias: categorias.values
+                .sorted { $0.sortOrder != $1.sortOrder ? $0.sortOrder < $1.sortOrder : porNombre($0.name, $1.name) }
+                .map { categoria in
+                    OpcionDeCategoria(
+                        id: categoria.persistentModelID, nombre: categoria.name, color: categoria.colorHex,
+                        subcategorias: (subcategorias[categoria.persistentModelID] ?? [:]).values
+                            .sorted {
+                                $0.sortOrder != $1.sortOrder ? $0.sortOrder < $1.sortOrder : porNombre($0.name, $1.name)
+                            }
+                            .map {
+                                Opcion(id: $0.persistentModelID, nombre: $0.name, color: $0.colorHex ?? categoria.colorHex)
+                            })
+                },
+            etiquetas: usadas.compactMap { etiquetas[$0] }.sorted { porNombre($0.name, $1.name) }
+                .map { Opcion(id: $0.id, nombre: $0.name, color: $0.colorHex) },
+            divisas: Set(candidatos.map(\.divisa)).sorted(),
+            meses: PeriodoElegirGastoLogic.meses(de: candidatos.map(\.fecha), ahora: ahora, calendar: calendar))
+    }
+
+    /// La moneda del filtro de monto: la del ingreso si hay gastos en ella; si no, la principal o la que haya.
+    static func divisaBase(ingreso: String, preferida: String, disponibles: [String]) -> String {
+        [ingreso, preferida].first(where: disponibles.contains) ?? disponibles.first ?? ingreso
     }
 }

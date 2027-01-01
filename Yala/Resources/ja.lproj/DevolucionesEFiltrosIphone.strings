@@ -1,0 +1,33 @@
+/* Los filtros de «Elige el gasto»: el buscador de gastos para una devolución (propuesta E, pieza 5). */
+
+"devolucion.filtros.todos" = "すべてのフィルタ";
+"devolucion.filtros.puestos %d" = "適用中のフィルタ：%d";
+"devolucion.filtros.ver.uno" = "1件の支出を見る";
+"devolucion.filtros.ver.varios %d" = "%d件の支出を見る";
+"devolucion.filtros.ver.nada" = "結果なし";
+"devolucion.filtros.limpiar" = "クリア";
+"devolucion.filtros.limpiarTodo" = "すべてクリア";
+"devolucion.filtros.nada.quitar.uno" = "フィルタを外す";
+"devolucion.filtros.nada.quitar.varios" = "フィルタを外す";
+"devolucion.filtros.nada.menos" = "フィルタを減らしてみてください。";
+"devolucion.filtros.nada.texto.uno %@" = "「%@」をフィルタ1個で検索しました。";
+"devolucion.filtros.nada.texto.varios %1$@ %2$d" = "「%1$@」をフィルタ%2$d個で検索しました。";
+"devolucion.filtros.periodo.unMes" = "月を選ぶ";
+"devolucion.filtros.periodo.otroMes" = "ほかの月";
+"devolucion.filtros.periodo.fechas" = "日付を選ぶ";
+"devolucion.filtros.desde" = "開始";
+"devolucion.filtros.hasta" = "終了";
+"devolucion.filtros.periodo.elegirFecha" = "日付を選択";
+"devolucion.filtros.periodo.quitarFecha" = "日付を外す";
+"devolucion.filtros.desde.valor %@" = "%@から";
+"devolucion.filtros.hasta.valor %@" = "%@まで";
+"devolucion.filtros.rango.valor %1$@ %2$@" = "%1$@〜%2$@";
+"devolucion.filtros.monto.cerca" = "前後";
+"devolucion.filtros.monto.cerca.valor %@" = "%@前後";
+"devolucion.filtros.monto.mayor.valor %@" = "%@より多い";
+"devolucion.filtros.monto.menor.valor %@" = "%@より少ない";
+"devolucion.filtros.monto.cualquiera" = "すべての金額の支出を表示しています。";
+"devolucion.filtros.monto.falta" = "金額を入力してください。";
+"devolucion.filtros.monto.cerca.nota %1$@ %2$@" = "%1$@〜%2$@の支出を表示しています。";
+"devolucion.filtros.subcategorias %@" = "%@のサブカテゴリ";
+"devolucion.filtros.subcategorias.nota" = "1つタップすると、それだけを表示します。";

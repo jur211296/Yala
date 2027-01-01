@@ -1,0 +1,33 @@
+/* Los filtros de «Elige el gasto»: el buscador de gastos para una devolución (propuesta E, pieza 5). */
+
+"devolucion.filtros.todos" = "所有筛选条件";
+"devolucion.filtros.puestos %d" = "已启用的筛选：%d";
+"devolucion.filtros.ver.uno" = "查看 1 笔支出";
+"devolucion.filtros.ver.varios %d" = "查看 %d 笔支出";
+"devolucion.filtros.ver.nada" = "没有结果";
+"devolucion.filtros.limpiar" = "清除";
+"devolucion.filtros.limpiarTodo" = "全部清除";
+"devolucion.filtros.nada.quitar.uno" = "移除筛选";
+"devolucion.filtros.nada.quitar.varios" = "移除筛选";
+"devolucion.filtros.nada.menos" = "试试减少筛选条件。";
+"devolucion.filtros.nada.texto.uno %@" = "你用 1 个筛选条件搜索了“%@”。";
+"devolucion.filtros.nada.texto.varios %1$@ %2$d" = "你搜索了“%1$@”，并用了 %2$d 个筛选条件。";
+"devolucion.filtros.periodo.unMes" = "某个月";
+"devolucion.filtros.periodo.otroMes" = "其他月份";
+"devolucion.filtros.periodo.fechas" = "选择日期";
+"devolucion.filtros.desde" = "从";
+"devolucion.filtros.hasta" = "到";
+"devolucion.filtros.periodo.elegirFecha" = "选择日期";
+"devolucion.filtros.periodo.quitarFecha" = "移除日期";
+"devolucion.filtros.desde.valor %@" = "%@ 起";
+"devolucion.filtros.hasta.valor %@" = "截至 %@";
+"devolucion.filtros.rango.valor %1$@ %2$@" = "%1$@ 至 %2$@";
+"devolucion.filtros.monto.cerca" = "大约";
+"devolucion.filtros.monto.cerca.valor %@" = "大约 %@";
+"devolucion.filtros.monto.mayor.valor %@" = "高于 %@";
+"devolucion.filtros.monto.menor.valor %@" = "低于 %@";
+"devolucion.filtros.monto.cualquiera" = "显示任意金额的支出。";
+"devolucion.filtros.monto.falta" = "请输入金额。";
+"devolucion.filtros.monto.cerca.nota %1$@ %2$@" = "显示 %1$@ 至 %2$@ 的支出。";
+"devolucion.filtros.subcategorias %@" = "%@的子类别";
+"devolucion.filtros.subcategorias.nota" = "点一个即可只看它。";
