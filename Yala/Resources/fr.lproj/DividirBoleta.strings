@@ -11,6 +11,33 @@
 "dividirBoleta.entry.hint" = "Partagez avec qui vous voulez, même sans Yala. Vous n'enregistrez que votre part.";
 "dividirBoleta.entry.hintGroups" = "Sans créer de groupe, avec qui vous voulez.";
 "dividirBoleta.source.subtitle" = "Prenez l'addition en photo ou choisissez-la dans vos photos ou fichiers.";
+
+/* Boleta sin foto (YAL-942): foto, dictar o escribir, y la línea con nombre y monto */
+"dividirBoleta.origin.question" = "Comment voulez-vous saisir l'addition ?";
+"dividirBoleta.origin.photo" = "Photo";
+"dividirBoleta.origin.dictate" = "Dicter";
+"dividirBoleta.origin.dictateHint" = "Dites chaque article avec son prix.";
+"dividirBoleta.origin.write" = "Écrire";
+"dividirBoleta.origin.writeHint" = "Ajoutez les articles un par un.";
+"dividirBoleta.dictated.title" = "Addition dictée";
+"dividirBoleta.dictated.pending" = "Yala prépare les articles quand vous touchez Partager";
+"dividirBoleta.dictated.again" = "Dicter à nouveau";
+"dividirBoleta.dictated.section" = "Ce que vous avez dicté";
+"dividirBoleta.dictated.footer" = "Corrigez ce qu'il faut avant de partager.";
+"dividirBoleta.dictated.hint" = "Dites chaque article avec son prix et, si vous voulez, qui le paie.";
+"dividirBoleta.dictated.reading" = "Lecture de votre dictée…";
+"dividirBoleta.written.title" = "Addition écrite";
+"dividirBoleta.written.detail" = "Les articles s'ajoutent à l'écran suivant";
+"dividirBoleta.written.next" = "Écrire les articles";
+"dividirBoleta.line.add" = "Ajouter un article";
+"dividirBoleta.line.newTitle" = "Nouvel article";
+"dividirBoleta.line.product" = "Article";
+"dividirBoleta.line.productExample" = "Ex. : Pizza";
+"dividirBoleta.line.price" = "Montant";
+"dividirBoleta.line.saveAndAdd" = "Enregistrer et en ajouter un autre";
+"dividirBoleta.line.editHint" = "Touchez pour changer le nom, le montant ou qui paie.";
+"dividirBoleta.line.emptyFooter" = "Ajoutez chaque article avec son montant.";
+
 "dividirBoleta.who.photo" = "Photo de l'addition";
 "dividirBoleta.who.photoPending" = "Yala la lit quand vous touchez Partager";
 "dividirBoleta.who.photoRead" = "Lu ✓";

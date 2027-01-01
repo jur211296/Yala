@@ -8,6 +8,8 @@
 //  - Quién paga cada gasto es lo principal de su fila (cápsula en primary) y el monto queda en segundo plano.
 //  - Toda propina, servicio o impuesto se edita (nombre, % o monto, reparto) y se borra en su hoja
 //    (`DividirBoletaExtraSheet`), venga de la IA o de la persona.
+//  - Las líneas se agregan, se corrigen (nombre y monto) y se borran, y se elige la moneda, venga la boleta de la foto, del
+//    dictado o escrita a mano (YAL-942).
 //  - El scroll no rehace la pantalla: el reparto se calcula una vez por cambio (`DividirBoletaModel.calculation`) y cada
 //    fila es una vista propia que recibe sus textos ya hechos, así que al entrar en pantalla solo se pinta ella.
 //
@@ -22,6 +24,10 @@ struct DividirBoletaReviewStep: View {
     @State private var extraEditor: DividirBoletaExtraEditorTarget?
     /// La línea cuya hoja está abierta (selector B de Jürgen, 21-dic-2026). Lo que se marca vive en `model.lineDraft`.
     @State private var lineEditor: DividirBoletaLineEditorTarget?
+    /// La línea que se borró desde su hoja: se quita al cerrarse, para que la hoja no se vacíe a la vista.
+    @State private var deletedLineID: UUID?
+    @State private var showCurrencyPicker = false
+    @State private var currencyPick: CurrencyCode = .pen
 
     var body: some View {
         #if DEBUG
@@ -62,10 +68,22 @@ struct DividirBoletaReviewStep: View {
                     .equatable()
                 }
                 .onDelete { offsets in model.delete(Set(offsets.map { items[$0].id })) }
+                Button(action: addLine) {
+                    Label(L10n.DividirBoleta.lineAdd, systemImage: "plus.circle.fill")
+                        .font(DS.Typography.body)
+                        .foregroundStyle(Color.primary)
+                        .multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.borderless)
+                .accessibilityIdentifier("dividir_boleta_add_line")
+                currencyRow
             } header: {
                 Text(L10n.DividirBoleta.reviewLinesSection)
             } footer: {
-                Text(isCustom ? L10n.DividirBoleta.reviewLinesFooterByLines : L10n.DividirBoleta.reviewLinesFooterEqual)
+                Text(items.isEmpty ? L10n.DividirBoleta.lineEmptyFooter
+                     : isCustom ? L10n.DividirBoleta.reviewLinesFooterByLines : L10n.DividirBoleta.reviewLinesFooterEqual)
             }
 
             Section {
@@ -164,11 +182,15 @@ struct DividirBoletaReviewStep: View {
         .sheet(item: $extraEditor) { target in
             extraSheet(for: target, choices: choices)
         }
-        .sheet(item: $lineEditor) { target in
-            if let line = model.lines.first(where: { $0.id == target.lineID }) {
-                DividirBoletaLineaSheet(model: model, line: line)
+        .sheet(item: $lineEditor, onDismiss: deletePendingLine) { target in
+            if let line = model.lineInSheet {
+                DividirBoletaLineaSheet(model: model, line: line, isNew: target.isNew) { deletedLineID = line.id }
             }
         }
+        .sheet(isPresented: $showCurrencyPicker) {
+            CurrencyPickerSheet(selectedCurrency: $currencyPick, title: L10n.Account.currency)
+        }
+        .onChange(of: currencyPick) { _, code in model.chooseCurrency(code.rawValue) }
     }
 
     // MARK: - Hoja de la línea
@@ -176,6 +198,62 @@ struct DividirBoletaReviewStep: View {
     private func openLine(_ lineID: UUID) {
         model.beginLineDraft(lineID)
         lineEditor = DividirBoletaLineEditorTarget(lineID: lineID)
+    }
+
+    private func addLine() {
+        model.beginNewLine()
+        lineEditor = DividirBoletaLineEditorTarget(lineID: model.lineDraft.lineID, isNew: true)
+    }
+
+    private func deletePendingLine() {
+        guard let deletedLineID else { return }
+        self.deletedLineID = nil
+        model.delete([deletedLineID])
+    }
+
+    // MARK: - Moneda
+
+    private var currencyRow: some View {
+        Button {
+            currencyPick = CurrencyCode(rawValue: model.effectiveCurrency) ?? currencyPick
+            showCurrencyPicker = true
+        } label: {
+            // Con texto muy grande no caben en una línea: el código, debajo.
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    currencyTitle
+                    Spacer(minLength: DS.Spacing.sm)
+                    currencyValue
+                }
+                VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+                    currencyTitle
+                    currencyValue
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("dividir_boleta_currency")
+    }
+
+    private var currencyTitle: some View {
+        Text(L10n.Account.currency)
+            .font(DS.Typography.body)
+            .foregroundStyle(Color.primary)
+    }
+
+    private var currencyValue: some View {
+        HStack {
+            Text(model.effectiveCurrency)
+                .font(DS.Typography.subheadline)
+                .foregroundStyle(.secondary)
+            Image(systemName: "chevron.up.chevron.down")
+                .font(DS.Typography.caption)
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+        }
     }
 
     /// «Entre todos» o «12 de 13 · Iguales».
@@ -288,6 +366,8 @@ enum DividirBoletaExtraEditorTarget: Identifiable, Hashable {
 /// Qué línea abre su hoja.
 struct DividirBoletaLineEditorTarget: Identifiable, Hashable {
     let lineID: UUID
+    /// La abrió «Agregar línea».
+    var isNew = false
     var id: UUID { lineID }
 }
 
@@ -347,16 +427,27 @@ struct DividirBoletaItemRow: View, Equatable {
         let _ = DividirBoletaRenderProbe.countRowBody()
         #endif
         VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(line.description)
-                    .font(DS.Typography.body)
-                    .foregroundStyle(Color.primary)
-                Spacer(minLength: DS.Spacing.sm)
-                Text(amountText)
-                    .font(DS.Typography.subheadline)
-                    .foregroundStyle(.secondary)
-                    .monospacedDigit()
+            Button(action: onOpen) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(line.description)
+                        .font(DS.Typography.body)
+                        .foregroundStyle(Color.primary)
+                        .multilineTextAlignment(.leading)
+                    Spacer(minLength: DS.Spacing.sm)
+                    Text(amountText)
+                        .font(DS.Typography.subheadline)
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                    Image(systemName: "pencil")
+                        .font(DS.Typography.caption)
+                        .foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
+                }
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.borderless)
+            .accessibilityHint(L10n.DividirBoleta.lineEditHint)
+            .accessibilityIdentifier("dividir_boleta_edit_line_\(line.description)")
             if isCustom {
                 Button(action: onOpen) {
                     DividirBoletaWhoChip(text: whoText, flagged: line.needsReview)

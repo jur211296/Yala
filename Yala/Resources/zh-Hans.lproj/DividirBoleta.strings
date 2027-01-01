@@ -11,6 +11,33 @@
 "dividirBoleta.entry.hint" = "可以和任何人分摊，即使对方不用 Yala。只记录你自己的那份。";
 "dividirBoleta.entry.hintGroups" = "无需创建群组，和任何人。";
 "dividirBoleta.source.subtitle" = "拍下账单，或从照片或文件中选择。";
+
+/* Boleta sin foto (YAL-942): foto, dictar o escribir, y la línea con nombre y monto */
+"dividirBoleta.origin.question" = "你想怎么录入账单？";
+"dividirBoleta.origin.photo" = "照片";
+"dividirBoleta.origin.dictate" = "口述";
+"dividirBoleta.origin.dictateHint" = "说出每样东西和价格。";
+"dividirBoleta.origin.write" = "手动输入";
+"dividirBoleta.origin.writeHint" = "逐条添加明细。";
+"dividirBoleta.dictated.title" = "口述的账单";
+"dividirBoleta.dictated.pending" = "点按“分摊”后 Yala 会整理出明细";
+"dividirBoleta.dictated.again" = "重新口述";
+"dividirBoleta.dictated.section" = "你说的内容";
+"dividirBoleta.dictated.footer" = "分摊前可以先改好。";
+"dividirBoleta.dictated.hint" = "说出每样东西和价格，也可以说谁来付。";
+"dividirBoleta.dictated.reading" = "正在读取你说的内容…";
+"dividirBoleta.written.title" = "手动输入的账单";
+"dividirBoleta.written.detail" = "在下一个页面填写明细";
+"dividirBoleta.written.next" = "填写明细";
+"dividirBoleta.line.add" = "添加明细";
+"dividirBoleta.line.newTitle" = "新明细";
+"dividirBoleta.line.product" = "商品";
+"dividirBoleta.line.productExample" = "例如：披萨";
+"dividirBoleta.line.price" = "金额";
+"dividirBoleta.line.saveAndAdd" = "保存并再添加一条";
+"dividirBoleta.line.editHint" = "点按可更改名称、金额或付款人。";
+"dividirBoleta.line.emptyFooter" = "添加每样东西和它的金额。";
+
 "dividirBoleta.who.photo" = "账单照片";
 "dividirBoleta.who.photoPending" = "点按“分摊”后 Yala 会读取";
 "dividirBoleta.who.photoRead" = "已读取 ✓";

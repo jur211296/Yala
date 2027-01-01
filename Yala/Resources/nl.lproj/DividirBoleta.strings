@@ -11,6 +11,33 @@
 "dividirBoleta.entry.hint" = "Deel met iedereen, ook zonder Yala. Je legt alleen jouw deel vast.";
 "dividirBoleta.entry.hintGroups" = "Zonder groep, met iedereen.";
 "dividirBoleta.source.subtitle" = "Maak een foto van de rekening of kies hem uit je foto's of bestanden.";
+
+/* Boleta sin foto (YAL-942): foto, dictar o escribir, y la línea con nombre y monto */
+"dividirBoleta.origin.question" = "Hoe wil je de rekening invoeren?";
+"dividirBoleta.origin.photo" = "Foto";
+"dividirBoleta.origin.dictate" = "Dicteren";
+"dividirBoleta.origin.dictateHint" = "Noem elk product met de prijs.";
+"dividirBoleta.origin.write" = "Typen";
+"dividirBoleta.origin.writeHint" = "Voeg de regels een voor een toe.";
+"dividirBoleta.dictated.title" = "Gedicteerde rekening";
+"dividirBoleta.dictated.pending" = "Yala maakt de regels als je op Verdelen tikt";
+"dividirBoleta.dictated.again" = "Opnieuw dicteren";
+"dividirBoleta.dictated.section" = "Wat je hebt gezegd";
+"dividirBoleta.dictated.footer" = "Pas aan wat nodig is voordat je verdeelt.";
+"dividirBoleta.dictated.hint" = "Noem elk product met de prijs en, als je wilt, wie het betaalt.";
+"dividirBoleta.dictated.reading" = "Je dictaat wordt gelezen…";
+"dividirBoleta.written.title" = "Getypte rekening";
+"dividirBoleta.written.detail" = "De regels komen op het volgende scherm";
+"dividirBoleta.written.next" = "Regels typen";
+"dividirBoleta.line.add" = "Regel toevoegen";
+"dividirBoleta.line.newTitle" = "Nieuwe regel";
+"dividirBoleta.line.product" = "Product";
+"dividirBoleta.line.productExample" = "Bijv. pizza";
+"dividirBoleta.line.price" = "Bedrag";
+"dividirBoleta.line.saveAndAdd" = "Bewaar en voeg nog een toe";
+"dividirBoleta.line.editHint" = "Tik om de naam, het bedrag of wie betaalt te wijzigen.";
+"dividirBoleta.line.emptyFooter" = "Voeg elk product met het bedrag toe.";
+
 "dividirBoleta.who.photo" = "Foto van de rekening";
 "dividirBoleta.who.photoPending" = "Yala leest hem als je op Verdelen tikt";
 "dividirBoleta.who.photoRead" = "Gelezen ✓";

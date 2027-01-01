@@ -11,6 +11,33 @@
 "dividirBoleta.entry.hint" = "Yalaを使っていない人とも割り勘できます。記録するのは自分の分だけ。";
 "dividirBoleta.entry.hintGroups" = "グループを作らずに、誰とでも。";
 "dividirBoleta.source.subtitle" = "レシートを撮影するか、写真やファイルから選びます。";
+
+/* Boleta sin foto (YAL-942): foto, dictar o escribir, y la línea con nombre y monto */
+"dividirBoleta.origin.question" = "レシートの入力方法を選んでください";
+"dividirBoleta.origin.photo" = "写真";
+"dividirBoleta.origin.dictate" = "音声入力";
+"dividirBoleta.origin.dictateHint" = "商品と値段を順に話します。";
+"dividirBoleta.origin.write" = "手入力";
+"dividirBoleta.origin.writeHint" = "明細を1つずつ追加します。";
+"dividirBoleta.dictated.title" = "音声で入力したレシート";
+"dividirBoleta.dictated.pending" = "「割り勘する」をタップすると明細を作成します";
+"dividirBoleta.dictated.again" = "もう一度話す";
+"dividirBoleta.dictated.section" = "話した内容";
+"dividirBoleta.dictated.footer" = "割り勘する前に、必要なところを直せます。";
+"dividirBoleta.dictated.hint" = "商品と値段を話してください。誰が払うかも一緒に言えます。";
+"dividirBoleta.dictated.reading" = "話した内容を読み取り中…";
+"dividirBoleta.written.title" = "手入力のレシート";
+"dividirBoleta.written.detail" = "明細は次の画面で入力します";
+"dividirBoleta.written.next" = "明細を入力";
+"dividirBoleta.line.add" = "明細を追加";
+"dividirBoleta.line.newTitle" = "新しい明細";
+"dividirBoleta.line.product" = "商品";
+"dividirBoleta.line.productExample" = "例：ピザ";
+"dividirBoleta.line.price" = "金額";
+"dividirBoleta.line.saveAndAdd" = "保存してもう1つ追加";
+"dividirBoleta.line.editHint" = "タップして名前、金額、払う人を変更します。";
+"dividirBoleta.line.emptyFooter" = "商品ごとに金額を追加してください。";
+
 "dividirBoleta.who.photo" = "レシートの写真";
 "dividirBoleta.who.photoPending" = "「割り勘する」をタップすると読み取ります";
 "dividirBoleta.who.photoRead" = "読み取り済み ✓";

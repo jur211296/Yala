@@ -11,6 +11,33 @@
 "dividirBoleta.entry.hint" = "Podziel z kimkolwiek, nawet bez Yali. Zapisujesz tylko swoją część.";
 "dividirBoleta.entry.hintGroups" = "Bez tworzenia grupy, z kimkolwiek.";
 "dividirBoleta.source.subtitle" = "Zrób zdjęcie rachunku albo wybierz je ze zdjęć lub plików.";
+
+/* Boleta sin foto (YAL-942): foto, dictar o escribir, y la línea con nombre y monto */
+"dividirBoleta.origin.question" = "Jak chcesz wprowadzić rachunek?";
+"dividirBoleta.origin.photo" = "Zdjęcie";
+"dividirBoleta.origin.dictate" = "Podyktuj";
+"dividirBoleta.origin.dictateHint" = "Podaj każdy produkt z ceną.";
+"dividirBoleta.origin.write" = "Wpisz";
+"dividirBoleta.origin.writeHint" = "Dodawaj pozycje jedna po drugiej.";
+"dividirBoleta.dictated.title" = "Podyktowany rachunek";
+"dividirBoleta.dictated.pending" = "Yala przygotuje pozycje po dotknięciu Podziel";
+"dividirBoleta.dictated.again" = "Podyktuj ponownie";
+"dividirBoleta.dictated.section" = "Podyktowany tekst";
+"dividirBoleta.dictated.footer" = "Przed podziałem popraw, co trzeba.";
+"dividirBoleta.dictated.hint" = "Podaj każdy produkt z ceną i, jeśli chcesz, kto za niego płaci.";
+"dividirBoleta.dictated.reading" = "Odczytuję dyktowanie…";
+"dividirBoleta.written.title" = "Wpisany rachunek";
+"dividirBoleta.written.detail" = "Pozycje dodasz na następnym ekranie";
+"dividirBoleta.written.next" = "Wpisz pozycje";
+"dividirBoleta.line.add" = "Dodaj pozycję";
+"dividirBoleta.line.newTitle" = "Nowa pozycja";
+"dividirBoleta.line.product" = "Produkt";
+"dividirBoleta.line.productExample" = "Np. pizza";
+"dividirBoleta.line.price" = "Kwota";
+"dividirBoleta.line.saveAndAdd" = "Zapisz i dodaj kolejną";
+"dividirBoleta.line.editHint" = "Dotknij, aby zmienić nazwę, kwotę lub płacącego.";
+"dividirBoleta.line.emptyFooter" = "Dodaj każdy produkt z kwotą.";
+
 "dividirBoleta.who.photo" = "Zdjęcie rachunku";
 "dividirBoleta.who.photoPending" = "Yala odczyta je po dotknięciu Podziel";
 "dividirBoleta.who.photoRead" = "Odczytano ✓";

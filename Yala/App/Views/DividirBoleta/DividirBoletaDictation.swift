@@ -10,8 +10,22 @@
 //  personales. La transcripción va con la tarea de recibos (`receipt.transcribe`), del cupo diario de Grupos: gratis,
 //  sin chequeo Pro (Jürgen, 29-nov-2026: todo Compartido es gratis).
 //
+//  La misma hoja dicta la boleta entera (YAL-942, `purpose: .wholeBill`): cambia la pista y qué se hace con el texto.
+//
 
 import SwiftUI
+
+/// Qué se dicta: cómo dividir una boleta que ya tiene foto, o la boleta entera.
+enum DividirBoletaDictationPurpose {
+    case howToSplit, wholeBill
+
+    var hint: String {
+        switch self {
+        case .howToSplit: L10n.DividirBoleta.voiceHint
+        case .wholeBill: L10n.DividirBoleta.dictatedHint
+        }
+    }
+}
 
 /// La grabación y la transcripción del dictado, sin vistas.
 @MainActor
@@ -59,7 +73,7 @@ final class DividirBoletaDictation {
     }
 
     /// «Listo»: para la grabación, la transcribe y entrega el texto.
-    func finish(language: VoiceLanguage, onText: @escaping (String) -> Void) {
+    func finish(language: VoiceLanguage, purpose: DividirBoletaDictationPurpose = .howToSplit, onText: @escaping (String) -> Void) {
         phase = .transcribing
         task = Task {
             #if DEBUG
@@ -70,7 +84,7 @@ final class DividirBoletaDictation {
                     return
                 }
                 phase = .idle
-                onText(Self.uiTestHeard)
+                onText(purpose == .wholeBill ? Self.uiTestHeardBill : Self.uiTestHeard)
                 return
             }
             #endif
@@ -122,11 +136,16 @@ final class DividirBoletaDictation {
     #if DEBUG
     /// Lo que «oye» el dictado con `-uitest-receipt-split`.
     static let uiTestHeard = "Martín pagó el lomo, la chicha entre todos y suma 10 % de propina"
+    /// La boleta entera: lo que después «lee» `DividirBoletaModel.uiTestBoletaResponse`.
+    static let uiTestHeardBill = "Ceviche 42 yo, lomo 48 Martín, ají 36 Carla, arroz con mariscos 45 Rocío y chicha 24 entre todos"
     #endif
 }
 
 /// La hoja del dictado: a media altura, ya escuchando al abrirse, como la voz de Grupos.
 struct DividirBoletaDictationSheet: View {
+    var purpose: DividirBoletaDictationPurpose = .howToSplit
+    /// «Apuntarlo a mano» tras un fallo. Sin él, cierra: el campo de texto está debajo.
+    var onWrite: (() -> Void)?
     let onText: (String) -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -161,7 +180,10 @@ struct DividirBoletaDictationSheet: View {
                         tryAgainTitle: L10n.Voice.recordAgain,
                         onTryAgain: { Task { await startListening() } },
                         onClose: { dismiss() },
-                        onManualEntry: { dismiss() },
+                        onManualEntry: {
+                            onWrite?()
+                            dismiss()
+                        },
                         onSeePro: { showUpgrade = true },
                         onOpenSettings: GroupCaptureSystemSettings.open
                     )
@@ -199,7 +221,7 @@ struct DividirBoletaDictationSheet: View {
                 Text(L10n.Chat.listening)
                     .font(DS.Typography.title3)
                     .foregroundStyle(.thPrimaryText)
-                Text(L10n.DividirBoleta.voiceHint)
+                Text(purpose.hint)
                     .font(DS.Typography.subheadline)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -230,7 +252,7 @@ struct DividirBoletaDictationSheet: View {
                     identifier: "dividir_boleta_dictation_done"
                 ) {
                     stopLivePreview()
-                    dictation.finish(language: appPreferences.voiceLanguage) { text in
+                    dictation.finish(language: appPreferences.voiceLanguage, purpose: purpose) { text in
                         onText(text)
                         dismiss()
                     }

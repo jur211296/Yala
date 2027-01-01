@@ -72,15 +72,16 @@ toca:
 - **Nota:** Leído en las vistas del flujo; no se probó en el teléfono.
 - **Código iPhone:** `Yala/App/Views/Image/ImageSelectionView.swift:430-433`, `Yala/App/Views/DividirBoleta/DividirBoletaModel.swift:268-290`
 - **Código Web:** `webapp/src/client/app/DividirBoleta.tsx:416-440`, `webapp/src/client/app/DividirBoleta.tsx:459-476`, `webapp/src/client/app/DividirBoleta.tsx:575-578`, `webapp/src/client/app/DividirBoleta.tsx:526-540`
+- **Hecho el 1-ene-2027 (YAL-942):** al entrar se elige entre foto, dictar o escribir; los tres llegan a la misma lista, donde se agregan, corrigen y borran líneas y se elige la moneda. Capturas en `capturas/boleta-sin-foto-iphone/`.
 
-## Qué queda (30-dic-2026)
+## Qué queda (1-ene-2027)
 
-REG-58 está implementado. NUEVO-49 está hecho (opción C, YAL-941: `tickets/done/2026-12-30-audio-ya-grabado-iphone.md`). NUEVO-15 (opción A) y NUEVO-36 (opción B) están hechos (YAL-940: `tickets/done/2026-12-30-monto-y-favorito-iphone.md`). NUEVO-58 va en su propia sesión (YAL-942). Las propuestas: https://claude.ai/artifact/7aovhHYYKuUzvDG1bpucmz (privado).
+REG-58 está implementado. NUEVO-49 está hecho (opción C, YAL-941: `tickets/done/2026-12-30-audio-ya-grabado-iphone.md`). NUEVO-15 (opción A) y NUEVO-36 (opción B) están hechos (YAL-940: `tickets/done/2026-12-30-monto-y-favorito-iphone.md`). NUEVO-58 está hecho (opción A, YAL-942: `tickets/done/2026-12-30-boleta-sin-foto-iphone.md`). Las propuestas: https://claude.ai/artifact/7aovhHYYKuUzvDG1bpucmz (privado).
 
 - **NUEVO-15:** **hecho el 1-ene-2027.** Una fila con + y − sobre el teclado del iPhone.
 - **NUEVO-36:** **hecho el 1-ene-2027.** Deslizar a la derecha un favorito completo muestra «Registrar», con «Deshacer».
 - **NUEVO-49:** **hecho el 31-dic-2026.** «Elegir un audio» en la hoja de voz y recibir notas de voz desde «Compartir».
-- **NUEVO-58:** elegir al entrar entre foto, dictar o escribir; los tres llegan a la misma lista de líneas.
+- **NUEVO-58:** **hecho el 1-ene-2027.** Al entrar se elige entre foto, dictar o escribir; los tres llegan a la misma lista de líneas.
 
 ## Cómo se sabe que está listo
 

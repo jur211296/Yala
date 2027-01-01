@@ -1,0 +1,19 @@
+{
+  "scenarioIDs": [
+    "BOLETA-SIN-FOTO-DICTAR",
+    "BOLETA-SIN-FOTO-ESCRIBIR",
+    "BOLETA-LINEA-AGREGAR-CORREGIR-BORRAR"
+  ],
+  "coverage": "xcuitest:YalaUITests/BoletaSinFotoIphone/BoletaSinFotoUITests + unit:YalaTests/BoletaSinFotoIphone/BoletaSinFotoTests — 2027-01-01 (YAL-942): al entrar se ven Foto, Dictar y Escribir; los tres llegan a la misma lista; las líneas se agregan, se corrigen y se borran, se elige la moneda sin convertir los montos, y los céntimos cuadran. El micrófono y la lectura con IA se imitan: sin medir contra el modelo real.",
+  "lastVerified": "2027-01-01",
+  "codeGlobs": [
+    "Yala/App/Logic/DividirBoleta/DividirBoletaLogic.swift",
+    "Yala/App/Views/DividirBoleta/DividirBoletaDictation.swift",
+    "Yala/App/Views/DividirBoleta/DividirBoletaFlowView.swift",
+    "Yala/App/Views/DividirBoleta/DividirBoletaLineaSheet.swift",
+    "Yala/App/Views/DividirBoleta/DividirBoletaModel.swift",
+    "Yala/App/Views/DividirBoleta/DividirBoletaReviewStep.swift",
+    "Yala/App/Views/DividirBoleta/DividirBoletaSteps.swift",
+    "Yala/Utils/L10n+BoletaSinFoto.swift"
+  ]
+}
