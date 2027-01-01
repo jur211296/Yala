@@ -4,16 +4,19 @@ Propuesta P5 de verificación (17-nov-2026, aprobada por Jürgen: «Apliquemos t
 sesión al mes cuenta qué bugs llegaron a la rama de trabajo y otro PR tuvo que arreglar, dice qué gate los habría
 parado, propone ítems para la checklist de confiabilidad y poda lo que ya no sirve. La primera revisión
 (3 al 17-nov) está en [`escapes/2026-11.md`](escapes/2026-11.md), la segunda (18-nov al 4-dic) en
-[`escapes/2026-12.md`](escapes/2026-12.md); esta página es el método para que la siguiente lo haga igual.
+[`escapes/2026-12.md`](escapes/2026-12.md), la tercera (5-dic al 1-ene) en
+[`escapes/2027-01.md`](escapes/2027-01.md); esta página es el método para que la siguiente lo haga igual.
 
 **Quién y cuándo.** Frank, una sesión al mes; puede ir con la planificación de los viernes. La ventana es
-del día siguiente a la revisión anterior hasta hoy. El resultado es un PR a la rama de trabajo con
+del día siguiente a la revisión anterior hasta hoy, **más lo que aterrizó ese último día después del commit que se
+midió**: cada revisión escribe ese commit y la siguiente parte de él (el 4-dic se quedaron fuera 18 PRs). El resultado
+es un PR a la rama de trabajo con
 `docs/verificacion/escapes/AAAA-MM.md`, el artifact con las propuestas y, si toca, la poda.
 
 ## Vocabulario
 
 - **Rama de trabajo**: la rama por defecto del remoto (`origin/HEAD`): `2.3` hasta el 2-dic-2026, `2.3.1`
-  después. Ver «Ramas de versión que cambian».
+  hasta el 9-dic y `2.4` después. Ver «Ramas de versión que cambian».
 - **Aterrizaje**: cada commit de la rama de trabajo por primer padre (`git log --first-parent`). Es un merge
   de PR, un squash o un commit directo.
 - **Arreglo**: commit `fix…` (commits convencionales) dentro de un aterrizaje de la ventana.
@@ -35,7 +38,7 @@ del día siguiente a la revisión anterior hasta hoy. El resultado es un PR a la
 | Cuántos PRs de arreglo declaran su origen | la línea `con línea Origen: X de N` de la misma salida | cuerpo de los PRs (sin comentarios HTML: la plantilla trae ejemplos dentro de uno) |
 | Qué ítems de la checklist habrían saltado en el PR de origen | `python3 -I qa/scripts/checklist-elegir.py --rango <merge>^1..<merge> --reglas origin/<rama de trabajo> --formato json` sobre cada origen | el diff del origen |
 | Último disparo de cada ítem | `python3 -I docs/verificacion/escapes/ultimo_disparo.py --dias 90` | el selector de la rama de trabajo sobre cada aterrizaje de los últimos 90 días |
-| Rojos de interfaz que llegaron a la rama de trabajo | los tickets de las tandas de la nocturna (`tickets/*/…ui-tests-rojos…`) y `gh run list --workflow QA --event schedule` | el script no los ve: se arreglan con `test(…)`, no con `fix(…)` |
+| Rojos de interfaz que llegaron a la rama de trabajo | los tickets de las tandas de la nocturna (`tickets/*/…ui-tests-rojos…`) y `gh run list --workflow QA --event workflow_dispatch` | el script no los ve: se arreglan con `test(…)`, no con `fix(…)`. La nocturna la lanza el vigilante; el `schedule` es un respaldo que se salta la interfaz y sale verde. Una tanda con fallos también sale verde: cuenta los de su aviso «Tanda N: … fallaron» |
 | Rescates de pruebas inestables | resumen del job `tests` («Rescate fuera de cuarentena») | `qa/cuarentena.json` y los logs de CI |
 
 **El blame se equivoca, y hay que mirarlo.** En la primera revisión, de 90 escapes, la atribución se
@@ -63,7 +66,8 @@ versión que se cierra se mergea a `1.0` y se borra. Lo que se aprendió en la r
   `1.0`, que el script salta (ya estaban en `1.0` al aterrizar) y se miden con `--rama origin/1.0`. En esa
   pasada se excluye el merge que cerró la versión en `1.0` (`--excluir-pr`), que trae todos sus arreglos.
 - **Un hotfix con gemelo** (el mismo arreglo en `1.0` y en la rama de trabajo, dos PRs) cuenta una vez: en
-  la rama de trabajo, que es donde vive el código que sigue.
+  la rama de trabajo, que es donde vive el código que sigue. Igual un mismo arreglo repetido en varios PRs.
+- **Un PR de integración** trae otros PRs dentro: si el origen viaja en el mismo aterrizaje, es `mismo-pr`.
 
 ## Cómo se juzga cada escape
 
