@@ -1,0 +1,21 @@
+/* «Mi parte» de un gasto con devoluciones (propuesta E, pieza 8). */
+
+"devolucion.miParte.titulo" = "我的份额";
+"devolucion.miParte.monto %@" = "我的份额 %@";
+"devolucion.miParte.pagado" = "支付总额";
+"devolucion.miParte.pagadoCon %@" = "用%@支付的总额";
+"devolucion.miParte.devuelto" = "已退还给你";
+"devolucion.miParte.una" = "1 笔退款";
+"devolucion.miParte.varias %d" = "%d 笔退款";
+"devolucion.miParte.deMas %@" = "退还给你的金额比你支付的多 %@。";
+"devolucion.miParte.cuentaEn %1$@ %2$@" = "计入%1$@的只有你的份额（%2$@）。";
+"devolucion.miParte.delGasto" = "所属支出";
+"devolucion.miParte.baja %@" = "会减少你在这笔支出中的份额（%@）。不计入收入。";
+"devolucion.miParte.quitar" = "从这笔支出中移除";
+"devolucion.miParte.quitar.pregunta" = "从这笔支出中移除？";
+"devolucion.miParte.quitar.mensaje %@" = "它会作为收入保留在“%@”中。你的余额不变。";
+"devolucion.miParte.quitar.boton" = "移除";
+"devolucion.miParte.fallo" = "无法移除。请重试。";
+"devolucion.miParte.de %@" = "%@的退款";
+"devolucion.miParte.otra" = "要再添加一笔，请记录收入并选择这笔支出。";
+"devolucion.miParte.tipo" = "退款";

@@ -1,0 +1,21 @@
+/* «Mi parte» de un gasto con devoluciones (propuesta E, pieza 8). */
+
+"devolucion.miParte.titulo" = "Mijn deel";
+"devolucion.miParte.monto %@" = "Mijn deel %@";
+"devolucion.miParte.pagado" = "Totaal betaald";
+"devolucion.miParte.pagadoCon %@" = "Totaal betaald met %@";
+"devolucion.miParte.devuelto" = "Teruggekregen";
+"devolucion.miParte.una" = "1 terugbetaling";
+"devolucion.miParte.varias %d" = "%d terugbetalingen";
+"devolucion.miParte.deMas %@" = "Je kreeg %@ meer terug dan je hebt betaald.";
+"devolucion.miParte.cuentaEn %1$@ %2$@" = "Jouw deel is wat telt in %1$@ (%2$@).";
+"devolucion.miParte.delGasto" = "Van uitgave";
+"devolucion.miParte.baja %@" = "Verlaagt jouw deel van die uitgave (%@). Telt niet als inkomen.";
+"devolucion.miParte.quitar" = "Van deze uitgave verwijderen";
+"devolucion.miParte.quitar.pregunta" = "Van deze uitgave verwijderen?";
+"devolucion.miParte.quitar.mensaje %@" = "Blijft als inkomen in ‘%@’. Je saldo verandert niet.";
+"devolucion.miParte.quitar.boton" = "Verwijderen";
+"devolucion.miParte.fallo" = "Verwijderen is niet gelukt. Probeer het opnieuw.";
+"devolucion.miParte.de %@" = "voor %@";
+"devolucion.miParte.otra" = "Wil je er nog een toevoegen? Leg het inkomen vast en kies deze uitgave.";
+"devolucion.miParte.tipo" = "Terugbetaling";

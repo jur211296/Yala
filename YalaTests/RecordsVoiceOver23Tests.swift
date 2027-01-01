@@ -57,8 +57,8 @@ struct RecordRowAccessibilityDateTests {
     @Test("En el modo duplicados la fecha no se lee dos veces")
     func duplicatesMode_doesNotRepeatTheDate() throws {
         let view = try RecordsVoiceOver23Source.code("Yala/App/Views/Records/Components/RecordRowView.swift")
-        #expect(view.contains(".accessibilityLabel(accessibilityDescription)"))
-        #expect(!view.contains("\"\\(accessibilityDescription), \\($0)\""))
+        #expect(view.contains(".accessibilityLabel(accessibilityDescription(papel))"))
+        #expect(!view.contains("\"\\(accessibilityDescription(papel)), \\($0)\""))
     }
 }
 

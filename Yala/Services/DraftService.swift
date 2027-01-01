@@ -9,6 +9,7 @@
 import Foundation
 import OSLog
 import SwiftData
+import SwiftUI
 import WidgetKit
 
 // MARK: - DraftService Implementation
@@ -267,6 +268,11 @@ final class DraftService {
         currencyConverter: CurrencyConverter,
         splitLines: [GroupSplitLinesRecipe.Line]? = nil
     ) throws -> TransactionItem {
+        // Con el gasto elegido en la Bandeja, aprobarlo por otro camino («Apuntarlo ahora») también lo une.
+        if let gasto = Self.gastoApuntado(de: draft, in: try requireContext()) {
+            guard !DraftFutureDateLogic.isFuture(draft.effectiveDate) else { throw DraftServiceError.futureDateNotAllowed }
+            return try approveDraftAsRefund(draft, of: gasto, currencyConverter: currencyConverter)
+        }
         // Antes de aprobar: el borrador se borra al aprobarlo, y leer un `@Model` borrado aborta.
         let createsAnOwnRecord = Self.approvalCreatesAnOwnRecord(draft)
         let keys = Self.draftKeys([draft])
@@ -1082,6 +1088,77 @@ final class DraftService {
         }
     }
 
+    // MARK: - Devolución de un gasto (propuesta E, pieza 7)
+
+    /// Guarda el ingreso de la Bandeja como devolución de `gasto`, en la cuenta donde llegó y con la categoría del gasto.
+    /// El ingreso, su unión y el borrador van en un solo guardado: o queda todo, o nada. El editor escribe antes nota,
+    /// monto, fecha, cuenta y etiquetas en el borrador.
+    @discardableResult
+    func approveDraftAsRefund(
+        _ draft: InboxDraft, of gasto: TransactionItem, currencyConverter: CurrencyConverter
+    ) throws -> TransactionItem {
+        let context = try requireContext()
+        // Antes de tocar nada: el gasto pudo borrarse o cambiar en otro teléfono con el editor abierto.
+        guard !gasto.isDeleted, gasto.modelContext != nil,
+              DevolucionesService.puedeRecibirDevoluciones(gasto, context: context) else {
+            throw DevolucionesService.Fallo.noEsUnGasto
+        }
+        guard let account = draft.account else { throw DraftServiceError.missingAccount }
+        guard let amount = draft.amount, amount > 0 else { throw DraftServiceError.missingAmount }
+
+        let preferredCode = CurrencyDefaults.currentPreferred
+        let outcome = currencyConverter.convertChecked(
+            Decimal(amount), from: account.currencyCode, to: preferredCode, on: draft.effectiveDate, context: context)
+        let inPreferred = (outcome.amount as NSDecimalNumber).doubleValue
+        let transaction = TransactionItem(date: draft.effectiveDate, amount: amount, currencyCode: account.currencyCode)
+        transaction.note = draft.note.isEmpty ? nil : draft.note
+        transaction.exchangeRate = abs(inPreferred / amount)
+        transaction.amountInPreferredCurrency = inPreferred
+        transaction.preferredCurrencyCode = preferredCode
+        transaction.isExchangeRateProvisional = !outcome.quality.isExact
+
+        var tags: [Tag] = []
+        if let tagIDs = draft.resolvedTagIDs(scheduleBackfill: true), !tagIDs.isEmpty {
+            do {
+                tags = try TagResolver.fetch(ids: tagIDs, in: context)
+            } catch {
+                #if DEBUG
+                print("DraftService: approveDraftAsRefund tag fetch error: \(error)")
+                #endif
+            }
+        }
+
+        let keys = Self.draftKeys([draft])
+        do {
+            AltaDeMovimiento.insertar(
+                transaction, cuenta: account, categoria: gasto.category, subcategoria: gasto.subcategory,
+                etiquetas: tags, en: context)
+            try DevolucionesService.unir(transaction, con: gasto, context: context)
+            // El gasto sigue apuntado: si la persona borra el registro y reabre este ingreso, vuelve con él.
+            Self.apuntarGasto(gasto, en: draft)
+            draft.chosenGroupID = nil
+            draft.status = .approved
+            draft.approvedTransaction = transaction
+            draft.updatedAt = Date.now
+            // La memoria de comercios no aprende nada: quien devuelve no es un comercio de esa categoría.
+            cacheDisplayValues(draft)
+            draft.cachedSubcategoryName = DevolucionesEIngresoText.nombre(de: TarjetaDevolucionView.nombre(de: gasto))
+            draft.cachedCategoryColorHex = Color.incomeAmountLightHex
+            draft.cachedSubcategoryIcon = "arrow.uturn.backward"
+            ScheduledPaymentDraftService.handleDraftApproved(draft: draft, context: context)
+            try context.save()
+        } catch {
+            context.rollback()
+            throw error
+        }
+        NewUserMetrics.created(.firstExpense)
+        WidgetDataCache.updateCache(context: context)
+        SessionState.shared.incrementDataVersion()
+        clearNotices(ofDraftKeys: keys)
+        closeLiveCards(ofDraftKeys: keys, approved: true)
+        return transaction
+    }
+
     // MARK: - Reject Operations
 
     func rejectDraft(_ draft: InboxDraft) throws {
@@ -1413,6 +1490,8 @@ final class DraftService {
 
         for draft in drafts where !draft.isSettlementAmountChangeNotice {
             draft.subcategory = subcategory
+            // Elegir una categoría es soltar el gasto, también en lote.
+            if draft.tieneGastoApuntado { Self.apuntarGasto(nil, en: draft) }
             draft.updatedAt = Date.now
             updateNeedsUserInput(draft)
         }

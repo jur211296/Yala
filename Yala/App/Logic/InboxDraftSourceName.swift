@@ -7,6 +7,7 @@
 //
 
 import Foundation
+import SwiftData
 
 extension InboxDraft {
     var sourceDisplayName: String {
@@ -99,6 +100,13 @@ extension InboxDraft {
 // MARK: - Lo que falta (UX 2.2 · L4-7)
 
 extension InboxDraft {
+    /// Lo que falta por elegir. A una devolución no le falta la subcategoría: la pone su gasto, mientras exista.
+    @MainActor
+    var camposQueFaltan: [String] {
+        guard let modelContext, DraftService.gastoApuntado(de: self, in: modelContext) != nil else { return needsUserInput }
+        return needsUserInput.filter { $0 != DraftInputRequirement.subcategory }
+    }
+
     /// El nombre de un dato que falta, como lo dice la fila de la Bandeja («Cuenta», «Subcategoría», «Sin monto»).
     static func localizedMissingField(_ field: String) -> String {
         switch field {
@@ -123,7 +131,7 @@ enum InboxSaveReadyLogic {
         guard !remaining.isEmpty else { return nil }
         var fields: [String] = []
         for draft in remaining {
-            for field in draft.needsUserInput where !fields.contains(field) {
+            for field in draft.camposQueFaltan where !fields.contains(field) {
                 fields.append(field)
             }
         }

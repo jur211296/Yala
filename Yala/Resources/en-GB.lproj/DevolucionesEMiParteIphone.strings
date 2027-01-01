@@ -1,0 +1,21 @@
+/* «Mi parte» de un gasto con devoluciones (propuesta E, pieza 8). */
+
+"devolucion.miParte.titulo" = "My share";
+"devolucion.miParte.monto %@" = "My share %@";
+"devolucion.miParte.pagado" = "Total paid";
+"devolucion.miParte.pagadoCon %@" = "Total paid with %@";
+"devolucion.miParte.devuelto" = "You got back";
+"devolucion.miParte.una" = "1 refund";
+"devolucion.miParte.varias %d" = "%d refunds";
+"devolucion.miParte.deMas %@" = "You got back %@ more than you paid.";
+"devolucion.miParte.cuentaEn %1$@ %2$@" = "Your share is what counts in %1$@ (%2$@).";
+"devolucion.miParte.delGasto" = "For expense";
+"devolucion.miParte.baja %@" = "It lowers your share of that expense (%@). It doesn’t count as income.";
+"devolucion.miParte.quitar" = "Remove from this expense";
+"devolucion.miParte.quitar.pregunta" = "Remove from this expense?";
+"devolucion.miParte.quitar.mensaje %@" = "It stays as income in ‘%@’. Your balance doesn’t change.";
+"devolucion.miParte.quitar.boton" = "Remove";
+"devolucion.miParte.fallo" = "Couldn’t remove it. Try again.";
+"devolucion.miParte.de %@" = "for %@";
+"devolucion.miParte.otra" = "To add another one, record the income and choose this expense.";
+"devolucion.miParte.tipo" = "Refund";

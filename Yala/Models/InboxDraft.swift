@@ -417,9 +417,11 @@ final class InboxDraft: Identifiable {
     ///
     /// Un borrador con un grupo guardado tampoco (decisión A de Jürgen del 4-dic-2026): deslizar lo registraría como gasto
     /// personal; su editor lo convierte en gasto del grupo (`BandejaGrupoGuardadoLogic.blocksQuickApproval`).
+    ///
+    /// Y un ingreso con el gasto elegido, tampoco: deslizar y el lote no unen nada (`tieneGastoApuntado`).
     var requiresApprovalForm: Bool {
         sourceType == .groupScheduledExpense || isSettlementAmountChangeNotice || isSplitLinesMismatchNotice
-            || BandejaGrupoGuardadoLogic.blocksQuickApproval(storedGroupID: chosenGroupID)
+            || BandejaGrupoGuardadoLogic.blocksQuickApproval(storedGroupID: chosenGroupID) || tieneGastoApuntado
     }
 
     // MARK: - Init

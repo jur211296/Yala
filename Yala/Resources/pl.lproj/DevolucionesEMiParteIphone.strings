@@ -1,0 +1,21 @@
+/* «Mi parte» de un gasto con devoluciones (propuesta E, pieza 8). */
+
+"devolucion.miParte.titulo" = "Mój udział";
+"devolucion.miParte.monto %@" = "Mój udział %@";
+"devolucion.miParte.pagado" = "Zapłacono łącznie";
+"devolucion.miParte.pagadoCon %@" = "Zapłacono łącznie: %@";
+"devolucion.miParte.devuelto" = "Zwrócono Ci";
+"devolucion.miParte.una" = "1 zwrot";
+"devolucion.miParte.varias %d" = "Zwroty: %d";
+"devolucion.miParte.deMas %@" = "Zwrócono Ci o %@ więcej, niż zapłacono.";
+"devolucion.miParte.cuentaEn %1$@ %2$@" = "W kategorii %1$@ liczy się tylko Twój udział (%2$@).";
+"devolucion.miParte.delGasto" = "Do wydatku";
+"devolucion.miParte.baja %@" = "Zmniejsza Twój udział w tym wydatku (%@). Nie liczy się jako dochód.";
+"devolucion.miParte.quitar" = "Usuń z tego wydatku";
+"devolucion.miParte.quitar.pregunta" = "Usunąć z tego wydatku?";
+"devolucion.miParte.quitar.mensaje %@" = "Zostanie jako dochód w „%@”. Twoje saldo się nie zmieni.";
+"devolucion.miParte.quitar.boton" = "Usuń";
+"devolucion.miParte.fallo" = "Nie udało się usunąć. Spróbuj ponownie.";
+"devolucion.miParte.de %@" = "za: %@";
+"devolucion.miParte.otra" = "Aby dodać kolejny, zapisz dochód i wybierz ten wydatek.";
+"devolucion.miParte.tipo" = "Zwrot";

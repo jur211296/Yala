@@ -1,0 +1,21 @@
+/* «Mi parte» de un gasto con devoluciones (propuesta E, pieza 8). */
+
+"devolucion.miParte.titulo" = "Mi parte";
+"devolucion.miParte.monto %@" = "Mi parte %@";
+"devolucion.miParte.pagado" = "Total pagado";
+"devolucion.miParte.pagadoCon %@" = "Total pagado con %@";
+"devolucion.miParte.devuelto" = "Te devolvieron";
+"devolucion.miParte.una" = "1 devolución";
+"devolucion.miParte.varias %d" = "%d devoluciones";
+"devolucion.miParte.deMas %@" = "Te devolvieron %@ más de lo que pagaste.";
+"devolucion.miParte.cuentaEn %1$@ %2$@" = "Tu parte es lo que cuenta en %1$@ (%2$@).";
+"devolucion.miParte.delGasto" = "Del gasto";
+"devolucion.miParte.baja %@" = "Baja tu parte de ese gasto (%@). No cuenta como ingreso.";
+"devolucion.miParte.quitar" = "Quitar de este gasto";
+"devolucion.miParte.quitar.pregunta" = "¿Quitar de este gasto?";
+"devolucion.miParte.quitar.mensaje %@" = "Queda como ingreso en «%@». Tu saldo no cambia.";
+"devolucion.miParte.quitar.boton" = "Quitar";
+"devolucion.miParte.fallo" = "No se pudo quitar. Inténtalo de nuevo.";
+"devolucion.miParte.de %@" = "de %@";
+"devolucion.miParte.otra" = "Para añadir otra, registra el ingreso y elige este gasto.";
+"devolucion.miParte.tipo" = "Devolución";

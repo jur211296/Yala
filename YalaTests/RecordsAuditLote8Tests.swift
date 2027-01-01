@@ -112,9 +112,9 @@ struct RecordsAuditLote8WiringTests {
     /// VoiceOver lee el importe en la moneda del registro, no en la preferida.
     @Test func rowAccessibility_usesTheRecordCurrency() throws {
         let code = Self.codeOnly(try Self.source("Yala/App/Views/Records/Components/RecordRowView.swift"))
-        #expect(code.contains(": appPreferences.currencyHablada(abs(record.amount), currencyCode: record.currencyCode)"))
-        #expect(code.contains("? appPreferences.currencyHablada(record.amount, currencyCode: record.currencyCode)"))
-        #expect(code.contains("kind: isBalanceAdjustment ? nil : kind.displayName"))
+        #expect(code.contains("isBalanceAdjustment ? record.amount : abs(record.amount), currencyCode: record.currencyCode)"))
+        // Ni un ajuste de saldo ni una devolución dicen «Gasto» o «Ingreso».
+        #expect(code.contains("kind: isBalanceAdjustment || papel?.gastoDevuelto != nil ? nil : kind.displayName"))
     }
 
     /// El mes del calendario no vuelve a `capitalized` (mayúscula en cada palabra).

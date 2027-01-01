@@ -1445,6 +1445,7 @@ final class DataWipeService {
         defaults.removeObject(forKey: InboxGroupDraftsHiddenHere.key)   // Gastos de grupo quitados de la Bandeja solo aquí
         defaults.removeObject(forKey: InboxSameExpenseDistinct.key)     // «Son distintos» y «Separar» de la Bandeja (solo aquí)
         defaults.removeObject(forKey: InboxPlannedDistinct.key)         // «No es ese pago» de la Bandeja (solo aquí)
+        defaults.removeObject(forKey: BandejaDevolucionMarca.key)       // El gasto elegido en un ingreso de la Bandeja (solo aquí)
         defaults.removeObject(forKey: BandejaIAParejas.key)             // Parejas que propuso la IA de la Bandeja (solo aquí)
         // El día en que se cerró «La IA puede ordenar estos cargos por ti» (lote nocturno D): tras vaciar, la Bandeja
         // empieza de cero y el aviso vuelve a ofrecerse, en los dos borrados (el que conserva los ajustes y el que no).

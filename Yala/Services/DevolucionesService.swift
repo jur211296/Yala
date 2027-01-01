@@ -176,11 +176,11 @@ enum DevolucionesService {
 
     // MARK: - Piezas
 
-    private static func esPositivaSinTipo(_ tx: TransactionItem) -> Bool {
+    static func esPositivaSinTipo(_ tx: TransactionItem) -> Bool {
         tx.amount > 0 && tx.balanceAdjustmentType == nil
     }
 
-    private static func elegirGasto(_ filas: [TransactionItem]) -> TransactionItem? {
+    static func elegirGasto(_ filas: [TransactionItem]) -> TransactionItem? {
         let candidatas = filas.filter { $0.balanceAdjustmentType == nil }
         let manda = BolsaDelGastoLogic.gastoQueManda(candidatas.map {
             BolsaDelGastoLogic.Fila(

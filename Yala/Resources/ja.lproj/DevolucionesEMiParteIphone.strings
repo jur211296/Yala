@@ -1,0 +1,21 @@
+/* «Mi parte» de un gasto con devoluciones (propuesta E, pieza 8). */
+
+"devolucion.miParte.titulo" = "自分の分";
+"devolucion.miParte.monto %@" = "自分の分 %@";
+"devolucion.miParte.pagado" = "支払い合計";
+"devolucion.miParte.pagadoCon %@" = "%@での支払い合計";
+"devolucion.miParte.devuelto" = "返金された額";
+"devolucion.miParte.una" = "返金1件";
+"devolucion.miParte.varias %d" = "返金%d件";
+"devolucion.miParte.deMas %@" = "支払った額より %@ 多く返金されました。";
+"devolucion.miParte.cuentaEn %1$@ %2$@" = "%1$@に計上されるのはあなたの分だけです（%2$@）。";
+"devolucion.miParte.delGasto" = "対象の支出";
+"devolucion.miParte.baja %@" = "この支出のあなたの分が減ります（%@）。収入には含まれません。";
+"devolucion.miParte.quitar" = "この支出から外す";
+"devolucion.miParte.quitar.pregunta" = "この支出から外しますか？";
+"devolucion.miParte.quitar.mensaje %@" = "「%@」の収入として残ります。残高は変わりません。";
+"devolucion.miParte.quitar.boton" = "外す";
+"devolucion.miParte.fallo" = "外せませんでした。もう一度お試しください。";
+"devolucion.miParte.de %@" = "%@の返金";
+"devolucion.miParte.otra" = "追加するには、収入を記録してこの支出を選びます。";
+"devolucion.miParte.tipo" = "返金";
