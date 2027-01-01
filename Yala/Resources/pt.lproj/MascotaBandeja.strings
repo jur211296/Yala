@@ -27,7 +27,7 @@
 "mascotaBandeja.pestanas.paraTi.verSugerencias" = "Ver sugestões";
 
 /* Bandeja: Yala IA explica, en primera persona, qué llega aquí. */
-"mascotaBandeja.pestanas.bandeja.explicacion" = "Aqui chega o que eu registrei por você: voz, fotos, Apple Pay e pagamentos que vencem. Revise e salve.";
+"mascotaBandeja.pestanas.bandeja.explicacion" = "Aqui chega o que eu registrei por você: voz, fotos, e-mail, Apple Pay e pagamentos que vencem. Revise e salve.";
 
 /* Bandeja vacía: Yala IA explica, en primera persona, qué llegará. */
 "mascotaBandeja.pestanas.bandeja.vacio" = "Aqui chega o que eu registrar por você: voz, fotos, e-mail, Apple Pay, Siri e pagamentos planejados.";

@@ -5,7 +5,7 @@
 import { deArea, type PorIdioma } from "./comun";
 
 const ES = {
-  tarjeta: "Apunta desde tu IA",
+  tarjeta: "Conecta tu IA",
   tarjetaTexto: "Dile a Claude, ChatGPT o Grok «apunta 25 de almuerzo» y llega aquí.",
   conectar: "Conectar",
   titulo: "Conecta tu IA",
@@ -38,7 +38,7 @@ const ES = {
 type Textos = typeof ES;
 
 const L_es_419: Textos = {
-  tarjeta: "Apunta desde tu IA",
+  tarjeta: "Conecta tu IA",
   tarjetaTexto: "Dile a Claude, ChatGPT o Grok «apunta 25 de almuerzo» y llega aquí.",
   conectar: "Conectar",
   titulo: "Conecta tu IA",
@@ -69,7 +69,7 @@ const L_es_419: Textos = {
 };
 
 const L_es_AR: Textos = {
-  tarjeta: "Apuntá desde tu IA",
+  tarjeta: "Conectá tu IA",
   tarjetaTexto: "Decile a Claude, ChatGPT o Grok «apuntá 25 de almuerzo» y llega aquí.",
   conectar: "Conectar",
   titulo: "Conectá tu IA",
@@ -100,7 +100,7 @@ const L_es_AR: Textos = {
 };
 
 const L_es_ES: Textos = {
-  tarjeta: "Apunta desde tu IA",
+  tarjeta: "Conecta tu IA",
   tarjetaTexto: "Dile a Claude, ChatGPT o Grok «apunta 25 de almuerzo» y llega aquí.",
   conectar: "Conectar",
   titulo: "Conecta tu IA",
@@ -131,7 +131,7 @@ const L_es_ES: Textos = {
 };
 
 const L_en: Textos = {
-  tarjeta: "Log from your AI",
+  tarjeta: "Connect your AI",
   tarjetaTexto: "Tell Claude, ChatGPT or Grok “log 25 for lunch” and it lands here.",
   conectar: "Connect",
   titulo: "Connect your AI",
@@ -162,7 +162,7 @@ const L_en: Textos = {
 };
 
 const L_en_GB: Textos = {
-  tarjeta: "Log from your AI",
+  tarjeta: "Connect your AI",
   tarjetaTexto: "Tell Claude, ChatGPT or Grok “log 25 for lunch” and it lands here.",
   conectar: "Connect",
   titulo: "Connect your AI",
@@ -193,7 +193,7 @@ const L_en_GB: Textos = {
 };
 
 const L_de: Textos = {
-  tarjeta: "Aus deiner KI eintragen",
+  tarjeta: "Verbinde deine KI",
   tarjetaTexto: "Sag Claude, ChatGPT oder Grok „trag 25 fürs Mittagessen ein“ und es landet hier.",
   conectar: "Verbinden",
   titulo: "Verbinde deine KI",
@@ -224,7 +224,7 @@ const L_de: Textos = {
 };
 
 const L_fr: Textos = {
-  tarjeta: "Note depuis ton IA",
+  tarjeta: "Connecte ton IA",
   tarjetaTexto: "Dis à Claude, ChatGPT ou Grok « note 25 pour le déjeuner » et ça arrive ici.",
   conectar: "Connecter",
   titulo: "Connecte ton IA",
@@ -255,7 +255,7 @@ const L_fr: Textos = {
 };
 
 const L_it: Textos = {
-  tarjeta: "Segna dalla tua IA",
+  tarjeta: "Collega la tua IA",
   tarjetaTexto: "Di’ a Claude, ChatGPT o Grok «segna 25 per il pranzo» e arriva qui.",
   conectar: "Collega",
   titulo: "Collega la tua IA",
@@ -286,7 +286,7 @@ const L_it: Textos = {
 };
 
 const L_ja: Textos = {
-  tarjeta: "AIから記録",
+  tarjeta: "AIを接続",
   tarjetaTexto: "Claude、ChatGPT、Grokに「ランチに25と記録して」と頼むと、ここに届きます。",
   conectar: "接続",
   titulo: "AIを接続",
@@ -317,7 +317,7 @@ const L_ja: Textos = {
 };
 
 const L_nl: Textos = {
-  tarjeta: "Noteer via je AI",
+  tarjeta: "Koppel je AI",
   tarjetaTexto: "Zeg tegen Claude, ChatGPT of Grok ‘noteer 25 voor lunch’ en het komt hier binnen.",
   conectar: "Koppelen",
   titulo: "Koppel je AI",
@@ -348,7 +348,7 @@ const L_nl: Textos = {
 };
 
 const L_pl: Textos = {
-  tarjeta: "Zapisuj przez AI",
+  tarjeta: "Połącz swoją AI",
   tarjetaTexto: "Powiedz Claude, ChatGPT lub Grok „zapisz 25 za obiad”, a trafi tutaj.",
   conectar: "Połącz",
   titulo: "Połącz swoją AI",
@@ -379,7 +379,7 @@ const L_pl: Textos = {
 };
 
 const L_pt: Textos = {
-  tarjeta: "Anote pela sua IA",
+  tarjeta: "Conecte sua IA",
   tarjetaTexto: "Diga ao Claude, ChatGPT ou Grok “anota 25 de almoço” e chega aqui.",
   conectar: "Conectar",
   titulo: "Conecte sua IA",
@@ -410,7 +410,7 @@ const L_pt: Textos = {
 };
 
 const L_pt_BR: Textos = {
-  tarjeta: "Anote pela sua IA",
+  tarjeta: "Conecte sua IA",
   tarjetaTexto: "Diga ao Claude, ChatGPT ou Grok “anota 25 de almoço” e chega aqui.",
   conectar: "Conectar",
   titulo: "Conecte sua IA",
@@ -441,7 +441,7 @@ const L_pt_BR: Textos = {
 };
 
 const L_pt_PT: Textos = {
-  tarjeta: "Aponta a partir da tua IA",
+  tarjeta: "Liga a tua IA",
   tarjetaTexto: "Diz ao Claude, ChatGPT ou Grok “aponta 25 de almoço” e chega aqui.",
   conectar: "Ligar",
   titulo: "Liga a tua IA",
@@ -472,7 +472,7 @@ const L_pt_PT: Textos = {
 };
 
 const L_zh_Hans: Textos = {
-  tarjeta: "用 AI 记账",
+  tarjeta: "连接你的 AI",
   tarjetaTexto: "对 Claude、ChatGPT 或 Grok 说“记一笔午餐 25”，就会出现在这里。",
   conectar: "连接",
   titulo: "连接你的 AI",

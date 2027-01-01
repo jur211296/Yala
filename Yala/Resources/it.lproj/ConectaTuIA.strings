@@ -45,7 +45,7 @@
 "conectaTuIA.disconnect.confirmTitle" = "Scollegare %@?";
 "conectaTuIA.disconnect.confirmBody" = "Smette subito di leggere e di segnare. Quello che hai già confermato resta in Yala.";
 "conectaTuIA.disconnect.failed" = "Impossibile scollegare. Riprova.";
-"conectaTuIA.inbox.title" = "Segna dalla tua IA";
+"conectaTuIA.inbox.title" = "Collega la tua IA";
 "conectaTuIA.inbox.message" = "Di’ a Claude, ChatGPT o Grok «segna 25 per il pranzo» e arriva qui.";
 "conectaTuIA.inbox.button" = "Collega";
 "conectaTuIA.filter.fromAI" = "Dalla tua IA";
