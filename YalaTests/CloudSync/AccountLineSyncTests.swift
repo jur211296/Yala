@@ -146,11 +146,11 @@ struct AccountLineSyncTests {
     @Test func capability_isCappedByWhatThisBuildUnderstands() {
         let restoreCapability = isolateCapability(backend: nil)
         defer { restoreCapability() }
-        SyncCapability.recordBackendManifestVersion(20)
-        #expect(SyncCapability.declaredLevel == SyncCapability.clientManifestVersion)
-        #expect(SyncCapability.declaredLevel == 20, "v20: la unión con las devoluciones (YAL-920); la v19 son las cuotas adelantadas")
         SyncCapability.recordBackendManifestVersion(21)
-        #expect(SyncCapability.declaredLevel == 20, "con el servidor en una versión que esta app no conoce, sigue pidiendo la v20")
+        #expect(SyncCapability.declaredLevel == SyncCapability.clientManifestVersion)
+        #expect(SyncCapability.declaredLevel == 21, "v21: lo que propuso Yala IA (YAL-937); la v20 es la unión con las devoluciones")
+        SyncCapability.recordBackendManifestVersion(22)
+        #expect(SyncCapability.declaredLevel == 21, "con el servidor en una versión que esta app no conoce, sigue pidiendo la v21")
     }
 
     @Test func capability_workerRolledBack_goesBackToV1() {
@@ -218,7 +218,7 @@ struct AccountLineSyncTests {
                                    "loan_annual_rate": 16, "loan_installment_count": 16, "loan_first_due_date": 16,
                                    "sale_total": 18, "sale_installment_count": 18, "sale_first_due_date": 18,
                                    "sale_counts_as": 18, "sale_person_zone_id": 18],
-            "inbox_drafts": ["join_record_raw": 11, "chosen_group_id": 13],
+            "inbox_drafts": ["join_record_raw": 11, "chosen_group_id": 13, "ai_suggestion_raw": 21],
             "budgets": ["limit_rule": 15, "limit_rule_percent": 15],
             // v17 (Metas 2.4): la tabla entera de las metas nace en la 17.
             "savings_goals": ["name": 17, "currency_code": 17, "movements_raw": 17, "account_ids_raw": 17,

@@ -31,6 +31,9 @@
  * De qué pago sale cada uno, con qué se unió y qué registro creó salen de `inbox_draft_links` (`web9_01`, YAL-821;
  * `bandejaLazos.ts`). Sin esa vista, los que salen de un pago o están unidos se enseñan solo para leer, no hay preguntas ni
  * acciones en Archivados, y Apple Pay y el correo del banco no avisan de duplicado, como antes.
+ *
+ * «Sugerido por Yala IA» sale del propio pendiente, `ai_suggestion_raw` (`qa/cloud/bandeja_2_4_sugerido_ia.sql`, YAL-937), que
+ * solo puede leer la web. Se pide aparte: sin la columna o sin el permiso, la marca sale de la preferencia, como antes.
  */
 import { NOT_DELETED, UpstreamError } from "../../../../shared-core/src/data";
 import { addDays, dayInZone, zonedDayStartUtc, type Day } from "../../../../shared-core/src/logic/dates";
@@ -538,7 +541,7 @@ function soloPedidas(f: FilaBorrador): FilaBorrador {
 type Apariencia = { icon_name?: string | null; color_hex?: string | null };
 
 /** `principal`: tu divisa, para un pendiente que no tiene ninguna. `null` si no se pudo leer. */
-function enriquecer(fila: FilaBorrador, lookup: Lookup | null, tz: string, principal: string | null, sugeridos?: string): Omit<Borrador, "gasto" | "unidoCon" | "yaRegistrado" | "enlazado" | "sePuede" | "pago" | "completar" | "archivo"> {
+function enriquecer(fila: FilaBorrador, lookup: Lookup | null, tz: string, principal: string | null, sugerido: Sugerido | null = null): Omit<Borrador, "gasto" | "unidoCon" | "yaRegistrado" | "enlazado" | "sePuede" | "pago" | "completar" | "archivo"> {
   const f = soloPedidas(fila);
   const importe = numero(f.amount);
   const ef = efectiva(f);
@@ -556,7 +559,7 @@ function enriquecer(fila: FilaBorrador, lookup: Lookup | null, tz: string, princ
     ...f,
     evidence: loQueLlego(f.evidence),
     digitos: pendiente ? digitosDe(f) : null,
-    sugerido: pendiente ? sugeridoDe(sugeridos, f.created_at) : null,
+    sugerido: pendiente ? sugerido : null,
     cuotas: pendiente ? (cuotasAlGuardar(f, (importe ?? 0) < 0, cuenta?.type)?.cuotas ?? null) : null,
     origen: origenDe(f.source_type_raw, f.evidence, importe != null),
     dia: Number.isFinite(ef) ? dayInZone(new Date(ef), tz) : null,
@@ -584,7 +587,27 @@ export interface Sugerido {
   cuenta: string | null;
   categoria: string | null;
 }
-/** La preferencia que sube el iPhone: los últimos 50, «instante:cuenta:subcategoría» separados por coma (`AvisoBancoSugeridos.swift`). */
+/** La marca que guarda el propio pendiente: «cuenta:subcategoría» (`AvisoBancoSugeridos.Marca.guardada`). */
+export function sugeridoGuardado(texto: string | null | undefined): Sugerido | null {
+  const [cuenta, categoria, ...resto] = (texto ?? "").split(":");
+  if (resto.length || categoria === undefined || !(cuenta || categoria)) return null;
+  return { cuenta: cuenta?.toLowerCase() || null, categoria: categoria.toLowerCase() || null };
+}
+
+/** Las marcas de los pendientes, por su id. Vacío si la nube aún no tiene la columna o no la deja leer. */
+async function sugeridosGuardados(ctx: ToolContext): Promise<Map<string, Sugerido>> {
+  const { rows } = await ctx.reader.all<{ sync_id: string; ai_suggestion_raw: string | null }>("inbox_drafts", [
+    ["select", "sync_id,ai_suggestion_raw"], NOT_DELETED, ["status_raw", "eq.pending"], ["ai_suggestion_raw", "not.is.null"], ["order", "sync_id.asc"],
+  ]);
+  const mapa = new Map<string, Sugerido>();
+  for (const r of rows) {
+    const s = sugeridoGuardado(r.ai_suggestion_raw);
+    if (s) mapa.set(r.sync_id.toLowerCase(), s);
+  }
+  return mapa;
+}
+
+/** Respaldo, para los pendientes sin la marca puesta. La preferencia que sube el iPhone: los últimos 50, «instante:cuenta:subcategoría» separados por coma (`AvisoBancoSugeridos.swift`). */
 export const SUGERIDOS_IA = "bandejaSugeridosIA";
 
 /** Lo que propuso la IA en el pendiente que nació en `creado`. El instante puede bailar un milisegundo al pasar por la nube. */
@@ -650,10 +673,14 @@ function divisaPrincipal(lookup: Lookup | null, prefs: Map<string, string> | nul
 
 /** Los pendientes de la Bandeja del iPhone, como los enseña el iPhone. */
 export async function pendientes(ctx: ToolContext, limite: number = TOPE): Promise<Bandeja> {
-  const [{ filas, parcial }, { tz, prefs }] = await Promise.all([leerBorradores(ctx, [["status_raw", "eq.pending"]], [], limite), zona(ctx)]);
+  const [{ filas, parcial }, { tz, prefs }, marcas] = await Promise.all([
+    leerBorradores(ctx, [["status_raw", "eq.pending"]], [], limite),
+    zona(ctx),
+    opcional(sugeridosGuardados(ctx), new Map<string, Sugerido>()),
+  ]);
   const lookup = parcial || filas.length === 0 ? null : await opcional(loadLookup(ctx), null as Lookup | null);
   const principal = divisaPrincipal(lookup, prefs);
-  const base = ordenar(filas).map((f) => enriquecer(f, lookup, tz, principal, prefs?.get(SUGERIDOS_IA)));
+  const base = ordenar(filas).map((f) => enriquecer(f, lookup, tz, principal, marcas.get(f.sync_id.toLowerCase()) ?? sugeridoDe(prefs?.get(SUGERIDOS_IA), f.created_at)));
 
   // Unidos: la vista de `web5_01`. Sin ella, ninguno.
   const ids = base.map((b) => b.sync_id);

@@ -29,6 +29,7 @@
 //  Y desde la v11 (2026-11-24), con lo que la Bandeja unió al llegar (`inbox_drafts.join_record_raw`).
 //  Y desde la v12 (2026-12-03), con la categoría que el grupo le puso a tu registro (`tx_items.subcategory_from_group_id`).
 //  Y desde la v13 (2026-12-04), con el grupo elegido de un borrador de la Bandeja (`inbox_drafts.chosen_group_id`).
+//  Y desde la v21 (YAL-937), con lo que propuso Yala IA en un pendiente (`inbox_drafts.ai_suggestion_raw`).
 //  Y desde la v14 (2026-12-06), con el logo del catálogo de un pago planificado (`scheduled_payments.brand_logo_id`).
 //  Y desde la v15 (2026-12-10), con la regla del límite de un presupuesto (`budgets.limit_rule` y `limit_rule_percent`).
 //  Y desde la v10 (2026-11-22), con el límite de una tarjeta de crédito (`accounts.credit_limit`).
@@ -460,6 +461,38 @@ extension CloudSyncEngine {
             reemitted += inputs.count
         }
 
+        // Lo que propuso Yala IA en un pendiente (v21, YAL-937), con el molde del grupo elegido.
+        let pendingAISuggestions = level >= SyncCapability.inboxAISuggestionSince
+            ? SyncCapability.suppressedInboxAISuggestions : []
+        if !pendingAISuggestions.isEmpty {
+            let drafts = try context.fetch(FetchDescriptor<InboxDraft>()).filter {
+                $0.syncID.map(pendingAISuggestions.contains) ?? false
+            }
+            let emission = EntityEmissionMap.inboxDraft
+            let groupedColumns = Set(emission.groupByColumn.keys)
+            let inputs: [SnapshotRowInput] = drafts.compactMap { draft in
+                guard let syncID = draft.syncID else { return nil }
+                return SnapshotRowInput(syncID: syncID, entityType: SyncEntityType.inboxDraft) { hlc in
+                    let result = DeltaEmitter.emit(model: draft, emission: emission,
+                                                   changedColumns: ["ai_suggestion_raw"], hlc: hlc,
+                                                   capabilityLevel: level)
+                    do {
+                        let fieldsJSON = try Canonc1Codec.encode(result.fields, groupedColumns: groupedColumns)
+                        return (fieldsJSON, self.encodeFieldHlcs(result.fieldHlcs))
+                    } catch {
+                        #if DEBUG
+                        print("CloudSyncEngine.applyCapabilityUpgrade: codec c1 rechazó el borrador: \(error)")
+                        #endif
+                        CloudSyncBreadcrumb.encodeRejected(entity: SyncEntityType.inboxDraft,
+                                                           reason: "inboxAISuggestionReemit:\(error)")
+                        return nil
+                    }
+                }
+            }
+            try enqueueSnapshotRows(inputs, context: context, now: now)
+            reemitted += inputs.count
+        }
+
         // La categoría que el grupo le puso a tu registro (v12, 2026-12-03), con el molde de la receta de líneas.
         let pendingFromGroup = level >= SyncCapability.subcategoryFromGroupSince
             ? SyncCapability.suppressedSubcategoriesFromGroup : []
@@ -771,6 +804,7 @@ extension CloudSyncEngine {
         SyncCapability.clearSuppressedInboxJoinRecords(pendingJoinRecords)
         SyncCapability.clearSuppressedSubcategoriesFromGroup(pendingFromGroup)
         SyncCapability.clearSuppressedInboxChosenGroups(pendingChosenGroups)
+        SyncCapability.clearSuppressedInboxAISuggestions(pendingAISuggestions)
         SyncCapability.clearSuppressedBrandLogos(pendingBrandLogos)
         SyncCapability.clearSuppressedInstallments(pendingInstallments)
         SyncCapability.clearSuppressedLoans(pendingLoans)

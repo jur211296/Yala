@@ -279,9 +279,9 @@ describe("/api/bandeja", () => {
     expect(ia.origen).toEqual({ tipo: "ia", nombre: "Claude" });
     expect(ia.cuenta).toBe("Vieja"); // el nombre que guardó el iPhone
     expect(b.pendientes.every((p) => p.unidoCon === null && p.yaRegistrado === null && p.etiquetas.length === 0)).toBe(true);
-    // Solo cuatro lecturas de borradores: la que no dejó, la de siempre, la que cuenta los archivados y la del gasto de cada pendiente de grupo (`web9_06`). Nada de la vista de unidos.
+    // Solo cinco lecturas de borradores: la que no dejó, la de siempre, la que cuenta los archivados, la del gasto de cada pendiente de grupo (`web9_06`) y la de las marcas de Yala IA (YAL-937). Nada de la vista de unidos.
     const lecturas = w.supabase.calls.filter((c) => c.path === "/rest/v1/inbox_drafts").length;
-    expect(lecturas).toBe(4);
+    expect(lecturas).toBe(5);
     expect(w.supabase.calls.some((c) => c.path === "/rest/v1/inbox_draft_joins")).toBe(false);
   });
 

@@ -261,6 +261,7 @@ DEFINE SCHEMA
 
     RECORD TYPE CD_InboxDraft (
         CD_account                  STRING QUERYABLE SEARCHABLE SORTABLE,
+        CD_aiSuggestionRaw          STRING,
         CD_amount                   DOUBLE QUERYABLE SORTABLE,
         CD_approvedTransaction      STRING QUERYABLE SEARCHABLE SORTABLE,
         CD_cachedAccountName        STRING QUERYABLE SEARCHABLE SORTABLE,
