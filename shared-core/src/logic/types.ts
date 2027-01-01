@@ -78,6 +78,8 @@ export interface TxRow {
    * presupuesto (`MetaRef.esUso`); «interes», el interés de una meta. Opcional: una nube sin la columna no la trae.
    */
   meta_ref?: string | null;
+  /** La unión de un gasto con sus devoluciones (2.4): el mismo valor en las dos partes. Ausente si la nube aún no la tiene. */
+  refund_bag_id?: string | null;
 }
 
 export interface BudgetRow {

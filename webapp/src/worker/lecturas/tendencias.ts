@@ -232,6 +232,8 @@ export interface Punto {
   ingreso: boolean;
   valor: number;
   aprox: number;
+  /** Lo que suma donde se cuenta sin signo, si no es `valor` en positivo: un gasto devuelto de más resta. */
+  tamano?: number;
 }
 
 /**
@@ -376,7 +378,7 @@ export function gastoPorDia(puntos: readonly Punto[], lim: Limites): DiaSemana[]
     if (p.ingreso || p.dia < lim.desde || p.dia > lim.hasta) continue;
     const d = diaDeLaSemana(p.dia);
     const v = dias.get(d) ?? { total: 0, movimientos: 0, dudoso: 0 };
-    v.total += Math.abs(p.valor);
+    v.total += p.tamano ?? Math.abs(p.valor);
     v.movimientos += 1;
     v.dudoso += p.aprox;
     dias.set(d, v);
@@ -509,7 +511,7 @@ export async function tendencias(ctx: ToolContext, q: URLSearchParams): Promise<
 
   const filas = filasDe(filtradas, lookup, lim, pctx);
   const previas = anterior && filasDe(filtradas, lookup, anterior, pctx);
-  const punto = (f: (typeof filas)[number], valor = f.valor, aprox = f.aprox): Punto => ({ dia: eligibleForStats(f.tx, lookup, pctx.today, cal.tz)!, ingreso: f.ingreso, valor, aprox });
+  const punto = (f: (typeof filas)[number], valor = f.valor, aprox = f.aprox): Punto => ({ dia: eligibleForStats(f.tx, lookup, pctx.today, cal.tz)!, ingreso: f.ingreso, valor, aprox, tamano: f.tamano });
   const puntos = filas.map((f) => punto(f));
   const puntosAntes = previas?.map((f) => punto(f)) ?? null;
   const de = (p: readonly Punto[], l: Limites) => serie(p, agrupacion, l, cal.primerDia);
@@ -517,7 +519,7 @@ export async function tendencias(ctx: ToolContext, q: URLSearchParams): Promise<
   // El importe en la divisa del movimiento (de un gasto de grupo, tu parte).
   const nativo = (f: (typeof filas)[number]): Punto => {
     const n = sctx.groups.amount(f.tx) ?? Number(f.tx.amount ?? 0);
-    return punto(f, f.ingreso ? n : 0 - n, 0);
+    return punto(f, f.ingreso ? n : 0 - n, sctx.groups.approximateNativeMagnitude(f.tx));
   };
   const divisaDe = (f: (typeof filas)[number]) => (f.tx.currency_code ?? "USD").toUpperCase();
 

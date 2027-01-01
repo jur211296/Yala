@@ -102,6 +102,11 @@ grupo), **y un saldo no lee la unión nunca**. Cuál es el gasto y cuánto queda
 En el Flujo de caja lo que el saldo mueve y el flujo no cuenta va en `Partida.devoluciones`; con fecha por delante,
 `DevolucionesEnFlujo`. Los casos numéricos, `YalaTests/DevolucionesECalculo/casos-mi-parte.json`, los repite la web.
 
+**En TypeScript la misma regla (YAL-922):** `buildGroupAdjustment` de `shared-core` con `refundsOnly`, `magnitude` e
+`isRefundedExpense`; las uniones enteras las lee `loadGroupAdjustment`, también con lo de grupos fuera de Estadísticas
+(`compartido.ts`). La web suma sin signo con `Fila.tamano`, no con `Math.abs(valor)`. Cambia el JSON y se prueban los tres:
+iPhone, `mcp/test/devoluciones-e-calculo/` y `webapp/test/devoluciones-e-calculo/`.
+
 ## Qué filas entran en un saldo: `LiveBalanceCalculator.entersBalance`
 
 Las que tienen cuenta. Lo leen el saldo vivo, la curva del widget de inicio y su saldo de período: la cifra del widget

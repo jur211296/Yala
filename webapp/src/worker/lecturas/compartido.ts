@@ -43,13 +43,14 @@ const SIN_PUNTERO: readonly [string, string][] = [["split_expense_id", "is.null"
 
 /**
  * El mismo contexto, pero sus lecturas de movimientos llegan sin lo de tus grupos si «Estadísticas» está apagado. Para ingresos y
- * gastos; nunca para un saldo ni para lo gastado de un presupuesto.
+ * gastos; nunca para un saldo ni para lo gastado de un presupuesto. La unión de un gasto con sus devoluciones se lee entera: el
+ * gasto de grupo sigue sin contar, pero su devolución no puede restar sola en su mes.
  */
 export function paraEstadisticas(ctx: ToolContext): ToolContext {
   const leido = compartidoDe(ctx.reader);
   leido.catch(() => undefined); // si otra lectura falla antes de esperarlo, que su rechazo no quede suelto
   const con = async (tabla: string, params: [string, string][]): Promise<[string, string][]> =>
-    tabla !== "tx_items" || (await leido).estadisticas ? params : [...params, ...SIN_PUNTERO];
+    tabla !== "tx_items" || params.some(([k]) => k === "refund_bag_id") || (await leido).estadisticas ? params : [...params, ...SIN_PUNTERO];
   const reader = Object.create(ctx.reader) as YalaReader;
   reader.all = (async (tabla: string, params: [string, string][], max?: number) => ctx.reader.all(tabla, await con(tabla, params), max)) as YalaReader["all"];
   reader.one = (async (tabla: string, params: [string, string][], limite: number) => ctx.reader.one(tabla, await con(tabla, params), limite)) as YalaReader["one"];

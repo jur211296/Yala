@@ -119,8 +119,9 @@ export function prestamosEnFlujo(l: Leido, enSaldo: ReadonlySet<string> | null, 
     );
     for (const t of [...porDelante.values()].flat()) {
       const d = t.date ? dia(t.date) : null;
-      // Lo que no va suprimido ya está en lo que entra o sale: no se cuenta dos veces.
-      if (d === null || d < manana || d > fin || !suma(t.account_ref) || !l.grupos.isSuppressed(t)) continue;
+      // Lo que no va suprimido ya está en lo que entra o sale: no se cuenta dos veces. Una devolución unida a un gasto va con las
+      // suyas (`devolucionesFechadas`).
+      if (d === null || d < manana || d > fin || !suma(t.account_ref) || !l.grupos.isSuppressed(t) || l.grupos.isLinkedRefund(t)) continue;
       fechados.push({ mes: monthStart(d), dia: d, importe: preferredAmount(t, divisa, rates, NO_GROUP_ADJUSTMENT)?.value ?? 0 });
       if (t.currency_code !== divisa) aproximado = true;
     }

@@ -79,6 +79,8 @@ export interface Mov {
   importe: number;
   /** Cuánto de `importe` salió de una tasa dudosa: el numerador del «≈». */
   aprox: number;
+  /** La duda de `nativo`: solo la tiene un gasto al que le devolvieron en otra moneda. */
+  aproxNativo?: number;
   /** Con signo, en su divisa. */
   nativo: number;
   divisa: string;
@@ -217,7 +219,7 @@ export function construirArbol(
       let aprox = 0;
       for (const m of movs) {
         valor += nativo ? m.nativo : m.importe;
-        aprox += nativo ? 0 : m.aprox;
+        aprox += nativo ? (m.aproxNativo ?? 0) : m.aprox;
       }
       const convirtio = convierteTarjeta && movs.some((m) => m.divisa !== principal);
       return { valor, aproximado: convirtio || marksApproximate(aprox, valor) };
@@ -342,6 +344,7 @@ export function movDe(f: Fila, lookup: Lookup, groups: GroupAdjustment, tarjetas
     importe: f.ingreso ? f.valor : 0 - f.valor,
     aprox: f.aprox,
     nativo: groups.amount(f.tx) ?? 0,
+    aproxNativo: groups.approximateNativeMagnitude(f.tx),
     divisa: (f.tx.currency_code ?? "USD").toUpperCase(),
     categoria: cat && ref(cat.sync_id, cat),
     // Una subcategoría sin ícono o color propio lleva los de su categoría.

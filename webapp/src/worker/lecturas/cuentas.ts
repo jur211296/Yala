@@ -27,14 +27,17 @@
 import { COLUMNS, NOT_DELETED, type YalaReader } from "../../../../shared-core/src/data";
 import { lineNode, resolveLines } from "../../../../shared-core/src/logic/accountLines";
 import { computeBalances, sumsInBalance, type BalanceTx } from "../../../../shared-core/src/logic/balances";
+import { marksApproximate } from "../../../../shared-core/src/logic/approx";
 import { addDays, dayInZone, InvalidInputError, minDay, txDay, type Day } from "../../../../shared-core/src/logic/dates";
-import { convertOn, normalizeCode, utcDateKey, type RateBook } from "../../../../shared-core/src/logic/fx";
+import { buildRateBook, convertOn, normalizeCode, utcDateKey, type RateBook } from "../../../../shared-core/src/logic/fx";
+import { NO_GROUP_ADJUSTMENT, type GroupAdjustment } from "../../../../shared-core/src/logic/groups";
 import { categoryOf, type Lookup } from "../../../../shared-core/src/logic/lookup";
 import { isIncomeOf } from "../../../../shared-core/src/logic/summary";
 import { num, round2, type AccountRow, type TxRow } from "../../../../shared-core/src/logic/types";
 import {
   accountIcon,
   hexColor,
+  loadGroupAdjustment,
   loadLookup,
   loadRates,
   loadTxInRange,
@@ -290,13 +293,23 @@ function agruparFilas<T extends { account_ref: string | null }>(filas: readonly 
 
 const POR_ID: [string, string] = ["order", "sync_id.asc"];
 
+/**
+ * «Mi parte» de los gastos con devoluciones, para las cifras de UNA cuenta: los gastos de grupo siguen enteros aquí
+ * (`refundsOnly`). Solo cambia lo gastado; el saldo y lo que entró y salió leen el importe real.
+ */
+async function devolucionesDe(ctx: ToolContext, txs: TxRow[], lookup: Lookup): Promise<GroupAdjustment> {
+  if (!txs.some((t) => t.refund_bag_id)) return NO_GROUP_ADJUSTMENT;
+  return (await loadGroupAdjustment(ctx, txs, lookup, buildRateBook([]))).refundsOnly;
+}
+
 /** Lo gastado con cada cuenta en esos días, en la divisa de la cuenta. Una devolución resta. `AccountSpendingLogic`. */
 async function gastadoPorCuenta(ctx: ToolContext, lim: Limites, tz: string): Promise<{ porCuenta: Map<string, number>; truncado: boolean }> {
   const [lookup, txs] = await Promise.all([loadLookup(ctx), loadTxInRange(ctx, lim.desde, lim.hasta, tz)]);
+  const devoluciones = await devolucionesDe(ctx, txs.rows, lookup);
   const porCuenta = new Map<string, number>();
   for (const tx of txs.rows) {
     const dia = txDay(tx, tz);
-    const importe = num(tx.amount);
+    const importe = devoluciones.amount(tx);
     if (!tx.account_ref || importe === null || dia === null || dia < lim.desde || dia > lim.hasta) continue;
     if (tx.balance_adjustment_type || isIncomeOf(categoryOf(lookup, tx), tx)) continue;
     porCuenta.set(tx.account_ref, (porCuenta.get(tx.account_ref) ?? 0) - importe);
@@ -353,6 +366,12 @@ export interface Apunte {
   orden: string;
   /** En la divisa de la cuenta, como lo suma su saldo. */
   importe: number;
+  /** Lo que cuenta en lo gastado, si no es su importe: «mi parte» de un gasto con devoluciones, y 0 en una devolución enlazada. */
+  parte?: number;
+  /** Cuánto de `parte` salió de una tasa dudosa (`approximateNativeMagnitude`). */
+  aprox?: number;
+  /** Una devolución unida a su gasto: ya restó en él, así que no es otro movimiento de la categoría. */
+  enlazada?: boolean;
   ajuste: string | null;
   /** Ingreso o gasto: la categoría manda y, sin ella, el signo. */
   ingreso: boolean;
@@ -392,7 +411,7 @@ export function soloCambios(serie: readonly PuntoDeSaldo[]): PuntoDeSaldo[] {
 }
 
 /** Lo que aporta a lo gastado, o `null` si no es gasto (un ingreso, una transferencia, un ajuste). Una devolución resta. */
-const gasto = (a: Apunte): number | null => (a.ajuste === null && !a.ingreso ? 0 - a.importe : null);
+const gasto = (a: Apunte): number | null => (a.ajuste === null && !a.ingreso ? 0 - (a.parte ?? a.importe) : null);
 
 /** Lo gastado hasta cada día del período; sin gastos, nada. La línea del detalle en «Solo gastos» (`AccountDetailCalculator.dailySpending`). */
 export function gastoPorDia(apuntes: readonly Apunte[], lim: Limites, hoy: Day): PuntoDeSaldo[] {
@@ -417,10 +436,10 @@ export function resumenDeApuntes(apuntes: readonly Apunte[], { desde, hasta }: L
     const v = gasto(a);
     return v === null ? [] : [{ a, v }];
   });
-  const categorias = new Map<string | null, { importe: number; movimientos: number }>();
+  const categorias = new Map<string | null, { importe: number; movimientos: number; aprox: number }>();
   for (const { a, v } of gastos) {
-    const c = categorias.get(a.categoria) ?? { importe: 0, movimientos: 0 };
-    categorias.set(a.categoria, { importe: c.importe + v, movimientos: c.movimientos + 1 });
+    const c = categorias.get(a.categoria) ?? { importe: 0, movimientos: 0, aprox: 0 };
+    categorias.set(a.categoria, { importe: c.importe + v, movimientos: c.movimientos + (a.enlazada ? 0 : 1), aprox: c.aprox + (a.aprox ?? 0) });
   }
   return {
     empezo: round2(empezo),
@@ -447,7 +466,7 @@ function trozos(categorias: ReturnType<typeof resumenDeApuntes>["categorias"], l
       const nombre = cat ? (cat.name ?? "") : null;
       return {
         id, nombre, categoria: nombre, categoria_id: id, importe: round2(c.importe), porcentaje: total > 0 ? round2((Math.max(0, c.importe) / total) * 100) : 0,
-        movimientos: c.movimientos, aproximado: false, anterior: null, variacion: null, icono: sfSymbol(cat?.icon_name), color: hexColor(cat?.color_hex),
+        movimientos: c.movimientos, aproximado: marksApproximate(c.aprox, c.importe), anterior: null, variacion: null, icono: sfSymbol(cat?.icon_name), color: hexColor(cat?.color_hex),
       };
     })
     .sort((a, b) => Math.abs(b.importe) - Math.abs(a.importe) || (a.nombre ?? "").localeCompare(b.nombre ?? "", "es"));
@@ -455,7 +474,7 @@ function trozos(categorias: ReturnType<typeof resumenDeApuntes>["categorias"], l
 
 /** Lo que entró y salió por día o por mes. `lim` puede llegar más allá de hoy: lo de después no cuenta. */
 export function flujoDeApuntes(apuntes: readonly Apunte[], agrupacion: Agrupacion, lim: Limites, hoy: Day, primerDia: 1 | 2, soloGastos = false) {
-  const puntos = apuntes.flatMap((a) => (a.ajuste === null && a.dia !== null && a.dia <= hoy && !(soloGastos && a.ingreso) ? [{ dia: a.dia, ingreso: a.ingreso, valor: a.ingreso ? a.importe : 0 - a.importe, aprox: 0 }] : []));
+  const puntos = apuntes.flatMap((a) => (a.ajuste === null && a.dia !== null && a.dia <= hoy && !(soloGastos && a.ingreso) ? [{ dia: a.dia, ingreso: a.ingreso, valor: gasto(a) ?? a.importe, aprox: a.aprox ?? 0 }] : []));
   return serie(puntos, agrupacion, { desde: lim.desde, hasta: minDay(lim.hasta, hoy) }, primerDia);
 }
 
@@ -547,6 +566,7 @@ export async function detalleDeCuenta(original: ToolContext, q: URLSearchParams)
   ]);
 
   const porCuenta = agruparFilas(txs.rows);
+  const devoluciones = await devolucionesDe(ctx, txs.rows, lookup);
   const c: Contexto = { divisa, rates, hoy, hoyUtc: todayUtcKey(ctx), tz, ...elecciones };
   const diaDe = (tx: TxRow): Day | null => (tx.date && Number.isFinite(Date.parse(tx.date)) ? dayInZone(tx.date, tz) : txDay(tx, tz));
   const apuntesDe = (a: AccountRow) =>
@@ -554,6 +574,7 @@ export async function detalleDeCuenta(original: ToolContext, q: URLSearchParams)
       const cat = categoryOf(lookup, tx);
       return {
         id: tx.sync_id, dia: diaDe(tx), orden: tx.date ?? "", importe: enSuDivisa(tx, a.currency_code, rates),
+        ...(devoluciones.isAdjusted(tx) ? { parte: enSuDivisa({ ...tx, amount: devoluciones.amount(tx) }, a.currency_code, rates), aprox: enSuDivisa({ ...tx, amount: devoluciones.approximateNativeMagnitude(tx) }, a.currency_code, rates), enlazada: devoluciones.isLinkedRefund(tx) } : {}),
         ajuste: tx.balance_adjustment_type ?? (tx.transfer_pair_id ? "transfer" : null), ingreso: isIncomeOf(cat, tx), categoria: cat?.sync_id ?? null,
       };
     });
