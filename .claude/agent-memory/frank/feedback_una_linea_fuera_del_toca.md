@@ -55,7 +55,3 @@ en un fichero que el `toca:` ya tenga.
 **30-dic-2026 (YAL-875):** otra vez, y con más archivos. Un ticket de la web pedía leer unos interruptores que el iPhone nunca subía a la
 nube; hacerlos viajar eran seis archivos de Swift fuera del `toca:`. Jürgen eligió hacerlo entero en el mismo PR (1A) y no abrir otra
 card. La respuesta tardó casi cinco horas: con lo demás hecho y probado, la espera no costó trabajo.
-
-**31-dic-2026 (YAL-937):** esta vez el fichero **sí** lo tenía otro PR abierto (#1844, en conflicto), con el arreglo de una prueba
-intermitente que tumbaba el CI de todos. Se aprobó copiar sus mismas 4 líneas en un commit aparte y no esperar a que entrara.
-Lo que lo hizo fácil de aprobar: medir cuántas veces falla y proponer el parche idéntico, que no choca al unirse.
