@@ -392,6 +392,7 @@ export const SIMBOLOS: Readonly<Record<string, LucideIcon>> = {
   // Dirección
   "arrow.down.circle.fill": CircleArrowDown,
   "arrow.up.circle.fill": CircleArrowUp,
+  "arrow.uturn.backward": Undo2,
   "arrow.uturn.backward.circle.fill": Undo2,
   "arrow.2.circlepath.circle.fill": RefreshCw,
   // Otros

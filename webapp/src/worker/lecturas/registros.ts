@@ -42,6 +42,7 @@ import {
   type ToolContext,
 } from "../../../../shared-core/src/toolCore";
 import { ocultoEnRegistros, paraEstadisticas } from "./compartido";
+import { gastoDeLaDevolucion, paraElegirGasto } from "./elegirGasto";
 import { PAY_CYCLE_KEYS, payDay } from "../../../../shared-core/src/logic/payCycle";
 import { parteGuardada, type Parte } from "../miParte";
 import { estadoDeCompra, terminos, type EstadoCompra } from "./cuotasCalculo";
@@ -420,6 +421,8 @@ async function gruposDeLasFilas(ctx: ToolContext, filas: readonly FilaDelArchivo
  * registro y nada más: lo pide el enlace a uno que no está en la lista.
  */
 export async function registros(ctx: ToolContext, q: URLSearchParams) {
+  // «Devolución de un gasto registrado» (YAL-930): los gastos que se pueden elegir, con sus propias condiciones.
+  if (q.get("para") === "devolucion") return paraElegirGasto(ctx, q, await calendarioDe(ctx));
   let extra: string[] = [];
   const exporta = q.get("exportar") === "1";
   if (exporta && q.get("contar") === "1") return cuantosSaldran(ctx, q);
@@ -898,6 +901,8 @@ export interface DetalleRegistro {
   metas: string[];
   /** Lo que la hoja de editar necesita y la fila no trae (YAL-849). */
   edicion: EdicionDeRegistro;
+  /** Solo en una devolución guardada: el id del gasto al que está unida (YAL-930). */
+  devolucion_de?: string;
 }
 
 /** Una pata de una transferencia, para editar las dos a la vez. */
@@ -1158,7 +1163,10 @@ async function detalleDe(ctx: ToolContext, id: string, lookup: Lookup, cal: { ho
   // Si no se sabe, el monto se cambia desde su cuenta: es lo que no rompe nada.
   const enSuCuenta = tx.balance_adjustment_type && tx.balance_adjustment_type !== "transfer" ? callar(montoDesdeSuCuenta(ctx, tx), true) : Promise.resolve(false);
 
-  const [otras, legs, nombreDelPago, deMetas, rates, montoEnSuCuenta] = await Promise.all([pareja, patas, pago, metas, tasas, enSuCuenta]);
+  // Un fallo aquí no se calla: la hoja de editar trataría la devolución como un gasto.
+  const deGasto = gastoDeLaDevolucion(ctx, tx);
+
+  const [otras, legs, nombreDelPago, deMetas, rates, montoEnSuCuenta, devolucionDe] = await Promise.all([pareja, patas, pago, metas, tasas, enSuCuenta, deGasto]);
 
   let transferencia: DetalleRegistro["transferencia"] = null;
   if (tx.transfer_pair_id || tx.balance_adjustment_type === "transfer") {
@@ -1197,5 +1205,6 @@ async function detalleDe(ctx: ToolContext, id: string, lookup: Lookup, cal: { ho
     pago_planificado: nombreDelPago,
     metas: deMetas,
     edicion,
+    ...(devolucionDe ? { devolucion_de: devolucionDe } : {}),
   };
 }

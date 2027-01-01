@@ -1,0 +1,395 @@
+/* «Devolución de un gasto registrado» (`ElegirGasto.tsx`): el botón y la tarjeta del formulario, y el buscador del gasto. Las fichas, la
+   hoja de filtros y las filas son las de Registros (`registros-filtros.css`, `app.css`). */
+
+.dev-boton {
+  width: 100%;
+  min-height: 66px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 0;
+  border-radius: var(--radio-tarjeta);
+  background: var(--fill);
+  color: #fff;
+  font-family: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.dev-boton:hover {
+  background: var(--fill-h);
+}
+.dev-boton:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.dev-boton > svg {
+  flex: none;
+}
+.dev-boton-ic {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+}
+.dev-boton-t {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+  line-height: 1.3;
+}
+.dev-boton-t b {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* ─── El gasto elegido ────────────────────────────────────────────────────────────────────────────────────────── */
+
+.dev-elegido {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.dev-nombre {
+  max-width: 100%;
+  margin: 0;
+  padding: 7px 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border-radius: 99px;
+  background: var(--okb);
+  color: var(--ok);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: start;
+}
+.dev-nombre svg {
+  flex: none;
+}
+.dev-nombre span {
+  overflow-wrap: anywhere;
+}
+.dev-nota {
+  margin: 0;
+  color: var(--ink2);
+  font-size: 13px;
+}
+.dev-tarjeta {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 6px;
+  border: 1px solid var(--card-borde);
+  border-radius: var(--radio-tarjeta);
+  background: var(--card);
+}
+.dev-gasto {
+  flex: 1;
+  min-width: 0;
+  min-height: 52px;
+  padding: 6px 8px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 0;
+  border-radius: var(--radio-fila);
+  background: none;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 15px;
+  text-align: start;
+}
+button.dev-gasto {
+  cursor: pointer;
+}
+button.dev-gasto:hover {
+  background: var(--suave);
+}
+.dev-gasto > span:last-child {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.dev-gasto b {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.dev-gasto small {
+  color: var(--ink2);
+  font-size: 13px;
+}
+.dev-parte {
+  flex: 1 1 100%;
+  margin: 2px 8px 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-size: 15px;
+  text-align: start;
+}
+.dev-parte p {
+  margin: 0;
+}
+.dev-parte .dev-demas {
+  margin-top: 4px;
+  color: var(--ambt);
+  font-size: 13px;
+}
+
+/* ─── El buscador ─────────────────────────────────────────────────────────────────────────────────────────────── */
+
+.sheet.elg {
+  width: min(980px, 100%);
+  height: min(760px, calc(100dvh - 32px));
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+}
+.elg-cab {
+  padding: 16px 18px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.elg-cab p {
+  margin: 2px 0 0;
+  color: var(--ink2);
+  font-size: 13px;
+}
+.sheet > .elg-cols {
+  flex: 1 1 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 330px minmax(0, 1fr);
+}
+.elg-filtros {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px 18px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  border-inline-end: 1px solid var(--line);
+}
+.elg-filtros h4,
+.elg-hoja h4 {
+  margin: 4px 0 0;
+  color: var(--ink2);
+  font-size: 13px;
+  font-weight: 600;
+}
+.elg-filtros .fil-op,
+.elg-filtros .fil-nota {
+  font-size: 13px;
+}
+.elg-subs {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.elg-fechas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.elg-fecha {
+  flex: 1 1 130px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--ink2);
+  font-size: 13px;
+}
+.elg-fecha input {
+  width: 100%;
+  min-width: 0;
+}
+.elg-mes {
+  height: 36px;
+}
+.elg-lado {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.elg-arriba {
+  padding: 14px 18px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.elg-busca {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.elg-busca .cap-buscar {
+  flex: 1;
+  max-width: none;
+  height: 44px;
+}
+.elg-todos {
+  position: relative;
+  flex: none;
+}
+.elg-todos b {
+  position: absolute;
+  top: -4px;
+  inset-inline-end: -4px;
+  min-width: 18px;
+  padding: 1px 5px;
+  border-radius: 99px;
+  background: var(--fill);
+  color: #fff;
+  font-size: 13px;
+  line-height: 16px;
+}
+.elg-puesta {
+  max-width: 100%;
+  min-height: 32px;
+  display: inline-flex;
+  align-items: stretch;
+  border-radius: 99px;
+  background: var(--tinte);
+  color: var(--acc);
+}
+.elg-puesta button {
+  min-width: 0;
+  padding: 4px 2px 4px 12px;
+  border: 0;
+  border-radius: 99px;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.elg-puesta button > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.elg-puesta button + button {
+  flex: none;
+  padding: 0 10px 0 6px;
+  display: grid;
+  place-items: center;
+}
+.elg-puesta svg {
+  width: 14px;
+  height: 14px;
+}
+.elg-lista {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 18px 24px;
+}
+.elg-lista .fila {
+  padding-inline: 8px;
+}
+.elg-lista h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.elg-lista .elg-cuantos {
+  padding: 6px 8px 0;
+}
+.elg-m {
+  margin: 14px 8px 0;
+  display: flex;
+  justify-content: space-between;
+  color: var(--ink2);
+  font-size: 13px;
+  font-weight: 600;
+}
+.elg-pueden {
+  margin-bottom: 14px;
+  padding: 12px 6px 6px;
+  border-radius: var(--radio-tarjeta);
+  background: var(--suave);
+}
+.elg-pueden h3,
+.elg-pueden > p {
+  margin: 0 8px;
+}
+.elg-pueden > p {
+  margin-block: 2px 6px;
+  color: var(--ink2);
+  font-size: 13px;
+}
+.elg-nada {
+  padding: 48px 16px;
+  text-align: center;
+}
+.elg-nada p {
+  margin: 6px 0 16px;
+  color: var(--ink2);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.elg-nada > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.dev-boton:focus-visible,
+.dev-gasto:focus-visible,
+.elg-puesta button:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}
+
+/* Con sitio, los filtros están siempre a la izquierda: arriba solo salen los puestos. */
+@media (min-width: 861px) {
+  .elg-todos,
+  .elg-sin {
+    display: none;
+  }
+}
+@media (max-width: 860px) {
+  .sheet > .elg-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .elg-filtros {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .elg-arriba,
+  .elg-lista {
+    padding-inline: 12px;
+  }
+  .sheet.elg {
+    height: 100%;
+  }
+}
+@media (hover: none) and (pointer: coarse) {
+  .elg-fichas .elg-puesta,
+  .elg-fichas .fil-chip {
+    min-height: 38px;
+  }
+  .elg-busca .cap-buscar input {
+    font-size: 16px;
+  }
+}
+/* En la Bandeja, cada campo lleva su línea debajo: que no quede pegada. */
+.bd-campo-cat > :is(.dev-boton, .dev-elegido) {
+  margin-bottom: 8px;
+}

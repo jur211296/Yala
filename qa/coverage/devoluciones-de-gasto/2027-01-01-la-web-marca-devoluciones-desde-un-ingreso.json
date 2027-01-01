@@ -1,0 +1,15 @@
+{
+  "scenarioIDs": [
+    "2027-01-01-la-web-marca-devoluciones-desde-un-ingreso"
+  ],
+  "coverage": "webapp/test/devoluciones-e-ingreso-web — 2027-01-01 (YAL-930): el buscador de gastos de Yala web junta texto y filtros (período, mes, fechas, cuenta, categoría, necesidad, monto y moneda), propone hasta 3 sin marcar y solo ofrece gastos que el servidor acepta; crear, editar y aprobar de la Bandeja mandan el gasto elegido, el registro a medias lo recuerda y se ve cómo queda «Mi parte», con aviso si es de más. Recorrido a mano en Chromium con datos de prueba, en escritorio y a 390 px.",
+  "lastVerified": "2027-01-01",
+  "codeGlobs": [
+    "webapp/src/client/app/apuntar/ElegirGasto.tsx",
+    "webapp/src/client/app/apuntar/gastosParaElegir.ts",
+    "webapp/src/client/app/Apuntar.tsx",
+    "webapp/src/client/app/BandejaDetalle.tsx",
+    "webapp/src/worker/lecturas/elegirGasto.ts",
+    "webapp/test/devoluciones-e-ingreso-web/**"
+  ]
+}
