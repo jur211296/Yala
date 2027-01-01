@@ -216,6 +216,17 @@ un permiso propio de la web, por el gateway, solo en staging hasta una revisión
 - **SQL:** `supabase/web9_09_paridad_registros.sql`; su prueba, `bash test/paridad2-registros/sql/correr.sh`. Sin aplicarla, editar y
   borrar de uno en uno va por web6_01 y lo demás contesta `escritura_apagada`.
 
+## Registros: las devoluciones de un gasto (YAL-929)
+
+- **Unir:** `devolucion_de: <gasto>` en `/api/movimientos/crear`, `editar` y `/api/bandeja/aprobar`. El ingreso toma la categoría del
+  gasto. Con `null` al editar, se quita y va a «Reembolsos».
+- **Eliminar un gasto:** `devoluciones: "eliminar"` se lleva las suyas; `"soltar"`, o no decirlo, las deja en «Reembolsos».
+  `/api/movimientos/devoluciones/ver` dice antes cuántas hay.
+- **Seguir al gasto** (otra categoría, eliminado, pasado a ingreso) lo hace la base en `web_personal_apply`, no cada ruta.
+- **SQL:** `supabase/web9_35_devoluciones_de_gasto.sql`, después de `devoluciones_2_4`, web6_01, web9_01 y web9_09. Prueba:
+  `bash test/devoluciones-e-web-sql/sql/correr.sh`. Cambia dos funciones de web6_01: **si se vuelve a aplicar web6_01, aplicar esta otra
+  vez**. Sin ella, solo lo de arriba contesta `escritura_apagada`.
+
 ## Registros: duplicar, repetir, pasar a un grupo y partir tu parte (YAL-850)
 
 - **Qué ofrece el menú de un registro** (clic derecho o «⋯») y su detalle: `accionesDe` en `src/client/app/registros/acciones.ts`, port

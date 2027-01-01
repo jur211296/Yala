@@ -169,8 +169,14 @@ export const WEB_RPCS_CONCILIAR = ["web_statement_draft_ready", "web_new_stateme
 /** La de web9_34 (YAL-916): el saldo inicial de una tarjeta y sus partes en cuotas, juntos. Sin ella aplicada, solo eso contesta `escritura_apagada`. */
 export const WEB_RPCS_SALDO_EN_CUOTAS = ["web_split_initial_balance"] as const;
 
+/**
+ * Las cinco de web9_35 (YAL-929): unir un ingreso a su gasto, quitarlo, guardarlo así desde la Bandeja, eliminar eligiendo qué pasa con las
+ * devoluciones, y cuáles hay. Sin ella aplicada, solo eso contesta `escritura_apagada`.
+ */
+export const WEB_RPCS_DEVOLUCIONES = ["web_link_refund", "web_unlink_refund", "web_approve_refund_draft", "web_delete_with_refunds", "web_refund_contents"] as const;
+
 /** Todas las funciones a las que la web puede llamar para escribir en la nube personal. */
-export const WEB_RPCS_TODAS = [...WEB_RPCS, ...WEB_RPCS_FAVORITOS, ...WEB_RPCS_PREFERENCIAS, ...WEB_RPCS_ALERTAS, ...WEB_RPCS_ALTA, ...WEB_RPCS_SALDO, ...WEB_RPCS_CUOTAS, ...WEB_RPCS_BANDEJA, ...WEB_RPCS_BANDEJA_APRENDE, ...WEB_RPCS_REGISTROS, ...WEB_RPCS_IMPORTAR_CONCILIAR, ...WEB_RPCS_PARTIR, ...WEB_RPCS_BANDEJA_GRUPOS, ...WEB_RPCS_PAGOS, ...WEB_RPCS_VENTAS, ...WEB_RPCS_PRESTAMOS, ...WEB_RPCS_DIVISAS, ...WEB_RPCS_FLUJO, ...WEB_RPCS_PERMISO_IA, ...WEB_RPCS_ALERTAS_DE_PRESUPUESTO, ...WEB_RPCS_PAGOS_DE_GRUPO, ...WEB_RPCS_TARJETAS, ...WEB_RPCS_ORDEN_DE_ETIQUETAS, ...WEB_RPCS_PANEL, ...WEB_RPCS_SIN_CUENTA, ...WEB_RPCS_CONCILIAR, ...WEB_RPCS_SALDO_EN_CUOTAS] as const;
+export const WEB_RPCS_TODAS = [...WEB_RPCS, ...WEB_RPCS_FAVORITOS, ...WEB_RPCS_PREFERENCIAS, ...WEB_RPCS_ALERTAS, ...WEB_RPCS_ALTA, ...WEB_RPCS_SALDO, ...WEB_RPCS_CUOTAS, ...WEB_RPCS_BANDEJA, ...WEB_RPCS_BANDEJA_APRENDE, ...WEB_RPCS_REGISTROS, ...WEB_RPCS_IMPORTAR_CONCILIAR, ...WEB_RPCS_PARTIR, ...WEB_RPCS_BANDEJA_GRUPOS, ...WEB_RPCS_PAGOS, ...WEB_RPCS_VENTAS, ...WEB_RPCS_PRESTAMOS, ...WEB_RPCS_DIVISAS, ...WEB_RPCS_FLUJO, ...WEB_RPCS_PERMISO_IA, ...WEB_RPCS_ALERTAS_DE_PRESUPUESTO, ...WEB_RPCS_PAGOS_DE_GRUPO, ...WEB_RPCS_TARJETAS, ...WEB_RPCS_ORDEN_DE_ETIQUETAS, ...WEB_RPCS_PANEL, ...WEB_RPCS_SIN_CUENTA, ...WEB_RPCS_CONCILIAR, ...WEB_RPCS_SALDO_EN_CUOTAS, ...WEB_RPCS_DEVOLUCIONES] as const;
 export type WebRpc = (typeof WEB_RPCS_TODAS)[number];
 
 /** Las tablas personales que la web escribe (las mismas que `web_personal_entities()` en la base). */
