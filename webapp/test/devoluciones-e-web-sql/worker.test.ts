@@ -118,7 +118,7 @@ describe("editar", () => {
 describe("eliminar", () => {
   it("dice cuántas quedan, y elimina solo el gasto o todo", async () => {
     const n = await abrir();
-    expect(await n.pedir("/api/movimientos/devoluciones/ver", { ids: [CENA] })).toEqual([200, { quedan: 1, siguen: [], reembolsos: "Reembolsos" }]);
+    expect(await n.pedir("/api/movimientos/devoluciones/ver", { ids: [CENA] })).toEqual([200, { quedan: 1, sueltas: [DE_ANA], siguen: [], reembolsos: "Reembolsos" }]);
     expect((await n.pedir("/api/movimientos/devoluciones/ver", { ids: [DE_ANA] }))[1].siguen).toEqual([DE_ANA]);
     expect(await n.pedir("/api/movimientos/borrar", { id: CENA, devoluciones: "soltar" })).toEqual([200, { id: CENA, borrados: 1 }]);
     expect(ultima(n).args).toMatchObject({ p_ids: [CENA], p_refunds: false });

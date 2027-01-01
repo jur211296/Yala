@@ -168,7 +168,7 @@ describe("REG-53 · la columna «Tarjeta»", () => {
     expect(de("en dólares")).toBe("Visa");
     expect(de("Sueldo")).toBe("");
     expect(buildCsv(filas.filter((f) => f.nota === "en dólares"), ["account", "card"])).toBe("\uFEFFaccount,card\nVisa dólares,Visa");
-    expect(COLUMNAS).toHaveLength(16);
+    expect(COLUMNAS).toHaveLength(17);
   });
 });
 

@@ -43,11 +43,12 @@ import { addDays, dayInZone, InvalidInputError, zonedDayStartUtc, type Day } fro
 import { convertOn, utcDateKey, type RateBook } from "../../../shared-core/src/logic/fx";
 import { STATIC_RATES_PER_USD } from "../../../shared-core/src/logic/fx-static";
 import { num } from "../../../shared-core/src/logic/types";
-import { loadPrefs, loadRates, resolvePreferredCurrency, zoneOf, type ToolContext } from "../../../shared-core/src/toolCore";
+import { loadLookup, loadPrefs, loadRates, resolvePreferredCurrency, zoneOf, type ToolContext } from "../../../shared-core/src/toolCore";
 import { empaquetar } from "./escrituraPersonal";
 import type { RegistroParaGrupo } from "./groupsWrite";
 import { guardarFilas, leerFilas, parejaDe, VARIOS_MAX, type Fallo as Fallida, type FilaEditable, type Plano } from "./filasEditables";
 import { horaEn, montoDesdeSuCuenta } from "./lecturas/registros";
+import { devolucionesDe } from "./lecturas/uniones";
 import { calcularParte, divisorDe, TIPOS_DE_PARTE, type Parte, type TipoDeParte } from "./miParte";
 import type { PeticionDeEscritura, RespuestaDeEscritura, RutaDeEscritura } from "./rutasEscritura";
 import { IMPORTE_MAX, NOTA_MAX, PRIMER_DIA } from "./topes";
@@ -907,6 +908,7 @@ export const conSusDevoluciones = (v: unknown): boolean | null => (v === "elimin
 /**
  * Antes de eliminar o de cambiar la categoría de unos registros: cuántas devoluciones se quedarían sin su gasto (`quedan`), cuáles siguen a
  * uno que no está elegido (`siguen`) y cómo se llama la subcategoría donde caerían (`reembolsos`, `null` si no está). Solo lee.
+ * `sueltas` son las de `quedan`: la página las esconde con su gasto mientras espera el borrado de todos (YAL-931).
  */
 async function verDevoluciones(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
   const v = (p.cuerpo as { ids?: unknown } | null)?.ids;
@@ -914,7 +916,9 @@ async function verDevoluciones(p: PeticionDeEscritura): Promise<RespuestaDeEscri
   if (ids.includes(null)) return entrada("ids");
   const r = await p.rpc("web_refund_contents", { p_ids: [...new Set(ids)] });
   if (!r.ok) return r;
-  return { ok: true, status: 200, body: { quedan: Number(r.value.loose ?? 0), siguen: r.value.follows ?? [], reembolsos: r.value.home ?? null } };
+  const quedan = Number(r.value.loose ?? 0);
+  const sueltas = quedan > 0 ? await devolucionesDe(p.lector, ids as string[], await loadLookup(p.lector)) : [];
+  return { ok: true, status: 200, body: { quedan, sueltas, siguen: r.value.follows ?? [], reembolsos: r.value.home ?? null } };
 }
 
 async function borrar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {

@@ -42,7 +42,7 @@ import {
   sinMontoSuelto,
   valores,
   VARIOS_MAX,
-  type Cuenta,
+  type ConDevoluciones, type Cuenta,
   type Filtros,
   type GrupoDetalle,
   type GruposLista,
@@ -77,6 +77,7 @@ import { csvDeMisGrupos } from "./registros/exportar";
 import { HojaExportar, type LoQueSale } from "./registros/HojaExportar";
 import { csvDelGrupo } from "./GrupoEstadisticas";
 import { HacerRecurrente } from "./registros/HacerRecurrente";
+import { avisoDeBorrado, CuerpoDeBorrado, ListaDeDevoluciones, TarjetaDelGasto, TarjetaMiParte, useSueltas } from "./registros/MiParteGasto";
 import { MenuDeFila, type Accion, type AperturaDeMenu } from "./registros/MenuDeFila";
 import { PartirTuParte, usePartir } from "./registros/PartirTuParte";
 import { accionesDe } from "./registros/acciones";
@@ -406,11 +407,11 @@ export function Registros({
 
   const { ocultos, esperando, pedir: pedirElBorrado, deshacer: deshacerBorrado } = useBorrado({ onToast, onCambio });
   /** Esconde estos registros, avisa con «Deshacer» y los borra al terminar el plazo. */
-  const pedirBorrado = (ids: string[], texto: string) => {
+  const pedirBorrado = (ids: string[], texto: string, con?: ConDevoluciones) => {
     if (ids.length === 0) return;
     setAvisoVarios(null);
-    pedirElBorrado(ids, texto);
-    for (const id of ids) olvidar(id);
+    pedirElBorrado(ids, texto, con);
+    for (const id of [...ids, ...(con?.ids ?? [])]) olvidar(id);
   };
   useEffect(() => {
     if (!avisoVarios) return;
@@ -646,6 +647,8 @@ export function Registros({
   const losDelDia = useMemo(() => porDia(aElegir), [aElegir]);
   const elegidos = useMemo(() => aElegir.filter((r) => marcados?.has(r.id)), [aElegir, marcados]);
   const paraBorrar = useMemo(() => queSeBorra(elegidos, aElegir, elegibles?.divisa ?? ""), [elegidos, aElegir, elegibles]);
+  /** Las devoluciones que se quedarían sin su gasto al eliminar lo elegido, o el registro del menú. */
+  const sueltas = useSueltas(hojaVarios === "borrar" && paraBorrar.ids.length > 0 ? paraBorrar.ids : accion?.que === "eliminar" && accion.m.mi_parte ? [accion.m.id] : null);
   const idsElegidos = useMemo(() => elegidos.map((r) => r.id), [elegidos]);
   const alternarUno = (id: string) => setMarcados((m) => alternar(m ?? new Set(), [id]));
   const dejarDeElegir = () => {
@@ -682,6 +685,8 @@ export function Registros({
     // Con uno ya abierto al lado, el siguiente ocupa su paso: Atrás vuelve a la lista, no por todos los que se miraron.
     nav().ir(urlDe(estado, m.id), { reemplazar: dir.id !== null, texto: buscar });
   };
+  /** El gasto de una devolución, o una de sus devoluciones: ocupa su paso, y Atrás vuelve al que se miraba. */
+  const abrirDeLaUnion = (id: string) => nav().ir(urlDe(estado, id), { texto: buscar });
   /** Cierra el detalle del costado; el foco vuelve a su fila, que la ✕ desaparece. */
   const cerrarDetalle = () => {
     document.querySelector<HTMLElement>('.reg-lista .fila-btn[aria-current="true"]')?.focus({ preventScroll: true });
@@ -826,9 +831,9 @@ export function Registros({
   );
 
   /** Borra el registro, con «Deshacer», y suelta su detalle si es el abierto. */
-  const borrarUno = (m: Movimiento, extra: Extra | null) => {
+  const borrarUno = (m: Movimiento, extra: Extra | null, con?: ConDevoluciones) => {
     const par = extra?.edicion.transferencia;
-    pedirBorrado([...new Set([m.id, ...(par ? [par.sale.id, par.entra.id] : [])])], tv.borraste(tituloDe(m) || td.esteRegistro));
+    pedirBorrado([...new Set([m.id, ...(par ? [par.sale.id, par.entra.id] : [])])], tv.borraste(tituloDe(m) || td.esteRegistro), con);
     if (dir.id !== m.id) return;
     if (!ancho) nav().cerrar(urlDe(estado));
     else nav().ir(urlDe(estado), { reemplazar: true, texto: buscar });
@@ -857,7 +862,7 @@ export function Registros({
         onDuplicar={onDuplicar && (() => onDuplicar(m))}
         onRecurrente={() => setAccion({ que: "recurrente", m })}
         onPartir={(p) => setAccion({ que: "partir", p })}
-        onBorrar={() => borrarUno(m, extra)}
+        onBorrar={(con) => borrarUno(m, extra, con)}
       />
     ) : undefined;
 
@@ -1023,6 +1028,8 @@ export function Registros({
                 onRetry={buscarOtraVez}
                 pie={pieDe}
                 onCuotas={aCuotas}
+                onAbrir={abrirDeLaUnion}
+                onQuitada={onCambio}
                 refresco={refresco}
                 acciones={
                   <button className="ib cerrar" type="button" onClick={cerrarDetalle} aria-label={t.app.cerrar}>
@@ -1037,7 +1044,7 @@ export function Registros({
         contenido
       )}
 
-      {!ancho && hallado ? <Detalle r={hallado} onRetry={buscarOtraVez} onClose={() => nav().cerrar(urlDe(estado))} pie={pieDe} onCuotas={aCuotas} refresco={refresco} /> : null}
+      {!ancho && hallado ? <Detalle r={hallado} onRetry={buscarOtraVez} onClose={() => nav().cerrar(urlDe(estado))} pie={pieDe} onCuotas={aCuotas} onAbrir={abrirDeLaUnion} onQuitada={onCambio} refresco={refresco} /> : null}
       {marcados ? (
         <BarraDeEleccion
           n={marcados.size}
@@ -1055,11 +1062,13 @@ export function Registros({
           cifra={mensajeDeBorrado(paraBorrar).cifra}
           mensaje={mensajeDeBorrado(paraBorrar).resto}
           accion={td.borrar}
+          sueltas={sueltas}
+          enLote={paraBorrar.borrables > 1}
           onBorrar={
             paraBorrar.borrables > 0
-              ? () => {
+              ? (con) => {
                   dejarDeElegir();
-                  pedirBorrado(paraBorrar.ids, paraBorrar.borrables === 1 ? td.borrado : tv.borrasteN(paraBorrar.borrables));
+                  pedirBorrado(paraBorrar.ids, paraBorrar.borrables === 1 ? td.borrado : tv.borrasteN(paraBorrar.borrables), con);
                 }
               : undefined
           }
@@ -1118,11 +1127,12 @@ export function Registros({
       {accion?.que === "eliminar" ? (
         <PreguntaDeBorrado
           titulo={preguntaDeBorrar(accion.m)}
-          mensaje={accion.m.tipo === "transferencia" ? `${td.borrarTransferencia} ${tv.tendrasUnosSegundos}` : tv.tendrasUnosSegundos}
+          mensaje={avisoDeBorrado(accion.m)}
           accion={td.borrar}
-          onBorrar={() => {
+          sueltas={sueltas}
+          onBorrar={(con) => {
             setAccion(null);
-            borrarUno(accion.m, detalles.get(accion.m.id)?.v ?? null);
+            borrarUno(accion.m, detalles.get(accion.m.id)?.v ?? null, con);
           }}
           onCerrar={() => setAccion(null)}
         />
@@ -1284,11 +1294,12 @@ export function AccionesRegistro({ m, extra, edicion, refresco, onEditar, onDupl
   onDuplicar?: () => void;
   onRecurrente: () => void;
   onPartir: (p: ParaPartir) => void;
-  onBorrar: () => void;
+  onBorrar: (con?: ConDevoluciones) => void;
 }) {
   const puede = accionesDe(m, extra);
   const partir = usePartir(m.id, m.gasto_de_grupo, refresco);
   const [confirmar, setConfirmar] = useState(false);
+  const sueltas = useSueltas(confirmar && m.mi_parte ? [m.id] : null);
   useEffect(() => setConfirmar(false), [m.id]);
   const clase = edicion?.clase ?? (m.gasto_de_grupo ? null : "todo");
   // Un gasto de grupo del que aún no se sabe qué se puede cambiar: nada que ofrecer todavía.
@@ -1314,16 +1325,7 @@ export function AccionesRegistro({ m, extra, edicion, refresco, onEditar, onDupl
         <p className="reg-borrar-t" id="reg-borrar-t">
           {preguntaDeBorrar(m)}
         </p>
-        <p className="reg-borrar-s">{m.tipo === "transferencia" ? `${td.borrarTransferencia} ${tv.tendrasUnosSegundos}` : tv.tendrasUnosSegundos}</p>
-        <div className="reg-acc">
-          <button className="btn-s" type="button" onClick={() => setConfirmar(false)} autoFocus>
-            {t.app.cancelar}
-          </button>
-          <button className="btn-s reg-peligro" type="button" onClick={onBorrar}>
-            <Trash2 aria-hidden={true} focusable={false} />
-            {td.borrar}
-          </button>
-        </div>
+        <CuerpoDeBorrado mensaje={avisoDeBorrado(m)} sueltas={sueltas} enLote={false} enfocar onBorrar={onBorrar} onCerrar={() => setConfirmar(false)} />
       </div>
     );
   }
@@ -1365,6 +1367,11 @@ export function AccionesRegistro({ m, extra, edicion, refresco, onEditar, onDupl
 export type Pie = (extra: Extra | null, m: Movimiento) => ReactNode;
 /** «Pasar a cuotas» desde la fila «Cuotas» del detalle. */
 type PedirCuotas = (m: Movimiento) => void;
+/** Lo de un gasto con devoluciones: abrir otro registro de su unión, y qué hacer al quitar una. Sin `onQuitada` solo se mira. */
+interface DeLaUnion {
+  onAbrir?: (id: string) => void;
+  onQuitada?: () => void;
+}
 
 /** La hoja de «Pasar a cuotas» de un gasto, o de una parte del saldo inicial (YAL-916). */
 export function PasarACuotas({ m, refresco, onCerrar, onHecho }: { m: Movimiento; refresco: number; onCerrar: () => void; onHecho: (aviso: string) => void }) {
@@ -1374,8 +1381,8 @@ export function PasarACuotas({ m, refresco, onCerrar, onHecho }: { m: Movimiento
 }
 
 /** Un registro, o lo que se sabe de él mientras no está. */
-function Ficha({ r, onRetry, acciones, pie, onCuotas, refresco }: { r: Hallado; onRetry: () => void; acciones?: ReactNode; pie?: Pie; onCuotas?: PedirCuotas; refresco: number }) {
-  if (typeof r === "object") return <DetalleCompleto m={r} acciones={acciones} pie={pie} onCuotas={onCuotas} refresco={refresco} />;
+function Ficha({ r, onRetry, acciones, pie, onCuotas, onAbrir, onQuitada, refresco }: { r: Hallado; onRetry: () => void; acciones?: ReactNode; pie?: Pie; onCuotas?: PedirCuotas; refresco: number } & DeLaUnion) {
+  if (typeof r === "object") return <DetalleCompleto key={r.id} m={r} acciones={acciones} pie={pie} onCuotas={onCuotas} onAbrir={onAbrir} onQuitada={onQuitada} refresco={refresco} />;
   return (
     <>
       <div className="det-h">
@@ -1399,16 +1406,20 @@ function Ficha({ r, onRetry, acciones, pie, onCuotas, refresco }: { r: Hallado; 
   );
 }
 
-function DetalleCompleto({ m, acciones, pie, onCuotas, refresco }: { m: Movimiento; acciones?: ReactNode; pie?: Pie; onCuotas?: PedirCuotas; refresco: number }) {
+function DetalleCompleto({ m, acciones, pie, onCuotas, onAbrir, onQuitada, refresco }: { m: Movimiento; acciones?: ReactNode; pie?: Pie; onCuotas?: PedirCuotas; refresco: number } & DeLaUnion) {
+  const [viendo, setViendo] = useState(false);
   const { extra, fallo, reintentar } = useDetalle(m.id, refresco);
   const grupo = extra?.edicion.grupo ?? null;
   const nombre = useNombreDeGrupo(grupo);
   const enlace = grupo && nombre ? escribirDireccion({ sec: "grupos", id: grupo, q: {} }, "panel") : null;
+  const mia = extra?.mi_parte;
+  if (viendo && mia && onAbrir) return <ListaDeDevoluciones nombre={tituloDe(m)} divisa={m.divisa} u={mia} acciones={acciones} onAbrir={onAbrir} onVolver={() => setViendo(false)} />;
   return (
     <DetalleRegistro
       m={m}
       acciones={acciones}
       extra={extra}
+      union={m.devolucion ? <TarjetaDelGasto m={m} fecha={extra?.gasto?.fecha ?? null} onAbrir={onAbrir} onQuitada={onQuitada} /> : mia ? <TarjetaMiParte m={m} u={mia} onVer={() => setViendo(true)} /> : null}
       aCuotas={
         onCuotas && extra?.a_cuotas ? (
           <button className="det-a-cuotas" type="button" onClick={() => onCuotas(m)}>
@@ -1453,7 +1464,7 @@ function DetalleCompleto({ m, acciones, pie, onCuotas, refresco }: { m: Movimien
 }
 
 /** El detalle en una hoja: en el celular, en una ventana estrecha y desde la búsqueda ⌘K. */
-export function Detalle({ r, onRetry, onClose, pie, onCuotas, refresco = 0 }: { r: Hallado; onRetry: () => void; onClose: () => void; pie?: Pie; onCuotas?: PedirCuotas; refresco?: number }) {
+export function Detalle({ r, onRetry, onClose, pie, onCuotas, onAbrir, onQuitada, refresco = 0 }: { r: Hallado; onRetry: () => void; onClose: () => void; pie?: Pie; onCuotas?: PedirCuotas; refresco?: number } & DeLaUnion) {
   return (
     <Hoja className="det-sheet" etiqueta={t.app.detalle} onClose={onClose}>
       <Ficha
@@ -1461,6 +1472,8 @@ export function Detalle({ r, onRetry, onClose, pie, onCuotas, refresco = 0 }: { 
         onRetry={onRetry}
         pie={pie}
         onCuotas={onCuotas}
+        onAbrir={onAbrir}
+        onQuitada={onQuitada}
         refresco={refresco}
         acciones={
           <button className="ib cerrar" type="button" onClick={onClose} aria-label={t.app.cerrar}>

@@ -1,0 +1,14 @@
+{
+  "scenarioIDs": [
+    "2027-01-01-mi-parte-en-la-web"
+  ],
+  "coverage": "webapp/test/devoluciones-e-mi-parte-web — 2027-01-01 (YAL-931): en Yala web el gasto enseña «Mi parte» y la devolución, su gasto; el detalle dice total, devuelto y lo que te queda (100 − 85 = 15), de más y en otra moneda; quitar una devolución, eliminar el gasto solo o con ellas, deshacer, editar varios y la columna refund_id del archivo. Recorrido a mano en Chromium con datos de prueba, en escritorio y a 390 px, claro y oscuro: los saldos y las cifras de Registros cuadran tras cada paso.",
+  "lastVerified": "2027-01-01",
+  "codeGlobs": [
+    "webapp/src/client/app/registros/MiParteGasto.tsx",
+    "webapp/src/client/app/FilaRegistro.tsx",
+    "webapp/src/client/app/registros/useBorrado.ts",
+    "webapp/src/worker/lecturas/uniones.ts",
+    "webapp/test/devoluciones-e-mi-parte-web/**"
+  ]
+}

@@ -136,8 +136,33 @@ export function editarMovimiento(id: string, datos: DatosRegistro | ClasificarDe
 }
 
 /** Borra el registro (y la otra pata, si es una transferencia). */
-export function borrarMovimiento(id: string): Promise<{ id: string; borrados: number }> {
-  return postJson("/api/movimientos/borrar", { id });
+export function borrarMovimiento(id: string, devoluciones?: QueHacerConEllas): Promise<{ id: string; borrados: number }> {
+  return postJson("/api/movimientos/borrar", { id, devoluciones });
+}
+
+/** Al eliminar un gasto: sus devoluciones también, o quedan como ingreso en «Reembolsos». */
+export type QueHacerConEllas = "eliminar" | "soltar";
+/** Lo que se eligió, y cuáles son. */
+export interface ConDevoluciones {
+  que: QueHacerConEllas;
+  ids: string[];
+}
+
+/**
+ * Lo que pasa con las devoluciones al eliminar estos registros o cambiarles la categoría: `sueltas`, las que se quedarían sin su
+ * gasto; `siguen`, las elegidas cuyo gasto no lo está; `reembolsos`, dónde caerían (`null`: la persona borró esa subcategoría).
+ */
+export async function verDevoluciones(ids: readonly string[]): Promise<{ sueltas: string[]; siguen: string[]; reembolsos: string | null }> {
+  const elegidos = new Set(ids);
+  const r = { sueltas: [] as string[], siguen: [] as string[], reembolsos: null as string | null };
+  for (let i = 0; i < ids.length; i += VARIOS_MAX) {
+    const x = await postJson<typeof r>("/api/movimientos/devoluciones/ver", { ids: ids.slice(i, i + VARIOS_MAX) });
+    // De más de mil elegidos, una devolución puede ir en otra tanda que su gasto.
+    r.sueltas.push(...x.sueltas.filter((id) => !elegidos.has(id)));
+    r.siguen.push(...x.siguen);
+    r.reembolsos = x.reembolsos;
+  }
+  return r;
 }
 
 // ─── Partir tu parte y hacer recurrente un registro (YAL-850) ──────────────────────────────────────────────────
@@ -221,15 +246,15 @@ export const editarVarios = (ids: readonly string[], cambios: CambiosDeVarios): 
 export const deshacerVarios = (registros: ParaDeshacer): Promise<{ devueltos: number; saltados: number }> => postJson("/api/movimientos/varios/deshacer", { registros });
 
 /** Borra los que haya, de mil en mil. Uno solo va por la función de siempre. */
-export async function borrarRegistros(ids: readonly string[]): Promise<void> {
+export async function borrarRegistros(ids: readonly string[], devoluciones?: QueHacerConEllas): Promise<void> {
   if (ids.length === 1) {
-    await borrarMovimiento(ids[0]!).catch((err: unknown) => {
+    await borrarMovimiento(ids[0]!, devoluciones).catch((err: unknown) => {
       // Se borró en otro aparato mientras esperaba: ya está hecho.
       if (!(err instanceof ApiError && err.status === 404)) throw err;
     });
     return;
   }
-  for (let i = 0; i < ids.length; i += VARIOS_MAX) await postJson("/api/movimientos/varios/borrar", { ids: ids.slice(i, i + VARIOS_MAX) });
+  for (let i = 0; i < ids.length; i += VARIOS_MAX) await postJson("/api/movimientos/varios/borrar", { ids: ids.slice(i, i + VARIOS_MAX), devoluciones });
 }
 
 // ─── Favoritos (paridad 3/9, web7_01) ─────────────────────────────────────────────────────────────────────────
@@ -1122,6 +1147,10 @@ export interface Movimiento {
   cuenta_de_sistema?: boolean;
   /** El grupo del que viene, en la lista de Registros. */
   grupo_id?: string | null;
+  /** Un gasto con devoluciones: lo que te queda, en su divisa (YAL-931). */
+  mi_parte?: { importe: number; aprox: boolean };
+  /** Una devolución: de qué gasto es. */
+  devolucion?: { gasto: string; nombre: string | null };
 }
 
 export interface Panel {
