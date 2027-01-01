@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "YAL-956-ORDEN-DE-LAS-DEUDAS"
+  ],
+  "coverage": "2026-12-31 (card YAL-956): las deudas de un grupo sin simplificar salen siempre por quien debe, a quién y moneda, también convertidas a una sola moneda y con los gastos en otro orden. unit:YalaTests/DestrabeDiario20261231/OrdenDeLasDeudasDeGrupoTests.",
+  "lastVerified": "2026-12-31",
+  "codeGlobs": [
+    "Yala/Services/Groups/GroupBalanceService.swift"
+  ]
+}
