@@ -26,7 +26,7 @@ import { DEVOLVER_BORRADOR, ELIMINAR_BORRADOR, ES_ESE_PAGO, SEPARAR_BORRADOR, UN
 import { ARCHIVAR_CUENTA, GUARDAR_CATEGORIA, GUARDAR_CUENTA, GUARDAR_ETIQUETA, GUARDAR_SUBCATEGORIA } from "./escrituraCatalogos";
 import { CAMBIAR_MONEDA, CONTENIDO_DE_CUENTA, CORREGIR_SALDO, ELIMINAR_CUENTA, VER_CAMBIO_DE_MONEDA, VER_ELIMINACION } from "./escrituraCuentas";
 import { ELIMINAR_CATEGORIA, ELIMINAR_ETIQUETA, VER_ELIMINACION_CATEGORIA, VER_ELIMINACION_ETIQUETA } from "./escrituraEliminarCatalogos";
-import { BORRAR_MOVIMIENTO, CREAR_MOVIMIENTO, EDITAR_MOVIMIENTO } from "./escrituraMovimientos";
+import { BORRAR_MOVIMIENTO, CREAR_MOVIMIENTO, EDITAR_MOVIMIENTO, VER_DEVOLUCIONES } from "./escrituraMovimientos";
 import { MOVER_SIN_CUENTA, VER_SIN_CUENTA } from "./escrituraSinCuenta";
 import { BORRAR_VARIOS, DESHACER_VARIOS, EDITAR_VARIOS, VER_VARIOS } from "./escrituraVarios";
 import { PARTIR, VER_PARTIR } from "./partirTuParte";
@@ -114,6 +114,7 @@ export type MapaDeEscritura = ReadonlyMap<string, RutaDeEscritura>;
  * (`importar.ts`). Paridad 2: conciliar una cuenta con su estado de cuenta, analizar y aplicar (`conciliador.ts`).
  * Paridad 3: listar, crear, editar, ordenar y borrar favoritos (`escrituraFavoritos.ts`, funciones de web7_01).
  * YAL-849: ver, editar, deshacer y borrar varios registros a la vez, por las de web9_09 (`escrituraVarios.ts`).
+ * YAL-929: qué devoluciones tienen unos gastos, antes de eliminarlos o de cambiarles la categoría (`escrituraMovimientos.ts`, web9_35).
  * YAL-850: partir tu parte de un gasto de grupo, por las de web9_10 (`partirTuParte.ts`), y hacer recurrente un registro o
  * vincularlo a un pago que ya existe (`recurrente.ts`).
  * YAL-851: pagar, saltar o soltar una fecha de un pago planificado (`escrituraPagos.ts`), y usar el dinero de una meta, decir de
@@ -144,6 +145,7 @@ export const RUTAS_DE_ESCRITURA: MapaDeEscritura = new Map<string, RutaDeEscritu
   ["/api/movimientos/crear", CREAR_MOVIMIENTO],
   ["/api/movimientos/editar", EDITAR_MOVIMIENTO],
   ["/api/movimientos/borrar", BORRAR_MOVIMIENTO],
+  ["/api/movimientos/devoluciones/ver", VER_DEVOLUCIONES],
   ["/api/movimientos/varios/ver", VER_VARIOS],
   ["/api/movimientos/varios/editar", EDITAR_VARIOS],
   ["/api/movimientos/varios/deshacer", DESHACER_VARIOS],

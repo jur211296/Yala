@@ -418,6 +418,7 @@ describe("app.ts · las rutas de escritura directa", () => {
       "/api/movimientos/crear",
       "/api/movimientos/editar",
       "/api/movimientos/borrar",
+      "/api/movimientos/devoluciones/ver",
       "/api/movimientos/varios/ver",
       "/api/movimientos/varios/editar",
       "/api/movimientos/varios/deshacer",

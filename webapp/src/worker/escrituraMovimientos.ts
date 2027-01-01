@@ -32,6 +32,11 @@
  * - `tipo: "grupo"`: clasificar un gasto de grupo. Con las reglas de `BridgedEditPolicy`: la categoría y las etiquetas y, si lo
  *   pagaste tú, la cuenta en la misma moneda. Lo demás se cambia en el grupo.
  * - `tipo: "ajuste"`: la nota, la fecha y el monto de un ajuste de saldo, que conserva su signo.
+ *
+ * Devoluciones de un gasto (YAL-929, por web9_35): un ingreso con `devolucion_de: <gasto>` queda unido a él, con su categoría, al crearlo o
+ * al editarlo; con `null` se quita y va a «Reembolsos», o a la subcategoría que se mande. Al eliminar un gasto, `devoluciones` dice si las
+ * suyas se van (`"eliminar"`) o pasan a «Reembolsos» (`"soltar"`). Un gasto que ya no vale: 400 `devolucion_de`. Que las devoluciones
+ * sigan a su gasto al cambiarle la categoría lo hace la base.
  */
 import { NOT_DELETED } from "../../../shared-core/src/data";
 import { addDays, dayInZone, InvalidInputError, zonedDayStartUtc, type Day } from "../../../shared-core/src/logic/dates";
@@ -41,7 +46,7 @@ import { num } from "../../../shared-core/src/logic/types";
 import { loadPrefs, loadRates, resolvePreferredCurrency, zoneOf, type ToolContext } from "../../../shared-core/src/toolCore";
 import { empaquetar } from "./escrituraPersonal";
 import type { RegistroParaGrupo } from "./groupsWrite";
-import { guardarFilas, leerFilas, parejaDe, type FilaEditable, type Plano } from "./filasEditables";
+import { guardarFilas, leerFilas, parejaDe, VARIOS_MAX, type Fallo as Fallida, type FilaEditable, type Plano } from "./filasEditables";
 import { horaEn, montoDesdeSuCuenta } from "./lecturas/registros";
 import { calcularParte, divisorDe, TIPOS_DE_PARTE, type Parte, type TipoDeParte } from "./miParte";
 import type { PeticionDeEscritura, RespuestaDeEscritura, RutaDeEscritura } from "./rutasEscritura";
@@ -109,6 +114,8 @@ export interface DatosMovimiento {
   necesidad: string | null | undefined;
   /** «Mi parte». `null`: sin reparto; `undefined`: no se toca. */
   parte: Parte | null | undefined;
+  /** El gasto del que un ingreso es devolución (web9_35). `null`: se quita de su gasto; `undefined`: no se toca. */
+  devolucionDe: string | null | undefined;
 }
 
 const limpiar = (v: string) => v.replace(UNSAFE_CHARS, "").replace(/\s+/g, " ").trim();
@@ -223,7 +230,13 @@ export function leerDatos(cuerpo: unknown, edicion = false): { ok: true; value: 
     parte = b.parte === null ? null : parteDe(b.parte);
     if (parte === undefined || (parte !== null && tipo !== "gasto")) return entrada("parte");
   }
-  return { ok: true, value: { tipo, importe, divisa, cuenta, cuentaDestino, importeDestino, tasa, subcategoria, nota, notaSalida, notaEntrada, fecha, etiquetas, necesidad, parte } };
+  // Solo el dinero que entra es una devolución. Su categoría es la de su gasto, mande la página la que mande.
+  let devolucionDe: string | null | undefined;
+  if (b.devolucion_de !== undefined) {
+    devolucionDe = b.devolucion_de === null ? null : (uuid(b.devolucion_de) ?? undefined);
+    if (devolucionDe === undefined || (devolucionDe !== null && tipo !== "ingreso")) return entrada("devolucion_de");
+  }
+  return { ok: true, value: { tipo, importe, divisa, cuenta, cuentaDestino, importeDestino, tasa, subcategoria, nota, notaSalida, notaEntrada, fecha, etiquetas, necesidad, parte, devolucionDe } };
 }
 
 // ─── Lo que hay que leer antes de escribir ────────────────────────────────────────────────────────────────────
@@ -265,9 +278,11 @@ interface TxExistente {
   preferred_currency_code: string | null;
   is_exchange_rate_provisional: boolean | null;
   need_override: string | null;
+  /** La unión de un gasto con sus devoluciones. Opcional: sin la columna en la nube, no viene. */
+  refund_bag_id?: string | null;
 }
 const COLS_TX =
-  "sync_id,date,local_day,amount,currency_code,note,category_ref,subcategory_ref,account_ref,transfer_pair_id,balance_adjustment_type,split_expense_id,split_settlement_id,split_group_zone_id,exchange_rate,preferred_currency_code,is_exchange_rate_provisional,need_override";
+  "sync_id,date,local_day,amount,currency_code,note,category_ref,subcategory_ref,account_ref,transfer_pair_id,balance_adjustment_type,split_expense_id,split_settlement_id,split_group_zone_id,exchange_rate,preferred_currency_code,is_exchange_rate_provisional,need_override,refund_bag_id";
 const COLS_SUB = "sync_id,name,category_ref,is_system,is_default_seed";
 
 async function leerCuentas(ctx: ToolContext, ids: string[]): Promise<Map<string, CuentaFila>> {
@@ -320,6 +335,23 @@ export async function subcategoriasDeTransferencia(ctx: ToolContext): Promise<{ 
 async function leerRegistro(ctx: ToolContext, id: string): Promise<TxExistente | null> {
   const [fila] = await ctx.reader.one<TxExistente>("tx_items", [["select", COLS_TX], NOT_DELETED, ["sync_id", `eq.${id}`]], 1);
   return fila ?? null;
+}
+
+/**
+ * El gasto que va a recibir una devolución, o `null` si no puede. Lo que se ve desde aquí (`DevolucionesService.puedeRecibirDevoluciones`):
+ * dinero que salió, y ni transferencia, ni ajuste, ni de un grupo. Los cobros de una venta los mira la base.
+ */
+export async function gastoConDevoluciones(ctx: ToolContext, id: string): Promise<{ note: string | null; subcategory_ref: string | null } | null> {
+  const g = await leerRegistro(ctx, id);
+  const corriente = !!g && !g.balance_adjustment_type && !g.transfer_pair_id && !g.split_expense_id && !g.split_settlement_id && !g.split_group_zone_id;
+  return corriente && (num(g.amount) ?? 0) < 0 ? g : null;
+}
+
+/** ¿Está unida a un gasto que se ve? Una devolución cuyo gasto aún no llegó por la nube no cuenta. */
+async function sigueAUnGasto(p: PeticionDeEscritura, id: string): Promise<boolean | Fallida> {
+  const r = await p.rpc("web_refund_contents", { p_ids: [id] });
+  if (!r.ok) return r;
+  return Array.isArray(r.value.follows) && r.value.follows.length > 0;
 }
 
 /**
@@ -503,10 +535,13 @@ export async function crear(p: PeticionDeEscritura, extra: Plano = {}): Promise<
   }
 
   const divisa = d.divisa ?? divOrigen;
+  const gasto = d.devolucionDe ?? null;
+  // Lo que nace de un pago o de una meta no es la devolución de un gasto.
+  if (gasto && (Object.keys(extra).length > 0 || !(await gastoConDevoluciones(ctx, gasto)))) return entrada("devolucion_de");
   // Lo de una meta (`meta_ref`) puede ir sin subcategoría, como en la app.
-  if (!d.subcategoria && !extra.meta_ref) return entrada("subcategoria");
-  const sub = d.subcategoria ? await leerSubcategoria(ctx, d.subcategoria) : null;
-  if (d.subcategoria && (!sub || sub.esIngreso !== (d.tipo === "ingreso"))) return entrada("subcategoria");
+  if (!d.subcategoria && !extra.meta_ref && !gasto) return entrada("subcategoria");
+  const sub = d.subcategoria && !gasto ? await leerSubcategoria(ctx, d.subcategoria) : null;
+  if (d.subcategoria && !gasto && (!sub || sub.esIngreso !== (d.tipo === "ingreso"))) return entrada("subcategoria");
   const book = await loadRates(ctx, claveDe(instante));
   const amount = d.tipo === "gasto" ? -d.importe : d.importe;
   const paquete = empaquetar("tx_items", {
@@ -517,8 +552,7 @@ export async function crear(p: PeticionDeEscritura, extra: Plano = {}): Promise<
     ...(d.parte ? grupoReparto(d.parte) : {}),
     currency_code: divisa,
     note: d.nota || null,
-    category_ref: sub?.categoria ?? null,
-    subcategory_ref: d.subcategoria ?? null,
+    ...(gasto ? {} : { category_ref: sub?.categoria ?? null, subcategory_ref: d.subcategoria ?? null }),
     account_ref: d.cuenta,
     ...(d.etiquetas ? { tag_refs: d.etiquetas } : {}),
     created_at: creado,
@@ -526,8 +560,11 @@ export async function crear(p: PeticionDeEscritura, extra: Plano = {}): Promise<
   });
   if (!paquete.ok) return entrada(paquete.campo);
   const id = crypto.randomUUID();
-  const r = await p.rpc("web_upsert_tx_item", { p_sync_id: id, p_fields: paquete.campos, p_row_hlc: p.reloj.siguiente() });
-  if (!r.ok) return r;
+  const r = gasto
+    ? await p.rpc("web_link_refund", { p_sync_id: id, p_fields: paquete.campos, p_expense_id: gasto, p_row_hlc: p.reloj.siguiente() })
+    : await p.rpc("web_upsert_tx_item", { p_sync_id: id, p_fields: paquete.campos, p_row_hlc: p.reloj.siguiente() });
+  // Con gasto, lo que la base no acepta o no encuentra es el gasto: se borró o cambió mientras se elegía.
+  if (!r.ok) return gasto && (r.error === "not_allowed" || r.error === "not_found") ? entrada("devolucion_de") : r;
   return { ok: true, status: 201, body: { id } };
 }
 
@@ -799,7 +836,12 @@ async function editar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
   // Una devolución que sigue en su lado conserva su signo: la página manda el importe siempre en positivo. Si se queda sin
   // categoría deja de serlo (ahí manda el signo, y un gasto en positivo contaría como ingreso).
   const pierdeCategoria = d.subcategoria === null && !!tx.subcategory_ref;
-  const devolucion = !pierdeCategoria && (await esDevolucion(ctx, tx, d.tipo));
+  const gasto = d.devolucionDe ?? null;
+  if (gasto && (gasto === id || !(await gastoConDevoluciones(ctx, gasto)))) return entrada("devolucion_de");
+  // Con gasto elegido entra dinero, tuviera la categoría que tuviera.
+  // «Gasto» y sin su gasto: la devolución pasa a dinero que salió, como en el iPhone.
+  const pasaAGasto = d.devolucionDe === null && d.tipo === "gasto" && !!tx.refund_bag_id;
+  const devolucion = !gasto && !pasaAGasto && !pierdeCategoria && (await esDevolucion(ctx, tx, d.tipo));
   const signo = (d.tipo === "gasto" ? -1 : 1) * (devolucion ? -1 : 1);
   const amount = signo * d.importe;
   const guardada = tasaGuardada(tx, c.preferida);
@@ -814,8 +856,18 @@ async function editar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
   }
   if (cambiaCuenta) plano.account_ref = d.cuenta;
   const subAntes = tx.subcategory_ref?.toLowerCase() ?? null;
-  const cambiaSub = d.subcategoria !== undefined && d.subcategoria !== subAntes;
-  const cambiaSigno = Math.sign(num(tx.amount) ?? 0) !== Math.sign(amount);
+  // Con gasto, la categoría es la suya y la pone la base.
+  const cambiaSub = !gasto && d.subcategoria !== undefined && d.subcategoria !== subAntes;
+  const cambiaSigno = !gasto && Math.sign(num(tx.amount) ?? 0) !== Math.sign(amount);
+  // Sale de su gasto al quitárselo o al elegirle otra categoría: la suya era la del gasto. Una cuyo gasto aún no llegó conserva su unión:
+  // nadie pudo quitarle lo que no se ve. Si pasa a gasto, la saca la base.
+  let sale = false;
+  if (!gasto && tx.refund_bag_id && (num(tx.amount) ?? 0) > 0 && (d.devolucionDe === null || cambiaSub)) {
+    const sigue = await sigueAUnGasto(p, id);
+    // Sin web9_35, cambiar la categoría es lo de siempre; quitarla de su gasto aún no se puede.
+    if (typeof sigue !== "boolean" && (sigue.error !== "disabled" || d.devolucionDe === null)) return sigue;
+    sale = sigue === true && amount > 0;
+  }
   if (cambiaSub && d.subcategoria) {
     const s = await leerSubcategoria(ctx, d.subcategoria);
     if (!s || s.esIngreso !== (d.tipo === "ingreso")) return entrada("subcategoria");
@@ -831,17 +883,54 @@ async function editar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
   const necesidad = d.necesidad !== undefined ? d.necesidad : (cambiaSub || d.tipo === "ingreso") ? null : undefined;
   if (necesidad !== undefined && necesidad !== (tx.need_override ?? null)) plano.need_override = necesidad;
   if (d.parte !== undefined) Object.assign(plano, grupoReparto(d.parte));
-  if (Object.keys(plano).length === 0) return { ok: true, status: 200, body: { id, sin_cambios: true } };
-  const paquete = empaquetar("tx_items", plano);
+  const vacio = Object.keys(plano).length === 0;
+  if (vacio && !gasto && !sale) return { ok: true, status: 200, body: { id, sin_cambios: true } };
+  // Solo la unión: sin campos propios que mandar.
+  const paquete = vacio ? ({ ok: true, campos: null } as const) : empaquetar("tx_items", plano);
   if (!paquete.ok) return entrada(paquete.campo);
-  const r = await p.rpc("web_upsert_tx_item", { p_sync_id: id, p_fields: paquete.campos, p_row_hlc: p.reloj.siguiente() });
+  const args = { p_sync_id: id, p_fields: paquete.campos, p_row_hlc: p.reloj.siguiente() };
+  // Sin otra categoría elegida, la base la deja en «Reembolsos».
+  const r = gasto
+    ? await p.rpc("web_link_refund", { ...args, p_expense_id: gasto })
+    : await p.rpc(sale ? "web_unlink_refund" : "web_upsert_tx_item", args);
+  if (!r.ok) {
+    // ¿Falta el gasto elegido o el propio registro?
+    const esElGasto = gasto && (r.error === "not_allowed" || (r.error === "not_found" && (await leerRegistro(ctx, id)) !== null));
+    return esElGasto ? entrada("devolucion_de") : r;
+  }
+  return { ok: true, status: 200, body: { id, ...(r.value.noop === true ? { sin_cambios: true } : {}) } };
+}
+
+/** Qué pasa con las devoluciones de un gasto que se elimina: `"eliminar"` también, o `"soltar"`, que las deja en «Reembolsos». */
+export const conSusDevoluciones = (v: unknown): boolean | null => (v === "eliminar" ? true : v === "soltar" ? false : null);
+
+/**
+ * Antes de eliminar o de cambiar la categoría de unos registros: cuántas devoluciones se quedarían sin su gasto (`quedan`), cuáles siguen a
+ * uno que no está elegido (`siguen`) y cómo se llama la subcategoría donde caerían (`reembolsos`, `null` si no está). Solo lee.
+ */
+async function verDevoluciones(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
+  const v = (p.cuerpo as { ids?: unknown } | null)?.ids;
+  const ids = Array.isArray(v) && v.length > 0 && v.length <= VARIOS_MAX ? v.map(uuid) : [null];
+  if (ids.includes(null)) return entrada("ids");
+  const r = await p.rpc("web_refund_contents", { p_ids: [...new Set(ids)] });
   if (!r.ok) return r;
-  return { ok: true, status: 200, body: { id } };
+  return { ok: true, status: 200, body: { quedan: Number(r.value.loose ?? 0), siguen: r.value.follows ?? [], reembolsos: r.value.home ?? null } };
 }
 
 async function borrar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
-  const id = uuid((p.cuerpo as { id?: unknown } | null)?.id);
+  const cuerpo = (p.cuerpo ?? {}) as { id?: unknown; devoluciones?: unknown };
+  const id = uuid(cuerpo.id);
   if (!id) return entrada("id");
+  if (cuerpo.devoluciones !== undefined) {
+    const conSuyas = conSusDevoluciones(cuerpo.devoluciones);
+    if (conSuyas === null) return entrada("devoluciones");
+    const r = await p.rpc("web_delete_with_refunds", { p_ids: [id], p_refunds: conSuyas, p_row_hlc: p.reloj.siguiente() });
+    if (!r.ok) return r;
+    const borrados = Number(r.value.deleted ?? 0);
+    if (borrados === 0) return { ok: false, error: Number(r.value.group ?? 0) > 0 ? "not_allowed" : "not_found" };
+    return { ok: true, status: 200, body: { id, borrados } };
+  }
+  // Sin decirlo, las devoluciones de un gasto pasan a «Reembolsos» (web9_35), como en el iPhone cuando no se pregunta.
   // Una transferencia se va entera: la base borra también la otra pata. Un gasto de grupo, no (403).
   const r = await p.rpc("web_delete_tx_item", { p_sync_id: id, p_row_hlc: p.reloj.siguiente() });
   if (!r.ok) return r;
@@ -851,3 +940,5 @@ async function borrar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
 export const CREAR_MOVIMIENTO: RutaDeEscritura = { escribir: (p) => crear(p) };
 export const EDITAR_MOVIMIENTO: RutaDeEscritura = { escribir: editar };
 export const BORRAR_MOVIMIENTO: RutaDeEscritura = { escribir: borrar };
+/** Mil identificadores ocupan unos 40 KB. */
+export const VER_DEVOLUCIONES: RutaDeEscritura = { escribir: verDevoluciones, maxBytes: 64 * 1024 };

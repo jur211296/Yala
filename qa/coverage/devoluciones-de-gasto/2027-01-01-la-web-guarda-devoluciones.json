@@ -1,0 +1,14 @@
+{
+  "scenarioIDs": [
+    "2027-01-01-la-web-guarda-devoluciones"
+  ],
+  "coverage": "webapp/test/devoluciones-e-web-sql — 2027-01-01 (YAL-929): el servidor de Yala web une un ingreso a su gasto al crearlo, editarlo o guardarlo desde la Bandeja, lo quita, elimina el gasto solo o con las suyas y respeta la categoría del gasto al editar varios; sin web9_35 solo eso contesta que no está activado. sql/correr.sh (a mano, Postgres temporal): mismas reglas que el iPhone, nada de otra persona, todo o nada, marcha atrás exacta y los casos de web6_01, web9_01 y web9_09 sin cambios.",
+  "lastVerified": "2027-01-01",
+  "codeGlobs": [
+    "webapp/supabase/web9_35_devoluciones_de_gasto.sql",
+    "webapp/src/worker/escrituraMovimientos.ts",
+    "webapp/src/worker/escrituraBandeja.ts",
+    "webapp/src/worker/escrituraVarios.ts",
+    "webapp/test/devoluciones-e-web-sql/**"
+  ]
+}

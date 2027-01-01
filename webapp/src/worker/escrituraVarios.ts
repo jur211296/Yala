@@ -10,6 +10,7 @@
  *   tú y la nueva va en la misma moneda.
  * - **A una cuenta en otra moneda**, cada importe se convierte con la tasa de su día. Sin tasa de esos días no se mueve nada.
  * - **Orden:** categoría, cuenta, etiquetas, nota y monto; el monto queda en la moneda de la cuenta nueva.
+ * - **Devoluciones** (web9_35): una elegida sin su gasto conserva la categoría de él; las de un gasto elegido lo siguen.
  *
  * «Deshacer» devuelve a cada registro lo que tenía en las columnas que se tocaron, y solo si nadie lo cambió después.
  */
@@ -18,7 +19,7 @@ import { convertOn, buildRateBook, type RateBook } from "../../../shared-core/sr
 import { num } from "../../../shared-core/src/logic/types";
 import { loadLookup, loadRates, type ToolContext } from "../../../shared-core/src/toolCore";
 import type { LoElegido, MotivoDeBloqueo } from "../client/app/api";
-import { claveDe, contexto, grupoMoney, KNOWN_CURRENCIES, mismas, tasaGuardada, type Contexto } from "./escrituraMovimientos";
+import { claveDe, conSusDevoluciones, contexto, grupoMoney, KNOWN_CURRENCIES, mismas, tasaGuardada, type Contexto } from "./escrituraMovimientos";
 import { IMPORTE_MAX, NOTA_MAX } from "./topes";
 import { guardarFilas, leerFilas, parejaDe, VARIOS_MAX, type Fallo, type FilaEditable, type Plano } from "./filasEditables";
 import type { PeticionDeEscritura, RespuestaDeEscritura, RutaDeEscritura } from "./rutasEscritura";
@@ -113,6 +114,8 @@ export interface CambiosEnLote {
   /** `null` borra la nota de todos; `undefined` no la toca. */
   nota?: string | null;
   monto?: number;
+  /** Devoluciones cuyo gasto no se eligió: su categoría es la de él y se queda (`DevolucionesService.siguenASuGasto`). */
+  siguen?: ReadonlySet<string>;
 }
 
 /** El importe de una fila en otra moneda, con la tasa de su día. `null`: no hay tasa de esos días y no se inventa. */
@@ -142,7 +145,7 @@ export function planDelLote(filas: readonly FilaEditable[], cambios: CambiosEnLo
   for (const f of filas) {
     if (!f.asked) continue;
     const par = f.type === "transfer" ? parejaDe(f, filas) : null;
-    if (cambios.subcategoria && cambios.subcategoria.id !== f.subcategory_ref) {
+    if (cambios.subcategoria && cambios.subcategoria.id !== f.subcategory_ref && !cambios.siguen?.has(f.id)) {
       Object.assign(en(f), { subcategory_ref: cambios.subcategoria.id, category_ref: cambios.subcategoria.categoria });
     }
     const antes = num(f.amount) ?? 0;
@@ -252,13 +255,23 @@ async function editar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
   // El mismo número no significa lo mismo en dos monedas (`BulkEditLogic.amountCurrency`).
   if (cambios.monto !== undefined && !cambios.cuenta && new Set(r.filas.filter((f) => f.asked).map(divisaDe)).size > 1) return entrada("divisa");
 
+  if (cambios.subcategoria) {
+    const entran = r.filas.filter((f) => f.asked && (num(f.amount) ?? 0) > 0);
+    const d = entran.length > 0 ? await p.rpc("web_refund_contents", { p_ids: pedidos }) : null;
+    // Sin web9_35 la web no sabe de uniones: cambia todas, como antes.
+    if (d && !d.ok && d.error !== "disabled") return d;
+    if (d?.ok) cambios.siguen = new Set(d.value.follows as string[]);
+  }
+
   const c = await contexto(p.lector, p.nowMs, r.filas.map((f) => f.preferred_currency_code));
   const tocaDinero = cambios.monto !== undefined || cambios.cuenta !== undefined;
   const dias = tocaDinero ? r.filas.filter((f) => f.date).map((f) => claveDe(f.date!)).sort() : [];
   const book = dias.length > 0 ? await loadRates(p.lector, dias[0]!, dias[dias.length - 1]!) : buildRateBook([]);
   const { planos, faltanTasas } = planDelLote(r.filas, cambios, c, book);
   if (faltanTasas) return entrada("tasa");
-  if (planos.size === 0) return { ok: true, status: 200, body: { cambiados: 0, deshacer: [] } };
+  // Las que conservan la categoría de su gasto, para que la página lo diga.
+  const siguen = cambios.siguen?.size ? { siguen: cambios.siguen.size } : {};
+  if (planos.size === 0) return { ok: true, status: 200, body: { cambiados: 0, deshacer: [], ...siguen } };
 
   const lista = [...planos];
   const hecho = await guardarFilas(p, lista.map(([f, plano]) => ({ id: f.id, seq: f.seq, plano })));
@@ -274,6 +287,7 @@ async function editar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
         seq: hecho.versiones.get(f.id) ?? f.seq,
         campos: Object.fromEntries(Object.keys(plano).map((k) => [k, f[k as keyof FilaEditable] ?? null])),
       })),
+      ...siguen,
     },
   };
 }
@@ -293,9 +307,14 @@ async function deshacer(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
 }
 
 async function borrar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
-  const pedidos = ids((p.cuerpo as { ids?: unknown } | null)?.ids, VARIOS_MAX);
+  const cuerpo = (p.cuerpo ?? {}) as { ids?: unknown; devoluciones?: unknown };
+  const pedidos = ids(cuerpo.ids, VARIOS_MAX);
   if (!pedidos) return entrada("ids");
-  const r = await p.rpc("web_delete_records", { p_ids: pedidos, p_row_hlc: p.reloj.siguiente() });
+  // `devoluciones`, como al eliminar uno. Sin decirlo, las que se quedan sin su gasto pasan a «Reembolsos».
+  const conSuyas = cuerpo.devoluciones === undefined ? undefined : conSusDevoluciones(cuerpo.devoluciones);
+  if (conSuyas === null) return entrada("devoluciones");
+  const args = { p_ids: pedidos, p_row_hlc: p.reloj.siguiente() };
+  const r = conSuyas === undefined ? await p.rpc("web_delete_records", args) : await p.rpc("web_delete_with_refunds", { ...args, p_refunds: conSuyas });
   if (!r.ok) return r;
   return { ok: true, status: 200, body: { borrados: Number(r.value.deleted ?? 0), de_grupo: Number(r.value.group ?? 0) } };
 }
