@@ -13,6 +13,8 @@ import SwiftUI
 /// Card-style row for a favorite payment template
 struct FavoriteRowView: View {
     let favorite: FavoritePayment
+    /// «Registrar» sin abrir nada, para VoiceOver: el gesto de deslizar lo pone la lista. `nil` si le falta algo.
+    var onRecord: (() -> Void)? = nil
     let onTap: () -> Void
 
     @Environment(\.yalaTheme) private var theme
@@ -37,6 +39,11 @@ struct FavoriteRowView: View {
                 )
         }
         .buttonStyle(.plain)
+        .accessibilityActions {
+            if let onRecord {
+                Button(MontoYFavoritoText.registrar, action: onRecord)
+            }
+        }
     }
 
     // MARK: - Components

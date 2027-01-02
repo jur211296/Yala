@@ -30,6 +30,13 @@ struct FavoritesListView: View {
     /// el contenido de una hoja puede rehacerse sin cerrarla (`swiftui-ds.md`).
     @State private var newFavoriteWizard = AsistenteFavoritoEstado()
 
+    /// Se está guardando un favorito deslizado: un segundo toque no lo duplica.
+    @State private var isRecording = false
+    /// La pista de deslizar se enseña en una sola visita a la lista.
+    @AppStorage(FavoriteSwipeHint.seenKey) private var swipeHintSeen = false
+    @State private var showsSwipeHint = false
+    @Environment(AppPreferences.self) private var appPreferences
+
     let mode: FavoritesListMode
     var onSelect: ((FavoritePayment) -> Void)?
 
@@ -133,6 +140,7 @@ struct FavoritesListView: View {
         )
         .onAppear {
             viewModel.setContext(modelContext)
+            showSwipeHintOnce()
         }
     }
 
@@ -158,9 +166,34 @@ struct FavoritesListView: View {
 
     private var favoritesList: some View {
         List {
+            if showsSwipeHint {
+                FavoriteSwipeHint()
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                    .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
+            }
             ForEach(viewModel.displayedFavorites, id: \.persistentModelID) { favorite in
-                FavoriteRowView(favorite: favorite) {
+                let isReady = FavoritoRegistroDirecto.estaListo(favorite)
+                FavoriteRowView(favorite: favorite, onRecord: isReady ? { record(favorite) } : nil) {
                     handleFavoriteTap(favorite)
+                }
+                // A la derecha, para no chocar con borrar. Sin deslizamiento completo: guardar pide un toque a propósito.
+                .swipeActions(edge: .leading, allowsFullSwipe: false) {
+                    if isReady {
+                        Button { record(favorite) } label: {
+                            Label(MontoYFavoritoText.registrar, systemImage: "checkmark.circle")
+                        }
+                        .tint(Color.incomeFill)
+                        .accessibilityIdentifier("favorites_swipe_record")
+                    }
+                }
+                // Con una acción propia, SwiftUI deja de poner la de `onDelete` al deslizar: se declara aquí, y `onDelete`
+                // queda para «Editar». Sin `role: .destructive`: la fila se iría antes de contestar la pregunta.
+                .swipeActions(edge: .trailing) {
+                    Button { requestDeletion(of: favorite) } label: {
+                        Label(L10n.Action.delete, systemImage: "trash")
+                    }
+                    .tint(.red)
                 }
                 .accessibilityIdentifier("favorites_row_\(favorite.name)")
                 .listRowBackground(Color.clear)
@@ -188,6 +221,42 @@ struct FavoritesListView: View {
 
     // MARK: - Actions
 
+    private func requestDeletion(of favorite: FavoritePayment) {
+        guard let index = viewModel.displayedFavorites.firstIndex(where: {
+            $0.persistentModelID == favorite.persistentModelID
+        }) else { return }
+        viewModel.requestDeletion(at: IndexSet(integer: index))
+    }
+
+    /// «Registrar»: guarda el favorito con fecha de hoy y avisa con «Deshacer».
+    private func record(_ favorite: FavoritePayment) {
+        guard !isRecording else { return }
+        isRecording = true
+        let name = favorite.name
+        let context = modelContext
+        Task {
+            defer { isRecording = false }
+            guard let saved = await FavoritoRegistroDirecto.registrar(favorite, context: context), let first = saved.first
+            else {
+                DS.Haptic.error()
+                viewModel.showSaveError = true
+                return
+            }
+            DS.Haptic.success()
+            let amount = appPreferences.currency(
+                abs(first.amount), currencyCode: first.currencyCode, forceFullPrecision: true)
+            SavedRecordNotice.showSaved(
+                message: MontoYFavoritoText.registrado(name, amount), recordIDs: saved.map(\.persistentModelID),
+                context: context, opener: nil)
+        }
+    }
+
+    private func showSwipeHintOnce() {
+        guard !swipeHintSeen, viewModel.displayedFavorites.contains(where: FavoritoRegistroDirecto.estaListo) else { return }
+        showsSwipeHint = true
+        swipeHintSeen = true
+    }
+
     private func handleFavoriteTap(_ favorite: FavoritePayment) {
         switch mode {
         case .manage:
@@ -196,6 +265,19 @@ struct FavoritesListView: View {
             onSelect?(favorite)
             dismiss()
         }
+    }
+}
+
+/// «Desliza un favorito hacia la derecha para registrarlo», sobre la primera fila.
+private struct FavoriteSwipeHint: View {
+    static let seenKey = "favorites.swipeHintSeen"
+
+    var body: some View {
+        Label(MontoYFavoritoText.pista, systemImage: "hand.draw")
+            .font(DS.Typography.caption)
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityIdentifier("favorites_swipe_hint")
     }
 }
 

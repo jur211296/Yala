@@ -1,0 +1,11 @@
+{
+  "scenarioIDs": [
+    "F-FAV-REGISTRAR-DESLIZANDO-01"
+  ],
+  "coverage": "2027-01-01 (card YAL-940): deslizar a la derecha un favorito completo ofrece «Registrar», que guarda con fecha de hoy y avisa con «Deshacer»; uno incompleto no la ofrece. ui:YalaUITests/MontoYFavoritoUITests/test_deslizarUnFavorito_loRegistra_ySePuedeDeshacer; unit:YalaTests/MontoYFavoritoIphone/FavoritoRegistroDirectoTests (gasto, transferencia con sus dos movimientos, deshacer, incompletos). Borrar deslizando: YalaUITests/FavoritesAlRegistrar23UITests.",
+  "lastVerified": "2027-01-01",
+  "codeGlobs": [
+    "Yala/App/Views/Favorites/FavoritoRegistroDirecto.swift",
+    "Yala/App/Views/Favorites/FavoritesListView.swift"
+  ]
+}

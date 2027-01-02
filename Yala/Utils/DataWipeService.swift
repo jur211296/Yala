@@ -1721,6 +1721,7 @@ final class DataWipeService {
         defaults.removeObject(forKey: "hasSeenCashFlowSetupTour")  // Re-show cash flow setup tour
         defaults.removeObject(forKey: "hasSeenCashFlowTableTour")  // Re-show cash flow table tour
         defaults.removeObject(forKey: "hasSeenChatContextHint")     // Re-show chat context hint
+        defaults.removeObject(forKey: "favorites.swipeHintSeen")    // Re-show the swipe-to-record hint
         defaults.removeObject(forKey: AppPreferences.Keys.hasSeenTodayFXCoachMark)
         defaults.removeObject(forKey: AppPreferences.Keys.showSiriTip)
         defaults.removeObject(forKey: "hasSeenNotificationPrimer")  // Primer de notifs (NewTransactionViewModel)

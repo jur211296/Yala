@@ -1,0 +1,10 @@
+/* Sumar y restar en el monto, y registrar un favorito deslizando la fila (YAL-940). */
+
+"monto.sumar" = "加";
+"monto.restar" = "减";
+"monto.resultado %@" = "结果：%@";
+"monto.noPositivo" = "结果必须大于零。";
+"monto.noSeEntiende" = "无法识别算式，请检查符号。";
+"favorito.registrar" = "记录";
+"favorito.registrado %1$@ %2$@" = "已记录%1$@，%2$@";
+"favorito.pista" = "向右轻扫收藏即可记录。";

@@ -1145,7 +1145,7 @@ struct NewTransactionView: View {
     }
 
     private func centralContent(compact: Bool) -> some View {
-        VStack(spacing: compact ? DS.Spacing.md : DS.Spacing.xl) {
+        VStack(spacing: compact ? (isAmountFieldFocused ? DS.Spacing.sm : DS.Spacing.md) : DS.Spacing.xl) {
             // Transferencia: la fecha va sobre la descripción y la fila de abajo queda para las dos cuentas (ajuste 2 de
             // Jürgen; sobre la descripción y no bajo la tasa, para no sumar una fila, 2026-11-20).
             if viewModel.isTransfer {
@@ -1250,7 +1250,9 @@ struct NewTransactionView: View {
             // pista, que vuelve en cuanto no hay nada que sugerir. Con una mención (#, !, @) manda su popover.
             if isNoteFieldFocused, currentMentionState == nil, !viewModel.descriptionSuggestions.isEmpty {
                 descriptionSuggestionsRow(viewModel.descriptionSuggestions)
-            } else if !viewModel.isTransfer, let descriptionHint {
+            } else if !viewModel.isTransfer, let descriptionHint, !(isCompactHeight && isAmountFieldFocused) {
+                // En un iPhone SE, escribiendo el monto, la pista de la descripción cede su sitio: con la fila «+ −» la barra
+                // tapaba el chip de la categoría.
                 Text(descriptionHint.hint)
                     .font(DS.Typography.caption)
                     .foregroundStyle(.secondary)
@@ -1372,15 +1374,38 @@ struct NewTransactionView: View {
     /// más, la cápsula se apila y el monto cabe solo en la fila (`AmountCapsuleRowFit`). A tamaño normal, el de siempre.
     private var fittedAmountFontSize: CGFloat {
         let preferred = amountFontSize
-        guard dynamicTypeSize.isAccessibilitySize, amountRowWidth > 0 else { return preferred }
+        let isAccessibility = dynamicTypeSize.isAccessibilitySize
+        let isSum = MontoConSignosLogic.esCuenta(viewModel.amountString)
+        guard isAccessibility || isSum, amountRowWidth > 0 else { return preferred }
+        // Una cuenta es más larga que un monto: baja de letra para seguir junto a la cápsula, hasta un mínimo legible.
+        if !isAccessibility {
+            return min(preferred, max(MontoSignosBarra.letraMinima, floor(amountInlineWidth / amountWidthPerPoint)))
+        }
+        return AmountCapsuleRowFit.fontSize(
+            preferred: preferred, widthPerPoint: amountWidthPerPoint, rowWidth: amountRowWidth,
+            capsuleWidth: amountCapsuleWidth, spacing: DS.Spacing.sm, margin: DS.Spacing.lg)
+    }
+
+    /// Lo que mide el texto del monto por punto de letra.
+    private var amountWidthPerPoint: CGFloat {
         let text = viewModel.amountString.isEmpty ? "0.00" : viewModel.amountString
         let reference: CGFloat = 100
         let base = UIFont.systemFont(ofSize: reference, weight: .bold)
         let font = base.fontDescriptor.withDesign(.rounded).map { UIFont(descriptor: $0, size: reference) } ?? base
-        let widthPerPoint = (text as NSString).size(withAttributes: [.font: font]).width / reference
-        return AmountCapsuleRowFit.fontSize(
-            preferred: preferred, widthPerPoint: widthPerPoint, rowWidth: amountRowWidth,
-            capsuleWidth: amountCapsuleWidth, spacing: DS.Spacing.sm, margin: DS.Spacing.lg)
+        return (text as NSString).size(withAttributes: [.font: font]).width / reference
+    }
+
+    /// El ancho que le queda al monto al lado de la cápsula, con aire para el cursor.
+    private var amountInlineWidth: CGFloat {
+        amountRowWidth - amountCapsuleWidth - DS.Spacing.sm - DS.Spacing.lg
+    }
+
+    /// Una cuenta que ni con la letra mínima cabe: el campo se queda en el ancho libre y se desplaza con el cursor.
+    /// `nil`: el ancho de su texto, como siempre.
+    private var amountFieldFixedWidth: CGFloat? {
+        guard MontoConSignosLogic.esCuenta(viewModel.amountString), amountRowWidth > 0 else { return nil }
+        let available = dynamicTypeSize.isAccessibilitySize ? amountRowWidth : amountInlineWidth
+        return amountWidthPerPoint * fittedAmountFontSize > available ? available : nil
     }
 
     /// Dynamic font size for amount based on length (scales with Dynamic Type via baseAmountSize)
@@ -1438,7 +1463,8 @@ struct NewTransactionView: View {
                 .amountKeyboard()
                 .focused($isAmountFieldFocused)
                 .accessibilityIdentifier("new_transaction_amount")
-                .fixedSize(horizontal: true, vertical: false)  // Dynamic width based on content
+                .fixedSize(horizontal: amountFieldFixedWidth == nil, vertical: false)  // Dynamic width based on content
+                .frame(width: amountFieldFixedWidth)
                 .selectsAmountOnRequest(
                     $favoriteAmountSelectionRequest, isActive: !viewModel.needsExchangeRate,
                     select: focusAndSelectAmount)
@@ -1452,7 +1478,9 @@ struct NewTransactionView: View {
                     // When field loses focus
                     if !isFocused {
                         amountSelection = nil
-                        if viewModel.amountString.isEmpty || viewModel.amount == 0 {
+                        if MontoConSignosLogic.esCuenta(viewModel.amountString) {
+                            viewModel.amountString = MontoConSignosLogic.cerrado(viewModel.amountString)
+                        } else if viewModel.amountString.isEmpty || viewModel.amount == 0 {
                             viewModel.amountString = ""
                         } else {
                             viewModel.amountString = AmountInputHelper.formatWithGrouping(viewModel.amount)
@@ -1471,13 +1499,27 @@ struct NewTransactionView: View {
         .animation(.easeInOut(duration: DS.Animation.fast), value: viewModel.transactionType)
     }
 
-    /// Solo dígitos y un separador decimal, con los de miles puestos. Con la coma de miles el cursor quedaba un espacio
+    /// Solo dígitos, un separador decimal, los de miles y los signos de una cuenta. Con la coma de miles el cursor quedaba un espacio
     /// atrás (Jürgen, 28-nov-2026): se recoloca con lo mismo detrás que tenía antes de reformatear. Va por la pieza
     /// común, que lee el cursor con guarda: un índice del texto de antes, más largo, cerraba la app. El cursor lo pone
     /// ella en el campo: pasarlo por `amountSelection` hacía perder teclas (`onlyWhenRequested`, card YAL-483).
     private func reformatAmountKeepingCaret(_ newValue: String) {
-        guard let reformatted = AmountInputHelper.reformatKeepingCaret(newValue, selection: amountSelection) else { return }
+        guard let reformatted = AmountInputHelper.reformatKeepingCaret(
+            newValue, selection: amountSelection, filter: MontoConSignosLogic.filtrar) else { return }
         viewModel.amountString = reformatted.text
+    }
+
+    /// Un signo de la barra del teclado, detrás de lo escrito. Entra como una tecla más y lo ordena
+    /// `reformatAmountKeepingCaret`. Escribir el texto por código dejaba seleccionado el monto de un favorito, y la tecla
+    /// siguiente lo borraba entero.
+    private func addSign(_ signo: MontoConSignosLogic.Signo) {
+        DS.Haptic.selection()
+        amountSelection = nil
+        if let field = AmountLiveField.settled(showing: viewModel.amountString) {
+            field.typeAtEnd(String(signo.rawValue))
+        } else {
+            viewModel.amountString = MontoConSignosLogic.agregar(signo, a: viewModel.amountString)
+        }
     }
 
     /// La divisa del monto, siempre (L2-16): la de la cuenta, o la principal si aún no hay. Símbolo o código según la
@@ -2274,6 +2316,16 @@ struct NewTransactionView: View {
     /// una línea: lo marcan los chips con el borde de acento (la subcategoría, bajo el monto).
     private var keyboardSaveBar: some View {
         VStack(spacing: DS.Spacing.sm) {
+            if isAmountFieldFocused {
+                MontoSignosBarra(
+                    estado: MontoConSignosLogic.estado(viewModel.amountString),
+                    compacta: isCompactHeight,
+                    puedeSumar: !viewModel.amountString.isEmpty,
+                    formato: formattedAmount,
+                    onSigno: addSign
+                )
+                .padding(.horizontal, DS.Spacing.lg)
+            }
             bottomChips
             saveButtonsRow
                 .padding(.horizontal, DS.Spacing.lg)
@@ -3165,77 +3217,11 @@ struct NewTransactionView: View {
     /// Un toque en un favorito rellena el formulario: tipo, cuenta, categoría, monto, descripción y etiquetas (UX 2.2 ·
     /// L2-13), y deja el monto seleccionado con el teclado abierto (F1, 2.3). La persona escribe encima o toca «Guardar».
     private func prefillFromFavorite(_ favorite: FavoritePayment) {
+        viewModel.rellenar(con: favorite, context: modelContext)
         if favorite.type == .transfer {
-            prefillTransferFromFavorite(favorite)
-            return
-        }
-
-        // Set transaction type
-        viewModel.transactionType = favorite.type
-
-        // Set amount if available
-        if let amount = favorite.amount, amount > 0 {
-            viewModel.amountString = AmountInputHelper.formatWithGrouping(amount)
-        }
-
-        // Set account if available
-        if let account = favorite.account {
-            // Con una tarjeta, la divisa del favorito decide la línea (entrega 3).
-            let favoriteCurrency = favorite.currencyCode ?? account.currencyCode
-            let target = viewModel.routed(account, toCurrency: favoriteCurrency)
-            viewModel.selectedAccount = target
-            viewModel.sourceAccount = account
-            viewModel.currencyCode = target.currencyCode
-            // Si la cuenta no tiene esa divisa, el importe la conserva sin convertir (card 4k2q).
-            viewModel.keepAmountCurrency(favoriteCurrency, for: target)
-        }
-
-        // Set subcategory if available
-        viewModel.quitarGasto()
-        viewModel.selectedSubcategory = favorite.subcategory
-
-        // Set nature override if available
-        if let needRaw = favorite.needOverride {
-            viewModel.selectedNeed = SubcategoryNeed(rawValue: needRaw)
-        } else {
-            viewModel.selectedNeed = favorite.subcategory?.need
-        }
-
-        // Set tags — CSV-mirror SSOT via resolver + TagResolver.
-        viewModel.selectedTags = TagResolver.fetchOrEmpty(
-            ids: favorite.resolvedTagIDs(scheduleBackfill: true) ?? [],
-            in: modelContext,
-            errorContext: "NewTransactionView/clone-favorite"
-        )
-
-        // Set note if available
-        if let note = favorite.note, !note.isEmpty {
-            viewModel.note = note
-        }
-        requestFavoriteAmountSelection()
-    }
-
-    /// Un favorito de transferencia pone el tipo con su origen y su destino (L2-14), por el mismo camino que elegir
-    /// «Transferencia». Uno guardado antes de 2.2 no tiene destino: va con el destino vacío, que la línea de lo que
-    /// falta sobre «Guardar» ya señala. Nunca «Sin configurar».
-    private func prefillTransferFromFavorite(_ favorite: FavoritePayment) {
-        viewModel.selectedSubcategory = nil
-        viewModel.sourceAccount = favorite.account
-        // Una cuenta archivada después de guardar el favorito no se ofrece: el selector tampoco la enseña.
-        viewModel.destinationAccount = favorite.destinationAccount.flatMap { $0.isArchived ? nil : $0 }
-        viewModel.transactionType = .transfer
-        viewModel.prepareForTransfer(allAccounts: viewModel.accounts)
-        if favorite.destinationAccount == nil || favorite.destinationAccount?.isArchived == true {
-            viewModel.destinationAccount = nil
-        }
-        if let amount = favorite.amount, amount > 0 {
-            viewModel.amountString = AmountInputHelper.formatWithGrouping(amount)
-        }
-        if let note = favorite.note, !note.isEmpty {
-            viewModel.note = note
-        }
-        Task {
-            await viewModel.loadExchangeRate(context: modelContext)
+            Task {
+                await viewModel.loadExchangeRate(context: modelContext)
+            }
         }
         requestFavoriteAmountSelection()
     }

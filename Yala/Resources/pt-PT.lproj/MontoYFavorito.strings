@@ -1,0 +1,10 @@
+/* Sumar y restar en el monto, y registrar un favorito deslizando la fila (YAL-940). */
+
+"monto.sumar" = "Somar";
+"monto.restar" = "Subtrair";
+"monto.resultado %@" = "Resultado: %@";
+"monto.noPositivo" = "O resultado tem de ser maior do que zero.";
+"monto.noSeEntiende" = "Não se percebe a conta. Verifica os sinais.";
+"favorito.registrar" = "Registar";
+"favorito.registrado %1$@ %2$@" = "%1$@, %2$@ registado";
+"favorito.pista" = "Desliza um favorito para a direita para o registar.";

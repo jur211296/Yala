@@ -13,7 +13,7 @@ enum AmountInputHelper {
 
     /// Filters amount input: digits + one decimal (max 2 places) + thousand grouping separators.
     /// Formats the integer part with locale grouping separators in real time (e.g. "12345" → "12,345").
-    static func filterAmountInput(_ input: String) -> String {
+    nonisolated static func filterAmountInput(_ input: String) -> String {
         let decimalSeparator = Locale.current.decimalSeparator ?? "."
         let groupingSeparator = Locale.current.groupingSeparator ?? ","
 
@@ -80,12 +80,18 @@ enum AmountInputHelper {
     /// lo deja con esos mismos detrás: los separadores de miles que se pusieron o se quitaron no lo mueven, y lo que el
     /// filtro descarta (un tercer decimal) tampoco cuenta. `caretOffset` y el resultado son posiciones en caracteres
     /// (`Character`), no en UTF-16.
-    static func caretOffset(afterReformatting original: String, caretOffset: Int, into formatted: String) -> Int {
+    /// `filter` es el que dio `formatted`; los signos de una cuenta («12+8») cuentan como los dígitos.
+    static func caretOffset(
+        afterReformatting original: String, caretOffset: Int, into formatted: String,
+        filter: (String) -> String = filterAmountInput
+    ) -> Int {
         let decimalSeparator = Character(Locale.current.decimalSeparator ?? ".")
-        func isSignificant(_ character: Character) -> Bool { character.isNumber || character == decimalSeparator }
+        func isSignificant(_ character: Character) -> Bool {
+            character.isNumber || character == decimalSeparator || MontoConSignosLogic.esSigno(character)
+        }
         let caret = min(max(0, caretOffset), original.count)
         // Lo que sobrevive delante del cursor es lo que el filtro deja de lo escrito hasta él.
-        let ahead = filterAmountInput(String(original.prefix(caret))).filter(isSignificant).count
+        let ahead = filter(String(original.prefix(caret))).filter(isSignificant).count
         var behind = max(0, formatted.filter(isSignificant).count - ahead)
         guard behind > 0 else { return formatted.count }
         var offset = formatted.count
@@ -109,16 +115,17 @@ enum AmountInputHelper {
     static func reformatKeepingCaret(
         _ newValue: String,
         selection: TextSelection?,
+        filter: (String) -> String = filterAmountInput,
         live: ((String) -> AmountLiveField?)? = nil
     ) -> (text: String, selection: TextSelection)? {
         // Solo si se va a reescribir: sin reescritura no hay nada que pise las teclas en cola.
-        guard filterAmountInput(newValue) != newValue else { return nil }
+        guard filter(newValue) != newValue else { return nil }
         // `live` solo lo cambian las pruebas.
         let field = if let live { live(newValue) } else { AmountLiveField.settled(showing: newValue) }
         let typed = AmountLiveText(text: newValue, caret: caretOffset(of: selection, in: newValue))
         let settled = field?.content ?? typed
-        let filtered = filterAmountInput(settled.text)
-        let caret = caretOffset(afterReformatting: settled.text, caretOffset: settled.caret, into: filtered)
+        let filtered = filter(settled.text)
+        let caret = caretOffset(afterReformatting: settled.text, caretOffset: settled.caret, into: filtered, filter: filter)
         field?.show(AmountLiveText(text: filtered, caret: caret))
         return (filtered, TextSelection(insertionPoint: filtered.index(filtered.startIndex, offsetBy: caret)))
     }
@@ -158,7 +165,7 @@ enum AmountInputHelper {
     }
 
     /// Parses a text field value to Double, handling locale grouping and decimal separators.
-    static func parseDecimal(_ text: String, locale: Locale = .current) -> Double {
+    nonisolated static func parseDecimal(_ text: String, locale: Locale = .current) -> Double {
         let grouping = locale.groupingSeparator ?? ","
         let decimal = locale.decimalSeparator ?? "."
         let cleaned = text.replacing(grouping, with: "").replacing(decimal, with: ".")
@@ -179,7 +186,7 @@ enum AmountInputHelper {
     }
 
     /// Formats a Double with thousand grouping separators and 2 decimal places, respecting locale.
-    static func formatWithGrouping(_ value: Double, locale: Locale = .current) -> String {
+    nonisolated static func formatWithGrouping(_ value: Double, locale: Locale = .current) -> String {
         let formatter = NumberFormatter()
         formatter.locale = locale
         formatter.numberStyle = .decimal
@@ -258,6 +265,26 @@ struct AmountLiveField {
         let utf16Caret = String(result.text.prefix(result.caret)).utf16.count
         guard let position = field.position(from: field.beginningOfDocument, offset: utf16Caret) else { return }
         field.selectedTextRange = field.textRange(from: position, to: position)
+    }
+
+    /// Escribe `text` detrás de todo como lo haría el teclado, soltando lo seleccionado.
+    ///
+    /// Con el monto de un favorito seleccionado, SwiftUI vuelve a poner esa selección al repintar (medido con trazas el
+    /// 1-ene-2027: cursor en 6, y un turno después 0..<5), y la tecla siguiente borraba el monto. Se suelta otra vez cuando
+    /// ya repintó; una sola vez basta.
+    func typeAtEnd(_ text: String) {
+        moveCaretToEnd()
+        field.insertText(text)
+        let written = field.text
+        DispatchQueue.main.async {
+            guard field.text == written, field.selectedTextRange?.isEmpty == false else { return }
+            moveCaretToEnd()
+        }
+    }
+
+    private func moveCaretToEnd() {
+        let end = field.endOfDocument
+        field.selectedTextRange = field.textRange(from: end, to: end)
     }
 }
 
