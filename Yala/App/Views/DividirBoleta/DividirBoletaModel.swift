@@ -7,6 +7,9 @@
 //  Grupos (`ReceiptSplitService.readPhoto`, tarea `receipt.photo`, cupo diario de recibos) y se hace UNA vez, al tocar
 //  «Repartir», con la frase de quién comió qué en la misma llamada.
 //
+//  Desde la 2.4 (YAL-942) la boleta llega por tres caminos: la foto, dictada entera (`ReceiptSplitService.readNote`, que va
+//  con la nota ya transcrita y no gasta otro recibo) o escrita línea por línea, sin IA. Los tres acaban en `lines`.
+//
 
 import Observation
 import SwiftUI
@@ -17,7 +20,7 @@ final class DividirBoletaModel {
 
     /// Los pasos de la hoja.
     enum Step: Equatable {
-        /// Cámara, Fotos o Archivo.
+        /// Foto (Cámara, Fotos o Archivo), dictar o escribir.
         case source
         /// ¿Entre quiénes?, ¿cómo lo dividimos? y la frase opcional. Aquí se lee la foto.
         case who
@@ -29,7 +32,12 @@ final class DividirBoletaModel {
         case result
     }
 
-    /// La lectura de la foto.
+    /// Por dónde llegó la boleta.
+    enum Origin: Equatable {
+        case photo, dictated, written
+    }
+
+    /// La lectura de la foto o de lo dictado. Una boleta escrita no se lee: nace `.read`.
     enum ReadPhase: Equatable {
         case idle
         case reading
@@ -40,7 +48,10 @@ final class DividirBoletaModel {
     let currencyCode: String
 
     var step: Step = .source
+    private(set) var origin: Origin = .photo
     private(set) var photo: UIImage?
+    /// La boleta dictada, ya transcrita: se corrige en «¿Entre quiénes?» y se lee al tocar «Repartir».
+    var note = ""
     private(set) var readPhase: ReadPhase = .idle
     private(set) var people: [DividirBoletaPerson]
     var mode: DividirBoletaMode = .byLines
@@ -55,6 +66,8 @@ final class DividirBoletaModel {
     /// persona lo cambia en el resultado; vacío, la imagen no lleva título (nunca «BOLETA» a secas).
     var outingTitle = ""
     private(set) var readCurrency: String?
+    /// La moneda que eligió la persona en la lista. Cambia la moneda de los montos, no los convierte.
+    private(set) var chosenCurrency: String?
     private(set) var printedTotal: Double?
     /// Quién pagó. Por defecto, yo (Jürgen: «no asumamos que siempre pague yo», pero es lo normal).
     var payerID: String
@@ -64,6 +77,8 @@ final class DividirBoletaModel {
     /// Lo que se va marcando y escribiendo en la hoja de una línea. Vive aquí y no en la hoja: si iOS rehace la hoja sin
     /// cerrarla, no se pierde (regla de `swiftui-ds.md`). Solo cambia la línea al tocar Listo (`commitLineDraft`).
     var lineDraft = DividirBoletaLineDraft.empty
+    /// La línea que se está escribiendo con «Agregar línea»: no entra en la boleta hasta guardarla.
+    private(set) var newLine: ReceiptSplitLine?
 
     private var task: Task<Void, Never>?
 
@@ -75,8 +90,11 @@ final class DividirBoletaModel {
     }
 
     var me: DividirBoletaPerson? { people.first(where: \.isMe) }
-    var effectiveCurrency: String { readCurrency ?? currencyCode }
+    var effectiveCurrency: String { chosenCurrency ?? readCurrency ?? currencyCode }
     var canSplitPeople: Bool { people.count >= 2 }
+    /// «Repartir»: dos personas o más y, si la boleta es dictada y no se ha leído, algo que leer.
+    var canSplit: Bool { canSplitPeople && (origin != .dictated || readPhase == .read || !trimmedNote.isEmpty) }
+    private var trimmedNote: String { note.trimmingCharacters(in: .whitespacesAndNewlines) }
     var isReading: Bool { readPhase == .reading }
 
     /// El reparto ya hecho, para la revisión y el resultado.
@@ -129,28 +147,69 @@ final class DividirBoletaModel {
 
     /// Una foto nueva vuelve a empezar la lectura (lo leído de la anterior no vale para esta).
     func choosePhoto(_ image: UIImage) {
-        cancelReading()
+        begin(.photo)
         photo = image
-        clearRead()
         step = .who
     }
 
+    /// Empieza una boleta por ese camino: lo que hubiera del anterior no vale para esta.
+    private func begin(_ origin: Origin) {
+        cancelReading()
+        self.origin = origin
+        photo = nil
+        note = ""
+        clearRead()
+    }
+
     func failToOpenFile() {
+        begin(.photo)
         readPhase = .failure(.unreadableFile)
         step = .who
     }
 
     func failCamera() {
+        begin(.photo)
         readPhase = .failure(.camera)
         step = .who
     }
 
-    /// «Otra foto»: de vuelta a Cámara, Fotos o Archivo, sin perder los nombres.
+    /// «Otra foto» y ‹: de vuelta a foto, dictar o escribir, sin perder los nombres. Lo escrito a mano se conserva por si
+    /// vuelve a elegir Escribir: nadie más lo tiene.
     func chooseAnotherPhoto() {
-        cancelReading()
-        photo = nil
-        clearRead()
+        if origin == .written { cancelReading() } else { begin(.photo) }
         step = .source
+    }
+
+    // MARK: - Dictar y escribir
+
+    /// La boleta dictada entera: el texto se puede corregir y se lee al tocar «Repartir», con los nombres.
+    func useDictated(_ text: String) {
+        let heard = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !heard.isEmpty else { return }
+        begin(.dictated)
+        note = heard
+        step = .who
+    }
+
+    /// Escribir la boleta: la misma lista de líneas, vacía. Si ya había una escrita, sigue donde estaba.
+    func startWritten() {
+        if origin != .written || readPhase != .read {
+            begin(.written)
+            readPhase = .read
+        }
+        step = .who
+    }
+
+    /// Lo dictado no se pudo leer: a la lista vacía, con las personas que ya están.
+    func writeInstead() {
+        startWritten()
+        if canSplitPeople { step = .review }
+    }
+
+    func chooseCurrency(_ code: String) {
+        guard CurrencyCode(rawValue: code) != nil, code != effectiveCurrency else { return }
+        chosenCurrency = code
+        DS.Haptic.selection()
     }
 
     // MARK: - Personas
@@ -184,25 +243,41 @@ final class DividirBoletaModel {
 
     // MARK: - Leer
 
-    /// «Repartir»: si la foto ya se leyó, a la revisión sin volver a leer (no gasta otro recibo); si no, la lee.
+    /// «Repartir»: si la foto (o lo dictado) ya se leyó, o la boleta es escrita, a la revisión sin volver a leer (no gasta
+    /// otro recibo); si no, la lee.
     func split() {
-        guard canSplitPeople else { return }
+        guard canSplit else { return }
         if readPhase == .read {
             step = .review
             return
         }
-        guard let photo else { return }
-        read(photo)
+        switch origin {
+        case .photo:
+            guard let photo else { return }
+            read { currency, people in
+                try await ReceiptSplitService.shared.readPhoto(
+                    image: photo, phrase: self.mode == .byLines ? self.phrase : "", currency: currency, people: people)
+            }
+        case .dictated:
+            let text = trimmedNote
+            read { currency, people in
+                try await ReceiptSplitService.shared.readNote(text: text, currency: currency, people: people)
+            }
+        case .written:
+            return
+        }
     }
 
     /// Si la lectura lleva una frase que puede nombrar a alguien: entonces viajan los nombres de la boleta.
     var hasPhraseToRead: Bool {
-        mode == .byLines && !phrase.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        if origin == .dictated { return !trimmedNote.isEmpty }
+        return mode == .byLines && !phrase.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
-    private func read(_ image: UIImage) {
+    private func read(
+        _ request: @escaping (VisionCurrencyContext, [ReceiptPeopleMatcher.Member]) async throws -> ReceiptSplitResponse
+    ) {
         readPhase = .reading
-        let currentPhrase = mode == .byLines ? phrase : ""
         let currency = VisionCurrencyContext(mainCurrency: currencyCode, accountCurrencies: [currencyCode])
         let travelling = ReceiptNamesConsent.travelling(DividirBoletaLogic.matcherMembers(people))
         task = Task {
@@ -213,9 +288,7 @@ final class DividirBoletaModel {
             }
             #endif
             do {
-                let response = try await ReceiptSplitService.shared.readPhoto(
-                    image: image, phrase: currentPhrase, currency: currency, people: travelling)
-                apply(response)
+                apply(try await request(currency, travelling))
             } catch {
                 handle(error)
             }
@@ -253,7 +326,7 @@ final class DividirBoletaModel {
         #endif
         readPhase = .failure(GroupCaptureModel.failure(
             for: error,
-            source: .photo,
+            source: origin == .dictated ? .voice : .photo,
             isConnected: NetworkMonitor.shared.isConnected,
             isPro: FeatureGateService.shared.isProUser
         ))
@@ -268,7 +341,9 @@ final class DividirBoletaModel {
         merchant = nil
         outingTitle = ""
         readCurrency = nil
+        chosenCurrency = nil
         printedTotal = nil
+        newLine = nil
     }
 
     // MARK: - A mano
@@ -287,6 +362,7 @@ final class DividirBoletaModel {
         merchant = nil
         outingTitle = ""
         readCurrency = nil
+        chosenCurrency = nil
         printedTotal = nil
         mode = .equal
         readPhase = .read
@@ -315,15 +391,50 @@ final class DividirBoletaModel {
 
     /// Abre la hoja de una línea con lo que tiene hoy.
     func beginLineDraft(_ lineID: UUID) {
+        newLine = nil
         guard let line = lines.first(where: { $0.id == lineID }) else { return }
         lineDraft = DividirBoletaLogic.lineDraft(for: line, people: people)
     }
 
-    /// Listo en la hoja de la línea: la línea pasa a tener esos marcados y ese reparto. Cancelar no llama aquí.
+    /// «Agregar línea»: una vacía, entre todos, en la misma hoja. También sirve para lo que la foto no leyó.
+    func beginNewLine() {
+        let line = ReceiptSplitLine(description: "", amount: 0, kind: .item)
+        newLine = line
+        lineDraft = DividirBoletaLogic.lineDraft(for: line, people: people)
+    }
+
+    /// Las líneas de la boleta, más la nueva mientras se escribe.
+    private var linesInSheet: [ReceiptSplitLine] { lines + [newLine].compactMap { $0 } }
+
+    /// La línea de la hoja, como está guardada.
+    var lineInSheet: ReceiptSplitLine? { linesInSheet.first { $0.id == lineDraft.lineID } }
+
+    /// Las líneas con el nombre y el monto escritos en la hoja, antes de guardar.
+    var linesWithDraft: [ReceiptSplitLine] {
+        DividirBoletaLogic.editing(lineDraft, in: linesInSheet, order: people.map(\.id))
+    }
+
+    /// Lo que vale la línea de la hoja ahora mismo, en céntimos.
+    var draftLineCents: Int {
+        DividirBoletaLogic.priceCents(lineDraft) ?? lineInSheet.map { ReceiptSplitLogic.cents($0.amount) } ?? 0
+    }
+
+    /// Si se puede guardar: un monto válido y, si se reparte por persona, que lo escrito cuadre con él.
+    var canCommitLineDraft: Bool {
+        guard lineInSheet != nil, let cents = DividirBoletaLogic.priceCents(lineDraft) else { return false }
+        return mode == .equal || DividirBoletaLogic.canConfirm(lineDraft, lineCents: cents)
+    }
+
+    /// Listo en la hoja de la línea: la línea pasa a tener ese nombre, ese monto, esos marcados y ese reparto. Cancelar no
+    /// llama aquí. Con «Por igual» la hoja no enseña a las personas, así que no toca quién la paga.
     func commitLineDraft() {
-        let lineCents = lines.first { $0.id == lineDraft.lineID }.map { ReceiptSplitLogic.cents($0.amount) } ?? 0
-        guard DividirBoletaLogic.canConfirm(lineDraft, lineCents: lineCents) else { return }
-        lines = DividirBoletaLogic.applying(lineDraft, to: lines, order: people.map(\.id))
+        guard canCommitLineDraft else { return }
+        var saved = linesWithDraft
+        if let newLine, let index = saved.firstIndex(where: { $0.id == newLine.id }), saved[index].description.isEmpty {
+            saved[index].description = L10n.DividirBoleta.lineProduct
+        }
+        lines = mode == .equal ? saved : DividirBoletaLogic.applying(lineDraft, to: saved, order: people.map(\.id))
+        newLine = nil
     }
 
     func setExtraShare(_ share: ReceiptExtraShare, for lineID: UUID) {

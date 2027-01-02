@@ -11,6 +11,33 @@
 "dividirBoleta.entry.hint" = "Teile mit allen, auch ohne Yala. Du erfasst nur deinen Anteil.";
 "dividirBoleta.entry.hintGroups" = "Ohne Gruppe, mit allen.";
 "dividirBoleta.source.subtitle" = "Fotografiere die Rechnung oder wähle sie aus Fotos oder Dateien.";
+
+/* Boleta sin foto (YAL-942): foto, dictar o escribir, y la línea con nombre y monto */
+"dividirBoleta.origin.question" = "Wie möchtest du die Rechnung eingeben?";
+"dividirBoleta.origin.photo" = "Foto";
+"dividirBoleta.origin.dictate" = "Diktieren";
+"dividirBoleta.origin.dictateHint" = "Nenne jeden Posten mit seinem Preis.";
+"dividirBoleta.origin.write" = "Schreiben";
+"dividirBoleta.origin.writeHint" = "Füge die Posten einzeln hinzu.";
+"dividirBoleta.dictated.title" = "Diktierte Rechnung";
+"dividirBoleta.dictated.pending" = "Yala erstellt die Posten, wenn du auf Teilen tippst";
+"dividirBoleta.dictated.again" = "Neu diktieren";
+"dividirBoleta.dictated.section" = "Dein Diktat";
+"dividirBoleta.dictated.footer" = "Korrigiere vor dem Teilen, was nötig ist.";
+"dividirBoleta.dictated.hint" = "Nenne jeden Posten mit seinem Preis und, wenn du willst, wer ihn zahlt.";
+"dividirBoleta.dictated.reading" = "Dein Diktat wird gelesen …";
+"dividirBoleta.written.title" = "Geschriebene Rechnung";
+"dividirBoleta.written.detail" = "Die Posten kommen auf den nächsten Bildschirm";
+"dividirBoleta.written.next" = "Posten schreiben";
+"dividirBoleta.line.add" = "Posten hinzufügen";
+"dividirBoleta.line.newTitle" = "Neuer Posten";
+"dividirBoleta.line.product" = "Posten";
+"dividirBoleta.line.productExample" = "Z. B. Pizza";
+"dividirBoleta.line.price" = "Betrag";
+"dividirBoleta.line.saveAndAdd" = "Sichern und weiteren hinzufügen";
+"dividirBoleta.line.editHint" = "Tippe, um Name, Betrag oder Zahler zu ändern.";
+"dividirBoleta.line.emptyFooter" = "Füge jeden Posten mit seinem Betrag hinzu.";
+
 "dividirBoleta.who.photo" = "Foto der Rechnung";
 "dividirBoleta.who.photoPending" = "Yala liest sie, wenn du auf Teilen tippst";
 "dividirBoleta.who.photoRead" = "Gelesen ✓";

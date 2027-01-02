@@ -2,19 +2,21 @@
 //  DividirBoletaSteps.swift
 //  Yala
 //
-//  Los pasos de «Dividir una boleta» antes del resultado: elegir la foto, ¿entre quiénes?, el total a mano cuando la IA
+//  Los pasos de «Dividir una boleta» antes del resultado: elegir foto, dictar o escribir, ¿entre quiénes?, el total a mano cuando la IA
 //  no puede. La revisión vive en `DividirBoletaReviewStep.swift`. En estas pantallas nada va en el acento índigo: los
 //  acentos son primary (Jürgen, 29-nov-2026); el botón principal sigue siendo el de la app.
 //
 
 import SwiftUI
 
-// MARK: - Elegir la foto
+// MARK: - Foto, dictar o escribir
 
 struct DividirBoletaSourceStep: View {
     let onCamera: () -> Void
     let onPhotos: () -> Void
     let onFile: () -> Void
+    let onDictate: () -> Void
+    let onWrite: () -> Void
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.yalaTheme) private var theme
@@ -22,11 +24,31 @@ struct DividirBoletaSourceStep: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.Spacing.lg) {
-                Text(L10n.DividirBoleta.sourceSubtitle)
-                    .font(DS.Typography.subheadline)
-                    .foregroundStyle(.secondary)
+                Text(L10n.DividirBoleta.originQuestion)
+                    .font(DS.Typography.title3)
+                    .foregroundStyle(.thPrimaryText)
                     .fixedSize(horizontal: false, vertical: true)
-                tiles
+                    .accessibilityAddTraits(.isHeader)
+                VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+                    VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+                        Text(L10n.DividirBoleta.originPhoto)
+                            .font(DS.Typography.headline)
+                            .foregroundStyle(Color.primary)
+                            .accessibilityAddTraits(.isHeader)
+                            .accessibilityIdentifier("dividir_boleta_origin_photo")
+                        Text(L10n.DividirBoleta.sourceSubtitle)
+                            .font(DS.Typography.subheadline)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    tiles
+                }
+                VStack(spacing: DS.Spacing.sm) {
+                    option(L10n.DividirBoleta.originDictate, detail: L10n.DividirBoleta.originDictateHint, icon: "mic",
+                           id: "dividir_boleta_origin_dictate", action: onDictate)
+                    option(L10n.DividirBoleta.originWrite, detail: L10n.DividirBoleta.originWriteHint, icon: "square.and.pencil",
+                           id: "dividir_boleta_origin_write", action: onWrite)
+                }
                 Text(L10n.DividirBoleta.entryHint)
                     .font(DS.Typography.caption)
                     .foregroundStyle(.secondary)
@@ -53,6 +75,45 @@ struct DividirBoletaSourceStep: View {
                  id: "dividir_boleta_source_photos", action: onPhotos)
             tile(L10n.Image.Entry.file, icon: "doc", isPrimary: false, id: "dividir_boleta_source_file", action: onFile)
         }
+    }
+
+    /// Dictar y Escribir: el mismo disco de las fichas, a lo ancho.
+    private func option(_ title: String, detail: String, icon: String, id: String, action: @escaping () -> Void) -> some View {
+        Button {
+            DS.Haptic.selection()
+            action()
+        } label: {
+            HStack(spacing: DS.Spacing.md) {
+                Image(systemName: icon)
+                    .font(DS.Typography.title3)
+                    .foregroundStyle(theme.accentText)
+                    .frame(width: 48, height: 48) // A11Y-DT: disco del icono de la fuente
+                    .background(Circle().fill(theme.accent.opacity(0.15)))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+                    Text(title)
+                        .font(DS.Typography.headline)
+                        .foregroundStyle(Color.primary)
+                    Text(detail)
+                        .font(DS.Typography.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: DS.Spacing.sm)
+                Image(systemName: "chevron.right")
+                    .font(DS.Typography.subheadline)
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+            }
+            .padding(DS.Spacing.md)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous).fill(.thCard))
+            .contentShape(RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(id)
     }
 
     private func tile(_ title: String, icon: String, isPrimary: Bool, id: String, action: @escaping () -> Void) -> some View {
@@ -111,6 +172,8 @@ struct DividirBoletaWhoStep: View {
     let onSplit: () -> Void
     /// «O dinos cómo lo dividimos»: la hoja abre el dictado.
     let onDictate: () -> Void
+    /// «Dictar otra vez» la boleta entera: sustituye lo dictado.
+    let onDictateAgain: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(AppPreferences.self) private var appPreferences
@@ -122,10 +185,13 @@ struct DividirBoletaWhoStep: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.Spacing.lg) {
-                photoStrip
+                originStrip
+                if model.origin == .dictated && model.readPhase != .read {
+                    noteSection
+                }
                 peopleSection
                 modeSection
-                if model.mode == .byLines && model.readPhase != .read {
+                if model.origin == .photo && model.mode == .byLines && model.readPhase != .read {
                     phraseSection
                 }
             }
@@ -141,9 +207,9 @@ struct DividirBoletaWhoStep: View {
         .accessibilityIdentifier("dividir_boleta_who")
         .safeAreaBar(edge: .bottom, spacing: DS.Spacing.sm) {
             YalaPrimaryButton(
-                L10n.DividirBoleta.whoSplit,
-                icon: "divide",
-                isDisabled: !model.canSplitPeople,
+                startsWriting ? L10n.DividirBoleta.writtenNext : L10n.DividirBoleta.whoSplit,
+                icon: startsWriting ? "square.and.pencil" : "divide",
+                isDisabled: !model.canSplit,
                 disabledHint: L10n.DividirBoleta.whoNeedsPeople,
                 keepsDisabledToneInBar: true
             ) {
@@ -155,6 +221,84 @@ struct DividirBoletaWhoStep: View {
             .accessibilityIdentifier("dividir_boleta_split")
             .padding(.horizontal, DS.Spacing.xl)
             .padding(.bottom, DS.Spacing.sm)
+        }
+    }
+
+    /// Escribir sin ninguna línea todavía: el botón lleva a escribirlas.
+    private var startsWriting: Bool { model.origin == .written && model.lines.isEmpty }
+
+    // MARK: De dónde sale la boleta
+
+    @ViewBuilder
+    private var originStrip: some View {
+        switch model.origin {
+        case .photo:
+            photoStrip
+        case .dictated:
+            strip(icon: "mic.fill", title: model.merchant ?? L10n.DividirBoleta.dictatedTitle,
+                  detail: model.readPhase == .read ? totalDetail : L10n.DividirBoleta.dictatedPending) {
+                if model.readPhase == .read {
+                    Text(L10n.DividirBoleta.whoPhotoRead)
+                        .font(DS.Typography.badgeLabel)
+                        .foregroundStyle(Color.primary)
+                } else {
+                    Button(L10n.DividirBoleta.dictatedAgain) {
+                        phraseFocused = false
+                        nameFocused = false
+                        onDictateAgain()
+                    }
+                    .font(DS.Typography.badgeLabel)
+                    .foregroundStyle(Color.primary)
+                    .buttonStyle(.borderless)
+                    .accessibilityIdentifier("dividir_boleta_dictate_again")
+                }
+            }
+        case .written:
+            strip(icon: "square.and.pencil", title: L10n.DividirBoleta.writtenTitle,
+                  detail: model.lines.isEmpty ? L10n.DividirBoleta.writtenDetail : totalDetail) { EmptyView() }
+        }
+    }
+
+    /// La franja de la foto, con un icono en vez de la miniatura.
+    private func strip(icon: String, title: String, detail: String, @ViewBuilder trailing: () -> some View) -> some View {
+        HStack(spacing: DS.Spacing.md) {
+            Image(systemName: icon)
+                .font(DS.Typography.headline)
+                .foregroundStyle(Color.primary)
+                .frame(width: 44, height: 44) // A11Y-DT: disco del icono del origen
+                .background(Circle().fill(Color.primary.opacity(0.09)))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+                Text(title)
+                    .font(DS.Typography.subheadlineEmphasized)
+                    .foregroundStyle(Color.primary)
+                    .lineLimit(2)
+                Text(detail)
+                    .font(DS.Typography.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer(minLength: DS.Spacing.sm)
+            trailing()
+        }
+        .padding(DS.Spacing.md)
+        .background(RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous).fill(.thCard))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("dividir_boleta_origin_strip")
+    }
+
+    /// Lo dictado, para corregirlo antes de leerlo.
+    private var noteSection: some View {
+        VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+            sectionTitle(L10n.DividirBoleta.dictatedSection)
+            TextField(L10n.DividirBoleta.dictatedHint, text: $model.note, axis: .vertical)
+                .lineLimit(2...8)
+                .focused($phraseFocused)
+                .padding(DS.Spacing.md)
+                .background(.thCard, in: RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous))
+                .accessibilityIdentifier("dividir_boleta_note")
+            Text(L10n.DividirBoleta.dictatedFooter)
+                .font(DS.Typography.caption)
+                .foregroundStyle(.secondary)
         }
     }
 
@@ -199,7 +343,10 @@ struct DividirBoletaWhoStep: View {
     }
 
     private var photoDetail: String {
-        guard model.readPhase == .read else { return L10n.DividirBoleta.whoPhotoPending }
+        model.readPhase == .read ? totalDetail : L10n.DividirBoleta.whoPhotoPending
+    }
+
+    private var totalDetail: String {
         let total = Double(ReceiptSplitLogic.totalCents(model.lines)) / 100
         return L10n.DividirBoleta.whoPhotoReadDetail(
             appPreferences.currency(total, currencyCode: model.effectiveCurrency, forceFullPrecision: true))
@@ -379,6 +526,7 @@ struct DividirBoletaModePicker: View {
 // MARK: - Leyendo y fallo
 
 struct DividirBoletaReadingStep: View {
+    var origin: DividirBoletaModel.Origin = .photo
     let photo: UIImage?
     let onCancel: () -> Void
 
@@ -389,7 +537,7 @@ struct DividirBoletaReadingStep: View {
     var body: some View {
         VStack(spacing: DS.Spacing.md) {
             VStack(spacing: DS.Spacing.xs) {
-                Text(L10n.Image.Entry.readingOne)
+                Text(origin == .dictated ? L10n.DividirBoleta.dictatedReading : L10n.Image.Entry.readingOne)
                     .font(DS.Typography.title3)
                     .foregroundStyle(.thPrimaryText)
                 HStack(spacing: DS.Spacing.sm) {

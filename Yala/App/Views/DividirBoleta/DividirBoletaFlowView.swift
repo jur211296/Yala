@@ -4,7 +4,8 @@
 //
 //  La hoja de «Dividir una boleta» (maqueta 1A, decisión de Jürgen del 26-nov-2026): foto → ¿entre quiénes? → revisión →
 //  resultado con quién pagó, la imagen para compartir y mi parte. Una sola hoja con pasos, sin presentaciones
-//  encadenadas. Se abre desde la hoja de foto personal y desde Grupos; ninguno de los dos crea un grupo ni guarda personas.
+//  encadenadas. Al entrar se elige entre foto, dictar o escribir (YAL-942). Se abre desde la hoja de foto personal
+//  y desde Grupos; ninguno de los dos crea un grupo ni guarda personas.
 //
 //  Mi parte (solo en Yala completo) es un borrador de la Bandeja: «Registrar mi parte» abre su editor empujado dentro de
 //  esta misma hoja (el molde de «Ver todo» de la foto personal) y aprobarlo lo registra; «o mándala a la Bandeja» lo deja
@@ -36,6 +37,8 @@ struct DividirBoletaFlowView: View {
     @State private var showUpgrade = false
     /// «O dinos cómo lo dividimos».
     @State private var showDictation = false
+    /// «Dictar» la boleta entera.
+    @State private var showBillDictation = false
     @State private var showAIConsentAlert = false
     @State private var pendingAIInput: PendingAIInput = .image
     /// El aviso es el de los nombres de la boleta (el permiso de foto ya está): al cancelar se lee sin mandarlos.
@@ -94,10 +97,14 @@ struct DividirBoletaFlowView: View {
         .sheet(isPresented: $showDictation) {
             DividirBoletaDictationSheet { model.appendDictated($0) }
         }
+        .sheet(isPresented: $showBillDictation) {
+            DividirBoletaDictationSheet(purpose: .wholeBill, onWrite: model.startWritten) { model.useDictated($0) }
+        }
         .sheet(item: $shareItem, onDismiss: { shareItem = nil }) { item in
             ActivityView(activityItems: [item.image], completion: { _ in shareItem = nil })
         }
         .onChange(of: model.summary?.myShareCents) { _, cents in keepDraftInStep(with: cents) }
+        .onChange(of: model.effectiveCurrency) { _, _ in keepDraftInStep(with: model.summary?.myShareCents) }
         .onDisappear { model.cancelReading() }
     }
 
@@ -110,22 +117,29 @@ struct DividirBoletaFlowView: View {
             DividirBoletaSourceStep(
                 onCamera: { Task { await openCamera() } },
                 onPhotos: openPhotos,
-                onFile: { showFileImporter = true }
+                onFile: { showFileImporter = true },
+                onDictate: { showBillDictation = true },
+                onWrite: model.startWritten
             )
         case .who:
             switch model.readPhase {
             case .reading:
-                DividirBoletaReadingStep(photo: model.photo, onCancel: model.cancelReading)
+                DividirBoletaReadingStep(origin: model.origin, photo: model.photo, onCancel: model.cancelReading)
             case .failure(let failure):
                 GroupCaptureFailureView(
                     failure: failure,
-                    source: .photo,
+                    source: model.origin == .dictated ? .voice : .photo,
                     actions: failureActions(failure)
                 )
                 .padding(.horizontal, DS.Spacing.xl)
                 .padding(.vertical, DS.Spacing.md)
             case .idle, .read:
-                DividirBoletaWhoStep(model: model, onSplit: requestRead, onDictate: { showDictation = true })
+                DividirBoletaWhoStep(
+                    model: model,
+                    onSplit: requestRead,
+                    onDictate: { showDictation = true },
+                    onDictateAgain: { showBillDictation = true }
+                )
             }
         case .manualTotal:
             DividirBoletaManualTotalStep(currencyCode: model.effectiveCurrency) { model.useManualTotal($0) }
@@ -175,7 +189,7 @@ struct DividirBoletaFlowView: View {
         case .source: dismiss()
         case .who: model.chooseAnotherPhoto()
         case .manualTotal: model.step = .who
-        case .review: model.step = model.photo == nil ? .manualTotal : .who
+        case .review: model.step = model.origin == .photo && model.photo == nil ? .manualTotal : .who
         case .result: model.step = .review
         }
     }
@@ -189,12 +203,22 @@ struct DividirBoletaFlowView: View {
     // MARK: - Fallo
 
     private func failureActions(_ failure: GroupCaptureFailure) -> GroupCaptureFailureActions {
-        let retriesSamePhoto = failure == .noConnection || failure == .busy
+        let retries = failure == .noConnection || failure == .busy
+        let isDictated = model.origin == .dictated
         return GroupCaptureFailureActions(
-            tryAgainTitle: retriesSamePhoto ? L10n.Action.retry : L10n.Image.Entry.otherPhoto,
-            onTryAgain: { retriesSamePhoto ? model.split() : model.chooseAnotherPhoto() },
+            tryAgainTitle: retries ? L10n.Action.retry
+                : isDictated ? L10n.DividirBoleta.dictatedAgain : L10n.Image.Entry.otherPhoto,
+            onTryAgain: {
+                if retries {
+                    model.split()
+                } else if isDictated {
+                    showBillDictation = true
+                } else {
+                    model.chooseAnotherPhoto()
+                }
+            },
             onClose: { dismiss() },
-            onManualEntry: { model.startManualTotal() },
+            onManualEntry: { isDictated ? model.writeInstead() : model.startManualTotal() },
             onSeePro: { showUpgrade = true },
             onOpenSettings: GroupCaptureSystemSettings.open
         )
@@ -206,14 +230,14 @@ struct DividirBoletaFlowView: View {
     private func requestRead() {
         guard appPreferences.hasCurrentAIDataConsent || model.readPhase == .read else {
             isAskingForNames = false
-            pendingAIInput = .image
+            pendingAIInput = model.origin == .dictated ? .voice : .image
             showAIConsentAlert = true
             return
         }
         // Los nombres de las personas viajan con la frase: a quien aceptó el texto anterior se le pide una vez más.
         guard !model.hasPhraseToRead || model.readPhase == .read || !appPreferences.asksForReceiptNames else {
             isAskingForNames = true
-            pendingAIInput = .image
+            pendingAIInput = model.origin == .dictated ? .voice : .image
             showAIConsentAlert = true
             return
         }
@@ -382,6 +406,7 @@ struct DividirBoletaFlowView: View {
         guard let myDraft, !myDraft.isDeleted, myDraft.modelContext != nil, myDraft.status == .pending,
               let cents, let amount = DividirBoletaLogic.draftAmount(myShareCents: cents) else { return }
         myDraft.amount = amount
+        myDraft.cachedCurrencyCode = model.effectiveCurrency
         do {
             try modelContext.save()
         } catch {

@@ -11,6 +11,33 @@
 "dividirBoleta.entry.hint" = "Repartí con quien sea, aunque no use Yala. Registrás solo tu parte.";
 "dividirBoleta.entry.hintGroups" = "Sin crear un grupo, con quien sea.";
 "dividirBoleta.source.subtitle" = "Sacá una foto del ticket o elegilo de tus fotos o archivos.";
+
+/* Boleta sin foto (YAL-942): foto, dictar o escribir, y la línea con nombre y monto */
+"dividirBoleta.origin.question" = "¿Cómo querés pasar el ticket?";
+"dividirBoleta.origin.photo" = "Foto";
+"dividirBoleta.origin.dictate" = "Dictar";
+"dividirBoleta.origin.dictateHint" = "Decí cada producto con su precio.";
+"dividirBoleta.origin.write" = "Escribir";
+"dividirBoleta.origin.writeHint" = "Agregá las líneas una por una.";
+"dividirBoleta.dictated.title" = "Ticket dictado";
+"dividirBoleta.dictated.pending" = "Yala arma las líneas al tocar Repartir";
+"dividirBoleta.dictated.again" = "Dictar otra vez";
+"dividirBoleta.dictated.section" = "Lo que dictaste";
+"dividirBoleta.dictated.footer" = "Corregí lo que haga falta antes de repartir.";
+"dividirBoleta.dictated.hint" = "Decí cada producto con su precio y, si querés, quién lo paga.";
+"dividirBoleta.dictated.reading" = "Leyendo lo que dictaste…";
+"dividirBoleta.written.title" = "Ticket escrito";
+"dividirBoleta.written.detail" = "Las líneas van en la siguiente pantalla";
+"dividirBoleta.written.next" = "Escribir las líneas";
+"dividirBoleta.line.add" = "Agregar línea";
+"dividirBoleta.line.newTitle" = "Nueva línea";
+"dividirBoleta.line.product" = "Producto";
+"dividirBoleta.line.productExample" = "Ej.: Pizza";
+"dividirBoleta.line.price" = "Monto";
+"dividirBoleta.line.saveAndAdd" = "Guardar y agregar otra";
+"dividirBoleta.line.editHint" = "Tocá para cambiar el nombre, el monto o quién la paga.";
+"dividirBoleta.line.emptyFooter" = "Agregá cada producto con su monto.";
+
 "dividirBoleta.who.photo" = "Foto del ticket";
 "dividirBoleta.who.photoPending" = "Yala lo lee al tocar Repartir";
 "dividirBoleta.who.photoRead" = "Esto leí ✓";

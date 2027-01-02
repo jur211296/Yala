@@ -335,6 +335,9 @@ nonisolated struct DividirBoletaLineDraft: Equatable, Sendable {
     var portions: [String: Int]
     var percentTexts: [String: String]
     var amountTexts: [String: String]
+    /// El nombre y el monto de la línea, tal como se escriben (YAL-942).
+    var name = ""
+    var priceText = ""
 
     static let empty = DividirBoletaLineDraft(
         lineID: UUID(), marked: [], mode: .equal, portions: [:], percentTexts: [:], amountTexts: [:])
@@ -369,7 +372,8 @@ nonisolated extension DividirBoletaLogic {
         let marked = Set(people.map(\.id).filter { line.assignees.contains($0) })
         var draft = DividirBoletaLineDraft(
             lineID: line.id, marked: marked, mode: DividirBoletaLineMode(line.split),
-            portions: [:], percentTexts: [:], amountTexts: [:])
+            portions: [:], percentTexts: [:], amountTexts: [:], name: line.description,
+            priceText: line.amount > 0 ? amountText(cents: ReceiptSplitLogic.cents(line.amount)) : "")
         guard let split = line.split, !marked.isEmpty else {
             draft.mode = .equal
             return draft
@@ -383,6 +387,36 @@ nonisolated extension DividirBoletaLogic {
             }
         }
         return draft
+    }
+
+    // MARK: El nombre y el monto de la línea
+
+    /// Hasta cuántas letras el nombre de una línea escrita a mano.
+    static let maxLineNameLength = 120
+
+    /// El monto escrito de la línea, en céntimos. Vacío, cero o no válido → `nil`.
+    static func priceCents(_ draft: DividirBoletaLineDraft) -> Int? {
+        amountCents(draft.priceText).flatMap { $0 > 0 ? $0 : nil }
+    }
+
+    /// La línea con el nombre y el monto de la hoja; los extras en % se rehacen con lo consumido de ahora. Un nombre vacío
+    /// deja el que había. Si cambia el monto de una línea repartida por montos, cada parte se ajusta en proporción.
+    static func editing(_ draft: DividirBoletaLineDraft, in lines: [ReceiptSplitLine], order: [String])
+        -> [ReceiptSplitLine] {
+        guard let cents = priceCents(draft) else { return lines }
+        let name = draft.name.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        let edited = lines.map { line in
+            guard line.id == draft.lineID else { return line }
+            var copy = line
+            if !name.isEmpty { copy.description = String(name.prefix(maxLineNameLength)) }
+            guard cents != ReceiptSplitLogic.cents(line.amount) else { return copy }
+            copy.amount = Double(cents) / 100
+            if copy.split?.mode == .amount {
+                copy.split = resolved(copy.split, remaining: copy.assignees, lineCents: cents, order: order)
+            }
+            return copy
+        }
+        return ReceiptSplitLogic.refreshingPercents(edited)
     }
 
     // MARK: Lo escrito

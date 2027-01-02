@@ -11,6 +11,33 @@
 "dividirBoleta.entry.hint" = "Split with anyone, even if they don't use Yala. You only record your share.";
 "dividirBoleta.entry.hintGroups" = "No group needed, with anyone.";
 "dividirBoleta.source.subtitle" = "Take a photo of the bill or pick it from your photos or files.";
+
+/* Boleta sin foto (YAL-942): foto, dictar o escribir, y la línea con nombre y monto */
+"dividirBoleta.origin.question" = "How do you want to add the bill?";
+"dividirBoleta.origin.photo" = "Photo";
+"dividirBoleta.origin.dictate" = "Dictate";
+"dividirBoleta.origin.dictateHint" = "Say each item with its price.";
+"dividirBoleta.origin.write" = "Type it";
+"dividirBoleta.origin.writeHint" = "Add the items one by one.";
+"dividirBoleta.dictated.title" = "Dictated bill";
+"dividirBoleta.dictated.pending" = "Yala lists the items when you tap Split";
+"dividirBoleta.dictated.again" = "Dictate again";
+"dividirBoleta.dictated.section" = "What you said";
+"dividirBoleta.dictated.footer" = "Fix anything you need before splitting.";
+"dividirBoleta.dictated.hint" = "Say each item with its price and, if you like, who's paying for it.";
+"dividirBoleta.dictated.reading" = "Reading what you said…";
+"dividirBoleta.written.title" = "Typed bill";
+"dividirBoleta.written.detail" = "You'll add the items on the next screen";
+"dividirBoleta.written.next" = "Add the items";
+"dividirBoleta.line.add" = "Add item";
+"dividirBoleta.line.newTitle" = "New item";
+"dividirBoleta.line.product" = "Item";
+"dividirBoleta.line.productExample" = "E.g. Pizza";
+"dividirBoleta.line.price" = "Amount";
+"dividirBoleta.line.saveAndAdd" = "Save and add another";
+"dividirBoleta.line.editHint" = "Tap to change the name, the amount or who pays.";
+"dividirBoleta.line.emptyFooter" = "Add each item with its amount.";
+
 "dividirBoleta.who.photo" = "Photo of the bill";
 "dividirBoleta.who.photoPending" = "Yala reads it when you tap Split";
 "dividirBoleta.who.photoRead" = "Read ✓";
