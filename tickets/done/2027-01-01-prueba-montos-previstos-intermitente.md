@@ -1,6 +1,6 @@
 ---
 id: 2027-01-01-prueba-montos-previstos-intermitente
-status: backlog
+status: done
 priority: high
 area: "testing, planning"
 created: 2027-01-01
@@ -26,3 +26,8 @@ El 31-dic el CI salió en verde; no se midió si el día 1 lo hace más probable
 **Cómo se sabe que está bien.** La suite pasa 10 veces seguidas.
 
 **Dueño y fecha:** Frank, 2027-01-03.
+
+## Cierre (2027-01-01)
+
+La prueba compara los importes con una tolerancia de 0,005 y todo lo demás (meses, certeza, días, aislados) con igualdad. La app no cambia.
+Pasa 10 de 10 corridas en la Mini. Lo lleva el PR del destrabe diario: `tickets/done/2027-01-01-destrabe-diario.md`.

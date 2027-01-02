@@ -35,6 +35,25 @@ struct PresupuestosPorTramosTests {
 
     private func cesion(_ limite: Duration = .zero) -> CesionDelHilo { CesionDelHilo(limite: limite, sigue: { true }) }
 
+    /// Las dos lecturas llegan sin orden fijo, y sumar los mismos `Double` en otro orden cambia el último decimal: los
+    /// importes se comparan a medio céntimo (0,005) y todo lo demás, con igualdad.
+    private func mismaPrediccion(_ a: PrediccionGasto.Resultado, _ b: PrediccionGasto.Resultado) -> Bool {
+        func mismo(_ x: Double, _ y: Double) -> Bool { x == y || abs(x - y) < 0.005 }
+        switch (a, b) {
+        case (.pagosPlanificados(let x), .pagosPlanificados(let y)):
+            return mismo(x, y)
+        case (.prediccion(let x), .prediccion(let y)):
+            return mismo(x.gastado, y.gastado) && mismo(x.cierre, y.cierre)
+                && mismo(x.minimo, y.minimo) && mismo(x.maximo, y.maximo) && mismo(x.lineaRecta, y.lineaRecta)
+                && x.meses == y.meses && x.certeza == y.certeza
+                && x.diaDesde == y.diaDesde && x.diaHasta == y.diaHasta && x.diasPesados == y.diasPesados
+                && x.aislados.count == y.aislados.count
+                && zip(x.aislados, y.aislados).allSatisfy { $0.mes == $1.mes && $0.dia == $1.dia && mismo($0.importe, $1.importe) }
+        default:
+            return a == b
+        }
+    }
+
     @Test("Los montos previstos son los mismos que calculados de una vez")
     func prediccion_igualQueDeUnaVez() async throws {
         let context = try await almacenSembrado()
@@ -66,7 +85,7 @@ struct PresupuestosPorTramosTests {
             if !antes.isEmpty { conHistoria += 1 }
             let a = PrediccionGasto.predecir(gastado: 321, historia: antes, primerMes: primerMes, hoy: ahora, calendar: calendar)
             let b = PrediccionGasto.predecir(gastado: 321, historia: porTramos, primerMes: primerMes, hoy: ahora, calendar: calendar)
-            #expect(a == b, "\(budget.name): \(a) frente a \(b)")
+            #expect(mismaPrediccion(a, b), "\(budget.name): \(a) frente a \(b)")
         }
         #expect(conHistoria > 0, "ningún presupuesto de la semilla tiene historia: el test no prueba nada")
     }

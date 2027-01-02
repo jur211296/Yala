@@ -1,6 +1,6 @@
 ---
 id: 2027-01-01-prueba-de-prediccion-compara-decimales-exactos
-status: backlog
+status: done
 priority: medium
 area: "budgets, tests"
 created: 2027-01-01
@@ -18,3 +18,7 @@ toca:
 del mismo día pasó. Inferido, sin medir: las dos lecturas traen los movimientos en otro orden y la suma redondea distinto.
 
 **Prueba de cierre.** La prueba compara cierre, mínimo y máximo con una tolerancia (0,000001) y lo demás exacto, y pasa diez veces seguidas.
+
+## Cierre (2027-01-01)
+
+Es el mismo fallo que `2027-01-01-prueba-montos-previstos-intermitente.md`, apuntado por otra sesión el mismo día. Resuelto allí, con 0,005.
