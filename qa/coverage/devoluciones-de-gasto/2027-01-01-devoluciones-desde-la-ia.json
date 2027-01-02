@@ -1,0 +1,17 @@
+{
+  "scenarioIDs": [
+    "2027-01-01-devoluciones-desde-la-ia"
+  ],
+  "coverage": "unit:YalaTests/DevolucionesEConectorTests + mcp:test/devoluciones-e-conector + gateway:test/connector.test.ts y connector.dedup.test.ts — 2027-01-01 (YAL-932): con S/ 100 y S/ 85 devueltos, el conector y el contexto de Yala IA dicen 15 de gasto y 0 de ingreso, y el movimiento dice total, devuelto y mi parte; «Ana me yapeó 30 del delivery» deja un borrador con el gasto elegido que solo se une al guardarlo; con varios gastos se enseñan para elegir y no se crea nada; sin el gasto en el teléfono, o si no puede recibir devoluciones, entra como ingreso que pide categoría; nada se deduce del monto. El camino entero (IA, dos Workers y la app) no se probó contra staging: el conector y el gateway no están desplegados.",
+  "lastVerified": "2027-01-01",
+  "codeGlobs": [
+    "mcp/src/refundTool.ts",
+    "mcp/src/writeTool.ts",
+    "Yala/App/Logic/AIConnectorDraftLogic.swift",
+    "Yala/App/Services/BankEmailDraftService.swift",
+    "Yala/App/Services/InboxArrivalJoin.swift",
+    "Yala/Services/Chat/FullFinancialContextBuilder.swift",
+    "YalaTests/DevolucionesEConector/**",
+    "mcp/test/devoluciones-e-conector/**"
+  ]
+}

@@ -1,10 +1,10 @@
 ---
 id: implementar-devoluciones-de-gasto
-status: backlog
+status: done
 priority: high
 area: "transactions, inbox, statistics, budgets, sync, web"
 created: 2026-12-30
-updated: 2026-12-31
+updated: 2027-01-01
 source: Maqueta de YAL-917. Plan aprobado por Jürgen el 30-dic-2026 a las 11:07 (Lima).
 ---
 # Devoluciones dentro de un gasto que pagaste por otros
@@ -12,6 +12,10 @@ source: Maqueta de YAL-917. Plan aprobado por Jürgen el 30-dic-2026 a las 11:07
 **Plan aprobado: Jürgen eligió la propuesta E el 30-dic-2026 a las 11:07 (Lima); A, B y C quedan descartadas.** Se construye
 para la 2.4, en la cadena de 15 sesiones de abajo.
 Maqueta: https://claude.ai/artifact/EfMbN5DDncrDLMPZbifAB7. Copia en `docs/propuestas/2026-12-30-devoluciones-de-gasto/`.
+
+**Terminado el 1-ene-2027:** las 15 sesiones de la cadena están hechas; cada una tiene su ficha `2026-12-30-devoluciones-e-*`
+en `tickets/done/`. Falta desplegar (lo hace Dan, en este orden): el SQL `devoluciones_2_4` y `web9_35`, el gateway, el
+conector y la web; el esquema de iCloud y la política de privacidad salen con la 2.4.
 
 **Qué gana la persona.** Paga S/ 100 con la Visa, S/ 15 eran suyos y le yapean S/ 85. La Visa registra S/ 100, los yapes
 entran en su cuenta y la categoría termina en S/ 15. Los yapes no cuentan como ingresos.

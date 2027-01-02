@@ -18,7 +18,8 @@ import { z } from "zod";
 import { InvalidInputError, assertDay, dayInZone } from "./logic/dates";
 import type { AccountRow, CategoryRow, SubcategoryRow } from "./logic/types";
 import { loadLookup, loadPrefs, resolvePreferredCurrency, zoneNotice, zoneOf, type ToolContext } from "./toolCore";
-import { inboxSourceLabel, loadMatchCandidates, type MatchCandidate, type QueueReader } from "./inboxTool";
+import { inboxSourceLabel, loadMatchCandidates, refundLabel, type MatchCandidate, type QueueReader } from "./inboxTool";
+import { findRefundedExpense, type ExpenseOption } from "./refundTool";
 
 export const WRITE_TOOL_NAME = "apuntar_movimiento";
 export const WRITE_TOOL_TITLE = "Apuntar un movimiento en la Bandeja";
@@ -29,8 +30,11 @@ export const WRITE_TOOL_DESCRIPTION =
   "o hay varias que encajan, devuelve un error con las opciones. Sin cuenta, se usa la única cuenta en esa divisa si la " +
   "hay; si no, el borrador la pide en la app. Si ya hay uno parecido pendiente en la Bandeja, esperando a la app o " +
   "guardado en los últimos días, no crea nada y devuelve «posible_duplicado» con lo encontrado; con forzar=true lo crea " +
-  "igual. Con una referencia ya usada no crea otro y devuelve «ya_apuntado». Devuelve lo que quedó en el borrador y lo " +
-  "que falta completar.";
+  "igual. Con una referencia ya usada no crea otro y devuelve «ya_apuntado». Un ingreso que es la devolución de un gasto que " +
+  "el usuario nombra («Ana me yapeó 30 del delivery») lleva ese gasto en «devolucion_de»: no cuenta como ingreso y baja la " +
+  "parte del usuario en el gasto. Si encajan varios gastos, no crea nada y devuelve «elige_gasto» con la lista para que el " +
+  "usuario elija. Yala no deduce devoluciones: sin que el usuario lo diga, es un ingreso normal. Devuelve lo que quedó en el " +
+  "borrador y lo que falta completar.";
 
 const MAX_AMOUNT = 1_000_000_000;
 const MAX_LISTED_OPTIONS = 40;
@@ -55,6 +59,14 @@ export const WRITE_TOOL_INPUT = {
     .max(120)
     .optional()
     .describe("Nombre de la subcategoría del usuario («Restaurantes»), o «Categoría › Subcategoría» si el nombre se repite."),
+  devolucion_de: z
+    .string()
+    .max(120)
+    .optional()
+    .describe(
+      "Solo si el usuario dijo que el dinero es la devolución de un gasto suyo ya registrado: el id de ese gasto en buscar_movimientos, o palabras de su nota o su categoría («delivery»). " +
+        "El borrador queda como ingreso unido a ese gasto y con su categoría, así que «categoria» no se usa.",
+    ),
   zona_horaria: z
     .string()
     .max(64)
@@ -86,6 +98,9 @@ export interface ConnectorDraftPayload {
   subcategory_id: string | null;
   subcategory_name: string | null;
   client: string | null;
+  /** Solo en la devolución de un gasto: el `sync_id` de ese gasto y su nombre. */
+  refund_of?: string;
+  refund_of_name?: string | null;
 }
 
 /** Espejo de `EnqueueOptions` del gateway. Sin él, el gateway no comprueba ni recuerda referencias (como antes). */
@@ -253,7 +268,9 @@ function round2(n: number): number {
 export async function runWriteTool(ctx: ToolContext, deps: WriteToolDeps, args: Record<string, unknown>) {
   const amount = round2(Number(args.importe));
   if (!Number.isFinite(amount) || amount <= 0 || amount > MAX_AMOUNT) throw new InvalidInputError("importe debe ser un número positivo");
-  const isIncome = args.tipo === "ingreso";
+  const refundMention = typeof args.devolucion_de === "string" && args.devolucion_de.trim() ? args.devolucion_de.trim() : null;
+  if (refundMention && args.tipo === "gasto") throw new InvalidInputError("Una devolución es dinero que entra: con devolucion_de, tipo es «ingreso».");
+  const isIncome = refundMention !== null || args.tipo === "ingreso";
   const givenCurrency = typeof args.divisa === "string" && args.divisa ? args.divisa.toUpperCase() : null;
   const note = typeof args.nota === "string" && args.nota.trim() ? args.nota.trim() : null;
 
@@ -280,7 +297,25 @@ export async function runWriteTool(ctx: ToolContext, deps: WriteToolDeps, args: 
   }
   const finalAccount = account ?? fallbackAccount;
 
-  const subMention = typeof args.categoria === "string" && args.categoria.trim() ? args.categoria : null;
+  let refunded: ExpenseOption | null = null;
+  if (refundMention) {
+    const found = await findRefundedExpense(ctx, lookup, refundMention, zone.tz);
+    if (found.options.length > 1) {
+      return {
+        resultado: "elige_gasto" as const,
+        gastos: found.options,
+        avisos: [
+          "No se creó nada. Encajan varios gastos: cuando el usuario diga cuál es, vuelve a llamar con su id en devolucion_de.",
+          ...(found.more ? [`Se muestran los ${found.options.length} más recientes. Si no está, búscalo con buscar_movimientos.`] : []),
+          ...zoneNotice(zone),
+        ],
+      };
+    }
+    refunded = found.options[0]!;
+  }
+
+  // La categoría de una devolución es la de su gasto.
+  const subMention = !refunded && typeof args.categoria === "string" && args.categoria.trim() ? args.categoria : null;
   const sub = subMention ? resolveSubcategory(lookup.categories, lookup.subcategories.values(), subMention, isIncome) : null;
 
   const payload: ConnectorDraftPayload = {
@@ -294,6 +329,7 @@ export async function runWriteTool(ctx: ToolContext, deps: WriteToolDeps, args: 
     subcategory_id: sub?.sub.sync_id ?? null,
     subcategory_name: sub?.sub.name ?? null,
     client: await deps.clientLabel(),
+    ...(refunded ? { refund_of: refunded.id, refund_of_name: refunded.nombre } : {}),
   };
   const referencia = typeof args.referencia === "string" && args.referencia.trim() ? args.referencia.trim() : null;
   const forzar = args.forzar === true;
@@ -308,7 +344,8 @@ export async function runWriteTool(ctx: ToolContext, deps: WriteToolDeps, args: 
     nota: note,
     fecha: date,
     cuenta: finalAccount?.name ?? null,
-    categoria: sub?.label ?? null,
+    categoria: refunded ? refundLabel(refunded.nombre) : (sub?.label ?? null),
+    ...(refunded ? { devolucion_de: refunded } : {}),
   };
 
   if (!out.ok && out.reason === "possible_duplicate") {
@@ -318,6 +355,9 @@ export async function runWriteTool(ctx: ToolContext, deps: WriteToolDeps, args: 
       coincidencias: out.matches.map(describeMatch),
       avisos: [
         "No se creó nada. Se parece a lo de «coincidencias». Si el usuario confirma que es otro movimiento, vuelve a llamar con forzar=true; si es el mismo, no hace falta apuntarlo.",
+        ...(refunded
+          ? ["Si es el mismo ingreso, el usuario lo marca en Yala: lo abre, toca Categoría y elige «Devolución de un gasto registrado»."]
+          : []),
         ...zoneNotice(zone),
       ],
     };
@@ -335,9 +375,15 @@ export async function runWriteTool(ctx: ToolContext, deps: WriteToolDeps, args: 
 
   const falta: string[] = [];
   if (!finalAccount) falta.push("cuenta");
-  if (!sub) falta.push("categoría");
+  if (!sub && !refunded) falta.push("categoría");
   const avisos = [
     "Es un borrador: aparece en la Bandeja de Yala la próxima vez que el usuario abra la app, y no cuenta en saldos ni presupuestos hasta que lo confirme.",
+    ...(refunded
+      ? [
+          "Es la devolución de «devolucion_de»: al confirmarlo en la Bandeja no cuenta como ingreso y baja la parte del usuario en ese gasto. Hasta entonces el gasto no cambia.",
+          "Hace falta la versión 2.4 de Yala en el iPhone. En una anterior llega como un ingreso sin categoría.",
+        ]
+      : []),
     ...(falta.length > 0 ? [`Falta ${falta.join(" y ")}: el usuario lo elige en la Bandeja antes de confirmar.`] : []),
     ...zoneNotice(zone),
   ];

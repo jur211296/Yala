@@ -18,6 +18,7 @@
  */
 import { COLUMNS, NOT_DELETED, UpstreamError, type YalaReader } from "./data";
 import type { SupabaseEnv } from "./supabaseEnv";
+import { marksApproximate } from "./logic/approx";
 import {
   addDays,
   assertDay,
@@ -249,7 +250,7 @@ async function loadSettlementMarks(ctx: ToolContext): Promise<{ split_settlement
  * Las ventas en cuotas en modo «Me están devolviendo» (ventas en cuotas 2.4): sus cobros no son ingreso (ver
  * `saleRepaymentLegIds`). Una nube sin las columnas de la venta (42703) no tiene ninguna.
  */
-async function loadRepaymentSales(ctx: ToolContext): Promise<SaleModeRow[]> {
+export async function loadRepaymentSales(ctx: ToolContext): Promise<SaleModeRow[]> {
   try {
     const { rows } = await ctx.reader.all<SaleModeRow>("scheduled_payments", [
       ["select", "sync_id,sale_total,sale_counts_as"],
@@ -263,6 +264,51 @@ async function loadRepaymentSales(ctx: ToolContext): Promise<SaleModeRow[]> {
     if (err instanceof UpstreamError && /42703/.test(err.message)) return [];
     throw err;
   }
+}
+
+/** El título de un movimiento: su nota y, sin nota, su subcategoría o su categoría. */
+export function txTitle(tx: TxRow, lookup: Lookup): string | null {
+  return tx.note?.trim() || (tx.subcategory_ref && lookup.subcategories.get(tx.subcategory_ref)?.name) || categoryOf(lookup, tx)?.name || null;
+}
+
+/** Lo que `buscar_movimientos` añade a un gasto con devoluciones o a una devolución unida a su gasto. */
+interface RefundMark {
+  tipo?: "devolucion_de_gasto";
+  /** En la moneda del gasto. `mi_parte` en negativo: devolvieron de más. `aproximado`: una llegó en otra moneda sin la tasa de su día. */
+  devoluciones?: { total: number; devuelto: number; mi_parte: number; aproximado?: true };
+  devolucion_de?: { id: string; nombre: string | null; fecha: Day | null };
+}
+
+/**
+ * Las marcas de devolución de una página de movimientos, por su id, con el mismo ajuste que las estadísticas. Un gasto de grupo
+ * no lleva «Mi parte» aquí (la suya es la del grupo), y una devolución cuyo gasto aún no llegó sale como antes. Yala web
+ * pinta las suyas (`webapp/src/worker/lecturas/uniones.ts`).
+ */
+async function refundMarks(ctx: ToolContext, page: readonly TxRow[], lookup: Lookup, tz: string): Promise<Map<string, RefundMark>> {
+  const marks = new Map<string, RefundMark>();
+  const own = page.filter((t) => t.refund_bag_id && !t.balance_adjustment_type);
+  if (own.length === 0) return marks;
+  const [bags, groups] = await Promise.all([
+    loadSiblings(ctx, "refund_bag_id", own),
+    loadGroupAdjustment(ctx, own, lookup, buildRateBook([])).then((g) => g.refundsOnly),
+  ]);
+  const expenses = new Map(bags.filter((t) => groups.isRefundedExpense(t)).map((t) => [t.refund_bag_id, t]));
+  for (const t of own) {
+    if (groups.isRefundedExpense(t)) {
+      if (t.split_expense_id) continue;
+      const total = -(num(t.amount) ?? 0);
+      const mine = -(groups.amount(t) ?? 0) || 0;
+      const approx = marksApproximate(groups.approximateNativeMagnitude(t), mine);
+      marks.set(t.sync_id, {
+        devoluciones: { total: round2(total), devuelto: round2(total - mine), mi_parte: round2(mine), ...(approx ? { aproximado: true as const } : {}) },
+      });
+    } else if (groups.isLinkedRefund(t)) {
+      const expense = expenses.get(t.refund_bag_id);
+      if (!expense) continue;
+      marks.set(t.sync_id, { tipo: "devolucion_de_gasto", devolucion_de: { id: expense.sync_id, nombre: txTitle(expense, lookup), fecha: txDay(expense, tz) } });
+    }
+  }
+  return marks;
 }
 
 export async function loadLookup(ctx: ToolContext): Promise<Lookup> {
@@ -622,6 +668,8 @@ const buscarMovimientos: ToolCore = {
   plan: "gratis",
   description:
     "Devuelve movimientos del usuario, del más reciente al más antiguo, filtrados por fechas, cuenta, categoría o texto de la nota. " +
+    "Un gasto del que devolvieron dinero trae «devoluciones», con el total pagado, lo devuelto y «mi_parte», que es lo que cuenta " +
+    "en categorías y presupuestos. Una devolución sale con tipo «devolucion_de_gasto» (no es un ingreso) y «devolucion_de», su gasto. " +
     "Pagina de hasta 200 en 200: si hay más, la respuesta trae un cursor para la página siguiente.",
   async run(ctx, args) {
     const prefsP = loadPrefs(ctx);
@@ -688,6 +736,7 @@ const buscarMovimientos: ToolCore = {
     const preferred = resolvePreferredCurrency(prefs, page.map((r) => r.preferred_currency_code));
 
     const look = ctx.apariencia === true;
+    const refunds = look ? null : await refundMarks(ctx, page, lookup, tz);
     const movimientos = page.map((tx) => {
       const sub = tx.subcategory_ref ? lookup.subcategories.get(tx.subcategory_ref) : undefined;
       const cat = categoryOf(lookup, tx);
@@ -713,7 +762,7 @@ const buscarMovimientos: ToolCore = {
         etiquetas: (tx.tag_refs ?? []).map((t) => lookup.tags.get(t)?.name).filter((n): n is string => !!n),
         gasto_de_grupo: tx.split_expense_id !== null,
       };
-      if (!look) return base;
+      if (!look) return { ...base, ...refunds?.get(tx.sync_id) };
       // El círculo de la fila de la app (`RecordRowView.subcategoryIcon`): el ícono de la subcategoría, o el de la
       // categoría; el color, siempre el de la categoría. `null` donde la app pone su respaldo («tag.fill», el índigo).
       return {

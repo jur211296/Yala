@@ -215,6 +215,19 @@ describe("validateEnqueueOptions", () => {
 });
 
 describe("pending · lo que espera en la cola, para ver_bandeja", () => {
+  it("una devolución dice de qué gasto es, sin su id; lo demás no lleva la clave", async () => {
+    const { env } = setup();
+    const yape = { kind: "income", amount: 30, currency: "PEN", note: "Yape de Ana", date: "2026-11-15", client: "ChatGPT", refund_of: BCP, refund_of_name: "Rappi" };
+    await enqueueConnectorDraft(env, SUB, cafe, NOW - 1000);
+    await enqueueConnectorDraft(env, SUB, yape, NOW);
+    const list = await listQueuedForConnector(env, SUB, NOW);
+    expect(list![0]).toMatchObject({ kind: "income", merchant: "Yape de Ana", refund_of_name: "Rappi" });
+    expect(JSON.stringify(list![0])).not.toContain(BCP);
+    expect(list![1]).not.toHaveProperty("refund_of_name");
+    // La app sí recibe el id, para encontrar el gasto.
+    expect(JSON.stringify(await listDrafts(env, SUB, NOW))).toContain(`"refund_of":"${BCP}"`);
+  });
+
   it("solo de esa cuenta, del más nuevo al más viejo, con su fuente y sin ids", async () => {
     const { env } = setup();
     await insertDraft(env, SUB, { kind: "expense", amount: 89.9, currency: "PEN", merchant: "Wong", date: "2026-11-14", bank: "BCP", account_last4: "4321" }, NOW - 7200_000);

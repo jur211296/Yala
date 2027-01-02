@@ -51,6 +51,8 @@ export interface QueuedDraftView {
   bank: string | null;
   account_last4: string | null;
   created_at: string;
+  /** Es la devolución de un gasto: cómo se llama ese gasto. Ausente en lo demás. */
+  refund_of_name?: string | null;
 }
 
 /** Un candidato de la regla de coincidencia del gateway (`MatchCandidate` de `gateway/src/connector/match.ts`). */
@@ -145,6 +147,11 @@ export function inboxFuente(raw: string | null, evidence: string | null): string
   if (raw === "aiConnector") return `ai:${evidence?.trim() ?? ""}`;
   if (esYalaWeb(raw, evidence)) return "web";
   return raw ?? "voice";
+}
+
+/** «Devolución de gasto • Cena con amigos», como lo dice la app (`DevolucionesEIngresoText.nombre`). */
+export function refundLabel(expense: string | null): string {
+  return expense ? `Devolución de gasto • ${expense}` : "Devolución de gasto";
 }
 
 const NEEDS: Record<string, string> = { account: "cuenta", subcategory: "categoría", amount: "importe", date: "fecha" };
@@ -277,7 +284,7 @@ export async function runInboxTool(ctx: ToolContext, deps: { queue: QueueReader;
     nota: q.merchant,
     fecha: q.date ?? dayInZone(new Date(q.created_at), zone.tz),
     cuenta: q.account_name ?? nameOf(q.account_ref, lookup.accounts),
-    categoria: q.subcategory_name ?? nameOf(q.subcategory_ref, lookup.subcategories),
+    categoria: q.refund_of_name !== undefined ? refundLabel(q.refund_of_name) : (q.subcategory_name ?? nameOf(q.subcategory_ref, lookup.subcategories)),
     llego: q.created_at,
   }));
 

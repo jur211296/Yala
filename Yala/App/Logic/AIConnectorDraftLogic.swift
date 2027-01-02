@@ -5,7 +5,7 @@
 //  Tu IA registra en Yala (2.3): de lo que Claude, ChatGPT o Grok apuntó por el conector (`apuntar_movimiento`) a lo que
 //  lleva el borrador de la Bandeja. Llega por la cola COMÚN de borradores del gateway (decisión D9 del plan de Yala web),
 //  la del correo del banco y la web, con `source: "ai"` (`gateway/src/connector/store.ts`); la recoge
-//  `BankEmailDraftService`. Pura: sin `ModelContext`, para que los tests la recorran entera.
+//  `BankEmailDraftService`. Pura, salvo `refundedExpense`, que busca el gasto en el almacén.
 //
 //  - El importe llega positivo y el signo lo pone el tipo: gasto negativo, ingreso positivo.
 //  - La fecha, como el correo del banco: el día que dijo la IA a mediodía; una fecha de más de un día en el futuro o
@@ -15,9 +15,13 @@
 //    Una cuenta en otra divisa que la del importe no se pone, y una subcategoría del otro lado (ingreso para un gasto)
 //    tampoco (`DraftBuilder.matchesNature`): la Bandeja las pide. Sin cuenta nombrada, la única en esa divisa; con una
 //    nombrada que ya no está, ninguna.
+//  - Una devolución (YAL-932) trae el gasto que nombró la persona: el borrador llega con ese gasto elegido, como si lo
+//    hubiera elegido en la Bandeja, y nada se une hasta que lo guarda. Si el gasto no está o ya no puede recibir
+//    devoluciones, entra como un ingreso sin categoría y la Bandeja la pide.
 //
 
 import Foundation
+import SwiftData
 
 enum AIConnectorDraftLogic {
 
@@ -51,6 +55,8 @@ enum AIConnectorDraftLogic {
         let subcategoryName: String?
         /// La línea de evidencia del borrador: qué IA lo apuntó («Claude»). `nil` si no se sabe.
         let evidence: String?
+        /// El gasto del que este ingreso es devolución, por su `syncID`. `nil` en lo demás.
+        let refundOf: UUID?
     }
 
     static func fields(from dto: BankEmailDraftDTO, calendar: Calendar = .current) -> DraftFields {
@@ -70,7 +76,8 @@ enum AIConnectorDraftLogic {
             accountName: trimmed(dto.accountName),
             subcategoryID: dto.subcategoryRef.flatMap(UUID.init(uuidString:)),
             subcategoryName: trimmed(dto.subcategoryName),
-            evidence: trimmed(dto.client)
+            evidence: trimmed(dto.client),
+            refundOf: isExpense ? nil : dto.refundOf.flatMap(UUID.init(uuidString:))
         )
     }
 
@@ -106,6 +113,22 @@ enum AIConnectorDraftLogic {
         guard let name = fields.subcategoryName.map(fold), !name.isEmpty else { return nil }
         let byName = candidates.filter { fold($0.name) == name }
         return byName.count == 1 ? byName.first : nil
+    }
+
+    /// El gasto del que el borrador es devolución, si está en este teléfono y puede recibirlas.
+    @MainActor
+    static func refundedExpense(for fields: DraftFields, context: ModelContext) -> TransactionItem? {
+        guard let id = fields.refundOf else { return nil }
+        do {
+            guard let expense = try EntityApplyMap.findTransactionItem(bySyncID: id, context: context),
+                  DevolucionesService.puedeRecibirDevoluciones(expense, context: context) else { return nil }
+            return expense
+        } catch {
+            #if DEBUG
+            print("AIConnectorDraftLogic: Error: reading the refunded expense: \(error)")
+            #endif
+            return nil
+        }
     }
 
     /// Lo que se mira de un borrador `.aiConnector` que ya está en el almacén.
