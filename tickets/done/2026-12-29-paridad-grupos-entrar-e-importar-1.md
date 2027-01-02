@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-grupos-entrar-e-importar-1
-status: backlog
+status: done
 priority: medium
 area: "web, groups"
 created: 2026-12-29
-updated: 2026-12-30
+updated: 2026-12-31
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - gateway/src/web/groupsWriter.ts
@@ -37,3 +37,9 @@ Cada ejemplo da lo mismo en la app y en la web, con una prueba que lo fije cuand
 La lectura del archivo queda probada; **falta la pantalla** en la web, que va en la continuación.
 
 - **GRU-19** — hecho el lector de Splitwise y Tricount y su paso a saldos iniciales (`webapp/src/client/app/importarGrupo.ts`), con los casos del iPhone; falta la pantalla.
+
+## Resolución (2026-12-31, YAL-934)
+
+- **GRU-19** — en «Nuevo grupo», «Traer un grupo de Splitwise o Tricount»: archivo, vista previa, quién eres y usar sus saldos. Los de quien aún no se une esperan en ese navegador, con un aviso en el grupo, hasta emparejarlos. Trae saldos, no los gastos uno a uno, como el iPhone.
+
+Pruebas: `webapp/test/paridad3-grupos-administrar/`. En producción funciona cuando Dan aplique `web9_27` y despliegue el gateway y la web; hasta entonces la web contesta que todavía no se puede.

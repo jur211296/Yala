@@ -7,7 +7,9 @@
  * gateway con el rol propio de la web (`webapp/src/worker/groupsWrite.ts`); el reparto que se enseña es el mismo
  * `equalSplit` que guarda, con paridad contra `GroupSplitCalculator`. Desde la paridad 5/9 (`GrupoGestion.tsx`) también se
  * crea un grupo, se ajusta, se archiva o se deja, se editan o borran gastos y pagos, y se gestionan miembros y enlaces.
- * Confirmar pagos y los saldos iniciales siguen en el iPhone.
+ * Las opciones, el presupuesto, los administradores, ceder o eliminar y los saldos iniciales están en `GrupoAdministrar.tsx`; traer
+ * un grupo de otra app, en `TraerGrupo.tsx`, y entrar con una invitación, en `Unirse.tsx` (YAL-934). Confirmar pagos sigue en el
+ * iPhone.
  *
  * Rediseño del 28-dic-2026: arriba, «Te deben» y «Debes»; una tarjeta con la lista y, desde 1121 px de ventana, el grupo
  * abierto al costado (por debajo se entra a él). En Saldos la Gota dice quién debe y cuánto falta (`saldosDeGrupo.ts`), y
@@ -21,7 +23,7 @@
  * pago. Una persona no es un grupo: no sale en esta lista.
  */
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { ArrowLeftRight, Check, ChevronDown, ChevronLeft, CircleAlert, Download, Plus, ReceiptText, Search, Sparkles, UserPlus, X } from "lucide-react";
+import { ArrowLeftRight, Check, ChevronDown, ChevronLeft, CircleAlert, Download, Plus, ReceiptText, Search, Share, Sparkles, UserPlus, X } from "lucide-react";
 import type { GruposParaDescargar, PersonaTarjeta } from "../../worker/groups";
 import { texts } from "../i18n";
 import { ApiError, buscarGastos, buscarPagos, getJson, movimientosDe, porDia, postJson, tuParteDe, type Dinero, type GrupoDetalle, type GrupoTarjeta, type GruposLista } from "./api";
@@ -42,6 +44,9 @@ import { HojaActivar } from "./CuentaYala";
 import { DividirBoleta } from "./DividirBoleta";
 import { GastoGrupoHoja } from "./GastoGrupo";
 import { AccionesDeGasto, AjustesHoja, BorrarPago, BotonAjustes, Confirmar, EditarGastoHoja, MiembrosDelGrupo, monedasPara } from "./GrupoGestion";
+import { difierenLosPares, gestionaSaldos, PresupuestoHoja, SaldoInicialHoja, saldoDeMiembro, saldosIniciales, SaldosIniciales, type IrASaldar } from "./GrupoAdministrar";
+import { EmparejarHoja, FaltanSaldos } from "./TraerGrupo";
+import { BotonTengoEnlace, EnEspera, UnirseHoja } from "./Unirse";
 import { csvDeVarios, descargarArchivo, EstadisticasDelGrupo, PresupuestoDelGrupo } from "./GrupoEstadisticas";
 import { NuevoGrupo } from "./grupos/AsistenteGrupo";
 import { ResumenHoja } from "./GrupoResumen";
@@ -273,6 +278,7 @@ function List({ data, open, onOpen }: { data: ListaGrupos; open: string | null; 
           ))}
         </div>
       ) : null}
+      <EnEspera lista={data.enEspera ?? []} />
       {archivados.length > 0 ? (
         <section className="garch" aria-label={tg.verArchivados(archivados.length)}>
           <button className="btn-s btn-xs garch-b" type="button" aria-expanded={verArchivados} aria-controls="grupos-archivados" onClick={() => setVerArchivados((v) => !v)}>
@@ -286,6 +292,7 @@ function List({ data, open, onOpen }: { data: ListaGrupos; open: string | null; 
           </div>
         </section>
       ) : null}
+      {data.puedeEscribir ? <BotonTengoEnlace /> : null}
       {activos.length > 0 ? <DescargarTodos /> : null}
       {data.incompleto ? <p className="note-y">{t.grp.incompleto}</p> : null}
       <p className="gru-nota">{data.puedeEscribir ? t.grp.notaEscribe : t.grp.nota}</p>
@@ -715,24 +722,38 @@ export function SettleSheet({ data, inicial, deudas = [], onClose, onDone }: {
   );
 }
 
-export function InviteSheet({ data, cuerpo = t.grp.invitarCuerpo, onClose }: { data: Pick<GrupoDetalle, "id">; cuerpo?: string; onClose: () => void }) {
+/** El mensaje con el que se comparte una invitación, el de la app, con su enlace. */
+export function mensajeDeInvitacion(data: Pick<GrupoDetalle, "nombre" | "miembros">, enlace: string): string {
+  const yo = data.miembros.find((m) => m.esTu)?.nombre.trim();
+  const grupo = data.nombre || t.grp.sinNombre;
+  return `${yo ? tAdmin.mensajeInvita(yo, grupo) : tAdmin.mensajeInvitaSinNombre(grupo)}\n${enlace}`;
+}
+
+/** Con el grupo entero se comparte el mensaje de la app; con solo su id (una persona nueva), el enlace. */
+export function InviteSheet({ data, cuerpo = t.grp.invitarCuerpo, onClose }: { data: Pick<GrupoDetalle, "id"> & Partial<Pick<GrupoDetalle, "nombre" | "miembros">>; cuerpo?: string; onClose: () => void }) {
   const [link, setLink] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<"mensaje" | "enlace" | null>(null);
   const asked = useRef(false);
   useEffect(() => {
     if (asked.current) return;
     asked.current = true;
     postJson<{ enlace: string }>("/api/grupos/invitar", { grupo: data.id }).then((r) => setLink(r.enlace), (err) => setError(errorText(err)));
   }, [data.id]);
-  const copy = async () => {
-    if (!link) return;
+  const mensaje = link && data.nombre !== undefined && data.miembros ? mensajeDeInvitacion({ nombre: data.nombre, miembros: data.miembros }, link) : null;
+  const copy = async (que: "mensaje" | "enlace", texto: string) => {
     try {
-      await navigator.clipboard.writeText(link);
-      setCopied(true);
+      await navigator.clipboard.writeText(texto);
+      setCopied(que);
     } catch {
-      setCopied(false);
+      setCopied(null);
     }
+  };
+  // La hoja de compartir es del teléfono; en el resto se copia.
+  const comparte = typeof navigator !== "undefined" && typeof navigator.share === "function" && window.matchMedia("(pointer: coarse)").matches;
+  const compartir = (texto: string) => {
+    // Cerrar la hoja de compartir no es un fallo.
+    navigator.share({ text: texto }).catch((e: unknown) => ((e as Error)?.name === "AbortError" ? undefined : void copy("mensaje", texto)));
   };
   return (
     <Sheet title={t.grp.invitarTitulo} onClose={onClose}>
@@ -743,10 +764,21 @@ export function InviteSheet({ data, cuerpo = t.grp.invitarCuerpo, onClose }: { d
         </p>
       ) : link ? (
         <>
-          <input className="link-in" readOnly value={link} aria-label={t.grp.invitarTitulo} onFocus={(e) => e.currentTarget.select()} />
+          {mensaje ? <p className="gad-mensaje">{mensaje}</p> : <input className="link-in" readOnly value={link} aria-label={t.grp.invitarTitulo} onFocus={(e) => e.currentTarget.select()} />}
           <p className="note-y">{tAdmin.invitarComo}</p>
-          <button className="btn-p" type="button" onClick={() => void copy()}>
-            {copied ? t.grp.copiado : t.grp.copiar}
+          {comparte ? (
+            <button className="btn-p" type="button" onClick={() => compartir(mensaje ?? link)}>
+              <Share aria-hidden={true} focusable={false} />
+              {tAdmin.compartir}
+            </button>
+          ) : null}
+          {mensaje ? (
+            <button className={comparte ? "btn-s" : "btn-p"} type="button" onClick={() => void copy("mensaje", mensaje)}>
+              {copied === "mensaje" ? t.grp.copiado : tAdmin.copiarMensaje}
+            </button>
+          ) : null}
+          <button className={comparte || mensaje ? "btn-s" : "btn-p"} type="button" onClick={() => void copy("enlace", link)}>
+            {copied === "enlace" ? t.grp.copiado : tAdmin.copiarEnlace}
           </button>
         </>
       ) : (
@@ -1053,12 +1085,14 @@ function Detail({ id, tab, url, tarjeta, refresco, onSaved, onBack, onLeft }: {
   const paso = usePaso();
   const [hecho, setHecho] = useState<string | null>(null);
   const [fallo, setFallo] = useState<string | null>(null);
+  /** Con «Menos pagos», ver lo que se debe cada par en vez de las deudas juntas. */
+  const [enPares, setEnPares] = useState(false);
   const marco = { titulo: data?.nombre || tarjeta?.nombre || tl.compartido, volver: tl.compartido, noExiste: t.grp.noExiste, error, load, onBack };
   if (!data) return <Abierto {...marco} />;
   const name = tuO;
   const cerrar = () => nav().cerrar();
   /** La hoja va sobre la dirección de ESTE grupo: en escritorio el primero se ve sin estar en ella. */
-  const abrir = (capa: { tipo: "gasto" | "invitar" | "resumenGrupo" | "ajustes" } | { tipo: "boleta"; con?: "ia" } | { tipo: "pago"; de?: string; a?: string; divisa?: string }) => {
+  const abrir = (capa: { tipo: "gasto" | "invitar" | "resumenGrupo" | "ajustes" | "presupuesto" | "emparejar" } | { tipo: "boleta"; con?: "ia" } | { tipo: "saldoInicial"; id?: string; debe?: string } | { tipo: "pago"; de?: string; a?: string; divisa?: string }) => {
     nav().ir(url(tab), { reemplazar: true });
     nav().abrir(capa);
   };
@@ -1103,7 +1137,20 @@ function Detail({ id, tab, url, tarjeta, refresco, onSaved, onBack, onLeft }: {
     setFallo(texto);
     if (hechos > 0) refrescar();
   };
-  const { debo, meDeben, otros } = repartirDeudas(data.deudas);
+  const ir: IrASaldar = {
+    saldar: (d) => abrir({ tipo: "pago", de: d.deClave, a: d.aClave, divisa: d.divisa }),
+    saldos: () => nav().ir(url("saldos"), { reemplazar: true }),
+  };
+  const presupuesto = capaDe(paso, "presupuesto");
+  const saldoCapa = capaDe(paso, "saldoInicial");
+  const saldoAbierto = typeof saldoCapa?.id === "string" ? saldosIniciales(data).find((s) => s.id === saldoCapa.id) : undefined;
+  const emparejar = capaDe(paso, "emparejar");
+  const gestionaPresupuesto = !!data.puedeGestionar && !!data.soyAdmin && !data.archivado;
+  const saldoDePersona = (clave: string) => abrir({ tipo: "saldoInicial", ...saldoDeMiembro(saldosIniciales(data), clave) });
+  const difieren = difierenLosPares(data);
+  const pares = difieren && enPares;
+  const deudas = pares ? data.deudasPares! : data.deudas;
+  const { debo, meDeben, otros } = repartirDeudas(deudas);
   /** Copia un recordatorio para quien te debe. Si el navegador no deja copiar, lo enseña para copiarlo a mano. */
   const recordar = async (d: Deuda) => {
     const mensaje = ts.mensaje(who(d.de), moneyCompleto(d.importe, d.divisa), data.nombre || t.grp.sinNombre);
@@ -1133,13 +1180,15 @@ function Detail({ id, tab, url, tarjeta, refresco, onSaved, onBack, onLeft }: {
         <GastoGrupoHoja
           g={gastoAbierto}
           onClose={cerrar}
-          pie={<AccionesDeGasto data={data} g={gastoAbierto} onEditar={() => nav().abrir({ tipo: "editarGasto", id: gastoAbierto.id })} onEliminado={done(verGasto)} />}
+          pie={<AccionesDeGasto data={data} g={gastoAbierto} onEditar={() => nav().abrir({ tipo: "editarGasto", id: gastoAbierto.id })} onEditarSaldo={() => nav().abrir({ tipo: "saldoInicial", id: gastoAbierto.id })} onEliminado={done(verGasto)} />}
         />
       ) : null}
       {data.puedeCorregir && gastoEditado && !gastoEditado.saldoInicial ? <EditarGastoHoja data={data} g={gastoEditado} onClose={cerrar} onDone={done(editar)} /> : null}
       {data.puedeGestionar && ajustes ? (
         <AjustesHoja
           data={data}
+          ir={ir}
+          onPresupuesto={() => nav().abrir({ tipo: "presupuesto" })}
           onClose={cerrar}
           onDone={done(ajustes)}
           onLeft={() => {
@@ -1148,6 +1197,11 @@ function Detail({ id, tab, url, tarjeta, refresco, onSaved, onBack, onLeft }: {
           }}
         />
       ) : null}
+      {gestionaPresupuesto && presupuesto ? <PresupuestoHoja data={data} onClose={cerrar} onDone={done(presupuesto)} /> : null}
+      {gestionaSaldos(data) && saldoCapa && (saldoCapa.id === undefined || saldoAbierto) ? (
+        <SaldoInicialHoja key={saldoCapa.clave} data={data} saldo={saldoAbierto} debe={typeof saldoCapa.debe === "string" ? saldoCapa.debe : undefined} onClose={cerrar} onDone={done(saldoCapa)} onViejo={load} />
+      ) : null}
+      {gestionaSaldos(data) && emparejar ? <EmparejarHoja data={data} onClose={cerrar} onDone={done(emparejar)} onPuestos={refrescar} /> : null}
       {capaDe(paso, "resumenGrupo") && !data.resumen.vacio ? <ResumenHoja nombre={data.nombre || t.grp.sinNombre} color={tarjeta?.color ?? null} resumen={data.resumen} onClose={cerrar} /> : null}
     </>
   );
@@ -1237,26 +1291,36 @@ function Detail({ id, tab, url, tarjeta, refresco, onSaved, onBack, onLeft }: {
         </div>
       ) : null}
 
+      <FaltanSaldos data={data} onEmparejar={() => abrir({ tipo: "emparejar" })} />
+
       <Pestanas tab={tab} url={url} etiqueta={data.nombre} tabs={TABS_GRUPO} />
 
       {tab === "saldos" ? (
         <>
           <section aria-label={t.grp.quienDebe}>
-            <GotaDeSaldos deudas={data.deudas} />
-            {data.deudas.length > 0 ? <h2 className="gru-quedar">{t.grp.quienDebe}</h2> : null}
-            {data.deudas.length > 0 ? (
+            <GotaDeSaldos deudas={deudas} />
+            {deudas.length > 0 ? <h2 className="gru-quedar">{t.grp.quienDebe}</h2> : null}
+            {difieren ? (
+              <div className="gad-pares">
+                <p className="gru-nota">{pares ? tAdmin.notaPares : tAdmin.notaJuntas}</p>
+                <button className="btn-s btn-xs" type="button" aria-pressed={pares} onClick={() => setEnPares(!enPares)}>
+                  {pares ? tAdmin.verJuntas : tAdmin.verPares}
+                </button>
+              </div>
+            ) : null}
+            {deudas.length > 0 ? (
               <div className="gru-deudas">
                 {[...debo, ...meDeben, ...otros].map((d) => (
                   <FilaDeuda
                     key={claveDeDeuda(d)}
                     d={d}
-                    onRecordar={d.aTi ? () => void recordar(d) : undefined}
-                    onSaldar={data.puedeEscribir && saldable(d, data.miembros) ? () => abrir({ tipo: "pago", de: d.deClave, a: d.aClave, divisa: d.divisa }) : undefined}
+                    onRecordar={d.aTi && !pares ? () => void recordar(d) : undefined}
+                    onSaldar={!pares && data.puedeEscribir && saldable(d, data.miembros) ? () => abrir({ tipo: "pago", de: d.deClave, a: d.aClave, divisa: d.divisa }) : undefined}
                   />
                 ))}
               </div>
             ) : null}
-            {data.puedeEscribir && debo.length === 0 && meDeben.length > 1 && meDeben.every((d) => saldable(d, data.miembros)) ? <MarcarTodo grupo={data.id} deudas={meDeben} onHecho={() => cambio(ts.todoPagado)} onFallo={falloAlMarcar} /> : null}
+            {!pares && data.puedeEscribir && debo.length === 0 && meDeben.length > 1 && meDeben.every((d) => saldable(d, data.miembros)) ? <MarcarTodo grupo={data.id} deudas={meDeben} onHecho={() => cambio(ts.todoPagado)} onFallo={falloAlMarcar} /> : null}
           </section>
           <section className="cd gpp">
             <h2>{t.grp.porPersona}</h2>
@@ -1292,8 +1356,9 @@ function Detail({ id, tab, url, tarjeta, refresco, onSaved, onBack, onLeft }: {
               ))}
             </div>
           </section>
+          <SaldosIniciales data={data} onAbrir={abrirGasto} onNuevo={() => abrir({ tipo: "saldoInicial" })} />
           {data.puedeGestionar ? (
-            <MiembrosDelGrupo data={data} onChanged={cambio} />
+            <MiembrosDelGrupo data={data} ir={ir} onSaldo={saldoDePersona} onChanged={cambio} />
           ) : (
             <section className="cd">
               <h2>{t.grp.miembros}</h2>
@@ -1314,6 +1379,13 @@ function Detail({ id, tab, url, tarjeta, refresco, onSaved, onBack, onLeft }: {
         <>
           {/* El presupuesto va arriba de los gastos, como en la app (`GroupRecordsView.budgetCard`). */}
           {data.presupuesto ? <PresupuestoDelGrupo p={data.presupuesto} /> : null}
+          {gestionaPresupuesto ? (
+            <div className="gru-bajar">
+              <button className="btn-s btn-xs" type="button" aria-haspopup="dialog" onClick={() => abrir({ tipo: "presupuesto" })}>
+                {data.presupuesto ? tGestion.editar : tAdmin.fijarPresupuesto}
+              </button>
+            </div>
+          ) : null}
           <GastosDelGrupo
             gastos={data.gastos}
             pagos={data.pagos}
@@ -1454,6 +1526,7 @@ export function Grupos({ dir, home, refresco, lista }: { dir: Direccion; home: S
   const { data, error, load } = lista;
   const paso = usePaso();
   const nuevo = capaDe(paso, "nuevoGrupo");
+  const unirse = capaDe(paso, "unirse");
   const url = (id?: string, pestana?: TabGrupo) => escribirDireccion({ sec: "grupos", id, q: { pestana: pestana === TAB_DE_ENTRADA ? undefined : pestana } }, home);
   // Un enlace viejo a «Pagos» abre Gastos, que es donde están ahora.
   const tab = TABS_GRUPO.find((x) => x === dir.q.pestana) ?? TAB_DE_ENTRADA;
@@ -1500,6 +1573,16 @@ export function Grupos({ dir, home, refresco, lista }: { dir: Direccion; home: S
           />
         )}
       />
+      {unirse ? (
+        <UnirseHoja
+          key={unirse.clave}
+          pegar={unirse.pegar === "1"}
+          miNombre={data.miNombre ?? null}
+          onClose={() => nav().cerrar()}
+          onHecho={load}
+          onVer={(id) => nav().ir(url(id), { reemplazar: true })}
+        />
+      ) : null}
       {data.puedeEscribir && nuevo ? (
         <NuevoGrupo
           miNombre={data.miNombre ?? null}

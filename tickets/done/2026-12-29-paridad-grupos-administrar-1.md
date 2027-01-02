@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-grupos-administrar-1
-status: backlog
+status: done
 priority: medium
 area: "web, groups"
 created: 2026-12-29
-updated: 2026-12-30
+updated: 2026-12-31
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - gateway/src/web/groupsWriter.ts
@@ -65,3 +65,12 @@ El servidor queda listo (SQL `web9_27`, gateway y Worker, con pruebas); **falta 
 
 - **GRU-14, GRU-15, GRU-16** — servidor listo, falta la pantalla.
 - **GRU-17** — el detalle ya trae las deudas de cada par; falta el aviso con «Saldar primero».
+
+## Resolución (2026-12-31, YAL-934)
+
+- **GRU-14** — «Eliminar grupo» para quien lo creó. Con deudas no se puede: dice por qué, qué hacer en su lugar y lleva a los saldos.
+- **GRU-15** — quien creó el grupo elige a quién se lo deja, con el primero ya marcado. Si está solo, únicamente puede eliminarlo.
+- **GRU-16** — menú «⋯» de cada miembro: saldo inicial, hacer o quitar administrador y quitar del grupo.
+- **GRU-17** — al salir, quitar a alguien o archivar con cuentas, dice quién le debe a quién y ofrece «Saldar primero».
+
+Pruebas: `webapp/test/paridad3-grupos-administrar/`. En producción funciona cuando Dan aplique `web9_27` y despliegue el gateway y la web; hasta entonces la web contesta que todavía no se puede.

@@ -753,7 +753,8 @@ final class GroupDetailViewModel {
     func createShareLink() async {
         guard !isCreatingShare else { return }
         guard !isGroupGone else { return }
-        guard group.isOwner, isCurrentUserAdmin else { return }
+        // Cualquier administrador (GRU-22): el servidor pide lo mismo (`create_group_invite`, `is_group_admin`).
+        guard isCurrentUserAdmin else { return }
         if shareURL != nil { return }
         isCreatingShare = true
         do {

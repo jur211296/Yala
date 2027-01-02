@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-grupos-entrar-e-importar-2
-status: backlog
+status: done
 priority: medium
 area: "web, groups"
 created: 2026-12-29
-updated: 2026-12-30
+updated: 2026-12-31
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - Web/src/pages/invite.astro
@@ -48,3 +48,10 @@ El servidor queda listo (SQL `web9_27`, gateway y Worker, con pruebas); **falta 
 
 - **GRU-21** — hecho en el servidor: «Invitar» reutiliza el enlace vigente. Falta abrir Compartir con el mensaje de la app.
 - **GRU-39** — servidor listo, falta la pantalla.
+
+## Resolución (2026-12-31, YAL-934)
+
+- **GRU-39** — `yala-app.pe/invite` ofrece «Entrar desde la web»; la invitación aguanta el inicio de sesión y abre su hoja con los cuatro puntos. En la lista salen los grupos en espera y los rechazados, y «Tengo un enlace de invitación».
+- **GRU-21** — «Invitar» enseña el mensaje de la app con su enlace: compartir (en el celular), copiar el mensaje o copiar el enlace.
+
+Pruebas: `webapp/test/paridad3-grupos-administrar/`. En producción funciona cuando Dan aplique `web9_27` y despliegue el gateway y la web; hasta entonces la web contesta que todavía no se puede.

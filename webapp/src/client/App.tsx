@@ -8,6 +8,7 @@ import { lang, texts, privacyUrl, turnstileLang } from "./i18n";
 import { olvidarLoDeLaPersona } from "./app/api";
 import { Shell } from "./app/Shell";
 import { Onboarding } from "./app/Onboarding";
+import { AbrirInvitacion, AvisoDeInvitacion, tomarInvitacion } from "./app/Unirse";
 import { Gota } from "./app/mascota/Gota";
 import { tCuentaYala } from "./i18n/areas/cuenta-yala";
 import { tEntrada } from "./i18n/areas/entrada";
@@ -53,6 +54,12 @@ function takeAviso(): string | null {
   return aviso;
 }
 
+/** El código de una invitación se guarda en la pestaña y se quita de la dirección (`app/Unirse.tsx`). Se hace una vez, al llegar. */
+function takeInvitacion(): void {
+  const limpia = tomarInvitacion(window.location.href);
+  if (limpia !== null) window.history.replaceState(null, "", limpia);
+}
+
 async function load(): Promise<State> {
   try {
     const me = await fetch("/api/me", { credentials: "same-origin", cache: "no-store" });
@@ -70,7 +77,10 @@ async function load(): Promise<State> {
 }
 
 export function App() {
-  const [aviso] = useState(takeAviso);
+  const [aviso] = useState(() => {
+    takeInvitacion();
+    return takeAviso();
+  });
   const [state, setState] = useState<State>({ kind: "cargando" });
 
   useEffect(() => {
@@ -85,7 +95,7 @@ export function App() {
         <Onboarding deGrupos={state.me.soloGrupos === true} />
       </Entrada>
     );
-  if (state.kind === "dentro" && !aviso) return <Shell me={state.me} />;
+  if (state.kind === "dentro" && !aviso) return <ConSesion me={state.me} />;
   // Mientras se sabe si hay sesión no se enseña la entrada: quien ya entró la vería un instante en cada carga.
   if (state.kind === "cargando" && !aviso && !window.location.pathname.startsWith("/v/")) return <Espera />;
   // Quien escanea el QR con la cámara del iPhone (y no desde Yala) llega aquí: se le explica dónde leerlo.
@@ -121,11 +131,26 @@ export function App() {
           ) : null}
           {state.kind === "cargando" ? <p className="e-sub">{t.cargando}</p> : null}
           {state.kind === "no-disponible" ? <p className="e-aviso">{t.noDisponible}</p> : null}
-          {state.kind === "fuera" ? <Login siteKey={state.siteKey} /> : null}
-          {state.kind === "dentro" ? <Shell me={state.me} /> : null}
+          {state.kind === "fuera" ? (
+            <>
+              <AvisoDeInvitacion />
+              <Login siteKey={state.siteKey} />
+            </>
+          ) : null}
+          {state.kind === "dentro" ? <ConSesion me={state.me} /> : null}
         </>
       )}
     </Entrada>
+  );
+}
+
+/** La app, y encima la invitación con la que se llegó, si la hay. */
+function ConSesion({ me }: { me: Me }) {
+  return (
+    <>
+      <Shell me={me} />
+      <AbrirInvitacion />
+    </>
   );
 }
 

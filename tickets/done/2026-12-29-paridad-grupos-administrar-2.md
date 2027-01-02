@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-grupos-administrar-2
-status: backlog
+status: done
 priority: medium
 area: "web, app, groups"
 created: 2026-12-29
-updated: 2026-12-30
+updated: 2026-12-31
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - Yala/App/Views/Groups/GroupMembersView.swift
@@ -59,3 +59,11 @@ El servidor queda listo (SQL `web9_27`, gateway y Worker, con pruebas); **falta 
 
 - **GRU-18, GRU-63** — servidor listo, falta la pantalla.
 - **GRU-22** — esperando la decisión de Jürgen: quién puede invitar.
+
+## Resolución (2026-12-31, YAL-934)
+
+- **GRU-18** — tarjeta «Saldos iniciales» en Saldos, con su hoja para añadir, cambiar, reemplazar y quitar. Al aprobar a alguien pregunta si ya debía algo.
+- **GRU-22** — decidido por Jürgen (30-dic-2026): **invita cualquier administrador**, en el iPhone y en la web. Se cambió el iPhone, que pedía haber creado el grupo; el servidor ya lo aceptaba.
+- **GRU-63** — «Salir de todos mis grupos» en Ajustes, también con una cuenta solo de Grupos. Los nombra antes, va uno a uno y resume cómo fue.
+
+Pruebas: `webapp/test/paridad3-grupos-administrar/` y `YalaTests/Paridad3GruposAdministrar/`. En producción funciona cuando Dan aplique `web9_27` y despliegue el gateway y la web; hasta entonces la web contesta que todavía no se puede.

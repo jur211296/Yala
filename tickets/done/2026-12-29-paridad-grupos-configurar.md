@@ -1,10 +1,10 @@
 ---
 id: 2026-12-29-paridad-grupos-configurar
-status: backlog
+status: done
 priority: medium
 area: "web, app, groups"
 created: 2026-12-29
-updated: 2026-12-30
+updated: 2026-12-31
 source: Auditoría de paridad app y web del 29-dic-2026 (YAL-820).
 toca:
   - Yala/App/Views/Groups/GroupSettingsView.swift
@@ -90,3 +90,11 @@ Tres de seis arreglos cerrados. El servidor queda listo (SQL `web9_27`, gateway 
 - **GRU-40** — hecho: un grupo nuevo propone tu moneda principal.
 - **GRU-43** — hecho: la moneda solo la ve y la cambia quien creó el grupo, con «una sola moneda» encendida.
 - **GRU-12, GRU-13, GRU-34** — servidor listo, falta la pantalla.
+
+## Resolución (2026-12-31, YAL-934)
+
+- **GRU-12** — Ajustes › Opciones: «Menos pagos» y el reparto los cambia un administrador; «una sola moneda», quien creó el grupo (los demás administradores la ven apagada, con el motivo). La moneda aparece al encenderla, sin guardar.
+- **GRU-13** — fila «Presupuesto» en Ajustes, y también en la pestaña Gastos: lo gastado, cuánto quedaría o en cuánto se pasarían, y quitarlo con confirmación.
+- **GRU-34** — junto a la nota de «Menos pagos», «Ver las deudas de cada par» y volver. Solo sale si las dos listas difieren, y en esa vista no se salda.
+
+Pruebas: `webapp/test/paridad3-grupos-administrar/`. En producción funciona cuando Dan aplique `web9_27` y despliegue el gateway y la web; hasta entonces la web contesta que todavía no se puede.

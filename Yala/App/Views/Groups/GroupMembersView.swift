@@ -115,7 +115,8 @@ struct GroupMembersView: View {
                 }
 
                 // L12-13: invitar es lo primero que se ve tras las solicitudes, y es la única tarjeta destacada de la hoja.
-                if group.isOwner && canActAsAdmin {
+                // Invita cualquier administrador, lo haya creado o no (GRU-22), como en Yala web.
+                if canActAsAdmin {
                     Section {
                         inviteCard
                     }
@@ -462,7 +463,7 @@ struct GroupMembersView: View {
 
     /// Donde hoy se comparte el enlace, y solo si el servidor puede enviar correos.
     private var ofreceInvitarPorCorreo: Bool {
-        group.isOwner && canActAsAdmin && group.isBackendGroup && InvitarPorCorreo.encendido
+        canActAsAdmin && group.isBackendGroup && InvitarPorCorreo.encendido
     }
 
     private var modeloDeCorreo: InvitarPorCorreoModel {
@@ -857,7 +858,7 @@ struct GroupMembersView: View {
     // MARK: - Actions
 
     private func createShareLink() async {
-        guard group.isOwner else { return }
+        guard canActAsAdmin else { return }
         guard !isCreatingShare else { return }
 
         // Return cached URL if available

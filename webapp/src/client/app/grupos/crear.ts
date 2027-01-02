@@ -1,6 +1,7 @@
 /** Crear un grupo con lo respondido en el asistente: las reglas, sin vista (`AsistenteGrupoLogica` de la app, YAL-936). */
 import type { ModoDeReparto } from "../../../../../shared-core/src/logic/groupSplitModes";
 import { postJson } from "../api";
+import type { Traido } from "../importarGrupo";
 
 export interface AjustesDeGrupo {
   reparto: ModoDeReparto;
@@ -16,6 +17,8 @@ export interface RespuestasDeGrupo extends AjustesDeGrupo {
   color: string;
   /** La de «Todo en una sola moneda». */
   divisa: string;
+  /** Lo que se trae de Splitwise o Tricount (GRU-19). */
+  traido?: Traido | null;
 }
 
 /** Con lo que nace un grupo en la base (`web_create_group`), que es lo que trae el formulario de la app. */

@@ -471,6 +471,12 @@ export function monedasDe(g: Pick<GrupoImportado, "saldos">): string[] {
   return Object.keys(g.saldos).sort((a, b) => mueve(b) - mueve(a) || (a < b ? -1 : 1));
 }
 
+/** Lo que se eligió: el grupo del archivo y quién es la persona en él (`null`: no está). */
+export interface Traido {
+  grupo: GrupoImportado;
+  yo: string | null;
+}
+
 // ─── Los saldos iniciales que salen de ahí ────────────────────────────────────────────────────────────────────
 
 export interface DeudaImportada {
