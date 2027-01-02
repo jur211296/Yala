@@ -21,6 +21,9 @@
  * guarda y se responde 409 `duplicado` con el registro; la página pregunta y, si la persona quiere, repite con
  * `aunqueSeParezca`.
  *
+ * Un ingreso con `devolucion_de: <gasto>` se guarda como devolución de ese gasto (`DraftService.approveDraftAsRefund`), con su categoría y
+ * en una sola transacción (web9_35). La memoria de comercios no aprende nada: quien devuelve no es un comercio de esa categoría.
+ *
  * Aparte: completar los de un grupo (`escrituraBandejaGrupos.ts`) y guardar uno como transferencia
  * (`escrituraBandejaTransferencia.ts`). Aquí los dos responden 403 `no_permitido` o 400.
  *
@@ -39,7 +42,7 @@ import { STATIC_RATES_PER_USD } from "../../../shared-core/src/logic/fx-static";
 import { num } from "../../../shared-core/src/logic/types";
 import { firstWeekday, loadPrefs, loadRates, resolvePreferredCurrency, zoneOf, type ToolContext } from "../../../shared-core/src/toolCore";
 import { empaquetar } from "./escrituraPersonal";
-import { grupoMoney, instanteGuardable, leerDatos, NOMBRES_TRANSFERENCIA } from "./escrituraMovimientos";
+import { gastoConDevoluciones, grupoMoney, instanteGuardable, leerDatos, NOMBRES_TRANSFERENCIA } from "./escrituraMovimientos";
 import { IMPORTE_MAX, NOTA_MAX, PRIMER_DIA } from "./topes";
 import { alDescartar, alGuardar, type CambioDePago, type Calendario, type PagoDeBandeja } from "./bandejaPagos";
 import { canonico } from "../client/app/conciliadorMotor";
@@ -236,6 +239,32 @@ async function aprenderComercio(p: PeticionDeEscritura, nota: string, subcategor
   }
 }
 
+/** Cómo se llama en la Bandeja un ingreso guardado como devolución: `devolucion.ingreso.nombre` del iPhone. */
+export const DEVOLUCION_DE_GASTO: Readonly<Record<string, string>> = {
+  es: "Devolución de gasto",
+  "es-419": "Devolución de gasto",
+  "es-AR": "Devolución de gasto",
+  "es-ES": "Devolución de gasto",
+  en: "Expense refund",
+  "en-GB": "Expense refund",
+  "pt-BR": "Reembolso de despesa",
+  pt: "Reembolso de despesa",
+  "pt-PT": "Reembolso de despesa",
+  fr: "Remboursement de dépense",
+  de: "Rückerstattung",
+  it: "Rimborso di spesa",
+  nl: "Terugbetaling van uitgave",
+  pl: "Zwrot wydatku",
+  ja: "支出の返金",
+  "zh-Hans": "支出退款",
+};
+
+/** «Devolución de gasto • Cena con amigos», con el ícono y el color de un ingreso (`approveDraftAsRefund`). */
+function pintaDeDevolucion(idioma: unknown, gasto: string | null): { nombre: string; icono: string; color: string } {
+  const de = typeof idioma === "string" && Object.hasOwn(DEVOLUCION_DE_GASTO, idioma) ? DEVOLUCION_DE_GASTO[idioma]! : DEVOLUCION_DE_GASTO.es!;
+  return { nombre: gasto ? `${de} • ${gasto}` : de, icono: "arrow.uturn.backward", color: "0F7A80" };
+}
+
 async function aprobar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
   const id = uuid((p.cuerpo as { id?: unknown } | null)?.id);
   if (!id) return entrada("id");
@@ -251,13 +280,17 @@ async function aprobar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
   if (!r0.ok) return r0;
   const b = r0.b;
 
-  const subId = d.subcategoria === undefined ? uuid(b.subcategory_ref) : d.subcategoria;
-  if (!subId) return entrada("subcategoria");
-  const [cuenta, sub] = await Promise.all([leerCuenta(ctx, d.cuenta), leerSubcategoria(ctx, subId)]);
+  const gastoId = d.devolucionDe ?? null;
+  const gasto = gastoId ? await gastoConDevoluciones(ctx, gastoId) : null;
+  if (gastoId && !gasto) return entrada("devolucion_de");
+  // Una devolución lleva la categoría de su gasto: la pone la base.
+  const subId = gasto ? uuid(gasto.subcategory_ref) : d.subcategoria === undefined ? uuid(b.subcategory_ref) : d.subcategoria;
+  if (!subId && !gasto) return entrada("subcategoria");
+  const [cuenta, sub] = await Promise.all([leerCuenta(ctx, d.cuenta), subId ? leerSubcategoria(ctx, subId) : null]);
   const deLaCuenta = (b.account_ref ?? "").toLowerCase() === d.cuenta;
   // La cuenta archivada se conserva si ya era la del borrador; a otra archivada no se lleva.
   if (!cuenta || (cuenta.is_archived === true && !deLaCuenta)) return entrada("cuenta");
-  if (!sub || sub.esTransferencia || sub.esIngreso !== (d.tipo === "ingreso")) return entrada("subcategoria");
+  if (!gasto && (!sub || sub.esTransferencia || sub.esIngreso !== (d.tipo === "ingreso"))) return entrada("subcategoria");
   const divisa = (cuenta.currency_code ?? "").toUpperCase();
   if (!KNOWN_CURRENCIES.has(divisa) || (d.divisa && d.divisa !== divisa)) return entrada("divisa");
 
@@ -300,8 +333,7 @@ async function aprobar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
     ...grupoMoney(amount, divisa, c.preferida, instante, book),
     currency_code: divisa,
     note: nota || null,
-    category_ref: sub.categoria,
-    subcategory_ref: sub.id,
+    ...(gasto ? {} : { category_ref: sub!.categoria, subcategory_ref: sub!.id }),
     account_ref: d.cuenta,
     ...(d.necesidad ? { need_override: d.necesidad } : {}),
     ...(etiquetas.length ? { tag_refs: etiquetas } : {}),
@@ -313,44 +345,54 @@ async function aprobar(p: PeticionDeEscritura): Promise<RespuestaDeEscritura> {
   // Antes, las copias para pintar (`DraftService.cacheDisplayValues`): Archivados enseña lo guardado con ellas, y sin
   // nombre de cuenta no lo enseña (`isShownInArchive`). Si esto falla no se aprueba; si falla lo de después, el borrador
   // sigue pendiente con lo que la persona corrigió.
+  const pintado = gasto ? pintaDeDevolucion((p.cuerpo as { idioma?: unknown }).idioma, gasto.note?.trim() || sub?.nombre || null) : sub!;
   const paraPintar = {
+    account_ref: d.cuenta,
+    subcategory_ref: gasto ? null : sub!.id,
     cached_account_name: cuenta.name,
     cached_currency_code: divisa,
-    cached_subcategory_name: sub.nombre,
-    cached_subcategory_icon: sub.icono,
-    cached_category_color_hex: sub.color,
+    cached_subcategory_name: pintado.nombre,
+    cached_subcategory_icon: pintado.icono,
+    cached_category_color_hex: pintado.color,
   };
-  if (enlazado) {
+  if (enlazado || gasto) {
     // El registro, el borrador y el pago, en una sola transacción (`web9_01`).
-    const pinta = columnas({ account_ref: d.cuenta, subcategory_ref: sub.id, ...paraPintar });
+    const pinta = columnas(paraPintar);
     if (!pinta.ok) return entrada(pinta.campo);
     let cambio: CambioDePago = {};
     if (pago) {
       const cal = await calendario(ctx);
-      const ocurrencia = fechaDeOcurrencia(b, lazo) ?? instante;
+      const ocurrencia = fechaDeOcurrencia(b, lazo!) ?? instante;
       cambio = alGuardar(pago, ocurrencia, instante, await enlazadas(ctx, pago), cal);
     }
     const registro = crypto.randomUUID();
-    const r = await p.rpc("web_approve_linked_draft", {
+    const args = {
       p_draft_id: id,
       p_tx_id: registro,
       p_tx_fields: paquete.campos,
       p_cols: pinta.cols,
       p_payment: movimientoDePago(pago, cambio),
       p_row_hlc: p.reloj.siguiente(),
-    });
+    };
+    if (gasto) {
+      // Y el ingreso, unido a su gasto.
+      const r = await p.rpc("web_approve_refund_draft", { ...args, p_expense_id: gastoId });
+      if (r.ok) return { ok: true, status: 200, body: { id, registro } };
+      return r.error === "not_allowed" ? entrada("devolucion_de") : algoCambio(ctx, id, r);
+    }
+    const r = await p.rpc("web_approve_linked_draft", args);
     if (!r.ok) return r;
-    await aprenderComercio(p, nota, sub.id);
+    await aprenderComercio(p, nota, sub!.id);
     return { ok: true, status: 200, body: { id, registro } };
   }
-  const copias = empaquetar("inbox_drafts", { account_ref: d.cuenta, subcategory_ref: sub.id, ...paraPintar });
+  const copias = empaquetar("inbox_drafts", paraPintar);
   if (!copias.ok) return entrada(copias.campo);
   const r1 = await p.rpc("web_update_inbox_draft", { p_sync_id: id, p_fields: copias.campos, p_row_hlc: p.reloj.siguiente() });
   if (!r1.ok) return r1;
   const registro = crypto.randomUUID();
   const r = await p.rpc("web_approve_inbox_draft", { p_draft_id: id, p_tx_id: registro, p_tx_fields: paquete.campos, p_row_hlc: p.reloj.siguiente() });
   if (!r.ok) return r;
-  await aprenderComercio(p, nota, sub.id);
+  await aprenderComercio(p, nota, sub!.id);
   return { ok: true, status: 200, body: { id, registro } };
 }
 

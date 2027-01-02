@@ -2,7 +2,9 @@
  * Los análisis con Yala IA (parte 9 de 9, YAL-581): las tarjetas del Panel (insights, flujo del mes y lo que pasó de lo
  * planeado), el resumen de Tendencias, los gastos hormiga de Estadísticas y los presupuestos sugeridos de Presupuestos.
  *
- * - **Bajo demanda.** Nada se pide al entrar: cada bloque enseña un botón y solo al pulsarlo gasta cupo. La respuesta se
+ * - **Solo, con Yala Pro (YAL-884).** En Estadísticas, con Pro y el permiso dado, el texto sale al abrir, con las reglas y los topes del
+ *   iPhone (`insightsAuto.ts`). Un fallo de lo automático no se enseña: vuelve el botón.
+ * - **Bajo demanda, lo demás.** Cada bloque enseña un botón y solo al pulsarlo gasta cupo. La respuesta se
  *   guarda en la pestaña por ruta, período, filtros e idioma (`pedirInsightsIA` de `api.ts`): ir y volver no pregunta otra
  *   vez, y «Volver a analizar» sí.
  * - **Las cifras son de Yala.** El Worker las calcula con las lecturas de siempre; la IA solo redacta. En los presupuestos
@@ -39,6 +41,11 @@ import {
 import { money, named } from "../format";
 import { textoDeFallo } from "../formulario";
 import { usePermiso } from "../yala-ia/Permiso";
+import { almacen, leerPermisos, quienEs } from "../yala-ia/permisos";
+import { tAvisos } from "../../i18n/areas/avisos";
+import { locale } from "../../i18n";
+import { esPro } from "../plan";
+import { anotarIntento, anotarRespuesta, huellaDe, leerLibro, tocaPedir, type FotoDeCifras, type Guardado, type PaginaIA } from "./insightsAuto";
 
 const t = texts();
 
@@ -51,15 +58,33 @@ export function ConNegritas({ texto }: { texto: string }) {
   return <>{trozos.map((s, i) => (i % 2 === 1 ? <strong key={i}>{s}</strong> : s))}</>;
 }
 
-type Estado<T> = { fase: "inicial" } | { fase: "cargando" } | { fase: "listo"; datos: T } | { fase: "error"; error: EstadoIA };
+/** Con qué sale solo: su página, las cifras que cita y los registros del período. */
+export interface Solo {
+  pagina: PaginaIA;
+  foto: FotoDeCifras;
+  registros: number;
+}
+
+/** ¿Trae algo que leer? Una respuesta vacía que nadie pidió no quita las frases que salen por reglas. */
+function traeAlgo(datos: unknown): boolean {
+  const d = datos as Partial<RespuestaDeInsights & RespuestaDeTendencias & RespuestaDeHormiga> | null;
+  return !!d && (!!d.tarjetas || (d.puntos?.length ?? 0) > 0 || !!d.consejo || (d.uniones?.length ?? 0) > 0);
+}
+
+/** Lo que ya va de camino, para que volver a la pestaña lo espere en vez de pedirlo otra vez. */
+const enCamino = new Map<string, Promise<unknown>>();
+/** Los ajustes que también cambian el texto. */
+const ajustesDe = (p: { tono: string; enfoque: string }) => `${p.tono}|${p.enfoque}`;
+
+type Estado<T> = { fase: "inicial" } | { fase: "decidiendo" } | { fase: "cargando" } | { fase: "listo"; datos: T; /** Se escribió con otras cifras: cuándo. */ viejo?: number } | { fase: "error"; error: EstadoIA };
 
 /** Un bloque de IA bajo demanda: lo guardado en la pestaña, o nada hasta pulsar. */
-export function useInsightsIA<T>(ruta: RutaDeInsights, consulta: string) {
+export function useInsightsIA<T>(ruta: RutaDeInsights, consulta: string, solo?: Solo) {
   const idioma = lang();
   const clave = claveDeCacheIA(ruta, consulta, idioma);
   const desdeCache = (): Estado<T> => {
     const c = leerCacheIA<T>(clave);
-    return c ? { fase: "listo", datos: c } : { fase: "inicial" };
+    return c ? { fase: "listo", datos: c } : { fase: solo ? "decidiendo" : "inicial" };
   };
   const [estado, setEstado] = useState<{ clave: string; e: Estado<T> }>(() => ({ clave, e: desdeCache() }));
   // Otro período u otros filtros: lo guardado para ellos, o el botón otra vez.
@@ -68,11 +93,58 @@ export function useInsightsIA<T>(ruta: RutaDeInsights, consulta: string) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clave]);
   const e = estado.clave === clave ? estado.e : desdeCache();
+  const cifras = solo ? JSON.stringify([solo.registros, solo.foto]) : "";
+  useEffect(() => {
+    if (!solo || leerCacheIA<T>(clave)) return;
+    let vivo = true;
+    const poner = (e: Estado<T>) => vivo && setEstado({ clave, e });
+    const ranura = `${solo.pagina}|${clave}`;
+    void (async () => {
+      const [pro, permisos] = await Promise.all([esPro(), leerPermisos().catch(() => null)]);
+      if (!vivo) return;
+      if (!pro || !permisos?.estadisticas) return poner({ fase: "inicial" });
+      const huella = huellaDe(solo.foto, ajustesDe(permisos));
+      const { persona } = quienEs();
+      const libro = leerLibro(almacen(), persona);
+      const g = (libro.guardados[ranura] ?? null) as Guardado<T> | null;
+      const loGuardado: Estado<T> = g ? { fase: "listo", datos: g.datos, ...(JSON.stringify(g.foto) === JSON.stringify(solo.foto) ? {} : { viejo: g.en }) } : { fase: "inicial" };
+      const yaVa = enCamino.get(`${ranura}|${huella}`) as Promise<T> | undefined;
+      const ahora = Date.now();
+      const toca = tocaPedir({ pro, permiso: true, foto: solo.foto, registrosDelPeriodo: solo.registros, huella, guardado: g, autosHoy: libro.autos[solo.pagina] ?? 0, todasHoy: libro.todas[solo.pagina] ?? 0, ultimoIntento: libro.intentos[ranura] ?? null, ahora });
+      if (!yaVa && (!toca || navigator.onLine === false)) return poner(loGuardado);
+      // Lo de antes se queda a la vista mientras se escribe lo nuevo.
+      poner(g ? loGuardado : { fase: "cargando" });
+      if (!yaVa) anotarIntento(almacen(), persona, solo.pagina, ranura, true, ahora);
+      const pedido =
+        yaVa ??
+        pedirInsightsIA<T>(ruta, consulta, idioma, ruta === "insights" ? { vistas: ["tarjetas"] } : {}, false).then((datos) => {
+          if (!traeAlgo(datos)) throw new Error("sin_nada");
+          anotarRespuesta(almacen(), persona, ranura, { huella, en: Date.now(), foto: solo.foto, datos });
+          return datos;
+        });
+      enCamino.set(`${ranura}|${huella}`, pedido);
+      pedido.then((datos) => poner({ fase: "listo", datos }), () => poner(loGuardado)).finally(() => enCamino.delete(`${ranura}|${huella}`));
+    })();
+    return () => {
+      vivo = false;
+    };
+    // `cifras` resume `solo`: se repite solo si cambia lo que dice el texto.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clave, cifras]);
   const { hoja, ...permiso } = usePermiso("estadisticas");
   const leer = () => {
     setEstado({ clave, e: { fase: "cargando" } });
-    pedirInsightsIA<T>(ruta, consulta, idioma).then(
-      (datos) => setEstado((s) => (s.clave === clave ? { clave, e: { fase: "listo", datos } } : s)),
+    if (solo) anotarIntento(almacen(), quienEs().persona, solo.pagina, `${solo.pagina}|${clave}`, false, Date.now());
+    pedirInsightsIA<T>(ruta, consulta, idioma, {}, !solo).then(
+      (datos) => {
+        setEstado((s) => (s.clave === clave ? { clave, e: { fase: "listo", datos } } : s));
+        // Lo pedido a mano también es lo guardado de esta página: mañana no se vuelve a escribir si las cifras son las mismas.
+        if (solo)
+          void leerPermisos().then(
+            (p) => anotarRespuesta(almacen(), quienEs().persona, `${solo.pagina}|${clave}`, { huella: huellaDe(solo.foto, ajustesDe(p)), en: Date.now(), foto: solo.foto, datos }),
+            () => undefined,
+          );
+      },
       (err) => {
         const falta = permiso.falta(err, leer);
         setEstado((s) => (s.clave !== clave ? s : { clave, e: falta ? { fase: "inicial" } : { fase: "error", error: estadoDeErrorIA(err) } }));
@@ -100,6 +172,7 @@ export function ErrorDeIA({ error, onPedir }: { error: EstadoIA; onPedir: () => 
 /** El marco de cada bloque: título con el destello, la entrada (texto y botón) y el resultado. */
 function Marco({ titulo, intro, reglas, boton, estado, onPedir, hoja, children }: { hoja: ReactNode; titulo: string; intro: string; /** Lo que Yala ya dice por reglas, para todos: sale en vez de `intro` hasta que contesta la IA. */ reglas?: ReactNode; boton: string; estado: Estado<unknown>; onPedir: () => void; children?: ReactNode }) {
   const cargando = estado.fase === "cargando";
+  const viejo = estado.fase === "listo" ? estado.viejo : undefined;
   return (
     <section className="cd iai" aria-label={titulo} aria-busy={cargando}>
       {hoja}
@@ -136,6 +209,14 @@ function Marco({ titulo, intro, reglas, boton, estado, onPedir, hoja, children }
       {estado.fase === "listo" ? (
         <>
           {children}
+          {viejo ? (
+            <p className="iai-aviso iai-viejo">
+              {tAvisos.escritoCon(new Intl.DateTimeFormat(locale(), { timeStyle: "short" }).format(new Date(viejo)))}{" "}
+              <button type="button" className="est-ir" onClick={onPedir}>
+                {tAvisos.actualizar}
+              </button>
+            </p>
+          ) : null}
           <p className="iai-aviso">{ti.aviso}</p>
         </>
       ) : null}
@@ -158,8 +239,8 @@ export function Punto({ tono, children }: { tono: string; children: ReactNode })
  * `consulta`: la de Estadísticas con el período y los filtros del Panel (`consultaDe` de `Tarjetas.tsx`). `titulo` y `reglas`: en
  * Estadísticas › Resumen es «Observaciones», con las que salen sin IA.
  */
-export function InsightsIA({ consulta, titulo = ti.titulo, reglas }: { consulta: string; titulo?: string; reglas?: ReactNode }) {
-  const { e, pedir, hoja } = useInsightsIA<RespuestaDeInsights>("insights", consulta);
+export function InsightsIA({ consulta, titulo = ti.titulo, reglas, solo }: { consulta: string; titulo?: string; reglas?: ReactNode; solo?: Solo }) {
+  const { e, pedir, hoja } = useInsightsIA<RespuestaDeInsights>("insights", consulta, solo);
   const d = e.fase === "listo" ? e.datos : null;
   const vacio = d && !d.tarjetas && !d.flujo && !d.desviaciones;
   return (
@@ -221,8 +302,8 @@ export function InsightsIA({ consulta, titulo = ti.titulo, reglas }: { consulta:
 }
 
 /** «Tu mes de un vistazo» de Distribución: la frase por reglas y, si se pide, el titular del mismo análisis (como en la app). */
-export function VistazoIA({ consulta, titulo, reglas }: { consulta: string; titulo: string; reglas: ReactNode }) {
-  const { e, pedir, hoja } = useInsightsIA<RespuestaDeInsights>("insights", consulta);
+export function VistazoIA({ consulta, titulo, reglas, solo }: { consulta: string; titulo: string; reglas: ReactNode; solo?: Solo }) {
+  const { e, pedir, hoja } = useInsightsIA<RespuestaDeInsights>("insights", consulta, solo);
   const titular = e.fase === "listo" ? e.datos.tarjetas?.titular : null;
   return (
     <Marco titulo={titulo} intro={ti.introPanel} reglas={reglas} boton={ti.analizar} estado={e} onPedir={pedir} hoja={hoja}>
@@ -240,8 +321,8 @@ export function VistazoIA({ consulta, titulo, reglas }: { consulta: string; titu
 // ─── Tendencias ───────────────────────────────────────────────────────────────────────────────────────────────
 
 /** `titulo` y `reglas`: «Tu mes en pocas palabras», con las frases que salen sin IA. */
-export function ResumenTendenciasIA({ consulta, titulo = ti.titulo, reglas }: { consulta: string; titulo?: string; reglas?: ReactNode }) {
-  const { e, pedir, hoja } = useInsightsIA<RespuestaDeTendencias>("tendencias", consulta);
+export function ResumenTendenciasIA({ consulta, titulo = ti.titulo, reglas, solo }: { consulta: string; titulo?: string; reglas?: ReactNode; solo?: Solo }) {
+  const { e, pedir, hoja } = useInsightsIA<RespuestaDeTendencias>("tendencias", consulta, solo);
   const d = e.fase === "listo" ? e.datos : null;
   return (
     <Marco titulo={titulo} intro={ti.introTendencias} reglas={reglas} boton={ti.analizar} estado={e} onPedir={pedir} hoja={hoja}>
@@ -261,8 +342,8 @@ export function ResumenTendenciasIA({ consulta, titulo = ti.titulo, reglas }: { 
 
 // ─── Gastos hormiga ───────────────────────────────────────────────────────────────────────────────────────────
 
-export function HormigaIA({ consulta, divisa }: { consulta: string; divisa: string }) {
-  const { e, pedir, hoja } = useInsightsIA<RespuestaDeHormiga>("hormiga", consulta);
+export function HormigaIA({ consulta, divisa, solo }: { consulta: string; divisa: string; solo?: Solo }) {
+  const { e, pedir, hoja } = useInsightsIA<RespuestaDeHormiga>("hormiga", consulta, solo);
   const d = e.fase === "listo" ? e.datos : null;
   return (
     <Marco titulo={ti.titulo} intro={ti.introHormiga} boton={ti.analizar} estado={e} onPedir={pedir} hoja={hoja}>

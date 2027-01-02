@@ -105,6 +105,8 @@ enum ExportColumn: String, CaseIterable, Hashable, Identifiable {
     /// 2026-11-23): al final, detrás de `need`, para que un archivo de antes siga entrando igual.
     case kind
     case transferID
+    /// La unión de un gasto con sus devoluciones: el mismo texto en todas sus filas (YAL-928). Al final, como las de arriba.
+    case refundID
 
     var id: String { rawValue }
 
@@ -128,6 +130,7 @@ enum ExportColumn: String, CaseIterable, Hashable, Identifiable {
         case .need: return "need"
         case .kind: return "kind"
         case .transferID: return "transfer_id"
+        case .refundID: return "refund_id"
         }
     }
 
@@ -150,6 +153,7 @@ enum ExportColumn: String, CaseIterable, Hashable, Identifiable {
         case .need: return L10n.Export.columnNeed
         case .kind: return L10n.ExportarImportarIdaVuelta.columnKind
         case .transferID: return L10n.ExportarImportarIdaVuelta.columnTransferID
+        case .refundID: return DevolucionesEEdicionText.columna
         }
     }
 
@@ -172,6 +176,7 @@ enum ExportColumn: String, CaseIterable, Hashable, Identifiable {
         case .need: return L10n.Export.columnNeedDesc
         case .kind: return L10n.ExportarImportarIdaVuelta.columnKindDesc
         case .transferID: return L10n.ExportarImportarIdaVuelta.columnTransferIDDesc
+        case .refundID: return DevolucionesEEdicionText.columnaDetalle
         }
     }
 

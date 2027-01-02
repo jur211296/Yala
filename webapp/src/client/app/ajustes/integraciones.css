@@ -1,0 +1,99 @@
+/* «Tu IA» y la guía del correo por proveedor (`TuIA.tsx`, `GuiaCorreo.tsx`). Lo demás es de Ajustes. */
+.in-fila {
+  flex-wrap: wrap;
+}
+.in-fila b {
+  font-weight: 600;
+}
+.in-pasos {
+  flex: 1 0 100%;
+  padding: 4px 0 8px;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.in-corta,
+.in-quitar {
+  color: var(--bad);
+}
+.in-quitar {
+  background: var(--bad);
+  color: #fff;
+}
+.in-aviso {
+  margin-bottom: 8px;
+}
+.in-puede {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 18px;
+}
+.in-guia {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.in-guia .aj-t {
+  flex: 1 0 100%;
+}
+.co-guia .in-guia-pasos {
+  display: grid;
+  gap: 16px;
+  margin: 16px 0;
+  padding-left: 22px;
+}
+.in-guia-pasos li {
+  margin: 0;
+}
+.in-guia-pasos li > * {
+  display: block;
+}
+.in-guia-pasos li > * + * {
+  margin-top: 6px;
+}
+.in-guia-pasos li > .btn-s,
+.in-guia-pasos li > .btn-p {
+  display: inline-flex;
+}
+.in-gmail input {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  box-sizing: border-box;
+  margin-top: 4px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+}
+.in-gmail input:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 1px;
+}
+.in-guia-pasos .in-ojo {
+  display: flex;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--suave);
+  font-size: 13px;
+}
+.in-ojo svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+}
+
+/* Las horas de silencio: las dos en una fila. */
+.av-horas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+.av-horas label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}

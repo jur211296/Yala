@@ -59,6 +59,7 @@ import { calendarioDe, calendarioParaLaPagina, conAdelantadas } from "./registro
 import { soloGastosDe } from "./soloGastos";
 import { cicloDe, estadoDeCuenta, estadoDelPago, usoDeLinea, type Tarjeta } from "./tarjeta";
 import { serie, type Agrupacion, type Tramo } from "./tendencias";
+import { conMarcas } from "./uniones";
 
 /** El tipo de una tarjeta de crédito, como lo guarda la app (`AccountType.creditCard`). */
 const TARJETA = "Tarjeta de crédito";
@@ -494,12 +495,12 @@ function enSuDivisa(tx: BalanceTx, divisa: string | null, rates: RateBook): numb
 const buscarMovimientos = TOOL_CORES.find((t) => t.name === "buscar_movimientos")!;
 
 /** Las filas como las de Registros, hechas por `buscar_movimientos` con las que ya se leyeron. */
-async function comoRegistros(ctx: ToolContext, filas: TxRow[]): Promise<Map<string, Movimiento>> {
+async function comoRegistros(ctx: ToolContext, filas: TxRow[], lookup: Lookup): Promise<Map<string, Movimiento>> {
   if (filas.length === 0) return new Map();
   const reader = Object.create(ctx.reader) as YalaReader;
   reader.one = (async () => filas) as YalaReader["one"];
   const r = (await buscarMovimientos.run({ ...ctx, reader }, { limite: filas.length })) as { movimientos: Movimiento[] };
-  return new Map(r.movimientos.map((m) => [m.id, m]));
+  return new Map((await conMarcas(ctx, r.movimientos, filas, lookup)).map((m) => [m.id, m]));
 }
 
 /** El lector, sin pedir dos veces lo mismo: las listas de categorías las usan el detalle y sus filas. */
@@ -594,7 +595,7 @@ export async function detalleDeCuenta(original: ToolContext, q: URLSearchParams)
   const partes = resumenes.map((x, i) => ({ ...x, vista: i === 0 ? cuenta : cuenta.lineas[i - 1]! }));
 
   const enListas = new Set(partes.flatMap(({ r }) => [...r.mayores, ...r.ultimos]));
-  const filas = await comoRegistros(ctx, txs.rows.filter((t) => enListas.has(t.sync_id)));
+  const filas = await comoRegistros(ctx, txs.rows.filter((t) => enListas.has(t.sync_id)), lookup);
   const enFilas = (xs: string[]) => xs.map((x) => filas.get(x)).filter((m) => m !== undefined);
 
   const trea = num(ahorro?.annual_yield_rate);

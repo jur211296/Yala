@@ -42,12 +42,14 @@ import {
   type ToolContext,
 } from "../../../../shared-core/src/toolCore";
 import { ocultoEnRegistros, paraEstadisticas } from "./compartido";
+import { gastoDeLaDevolucion, paraElegirGasto } from "./elegirGasto";
 import { PAY_CYCLE_KEYS, payDay } from "../../../../shared-core/src/logic/payCycle";
 import { parteGuardada, type Parte } from "../miParte";
 import { estadoDeCompra, terminos, type EstadoCompra } from "./cuotasCalculo";
 import { cuentasDe } from "./metas";
 import { metaDeUso } from "./metasCalculo";
 import { leerPeriodo, limites, type Calendario, type Limites } from "./periodos";
+import { conMarcas, unionDelDetalle, type MiParteDelGasto } from "./uniones";
 
 // ─── El calendario de la persona ───────────────────────────────────────────────────────────────────────────────
 
@@ -420,6 +422,8 @@ async function gruposDeLasFilas(ctx: ToolContext, filas: readonly FilaDelArchivo
  * registro y nada más: lo pide el enlace a uno que no está en la lista.
  */
 export async function registros(ctx: ToolContext, q: URLSearchParams) {
+  // «Devolución de un gasto registrado» (YAL-930): los gastos que se pueden elegir, con sus propias condiciones.
+  if (q.get("para") === "devolucion") return paraElegirGasto(ctx, q, await calendarioDe(ctx));
   let extra: string[] = [];
   const exporta = q.get("exportar") === "1";
   if (exporta && q.get("contar") === "1") return cuantosSaldran(ctx, q);
@@ -441,8 +445,9 @@ export async function registros(ctx: ToolContext, q: URLSearchParams) {
   const r = (await buscarMovimientos.run({ ...lector, porDiaYCreacion }, args)) as Record<string, unknown> & { movimientos: { id: string }[] };
   const out: Record<string, unknown> = { ...r, calendario: calendarioParaLaPagina(cal) };
   if (!exporta) {
-    const grupos = await gruposDeLasFilas(ctx, r.movimientos.flatMap((m) => captura.get(m.id) ?? []));
-    out.movimientos = r.movimientos.map((m) => ({ ...m, grupo_id: grupos.get(m.id) ?? null }));
+    const filas = r.movimientos.flatMap((m) => captura.get(m.id) ?? []);
+    const [grupos, movimientos] = await Promise.all([gruposDeLasFilas(ctx, filas), conMarcas(ctx, r.movimientos, filas, lookup)]);
+    out.movimientos = movimientos.map((m) => ({ ...m, grupo_id: grupos.get(m.id) ?? null }));
   } else {
     const columnas: Record<string, ColumnasDelArchivo> = {};
     const tarjetas = nombresDeTarjeta(lookup);
@@ -646,12 +651,14 @@ export async function repetidos(ctx: ToolContext, q: URLSearchParams) {
   // Las filas, como las de la lista: las arma `buscar_movimientos`.
   const idsDeGrupos = grupos.flatMap((g) => g.map((x) => x.id));
   let pedidos: string[] = [];
-  const lector = conCondiciones(ctx, () => [dentro("sync_id", pedidos)]);
+  const captura = new Map<string, FilaDelArchivo>();
+  const lector = conCondiciones(ctx, () => [dentro("sync_id", pedidos)], captura, COLUMNAS_DE_GRUPO);
+  const lookup = idsDeGrupos.length > 0 ? await loadLookup(lector) : null;
   const filas = new Map<string, unknown>();
   for (let i = 0; i < idsDeGrupos.length; i += 200) {
     pedidos = idsDeGrupos.slice(i, i + 200);
     const r = (await buscarMovimientos.run(lector, { limite: 200 })) as { movimientos: { id: string }[] };
-    for (const m of r.movimientos) filas.set(m.id, m);
+    for (const m of await conMarcas(ctx, r.movimientos, r.movimientos.flatMap((m) => captura.get(m.id) ?? []), lookup!)) filas.set(m.id, m);
   }
   return {
     grupos: grupos.map((g) => g.map((x) => filas.get(x.id)).filter((m) => m !== undefined)).filter((g) => g.length > 1),
@@ -672,7 +679,8 @@ const POR_REGISTRO: [string, string] = ["order", "created_at.desc.nullslast,sync
  */
 export async function ultimosRegistros(ctx: ToolContext, q: URLSearchParams) {
   let extra: string[] = [];
-  const lector = conCondiciones(paraEstadisticas(ctx), () => extra);
+  const captura = new Map<string, FilaDelArchivo>();
+  const lector = conCondiciones(paraEstadisticas(ctx), () => extra, captura, COLUMNAS_DE_GRUPO);
   // La fila la arma `buscar_movimientos`, que ordena por la fecha del gasto: aquí solo cambia el orden.
   const leer = lector.reader.one.bind(lector.reader);
   lector.reader.one = ((tabla: string, params: [string, string][], limite: number) =>
@@ -680,8 +688,8 @@ export async function ultimosRegistros(ctx: ToolContext, q: URLSearchParams) {
   const [cal, lookup] = await Promise.all([calendarioDe(lector), loadLookup(lector)]);
   const lim = limitesDe(q, cal) ?? limites({ tipo: "mes" }, cal);
   extra = [...condiciones(q, lookup, lim, cal.tz), "balance_adjustment_type.is.null", "account_ref.not.is.null"];
-  const { movimientos } = (await buscarMovimientos.run(lector, { limite: ULTIMOS })) as { movimientos: unknown[] };
-  return { movimientos };
+  const { movimientos } = (await buscarMovimientos.run(lector, { limite: ULTIMOS })) as { movimientos: { id: string }[] };
+  return { movimientos: await conMarcas(ctx, movimientos, movimientos.flatMap((m) => captura.get(m.id) ?? []), lookup) };
 }
 
 // ─── «Te queda» y lo gastado de cada día ───────────────────────────────────────────────────────────────────────
@@ -771,7 +779,7 @@ export async function opcionesRegistros(ctx: ToolContext) {
   return {
     cuentas: cuentas
       .filter((a) => !ocultaSusRegistros(a) && !lineas.has(a.sync_id))
-      .map((a) => ({ id: a.sync_id, nombre: a.name ?? "", divisa: a.currency_code, archivada: a.is_archived === true, color: hexColor((a as { color_hex?: unknown }).color_hex) }))
+      .map((a) => ({ id: a.sync_id, nombre: a.name ?? "", divisa: a.currency_code, archivada: a.is_archived === true, color: hexColor((a as { color_hex?: unknown }).color_hex), ...(a.is_system_account === true ? { sistema: true } : {}) }))
       .sort((a, b) => Number(a.archivada) - Number(b.archivada) || porNombre(a, b)),
     categorias: cats.categorias,
     etiquetas: [...lookup.tags.values()].map((t) => ({ id: t.sync_id, nombre: t.name ?? "" })).sort(porNombre),
@@ -817,6 +825,8 @@ export interface ColumnasDelArchivo {
   need: string;
   kind: string;
   transfer_id: string;
+  /** La unión de un gasto con sus devoluciones: la misma en todos ellos. */
+  refund_id: string;
 }
 
 const RELOJ = new Map<string, Intl.DateTimeFormat>();
@@ -868,6 +878,7 @@ export function columnasDelArchivo(f: FilaDelArchivo, lookup: Lookup, tz: string
     need: f.need_override ? (NECESIDAD_DEL_ARCHIVO[f.need_override] ?? "unclassified") : "",
     kind: clase,
     transfer_id: ajuste === "transfer" ? (f.transfer_pair_id ?? "") : "",
+    refund_id: ajuste ? "" : (f.refund_bag_id ?? ""),
   };
 }
 
@@ -898,6 +909,12 @@ export interface DetalleRegistro {
   metas: string[];
   /** Lo que la hoja de editar necesita y la fila no trae (YAL-849). */
   edicion: EdicionDeRegistro;
+  /** Solo en una devolución guardada: el id del gasto al que está unida (YAL-930). */
+  devolucion_de?: string;
+  /** El gasto de una devolución, con su día: el que nombra su detalle (YAL-931). */
+  gasto?: { id: string; fecha: string | null };
+  /** «Mi parte» de un gasto con devoluciones, y cuáles son. */
+  mi_parte?: MiParteDelGasto;
 }
 
 /** Una pata de una transferencia, para editar las dos a la vez. */
@@ -1158,7 +1175,12 @@ async function detalleDe(ctx: ToolContext, id: string, lookup: Lookup, cal: { ho
   // Si no se sabe, el monto se cambia desde su cuenta: es lo que no rompe nada.
   const enSuCuenta = tx.balance_adjustment_type && tx.balance_adjustment_type !== "transfer" ? callar(montoDesdeSuCuenta(ctx, tx), true) : Promise.resolve(false);
 
-  const [otras, legs, nombreDelPago, deMetas, rates, montoEnSuCuenta] = await Promise.all([pareja, patas, pago, metas, tasas, enSuCuenta]);
+  // Un fallo aquí no se calla: la hoja de editar trataría la devolución como un gasto.
+  const deGasto = gastoDeLaDevolucion(ctx, tx);
+  // Este sí: sin él, el detalle enseña lo de siempre.
+  const deUnion = callar(unionDelDetalle(ctx, tx, lookup, tz), null);
+
+  const [otras, legs, nombreDelPago, deMetas, rates, montoEnSuCuenta, devolucionDe, union] = await Promise.all([pareja, patas, pago, metas, tasas, enSuCuenta, deGasto, deUnion]);
 
   let transferencia: DetalleRegistro["transferencia"] = null;
   if (tx.transfer_pair_id || tx.balance_adjustment_type === "transfer") {
@@ -1197,5 +1219,7 @@ async function detalleDe(ctx: ToolContext, id: string, lookup: Lookup, cal: { ho
     pago_planificado: nombreDelPago,
     metas: deMetas,
     edicion,
+    ...(devolucionDe ? { devolucion_de: devolucionDe } : {}),
+    ...union,
   };
 }

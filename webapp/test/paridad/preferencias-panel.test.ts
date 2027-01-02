@@ -364,22 +364,22 @@ describe("Editar perfil: lo que se guarda", () => {
     expect(estiloDeLaApp({ ...base, emoji: "🦊" })).toBe('{"e":"🦊","k":"symbol"}');
   });
 
-  it("el nombre viaja limpio y solo si no está vacío (la app ignora un nombre vacío de otro aparato); todo pasa la lista blanca", () => {
-    const t = textosDelPerfil({ ...base, nombre: "  Ana \u0007  Torres ", tipo: "emoji", emoji: "🐼", tarjeta: "forest" });
+  it("el nombre viaja limpio y, vacío, queda el de serie, como en la app; todo pasa la lista blanca", () => {
+    const t = textosDelPerfil({ ...base, nombre: "  Ana \u0007  Torres ", tipo: "emoji", emoji: "🐼", tarjeta: "forest" }, "Usuario");
     expect(t).toEqual({ userName: "Ana Torres", userProfileIcon: "person.fill", userProfileStyle: '{"e":"🐼","k":"emoji","t":"forest"}' });
     for (const [k, v] of Object.entries(t)) expect(preferenciaValida(k, v), k).toBe(true);
-    expect(textosDelPerfil({ ...base, nombre: "   " })).toEqual({ userProfileIcon: "person.fill", userProfileStyle: "" });
+    expect(textosDelPerfil({ ...base, nombre: "   " }, "Usuario")).toEqual({ userName: "Usuario", userProfileIcon: "person.fill", userProfileStyle: "" });
   });
 
   it("ida y vuelta: la tarjeta de perfil que la web guarda es la que la web lee", () => {
-    const t = textosDelPerfil({ ...base, tipo: "emoji", emoji: "🦊", color: "#10B981", tarjeta: "midnight", simbolo: "star.fill" });
+    const t = textosDelPerfil({ ...base, tipo: "emoji", emoji: "🦊", color: "#10B981", tarjeta: "midnight", simbolo: "star.fill" }, "Usuario");
     expect(conPanel(t).perfil).toEqual({ simbolo: "star.fill", tipo: "emoji", emoji: "🦊", color: "#10B981", tarjeta: "midnight", nombre: "Ana Torres" });
   });
 
   it("los símbolos que ofrece la web son de la app y la web los sabe dibujar", () => {
     const respaldo = iconoLucide("__ninguno__");
     for (const s of PERFIL_SIMBOLOS) expect(iconoLucide(s, "__ninguno__"), s).not.toBe(respaldo);
-    expect(PERFIL_SIMBOLOS).toHaveLength(28);
+    expect(PERFIL_SIMBOLOS).toHaveLength(36);
   });
 });
 

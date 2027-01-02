@@ -8,7 +8,9 @@
 //  «Eliminaste «Uber · S/ 26» · Deshacer», porque un borrado hecho no se puede devolver igual (identidad, sincronización,
 //  la pareja de una transferencia) y uno aplazado sí. Mientras espera, el registro no sale en ninguna pantalla.
 //
-//  Si la app se cierra en esos segundos, el registro NO se borra: es el lado que no pierde nada.
+//  Si la app se cierra en esos segundos, el registro NO se borra: es el lado que no pierde nada. La excepción es la unión
+//  de un gasto con sus devoluciones (YAL-928): ya están sueltas en «Reembolsos», así que el gasto vuelve sin ellas. El
+//  saldo no cambia.
 //
 
 import Foundation
@@ -45,6 +47,9 @@ final class RecordPendingDeletion {
     /// Cómo se llama cada registro que espera: el aviso lo nombra si es el único (review del lote: con un nombre único
     /// guardado aparte, un lote de una transferencia nombraba al último borrado suelto o salía «Eliminaste «»»).
     private var names: [PersistentIdentifier: String] = [:]
+    /// Lo que hay que rehacer si vuelve ese registro: un gasto eliminado solo recupera sus devoluciones, que pasaron a
+    /// «Reembolsos» al pedir el borrado (`DevolucionesService.soltarParaEliminar`).
+    private var undoActions: [PersistentIdentifier: @MainActor () -> Void] = [:]
 
     /// Lo que dura el aviso con «Deshacer».
     static let undoWindow: Duration = DraftDiscardUndoNotice.visibleDuration
@@ -80,6 +85,7 @@ final class RecordPendingDeletion {
         transferPairID: String?,
         name: String,
         refreshAfterUndo: (@MainActor () -> Void)? = nil,
+        onUndo: (@MainActor () -> Void)? = nil,
         commit: @escaping @MainActor () -> Void
     ) {
         // Su pareja ya espera: este registro se borra con ella y vuelve con ella si se deshace. Un segundo borrado aquí
@@ -95,6 +101,7 @@ final class RecordPendingDeletion {
         pendingIDs.insert(id)
         names[id] = name
         commits[id] = commit
+        undoActions[id] = onUndo
         if let transferPairID {
             pendingTransferPairIDs.insert(transferPairID)
             transferPairByID[id] = transferPairID
@@ -110,6 +117,7 @@ final class RecordPendingDeletion {
     func requestBatch(
         _ entries: [(id: PersistentIdentifier, transferPairID: String?, name: String)],
         refreshAfterUndo: (@MainActor () -> Void)? = nil,
+        onUndo: [PersistentIdentifier: @MainActor () -> Void] = [:],
         commit: @escaping @MainActor (Set<PersistentIdentifier>) -> Void
     ) -> Int {
         var accepted: Set<PersistentIdentifier> = []
@@ -138,6 +146,7 @@ final class RecordPendingDeletion {
             transferPairByID[id] = pair
         }
         batchCommits.append((ids: accepted, commit: commit))
+        undoActions.merge(onUndo.filter { accepted.contains($0.key) }) { _, new in new }
         armBatchAndNotice()
         return accepted.count
     }
@@ -181,7 +190,9 @@ final class RecordPendingDeletion {
         // El lote se vacía antes: `release` lo recorre por cada id, y con «Seleccionar los 2.334» eso eran millones de
         // operaciones en el hilo principal (review del lote).
         batchCommits = []
+        let restorations = Array(undoActions.values)
         for id in pendingIDs { release(id) }
+        for restore in restorations { restore() }
         SessionState.shared.incrementDataVersion()
         let refresh = refreshAfterUndo
         refreshAfterUndo = nil
@@ -191,7 +202,9 @@ final class RecordPendingDeletion {
     /// Devuelve un registro y deja esperando a los demás.
     func undo(_ id: PersistentIdentifier) {
         guard pendingIDs.contains(id) else { return }
+        let restore = undoActions[id]
         release(id)
+        restore?()
         if pendingIDs.isEmpty {
             batchTask?.cancel()
             batchTask = nil
@@ -227,6 +240,7 @@ final class RecordPendingDeletion {
         pendingIDs.remove(id)
         commits[id] = nil
         names[id] = nil
+        undoActions[id] = nil
         if !batchCommits.isEmpty {
             batchCommits = batchCommits.compactMap { batch in
                 guard batch.ids.contains(id) else { return batch }

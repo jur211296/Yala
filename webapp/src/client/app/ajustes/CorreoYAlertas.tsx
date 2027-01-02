@@ -1,21 +1,21 @@
 /**
  * Paridad 8/9 (YAL-589): dos hojas de Ajustes, como en la app.
  *
- * - «Correo del banco» (`HojaCorreo`): la dirección `auto+…@yalainbox.com` para copiarla (o crearla), la confirmación
- *   de Gmail, cómo reenviar y las reglas de captura de cada cuenta. Lo que Yala lee del correo llega a la Bandeja del
+ * - «Correo del banco» (`HojaCorreo`): la dirección `auto+…@yalainbox.com` para copiarla (o crearla), los pasos de Gmail,
+ *   Outlook o iCloud (`GuiaCorreo.tsx`, YAL-884) y las reglas de captura de cada cuenta. Lo que Yala lee del correo llega a la Bandeja del
  *   iPhone: aquí no hay bandeja, y la hoja lo dice.
- * - «Notificaciones» (`HojaAlertas`): los recordatorios, reportes y avisos de la app, para encenderlos, cambiar la hora
- *   y lo demás que cada tipo deja, y crear o borrar recordatorios propios. Los avisos los programa el iPhone.
+ * - «Notificaciones» (`HojaAlertas`): los interruptores y las horas de silencio del iPhone (`Avisos.tsx`, YAL-884) y, en «En la
+ *   Bandeja, sin sonar», los reportes y recordatorios con su editor. Los avisos los programa el iPhone.
  *
  * Referencia de diseño: Ajustes → Correo del banco y Ajustes → Notificaciones de la app, con las piezas de la web
  * (`Hoja`, `aj-grupo`, `fm-*`). Las reglas de captura son las de Editar cuenta en la app.
  */
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { Bell, ChevronRight, Copy, ExternalLink, Pencil, Plus, RefreshCw, Trash2, X } from "lucide-react";
+import { ChevronRight, Copy, Pencil, Plus, Trash2, X } from "lucide-react";
 import { locale, texts } from "../../i18n";
 import { tCorreo } from "../../i18n/areas/correoAlertas";
 import { tAjustes } from "../../i18n/areas/ajustes";
-import { tPres } from "../../i18n/areas/presupuestos-paridad";
+import { tAvisos } from "../../i18n/areas/avisos";
 import { tApuntar } from "../../i18n/areas/apuntar";
 import {
   activarCorreo,
@@ -36,12 +36,15 @@ import {
   type TipoDeRegla,
 } from "../api";
 import { BotonBorrar, Campo, Campos, Interruptor, Segmentos, SelectorColor, SelectorIcono, textoDeFallo } from "../formulario";
-import { useAlertasGenerales } from "../presupuestos/Alertas";
+import { prefs } from "../preferencias";
+import { GRUPOS_DE_ICONOS, iconoLucide } from "../simbolos";
 import { Hoja } from "../Hoja";
 import { ago } from "../format";
-import { DATOS_DE_REPORTE, diasDeReporte, NOMBRE_MAX, PUEDE, TEXTO_MAX } from "../../../worker/lecturas/alertas";
+import { diasDeReporte, NOMBRE_MAX, PUEDE, TEXTO_MAX } from "../../../worker/lecturas/alertas";
 import { mismaCondicion, REGLAS_MAX, valorLimpio, VALOR_MAX } from "../../../worker/lecturas/reglasCaptura";
-import { cambiosDeAlerta } from "./cambiosDeAlerta";
+import { horaEnTexto, ListaDeAvisos, SUENAN } from "./Avisos";
+import { cambiosDeAlerta, datosDelReporte, horaDelDia, HORA_DE_FABRICA } from "./cambiosDeAlerta";
+import { GuiaCorreo } from "./GuiaCorreo";
 import { fraseDelEnvio } from "./proximoEnvio";
 import "./ajustes.css";
 import "./correo.css";
@@ -98,7 +101,7 @@ function Cargando() {
 // ─── Correo del banco ──────────────────────────────────────────────────────────────────────────────────────────
 
 /** La pantalla del correo, con su recarga. */
-function useCorreo(): { datos: PantallaCorreo | null; motivo: string | null; recargar: () => void; poner: (d: PantallaCorreo) => void } {
+function useCorreo(): { datos: PantallaCorreo | null; motivo: string | null; recargar: () => void; mirar: () => Promise<boolean>; poner: (d: PantallaCorreo) => void } {
   const [datos, setDatos] = useState<PantallaCorreo | null>(null);
   const [motivo, setMotivo] = useState<string | null>(null);
   const [vuelta, setVuelta] = useState(0);
@@ -116,11 +119,23 @@ function useCorreo(): { datos: PantallaCorreo | null; motivo: string | null; rec
       vivo = false;
     };
   }, [vuelta]);
-  return { datos, motivo, recargar: useCallback(() => setVuelta((v) => v + 1), []), poner: setDatos };
+  /** Lo mismo sin quitar lo que se ve: lo usa la búsqueda de la confirmación de Gmail, que mira cada pocos segundos. */
+  const mirar = useCallback(
+    () =>
+      estadoCorreo().then(
+        (r) => {
+          setDatos((d) => (d ? { ...d, correo: r.correo ?? d.correo } : r));
+          return r.correo !== null;
+        },
+        () => false,
+      ),
+    [],
+  );
+  return { datos, motivo, recargar: useCallback(() => setVuelta((v) => v + 1), []), mirar, poner: setDatos };
 }
 
 export function HojaCorreo({ onClose }: { onClose: () => void }) {
-  const { datos, motivo, recargar, poner } = useCorreo();
+  const { datos, motivo, recargar, mirar, poner } = useCorreo();
   const [cuenta, setCuenta] = useState<string | null>(null);
   const [aviso, setAviso] = useState<{ texto: string; error?: boolean } | null>(null);
   const [creando, setCreando] = useState(false);
@@ -187,56 +202,7 @@ export function HojaCorreo({ onClose }: { onClose: () => void }) {
           ) : null}
         </section>
 
-        {c?.direccion ? (
-          <section className="co-bloque" aria-labelledby="co-gmail">
-            <h3 className="aj-h" id="co-gmail">
-              {tc.correo.gmailTitulo}
-            </h3>
-            <div className="aj-grupo">
-              {c.gmailCodigo ? (
-                <div className="aj-fila co-col">
-                  <p className="co-pre">{tc.correo.codigo(c.gmailCodigo.codigo)}</p>
-                  <button className="btn-s" type="button" onClick={() => void copiarDe(c.gmailCodigo?.codigo ?? "", tc.correo.copiada)}>
-                    <Copy {...I} />
-                    {tc.correo.copiarCodigo}
-                  </button>
-                </div>
-              ) : null}
-              {c.gmailEnlace ? (
-                <div className="aj-fila">
-                  <a className="btn-p" href={c.gmailEnlace.url} target="_blank" rel="noopener noreferrer">
-                    <ExternalLink {...I} />
-                    {tc.correo.confirmarEnGoogle}
-                  </a>
-                </div>
-              ) : null}
-              {!c.gmailCodigo && !c.gmailEnlace ? (
-                <div className="aj-fila">
-                  <span className="aj-t co-nota">{tc.correo.gmailEspera}</span>
-                  <button className="ib" type="button" onClick={recargar} aria-label={t.app.reintentar} title={t.app.reintentar}>
-                    <RefreshCw {...I} />
-                  </button>
-                </div>
-              ) : null}
-            </div>
-          </section>
-        ) : null}
-
-        <section className="co-bloque" aria-labelledby="co-guia">
-          <h3 className="aj-h" id="co-guia">
-            {tc.correo.guias}
-          </h3>
-          <div className="aj-grupo co-guia">
-            <p>{tc.correo.buscarBanco}</p>
-            <ol>
-              <li>{tc.correo.pasoCopiar}</li>
-              <li>{tc.correo.pasoRegla}</li>
-              <li>{tc.correo.pasoEsperar}</li>
-            </ol>
-            <p>{tc.correo.garantia}</p>
-          </div>
-          <p className="aj-pie">{tc.correo.privacidad}</p>
-        </section>
+        {c?.direccion ? <GuiaCorreo correo={c} recargar={mirar} onCopiar={(texto) => void copiarDe(texto, tc.correo.copiada)} /> : null}
 
         <section className="co-bloque" aria-labelledby="co-reglas">
           <h3 className="aj-h" id="co-reglas">
@@ -487,15 +453,8 @@ function EditorRegla({
 
 // ─── Notificaciones ────────────────────────────────────────────────────────────────────────────────────────────
 
-const SECCIONES: readonly { clave: "reminders" | "reports" | "system" | "custom"; tipos: readonly TipoDeAlerta[] }[] = [
-  { clave: "reminders", tipos: ["endOfDay", "lunchTime"] },
-  { clave: "reports", tipos: ["dailyReport", "weeklyReport", "monthlyReport"] },
-  { clave: "system", tipos: ["scheduledPayments", "groups"] },
-  { clave: "custom", tipos: ["custom"] },
-];
-
-/** Los íconos que ofrece la web para un recordatorio propio (símbolos de la app; `bell.fill` es el de por defecto). */
-const ICONOS_ALERTA = ["bell.fill", "star.fill", "cart.fill", "creditcard.fill", "banknote.fill", "calendar", "clock.fill", "heart.fill", "house.fill", "briefcase.fill"] as const;
+/** Los íconos de la app por temas, los mismos que al elegir el de una categoría. */
+const ICONOS_ALERTA = GRUPOS_DE_ICONOS.map((g) => ({ titulo: tAjustes.edicion.gruposDeIconos[g.grupo], iconos: g.iconos }));
 const COLOR_ALERTA = "#64D2FF";
 
 const nombreDe = (a: Alerta): string => (a.tipo === "custom" ? a.nombre : tc.alertas.tipo[a.tipo]);
@@ -511,14 +470,14 @@ function nombresDeDias(): string[] {
 
 function lineaDe(a: Alerta, dias: string[]): string {
   if (a.tipo === "groups") return tc.alertas.pista.groups;
-  const partes = [hhmm(a.hora, a.minuto)];
+  const partes = [horaEnTexto(a.hora * 60 + a.minuto)];
   if (a.reporte && a.tipo !== "dailyReport") partes.push(tc.alertas.dia[a.reporte.dia]);
   if (PUEDE.dias(a.tipo)) partes.push(a.dias ? a.dias.map((d) => dias[d - 1]).join(", ") : tc.alertas.todosLosDias);
   if (a.reporte) partes.push(mayuscula(tc.alertas.dato[a.reporte.dato]));
   return partes.join(" · ");
 }
 
-function useAlertas(): { lista: Alerta[] | null; motivo: string | null; recargar: () => void; poner: (l: Alerta[]) => void } {
+function useAlertas(): { lista: Alerta[] | null; motivo: string | null; recargar: () => void; poner: (f: (l: Alerta[] | null) => Alerta[] | null) => void } {
   const [lista, setLista] = useState<Alerta[] | null>(null);
   const [motivo, setMotivo] = useState<string | null>(null);
   const [vuelta, setVuelta] = useState(0);
@@ -540,99 +499,74 @@ function useAlertas(): { lista: Alerta[] | null; motivo: string | null; recargar
   return { lista, motivo, recargar: useCallback(() => setVuelta((v) => v + 1), []), poner: setLista };
 }
 
-/** Las alertas de los presupuestos: el general, que se cambia aquí, y los avisos inteligentes, que viven en el iPhone. */
-function DePresupuestos() {
-  const { encendidas, ocupado, error, cambiar } = useAlertasGenerales();
-  return (
-    <section className="co-bloque" aria-labelledby="al-presupuestos">
-      <h3 className="aj-h" id="al-presupuestos">
-        {texts().bus.presupuestos}
-      </h3>
-      <div className="fm-campos" aria-busy={ocupado}>
-        <Interruptor etiqueta={tPres.alertas.general} nota={tPres.alertas.generalDetalle} valor={encendidas} onChange={(v) => (ocupado ? undefined : cambiar(v))} />
-        <div className="fm-campo fm-sw">
-          <label>
-            {tPres.inteligentes.titulo}
-            <small>{tPres.inteligentes.detalle}</small>
-            <small>{tPres.inteligentes.enElIphone}</small>
-          </label>
-        </div>
-      </div>
-      {error ? (
-        <p className="fm-error" role="alert">
-          {error}
-        </p>
-      ) : null}
-    </section>
-  );
-}
-
 export function HojaAlertas({ onClose }: { onClose: () => void }) {
   const { lista, motivo, recargar, poner } = useAlertas();
   const [edicion, setEdicion] = useState<Alerta | "nueva" | null>(null);
   const [aviso, setAviso] = useState<{ texto: string; error?: boolean } | null>(null);
-  const [cambiando, setCambiando] = useState<string | null>(null);
+  const cola = useRef<Promise<unknown>>(Promise.resolve());
   const dias = nombresDeDias();
 
-  const encender = async (a: Alerta, activa: boolean) => {
-    if (!lista || cambiando) return;
-    setCambiando(a.id);
+  const encender = (a: Alerta, activa: boolean) => {
     setAviso(null);
-    poner(lista.map((x) => (x.id === a.id ? { ...x, activa } : x)));
-    try {
-      await guardarAlerta({ id: a.id, activa });
-    } catch (err) {
-      setAviso({ texto: textoDeFallo(err, {}), error: true });
-      recargar();
-    } finally {
-      setCambiando(null);
-    }
+    poner((l) => l && l.map((x) => (x.id === a.id ? { ...x, activa } : x)));
+    // En fila: apagar dos seguidos guarda los dos, y el mismo dos veces acaba como se dejó.
+    cola.current = cola.current
+      .then(() => guardarAlerta({ id: a.id, activa }))
+      .catch((err: unknown) => {
+        setAviso({ texto: textoDeFallo(err, {}), error: true });
+        recargar();
+      });
   };
 
   let cuerpo: ReactNode;
   if (motivo) cuerpo = <FalloDeCarga motivo={motivo} onReintentar={recargar} />;
   else if (!lista) cuerpo = <Cargando />;
   else {
-    cuerpo = SECCIONES.map(({ clave, tipos }) => {
-      const de = lista.filter((a) => tipos.includes(a.tipo));
-      if (de.length === 0) return null;
-      return (
-        <section key={clave} className="co-bloque" aria-labelledby={`al-${clave}`}>
-          <h3 className="aj-h" id={`al-${clave}`}>
-            {tc.alertas.seccion[clave]}
-          </h3>
-          <ul className="aj-grupo cat-lista">
-            {de.map((a) => (
-              <li key={a.id} className="cat-par al-par">
-                <button
-                  className="cat-fila co-btn"
-                  type="button"
-                  disabled={a.tipo === "groups"}
-                  onClick={() => setEdicion(a)}
-                  aria-label={`${tc.alertas.editar}: ${nombreDe(a)}`}
-                >
-                  {a.tipo === "custom" ? <span className="al-ic" style={{ background: a.color }} aria-hidden="true"><Bell {...I} /></span> : null}
-                  <span className="cat-n co-n">
-                    <b>{nombreDe(a)}</b>
-                    <span className="co-l">{lineaDe(a, dias)}</span>
-                  </span>
-                </button>
-                <span className="cat-lado fm-sw al-sw">
-                  <input
-                    type="checkbox"
-                    role="switch"
-                                        checked={a.activa}
-                    disabled={cambiando !== null}
-                    aria-label={`${tc.alertas.activa}: ${nombreDe(a)}`}
-                    onChange={(e) => void encender(a, e.target.checked)}
-                  />
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      );
-    });
+    const enLaBandeja = lista.filter((a) => !SUENAN.includes(a.tipo));
+    cuerpo = (
+      <ListaDeAvisos lista={lista} onEncender={encender}>
+        {(apagado) =>
+          enLaBandeja.length === 0 ? null : (
+            <section className="co-bloque" aria-labelledby="al-bandeja">
+              <h3 className="aj-h" id="al-bandeja">
+                {tAvisos.enLaBandeja}
+              </h3>
+              <ul className="aj-grupo cat-lista">
+                {enLaBandeja.map((a) => {
+                  const Icono = iconoLucide(a.icono, "bell.fill");
+                  return (
+                    <li key={a.id} className="cat-par al-par">
+                      <button className="cat-fila co-btn" type="button" aria-haspopup="dialog" onClick={() => setEdicion(a)} aria-label={`${tc.alertas.editar}: ${nombreDe(a)}`}>
+                        {a.tipo === "custom" ? (
+                          <span className="al-ic" style={{ background: a.color }} aria-hidden="true">
+                            <Icono {...I} />
+                          </span>
+                        ) : null}
+                        <span className="cat-n co-n">
+                          <b>{nombreDe(a)}</b>
+                          <span className="co-l">{lineaDe(a, dias)}</span>
+                        </span>
+                      </button>
+                      <span className="cat-lado fm-sw al-sw">
+                        <input
+                          type="checkbox"
+                          role="switch"
+                          checked={a.activa}
+                          disabled={apagado}
+                          aria-label={`${tc.alertas.activa}: ${nombreDe(a)}`}
+                          onChange={(e) => encender(a, e.target.checked)}
+                        />
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+              <p className="aj-pie">{tAvisos.enLaBandejaPie}</p>
+            </section>
+          )
+        }
+      </ListaDeAvisos>
+    );
   }
 
   return (
@@ -644,14 +578,12 @@ export function HojaAlertas({ onClose }: { onClose: () => void }) {
           {tc.alertas.nueva}
         </button>
       </div>
-      <p className="aj-pie cat-nota">{tc.alertas.nota}</p>
       {aviso ? (
         <p className={aviso.error ? "fm-error cat-aviso" : "aj-pie cat-aviso"} role={aviso.error ? "alert" : "status"}>
           {aviso.texto}
         </p>
       ) : null}
       {cuerpo}
-      <DePresupuestos />
       {edicion ? (
         <EditorAlerta
           alerta={edicion === "nueva" ? null : edicion}
@@ -675,12 +607,14 @@ function EditorAlerta({ alerta, dias, onCerrar, onGuardado }: { alerta: Alerta |
   const tipo: TipoDeAlerta = alerta?.tipo ?? "custom";
   const [nombre, setNombre] = useState(alerta?.nombre ?? "");
   const [texto, setTexto] = useState(alerta?.texto ?? "");
-  const [hora, setHora] = useState(hhmm(alerta?.hora ?? 20, alerta?.minuto ?? 0));
+  const [hora, setHora] = useState(hhmm(alerta?.hora ?? HORA_DE_FABRICA, alerta?.minuto ?? 0));
   const [activa, setActiva] = useState(alerta?.activa ?? true);
   const [icono, setIcono] = useState(alerta?.icono ?? "bell.fill");
   const [color, setColor] = useState(alerta?.color ?? COLOR_ALERTA);
   const [elegidos, setElegidos] = useState<number[]>(alerta?.dias ?? [1, 2, 3, 4, 5, 6, 7]);
-  const [dato, setDato] = useState(alerta?.reporte?.dato ?? "expenses");
+  // Con «Solo gastos» no se habla de saldo ni de ingresos: uno que lo tenía pasa a los gastos, como en la app.
+  const datosPosibles = datosDelReporte(prefs().soloGastos);
+  const [dato, setDato] = useState(() => (alerta?.reporte && datosPosibles.includes(alerta.reporte.dato) ? alerta.reporte.dato : "expenses"));
   const [dia, setDia] = useState(alerta?.reporte?.dia ?? diasDeReporte(tipo)[0] ?? "monday");
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -708,7 +642,7 @@ function EditorAlerta({ alerta, dias, onCerrar, onGuardado }: { alerta: Alerta |
     const datos = cambiosDeAlerta(alerta, {
       nombre: nombre.trim(),
       texto: texto.trim(),
-      hora: Number.isInteger(h) ? h! : 20,
+      hora: Number.isInteger(h) ? h! : HORA_DE_FABRICA,
       minuto: Number.isInteger(m) ? m! : 0,
       activa,
       icono,
@@ -780,7 +714,7 @@ function EditorAlerta({ alerta, dias, onCerrar, onGuardado }: { alerta: Alerta |
           <Campos>
             <Campo etiqueta={tc.alertas.queVer} htmlFor={`${uid}-d`}>
               <select id={`${uid}-d`} value={dato} onChange={(e) => setDato(e.target.value as typeof dato)}>
-                {DATOS_DE_REPORTE.map((v) => (
+                {datosPosibles.map((v) => (
                   <option key={v} value={v}>
                     {mayuscula(tc.alertas.dato[v])}
                   </option>
@@ -789,7 +723,11 @@ function EditorAlerta({ alerta, dias, onCerrar, onGuardado }: { alerta: Alerta |
             </Campo>
             {tipo !== "dailyReport" ? (
               <Campo etiqueta={tc.alertas.cuando} htmlFor={`${uid}-w`}>
-                <select id={`${uid}-w`} value={dia} onChange={(e) => setDia(e.target.value as typeof dia)}>
+                <select id={`${uid}-w`} value={dia} onChange={(e) => {
+                    const nuevo = e.target.value as typeof dia;
+                    setDia(nuevo);
+                    setHora(horaDelDia(nuevo));
+                  }}>
                   {diasDeReporte(tipo).map((v) => (
                     <option key={v} value={v}>
                       {mayuscula(tc.alertas.dia[v])}
@@ -822,7 +760,7 @@ function EditorAlerta({ alerta, dias, onCerrar, onGuardado }: { alerta: Alerta |
         ) : null}
         {PUEDE.icono(tipo) ? (
           <Campos>
-            <SelectorIcono etiqueta={ed.icono} valor={icono} opciones={ICONOS_ALERTA} color={color} onChange={setIcono} />
+            <SelectorIcono etiqueta={ed.icono} valor={icono} grupos={ICONOS_ALERTA} color={color} onChange={setIcono} />
             <SelectorColor etiqueta={ed.color} valor={color} onChange={setColor} />
           </Campos>
         ) : null}

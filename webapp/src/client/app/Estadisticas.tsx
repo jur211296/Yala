@@ -43,7 +43,7 @@ import { contraElegida, deUnVistazo, eligeContra, nombreDelAnterior, opcionesDeC
 import { accionesDeHoy, loQueFaltaPagar } from "./estadisticas/decidir";
 import { MINIMO_DE_MOVIMIENTOS, OBSERVACIONES, observacionesDe, type Observacion } from "./estadisticas/hallazgos";
 import { Chips, Ir, Tarjeta, useAyuda, type Explica } from "./estadisticas/Piezas";
-import { HormigaIA, InsightsIA, Punto } from "./panel/InsightsIA";
+import { HormigaIA, InsightsIA, Punto, type Solo } from "./panel/InsightsIA";
 import { divisaDeUnoNuevo, HojaFormPresupuesto, type BorradorP } from "./PresupuestoDetalle";
 import { AsistenteDePresupuesto } from "./presupuestos/Asistente";
 import { usePermisosIA } from "./yala-ia/permisos";
@@ -154,13 +154,13 @@ function ParaDecidirHoy({ s, r, onTendencias }: { s: NonNullable<LecturaSalud["d
           switch (a.tipo) {
             case "pasado":
               return (
-                <GotaDice key={a.p.id} estado="presupuestoPasado" acciones={<Ir href={urlDePresupuestos({ id: a.p.id, porCobro: !!ciclo })}>{tSalud.budgetCtaView}</Ir>}>
+                <GotaDice sitio="presupuestos" key={a.p.id} estado="presupuestoPasado" acciones={<Ir href={urlDePresupuestos({ id: a.p.id, porCobro: !!ciclo })}>{tSalud.budgetCtaView}</Ir>}>
                   <b>{tf.tePasaste(a.p.nombre)}</b> <span className="amt-s est-deci-d">{tf.tePasastePor(de(a.p.aproximado, a.exceso, a.p.divisa), diaCorto(a.p.hasta))}</span>
                 </GotaDice>
               );
             case "cerca":
               return (
-                <GotaDice key={a.p.id} estado="ayuda" acciones={<Ir href={urlDePresupuestos({ id: a.p.id, porCobro: !!ciclo })}>{tSalud.budgetCtaView}</Ir>}>
+                <GotaDice sitio="presupuestos" key={a.p.id} estado="ayuda" acciones={<Ir href={urlDePresupuestos({ id: a.p.id, porCobro: !!ciclo })}>{tSalud.budgetCtaView}</Ir>}>
                   <b>{tf.vaAl(a.p.nombre, pct(Math.floor(a.porcentaje)))}</b>{" "}
                   <span className="amt-s est-deci-d">
                     {a.alDia === null ? tf.usasteTodo(diaCorto(a.p.hasta)) : tf.teQuedanAlDia(de(a.p.aproximado, a.queda, a.p.divisa), de(a.p.aproximado, a.alDia, a.p.divisa), diaCorto(a.p.hasta))}
@@ -169,13 +169,14 @@ function ParaDecidirHoy({ s, r, onTendencias }: { s: NonNullable<LecturaSalud["d
               );
             case "pagar":
               return (
-                <GotaDice key="pagar" estado="reposo" acciones={<Ir href={escribirDireccion({ sec: "pagos" }, "panel")}>{tSalud.billsCtaView}</Ir>}>
+                <GotaDice sitio="presupuestos" key="pagar" estado="reposo" acciones={<Ir href={escribirDireccion({ sec: "pagos" }, "panel")}>{tSalud.billsCtaView}</Ir>}>
                   <b className="amt-s">{tf.faltaPagar(de(false, a.importe, s.divisa))}</b> <span className="est-deci-d">{tf.pendientesHasta(a.cuantos, diaCorto(a.hasta))}</span>
                 </GotaDice>
               );
             case "gasto_diario":
               return (
                 <GotaDice
+                  sitio="presupuestos"
                   key="diario"
                   estado="ayuda"
                   acciones={
@@ -225,7 +226,10 @@ function escribirObservacion(o: Observacion, tono: TonoDeIA, divisa: string): { 
   }
 }
 
-/** «Observaciones» (EST-15): dos por reglas para todos y, si se pide, el análisis de Yala IA del Panel, con su dato curioso. */
+/** Las cifras del Resumen que cita Yala IA: si cambian, su texto se vuelve a escribir (`panel/insightsAuto.ts`). */
+const soloDelResumen = (r: Data["resumen"]): Solo => ({ pagina: "resumen", foto: { registros: r.movimientos, totales: [r.gastos, r.ingresos] }, registros: r.movimientos });
+
+/** «Observaciones» (EST-15): dos por reglas para todos y, con Yala Pro, el análisis de Yala IA, que sale solo (YAL-884). */
 function Observaciones({ d, salud, query }: { d: Data; salud: LecturaSalud; query: string }) {
   const permisos = usePermisosIA();
   const r = d.resumen;
@@ -248,6 +252,7 @@ function Observaciones({ d, salud, query }: { d: Data; salud: LecturaSalud; quer
   return (
     <InsightsIA
       consulta={query}
+      solo={soloDelResumen(r)}
       titulo={tf.observaciones}
       reglas={
         <ul className="iai-lista">
@@ -423,8 +428,8 @@ function Resumen({ d, periodo, cal, filtros, refresco, enCurso, contra, tipo, on
           {ve.cifras && r.hormiga ? (
             <>
               <GastosHormiga h={r.hormiga} d={d} onCompras={(nombre) => onCompras(r.hormiga!.tope, nombre)} onTope={onTope} />
-              {/* Parte 9 de la IA web: qué compras son de la misma tienda y un consejo, bajo demanda. */}
-              <HormigaIA consulta={query} divisa={r.divisa} />
+              {/* Parte 9 de la IA web: qué compras son de la misma tienda y un consejo. */}
+              <HormigaIA consulta={query} divisa={r.divisa} solo={{ pagina: "hormiga", foto: { registros: r.hormiga.compras, totales: [r.hormiga.total] }, registros: r.movimientos }} />
             </>
           ) : null}
         </div>

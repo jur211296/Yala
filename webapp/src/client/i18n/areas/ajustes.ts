@@ -120,7 +120,6 @@ const ES = {
   /** `inbox.viewInRecords`. */
   verEnRegistros: "Ver en registros",
   /** `settings.exportData`. */
-  exportar: "Exportar datos",
   /** `settings.help`, `settings.faq`, `settings.whatsNew`, `settings.contact`. */
   ayuda: "¿Necesitas ayuda?",
   faq: "Preguntas frecuentes",
@@ -242,7 +241,6 @@ const EN: Textos = {
   sinCategorias: "You don't have any categories yet",
   sinEtiquetas: "You don't have any tags yet",
   verEnRegistros: "View in records",
-  exportar: "Export Data",
   ayuda: "Need Help?",
   faq: "FAQ",
   novedades: "What's new",
@@ -353,7 +351,6 @@ const PT_BR: Textos = {
   sinCategorias: "Ainda não há categorias",
   sinEtiquetas: "Ainda não há etiquetas",
   verEnRegistros: "Ver nos registros",
-  exportar: "Exportar dados",
   ayuda: "Precisa de ajuda?",
   faq: "Perguntas frequentes",
   novedades: "Novidades",
@@ -536,7 +533,6 @@ const FR: Textos = {
   sinCategorias: "Pas encore de catégories",
   sinEtiquetas: "Pas encore d'étiquettes",
   verEnRegistros: "Voir dans les registres",
-  exportar: "Exporter les données",
   ayuda: "Besoin d'aide?",
   faq: "FAQ",
   novedades: "Nouveautés",
@@ -637,7 +633,6 @@ const DE: Textos = {
   sinCategorias: "Noch keine Kategorien",
   sinEtiquetas: "Noch keine Tags",
   verEnRegistros: "In Aufzeichnungen anzeigen",
-  exportar: "Daten exportieren",
   ayuda: "Benötigst du Hilfe?",
   faq: "Häufig gestellte Fragen",
   novedades: "Neuigkeiten",
@@ -738,7 +733,6 @@ const IT: Textos = {
   sinCategorias: "Ancora nessuna categoria",
   sinEtiquetas: "Ancora nessuna etichetta",
   verEnRegistros: "Visualizza nei registri",
-  exportar: "Esporta dati",
   ayuda: "Hai bisogno di aiuto?",
   faq: "FAQ",
   novedades: "Novità",
@@ -839,7 +833,6 @@ const NL: Textos = {
   sinCategorias: "Je hebt nog geen categorieën",
   sinEtiquetas: "Je hebt nog geen labels",
   verEnRegistros: "Bekijken in boekingen",
-  exportar: "Gegevens exporteren",
   ayuda: "Hulp nodig?",
   faq: "Veelgestelde vragen",
   novedades: "Wat is er nieuw",
@@ -940,7 +933,6 @@ const PL: Textos = {
   sinCategorias: "Nie masz jeszcze kategorii",
   sinEtiquetas: "Nie masz jeszcze etykiet",
   verEnRegistros: "Zobacz we wpisach",
-  exportar: "Eksportuj dane",
   ayuda: "Potrzebujesz pomocy?",
   faq: "FAQ",
   novedades: "Nowości",
@@ -1041,7 +1033,6 @@ const JA: Textos = {
   sinCategorias: "カテゴリーはまだありません",
   sinEtiquetas: "タグはまだありません",
   verEnRegistros: "記録で表示",
-  exportar: "データをエクスポート",
   ayuda: "ヘルプが必要ですか？",
   faq: "よくある質問",
   novedades: "新機能",
@@ -1142,7 +1133,6 @@ const ZH: Textos = {
   sinCategorias: "你还没有任何类别",
   sinEtiquetas: "你还没有任何标签",
   verEnRegistros: "在记录中查看",
-  exportar: "导出数据",
   ayuda: "需要帮助?",
   faq: "常见问题",
   novedades: "新功能",
@@ -1175,7 +1165,7 @@ export const TEXTOS: PorIdioma<Textos> = {
 export const tAjustes = deArea(TEXTOS);
 
 /** El id de Yala en la App Store (`AppStoreLinks.appID`): su ficha trae las notas de cada versión. */
-const APP_STORE = "https://apps.apple.com/app/id6758253109";
+export const APP_STORE = "https://apps.apple.com/app/id6758253109";
 const WEB = "https://yala-app.pe";
 const CON_PAGINA_LEGAL: readonly Lang[] = ["de", "fr", "it", "nl", "pl", "ja", "zh-Hans"];
 

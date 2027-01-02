@@ -86,7 +86,7 @@ export function textoRecordatorio(v: Pick<Venta, "titulo" | "actual" | "cuotas" 
 }
 
 /** «Recordarle»: en el teléfono abre la hoja de compartir; en el resto copia el texto. Si no se puede copiar, lo enseña. */
-function Recordarle({ texto }: { texto: string }) {
+export function Recordarle({ texto }: { texto: string }) {
   const [dicho, setDicho] = useState<string | null>(null);
   const copiar = () => {
     if (!navigator.clipboard) return setDicho(texto);

@@ -18,18 +18,21 @@
  * Registros pinta a la derecha en escritorio y en una hoja en el celular y desde ⌘K.
  */
 import type { ReactNode } from "react";
-import { Check, Ellipsis, Users } from "lucide-react";
+import { Check, Ellipsis, Undo2, Users } from "lucide-react";
 import { locale, localeNumeros, texts } from "../i18n";
 import { tRegistrosDetalle as td } from "../i18n/areas/registros-detalle";
 import { tRegistros as tr0 } from "../i18n/areas/registros";
 import { tAcciones as ta } from "../i18n/areas/registros-acciones";
 import { tVarios as tv } from "../i18n/areas/registros-varios";
+import { tDevolucion } from "../i18n/areas/devoluciones-e";
+import { tMiParte } from "../i18n/areas/devoluciones-e-detalle";
 import type { DetalleRegistro as Extra } from "../../worker/lecturas/registros";
 import type { Movimiento } from "./api";
 import { dayLabel, diaDeLista, moneyCompleto } from "./format";
 import { Monto, MontoCompleto } from "./Monto";
 import { categoriaDeFila, cuentaDeFila, etiquetasVisibles, formatoTasa, lineasDeFila, muestraNecesidad, tituloDe, tonoDeFila } from "./registro";
 import "./calendario.css";
+import { ConCifra } from "./registros/MiParteGasto";
 import { COLOR_POR_DEFECTO, colorSeguro, iconoLucide } from "./simbolos";
 
 const t = texts();
@@ -53,8 +56,15 @@ export function Pildora({ color, children }: { color: string; children: ReactNod
   );
 }
 
-/** El círculo de la fila: el ícono y el color de la categoría; el «!» rosa en un gasto de grupo sin subcategoría. */
+/** El círculo de la fila: el ícono y el color de la categoría; el «!» rosa en un gasto de grupo sin subcategoría; «↩» en una devolución. */
 export function CirculoRegistro({ m, grande }: { m: Movimiento; grande?: boolean }) {
+  if (m.devolucion) {
+    return (
+      <span className={`circ circ-dev${grande ? " grande" : ""}`} aria-hidden="true">
+        <Undo2 size={grande ? 30 : 20} strokeWidth={2.2} aria-hidden={true} focusable={false} />
+      </span>
+    );
+  }
   const sinClasificar = m.gasto_de_grupo && !m.subcategoria_id;
   const Icono = iconoLucide(m.icono);
   return (
@@ -94,6 +104,16 @@ function Necesidad({ m }: { m: Movimiento }) {
   return (
     <span className="fila-nec" style={{ ["--dot" as string]: color }}>
       {t.app.necesidades[m.necesidad] ?? m.necesidad}
+    </span>
+  );
+}
+
+/** «Mi parte S/ 15.00»: lo que te queda de un gasto con devoluciones, en el sitio de la necesidad. */
+function PildoraMiParte({ m }: { m: Movimiento }) {
+  const { importe, aprox } = m.mi_parte!;
+  return (
+    <span className="fila-mip">
+      <ConCifra texto={tMiParte.monto} cifra={`${aprox ? "≈ " : ""}${moneyCompleto(importe, m.divisa)}`} />
     </span>
   );
 }
@@ -155,18 +175,19 @@ export function FilaRegistro({
       {ancha ? (
         <>
           {/* Sin nota, la categoría ya es el título. */}
-          <span className="fila-c">{m.nota ? categoriaDeFila(m) : null}</span>
-          <span className="fila-c">{cuentaDeFila(m, grupo)}</span>
-          <span className="fila-x">{muestraNecesidad(m) ? <Necesidad m={m} /> : null}</span>
+          <span className={`fila-c${m.devolucion ? " fila-c2" : ""}`}>{m.nota ? categoriaDeFila(m) : m.devolucion ? cuentaDeFila(m, grupo) : null}</span>
+          {m.devolucion ? null : <span className="fila-c">{cuentaDeFila(m, grupo)}</span>}
+          <span className="fila-x">{m.mi_parte ? null : muestraNecesidad(m) ? <Necesidad m={m} /> : null}</span>
         </>
       ) : null}
       <span className="fila-a">
         <CifraRegistro m={m} />
-        {!ancha && muestraNecesidad(m) ? <Pildora color={COLOR_NECESIDAD[m.necesidad] ?? COLOR_NECESIDAD.sin_clasificacion!}>{t.app.necesidades[m.necesidad] ?? m.necesidad}</Pildora> : null}
+        {m.mi_parte ? <PildoraMiParte m={m} /> : null}
+        {!ancha && !m.mi_parte && muestraNecesidad(m) ? <Pildora color={COLOR_NECESIDAD[m.necesidad] ?? COLOR_NECESIDAD.sin_clasificacion!}>{t.app.necesidades[m.necesidad] ?? m.necesidad}</Pildora> : null}
       </span>
     </>
   );
-  const cls = ancha ? "fila ancha" : "fila";
+  const cls = `fila${ancha ? " ancha" : ""}${m.devolucion ? " de-gasto" : m.mi_parte ? " con-mip" : ""}`;
   if (eleccion) {
     return (
       <button type="button" role="checkbox" aria-checked={eleccion.marcada} className={`${cls} fila-btn`} onClick={() => eleccion.alternar(m.id)}>
@@ -248,7 +269,7 @@ export function filasDelDetalle(m: Movimiento, extra: Extra | null, grupo?: Reac
   const rows: Fila[] = [];
   const fecha = dayLabel(m.fecha);
   rows.push({ k: t.app.fecha, v: extra?.hora ? `${fecha} · ${extra.hora.slice(0, 5)}` : fecha, id: "fecha" });
-  rows.push({ k: t.app.tipo, v: t.app.tipos[m.tipo] ?? m.tipo, id: "tipo" });
+  rows.push({ k: t.app.tipo, v: m.devolucion ? tMiParte.tipo : (t.app.tipos[m.tipo] ?? m.tipo), id: "tipo" });
   const tr = extra?.transferencia;
   if (tr) {
     if (tr.origen) rows.push({ k: td.origen, v: tr.origen, id: "origen" });
@@ -259,7 +280,9 @@ export function filasDelDetalle(m: Movimiento, extra: Extra | null, grupo?: Reac
     if (extra?.cuotas) rows.push({ k: td.cuotas, v: textoCuotas(extra.cuotas), id: "cuotas" });
     else if (aCuotas) rows.push({ k: td.cuotas, v: aCuotas, id: "cuotas" });
   }
-  if (!tr && (m.subcategoria || m.categoria)) {
+  if (m.devolucion) {
+    rows.push({ k: t.app.categoria, v: tDevolucion.nombre, id: "categoria" });
+  } else if (!tr && (m.subcategoria || m.categoria)) {
     rows.push({ k: t.app.categoria, v: m.subcategoria && m.categoria ? `${m.subcategoria} · ${m.categoria}` : (m.subcategoria ?? m.categoria ?? ""), id: "categoria" });
   } else if (!tr) {
     rows.push({ k: t.app.categoria, v: t.app.sinCategoria, id: "categoria" });
@@ -301,7 +324,7 @@ export function filasDelDetalle(m: Movimiento, extra: Extra | null, grupo?: Reac
  * El detalle de un registro: el círculo grande, el título, la cifra y sus datos. `extra` llega aparte
  * (`/api/registros?id=…&detalle=1`): mientras tanto se ven los datos de la fila, y si no llega, se quedan esos.
  */
-export function DetalleRegistro({ m, acciones, extra = null, pie, grupo, aCuotas }: { m: Movimiento; acciones?: ReactNode; extra?: Extra | null; pie?: ReactNode; /** El grupo del que viene, con su enlace. */ grupo?: ReactNode; /** «Pasar a cuotas», si se puede. */ aCuotas?: ReactNode }) {
+export function DetalleRegistro({ m, acciones, extra = null, union, pie, grupo, aCuotas }: { m: Movimiento; /** La tarjeta de un gasto con devoluciones o de una devolución. */ union?: ReactNode; acciones?: ReactNode; extra?: Extra | null; pie?: ReactNode; /** El grupo del que viene, con su enlace. */ grupo?: ReactNode; /** «Pasar a cuotas», si se puede. */ aCuotas?: ReactNode }) {
   const rows = filasDelDetalle(m, extra, grupo, aCuotas);
   return (
     <>
@@ -312,8 +335,9 @@ export function DetalleRegistro({ m, acciones, extra = null, pie, grupo, aCuotas
       <div className="det-top">
         <CirculoRegistro m={m} grande />
         <b>{tituloDe(m)}</b>
-        <MontoCompleto importe={m.importe} divisa={m.divisa} className={`amt det-amt${m.tipo === "ingreso" ? " in" : ""}`} />
+        <MontoCompleto importe={m.importe} divisa={m.divisa} className={`amt det-amt${tonoDeFila(m) === " in" ? " in" : ""}`} />
       </div>
+      {union}
       <div className="det-list det-reg">
         {rows.map((r, i) => (
           <div className="det-row" key={r.id ?? i} data-fila={r.id}>

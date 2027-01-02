@@ -52,6 +52,11 @@ export interface Env {
    * dice «no disponible» y las reglas de captura siguen.
    */
   GATEWAY_WEB_MAIL?: import("./correoBanco").MailSettingsBinding;
+  /**
+   * «Tu IA» (YAL-884): entrada `WebConnections` del conector del mismo entorno. Lista y quita las IA conectadas con el token de la
+   * sesión. Sin él, la página dice que se miran en el iPhone.
+   */
+  MCP_CONNECTIONS?: import("./iaConectadas").ConexionesBinding;
   /** IANA. La zona con la que se decide qué día es hoy si la app nunca subió la suya (como el conector). */
   DEFAULT_TIMEZONE: string;
   /** Límite por IP en `/auth/*` (lo abre el navegador). Opcional en los tests; en producción, obligatorio. */

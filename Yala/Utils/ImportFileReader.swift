@@ -31,6 +31,8 @@ nonisolated enum ImportField: String, CaseIterable {
     /// Opcionales desde el 2026-11-23 (H8): qué es la fila y la pareja de cada transferencia.
     case kind
     case transferID = "transfer_id"
+    /// Opcional desde el 2027-01-01 (YAL-928): une un gasto con sus devoluciones.
+    case refundID = "refund_id"
 
     /// Las que tiene que traer todo archivo.
     static let required: [ImportField] = [.date, .amount, .currency, .category, .subcategory]
@@ -120,6 +122,7 @@ nonisolated struct ImportHeader: Equatable {
             exchangeRateIsNumber: exchangeRateIsNumber,
             kind: value(.kind),
             transferID: value(.transferID),
+            refundID: value(.refundID),
             usesAccountCurrency: isChosen
         )
     }

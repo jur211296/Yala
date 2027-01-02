@@ -1,0 +1,11 @@
+{
+  "scenarioIDs": [
+    "2026-12-31-tema-para-la-web"
+  ],
+  "coverage": "unit:YalaTests/Paridad3PerfilAjustes/Paridad3PerfilAjustesTests + webapp/test/paridad3-perfil-ajustes — 2026-12-31 (YAL-883, AJU-27): el tema elegido en el iPhone sube a la cuenta con el nombre que entiende la web, el que ya estaba elegido sube una vez y el de otro aparato no cambia el de este teléfono. Con Pro y Rosa, la web sale en Rosa.",
+  "lastVerified": "2026-12-31",
+  "codeGlobs": [
+    "Yala/App/Theme/TemaEnLaCuenta.swift",
+    "Yala/App/Theme/ThemeManager.swift"
+  ]
+}

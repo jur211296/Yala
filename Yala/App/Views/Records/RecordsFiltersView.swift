@@ -21,6 +21,9 @@ struct RecordsFiltersView<VM: Filterable & Observable>: View {
 
     @Bindable var recordsViewModel: VM
 
+    /// «Transferencia» en Tipo: solo al abrir la hoja desde Registros. En las demás pantallas una transferencia no suma.
+    var offersTransfers = false
+
     // MARK: - Sheet Presentation State
 
     @State private var showAccountsSheet = false
@@ -36,6 +39,7 @@ struct RecordsFiltersView<VM: Filterable & Observable>: View {
     @State private var localSelectedTags: Set<PersistentIdentifier> = []
     @State private var localSelectedNeeds: Set<SubcategoryNeed> = []
     @State private var localSelectedTransactionNatures: Set<TransactionNature> = []
+    @State private var localIncludesTransfers = false
     @State private var localSelectedCurrencies: Set<CurrencyCode> = []
     @State private var localAmountCondition: AmountFilterCondition = .any
     @State private var localSearchText: String = ""
@@ -153,7 +157,7 @@ struct RecordsFiltersView<VM: Filterable & Observable>: View {
                                 Divider().padding(.leading, DS.Spacing.lg)
                                 categoriesContent
                                 // Sin etiquetas la fila no lleva a nada (UX 2.2 · L3-5): no se pinta.
-                                if !filtersViewModel.activeTags.isEmpty {
+                                if !filtersViewModel.filterTags.isEmpty {
                                     Divider().padding(.leading, DS.Spacing.lg)
                                     tagsContent
                                 }
@@ -251,7 +255,7 @@ struct RecordsFiltersView<VM: Filterable & Observable>: View {
                 editAccounts.insert(account.persistentModelID)
             }
         } label: {
-            Text(account.name)
+            chipText(account.name, mark: account.isArchived ? L10n.Account.archived : nil)
                 .font(DS.Typography.subheadline)
                 .foregroundStyle(isSelected ? .white : .primary)
                 .lineLimit(1)
@@ -265,6 +269,13 @@ struct RecordsFiltersView<VM: Filterable & Observable>: View {
                 .overlay { otherListMark(otherAccounts.contains(account.persistentModelID)) }
         }
         .buttonStyle(.plain)
+    }
+
+    /// El nombre y, si está archivada o inactiva, su marca: «Ahorros viejos · Archivada».
+    private func chipText(_ name: String, mark: String?) -> Text {
+        guard let mark else { return Text(name) }
+        let markText = Text("· \(mark)").font(DS.Typography.caption)
+        return Text("\(Text(name)) \(markText)")
     }
 
     private var selectedAccountsText: String {
@@ -312,7 +323,7 @@ struct RecordsFiltersView<VM: Filterable & Observable>: View {
     // MARK: - Buscador de categorías (revisión 2.3, decisión 15, F3)
 
     /// Escribir «rest» y tocar la fila entera, sin abrir otra pantalla ni recorrer once grupos. Elegir una categoría es
-    /// marcar todas sus subcategorías visibles, como en el selector completo; al aplicar se guarda la categoría.
+    /// marcar todas sus subcategorías, como en el selector completo; al aplicar se guarda la categoría.
     private var categorySearch: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.xs) {
             HStack(spacing: DS.Spacing.sm) {
@@ -369,23 +380,30 @@ struct RecordsFiltersView<VM: Filterable & Observable>: View {
     /// Primero las categorías que casan (con todas sus subcategorías) y luego las subcategorías, con su categoría debajo.
     private var categorySearchResults: [CategorySearchResult] {
         var results: [CategorySearchResult] = []
-        for category in filtersViewModel.allCategories {
+        for category in filtersViewModel.filterCategories {
             let subs = filtersViewModel.subcategories(for: category)
             guard !subs.isEmpty, CategorySearchLogic.matches(category.name, query: categoryQuery) else { continue }
             results.append(CategorySearchResult(
                 id: category.persistentModelID, name: category.name,
-                caption: L10n.RecordsQuickFilters23.wholeCategory, subcategoryIDs: subs.map(\.persistentModelID)
+                caption: caption(L10n.RecordsQuickFilters23.wholeCategory, isHidden: !category.isVisible),
+                subcategoryIDs: subs.map(\.persistentModelID)
             ))
         }
-        for category in filtersViewModel.allCategories {
+        for category in filtersViewModel.filterCategories {
             for sub in filtersViewModel.subcategories(for: category)
             where CategorySearchLogic.matches(sub.name, query: categoryQuery) {
                 results.append(CategorySearchResult(
-                    id: sub.persistentModelID, name: sub.name, caption: category.name, subcategoryIDs: [sub.persistentModelID]
+                    id: sub.persistentModelID, name: sub.name,
+                    caption: caption(category.name, isHidden: !sub.isVisible),
+                    subcategoryIDs: [sub.persistentModelID]
                 ))
             }
         }
         return results
+    }
+
+    private func caption(_ text: String, isHidden: Bool) -> String {
+        isHidden ? "\(text) · \(RegistrosFiltros24Text.hidden)" : text
     }
 
     private func categorySearchRow(_ result: CategorySearchResult) -> some View {
@@ -425,7 +443,7 @@ struct RecordsFiltersView<VM: Filterable & Observable>: View {
         .accessibilityIdentifier("filters_category_result")
     }
 
-    /// Expands category-level filters into their visible subcategories so the filters sheet correctly reflects the active
+    /// Expands category-level filters into their subcategories so the filters sheet correctly reflects the active
     /// filter state. If specific subcategories are already selected for a category, keeps those instead of expanding.
     private func expandCategoryFiltersToSubcategories() {
         let original = (
@@ -461,7 +479,7 @@ struct RecordsFiltersView<VM: Filterable & Observable>: View {
         )
     }
 
-    /// Las categorías de la hoja con sus subcategorías visibles y ocultas.
+    /// Las categorías de la hoja con sus subcategorías, ocultas incluidas.
     private var categoryEntries: [RecordsQuickCategorySelectionLogic.Entry<PersistentIdentifier, PersistentIdentifier>] {
         filtersViewModel.categoryEntries
     }
@@ -479,7 +497,7 @@ struct RecordsFiltersView<VM: Filterable & Observable>: View {
             icon: "number",
             title: L10n.Settings.tags,
             status: selectedTagsText,
-            items: filtersViewModel.activeTags,
+            items: filtersViewModel.filterTags,
             showEmptyPlaceholder: true,
             parenthesizesStatus: false
         ) { tag in
@@ -502,7 +520,7 @@ struct RecordsFiltersView<VM: Filterable & Observable>: View {
                     .fill(isSelected ? Color.white : Color(hex: tag.colorHex))
                     .frame(width: DS.Chip.dotSize, height: DS.Chip.dotSize)
 
-                Text(tag.name)
+                chipText(tag.name, mark: tag.isActive ? nil : RegistrosFiltros24Text.inactive)
                     .font(DS.Typography.subheadline)
                     .foregroundStyle(isSelected ? theme.onAccent : .primary)
                     .lineLimit(1)
@@ -541,6 +559,9 @@ struct RecordsFiltersView<VM: Filterable & Observable>: View {
                 ForEach(TransactionNature.allCases, id: \.self) { nature in
                     transactionNatureChip(nature)
                 }
+                if offersTransfers {
+                    transferChip
+                }
             }
             .padding(.leading, DS.Spacing.lg + DS.FormRow.iconWidth + DS.Spacing.md)
             .padding(.trailing, DS.Spacing.lg)
@@ -551,14 +572,30 @@ struct RecordsFiltersView<VM: Filterable & Observable>: View {
     private func transactionNatureChip(_ nature: TransactionNature) -> some View {
         let isSelected = localSelectedTransactionNatures.contains(nature)
 
-        return Button {
+        return typeChip(nature.displayName, color: nature.color, isSelected: isSelected) {
             if isSelected {
                 localSelectedTransactionNatures.remove(nature)
             } else {
                 localSelectedTransactionNatures.insert(nature)
             }
-        } label: {
-            Text(nature.displayName)
+        }
+    }
+
+    private var transferChip: some View {
+        // El gris de la insignia de una transferencia en la lista y en el detalle.
+        typeChip(
+            TransactionTypeFilter.transfer.displayName, color: Color(.secondaryLabel), isSelected: localIncludesTransfers
+        ) {
+            localIncludesTransfers.toggle()
+        }
+        .accessibilityIdentifier("filters_type_transfer")
+    }
+
+    private func typeChip(
+        _ title: String, color: Color, isSelected: Bool, action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Text(title)
                 .font(DS.Typography.subheadline)
                 .foregroundStyle(isSelected ? .white : .primary)
                 .lineLimit(1)
@@ -566,7 +603,7 @@ struct RecordsFiltersView<VM: Filterable & Observable>: View {
                 .padding(.vertical, DS.Spacing.sm)
                 .background(
                     Capsule()
-                        .fill(isSelected ? nature.color : Color(.tertiarySystemFill))
+                        .fill(isSelected ? color : Color(.tertiarySystemFill))
                 )
         }
         .buttonStyle(.plain)
@@ -574,13 +611,13 @@ struct RecordsFiltersView<VM: Filterable & Observable>: View {
 
     private var selectedTransactionNaturesText: String {
         let all = RecordsFiltersSection.types.emptyStatus(isExcludeMode: false)
-        if localSelectedTransactionNatures.isEmpty {
-            return all
+        var marked = TransactionNature.allCases.filter { localSelectedTransactionNatures.contains($0) }.map(\.displayName)
+        if offersTransfers, localIncludesTransfers {
+            marked.append(TransactionTypeFilter.transfer.displayName)
         }
-        if localSelectedTransactionNatures.count == TransactionNature.allCases.count {
-            return all
-        }
-        return localSelectedTransactionNatures.first?.displayName ?? all
+        let offered = TransactionNature.allCases.count + (offersTransfers ? 1 : 0)
+        guard !marked.isEmpty, marked.count < offered else { return all }
+        return marked.formatted(.list(type: .and).locale(AppLocale.current))
     }
 
     // MARK: - Needs Content
@@ -797,7 +834,7 @@ struct RecordsFiltersView<VM: Filterable & Observable>: View {
                                     }
                                 } label: {
                                     HStack {
-                                        Text(account.name)
+                                        chipText(account.name, mark: account.isArchived ? L10n.Account.archived : nil)
                                             .font(DS.Typography.body)
                                             .foregroundStyle(.primary)
                                         Spacer()
@@ -837,11 +874,12 @@ struct RecordsFiltersView<VM: Filterable & Observable>: View {
 
     private var categoriesSheetView: some View {
         CategorySelectorSheet(
-            categories: filtersViewModel.allCategories,
+            categories: filtersViewModel.filterCategories,
             subcategories: filtersViewModel.allSubcategories,
             selectedSubcategories: Binding(get: { editSubcategories }, set: { editSubcategories = $0 }),
             otherListSubcategories: isEditingHidden ? localSelectedSubcategories : localExcludedSubcategories,
-            otherListMarkColor: isEditingHidden ? theme.accent : DS.Semantic.errorForeground
+            otherListMarkColor: isEditingHidden ? theme.accent : DS.Semantic.errorForeground,
+            showsHidden: true
         )
     }
 
@@ -861,7 +899,7 @@ struct RecordsFiltersView<VM: Filterable & Observable>: View {
                 VStack(spacing: DS.Spacing.xxl) {
                     SectionBox(title: "") {
                         VStack(spacing: DS.Spacing.none) {
-                            ForEach(Array(filtersViewModel.activeTags.enumerated()), id: \.element.id) { index, tag in
+                            ForEach(Array(filtersViewModel.filterTags.enumerated()), id: \.element.id) { index, tag in
                                 if index > 0 {
                                     SubsectionDivider()
                                 }
@@ -1020,6 +1058,12 @@ struct RecordsFiltersView<VM: Filterable & Observable>: View {
         localSelectedTags = recordsViewModel.selectedTags
         localSelectedNeeds = recordsViewModel.selectedNeeds
         localSelectedTransactionNatures = recordsViewModel.selectedTransactionNatures
+        if let transferFilter {
+            let marked = RecordsTypeSelectionLogic.shown(
+                natures: recordsViewModel.selectedTransactionNatures, type: transferFilter.transactionTypeFilter)
+            localSelectedTransactionNatures = marked.natures
+            localIncludesTransfers = marked.includesTransfers
+        }
         localSelectedCurrencies = recordsViewModel.selectedCurrencies
         localAmountCondition = recordsViewModel.amountCondition
         localSearchText = recordsViewModel.searchText
@@ -1031,6 +1075,11 @@ struct RecordsFiltersView<VM: Filterable & Observable>: View {
         localExcludedCurrencies = recordsViewModel.excludedCurrencies
         // Se abre en «Ocultar» solo si no hay nada en «Mostrar solo» y sí algo oculto: así se ve lo que hay.
         isEditingHidden = !hasIncludedEntities && hasExcludedEntities
+    }
+
+    /// El tipo propio de Registros, si la hoja lo ofrece. En «Solo gastos» la sección Tipo no sale y no se toca.
+    private var transferFilter: RecordsViewModel? {
+        offersTransfers && !sessionState.isExpensesOnlyMode ? recordsViewModel as? RecordsViewModel : nil
     }
 
     private var hasIncludedEntities: Bool {
@@ -1066,6 +1115,13 @@ struct RecordsFiltersView<VM: Filterable & Observable>: View {
             (excludedCategories, excludedSubcategories) = RecordsQuickCategorySelectionLogic.committedHidden(
                 excludedSubcategories, entries: categoryEntries)
         }
+        var natures = localSelectedTransactionNatures
+        if let transferFilter {
+            let written = RecordsTypeSelectionLogic.written(
+                .init(natures: natures, includesTransfers: localIncludesTransfers))
+            natures = written.natures
+            transferFilter.transactionTypeFilter = written.type
+        }
         // En bloque: la hoja entrega las dos listas ya disjuntas, y así `SessionState` no recorta una con el valor
         // intermedio de la otra.
         SessionState.shared.performBatchFilterUpdate {
@@ -1074,7 +1130,7 @@ struct RecordsFiltersView<VM: Filterable & Observable>: View {
             recordsViewModel.selectedSubcategories = includedSubcategories
             recordsViewModel.selectedTags = localSelectedTags
             recordsViewModel.selectedNeeds = localSelectedNeeds
-            recordsViewModel.selectedTransactionNatures = localSelectedTransactionNatures
+            recordsViewModel.selectedTransactionNatures = natures
             recordsViewModel.selectedCurrencies = localSelectedCurrencies
             recordsViewModel.excludedAccounts = localExcludedAccounts
             recordsViewModel.excludedCategories = excludedCategories
@@ -1102,6 +1158,7 @@ struct RecordsFiltersView<VM: Filterable & Observable>: View {
             tags: localSelectedTags,
             needs: localSelectedNeeds,
             transactionNatures: localSelectedTransactionNatures,
+            includesTransfers: localIncludesTransfers,
             currencies: localSelectedCurrencies,
             amountCondition: localAmountCondition,
             noteText: localSearchText,
@@ -1148,6 +1205,8 @@ struct RecordsFiltersView<VM: Filterable & Observable>: View {
     /// `commitToViewModel` devolvería la categoría de antes al ver la lista de subcategorías «sin tocar».
     private func clearApplyAndClose() {
         clearLocalFilters()
+        // También desde otra pestaña de Estadísticas, donde la hoja no ofrece «Transferencia» pero Registros la conserva.
+        (recordsViewModel as? RecordsViewModel)?.transactionTypeFilter = .all
         categoryExpansion = nil
         commitToViewModel()
         dismiss()
@@ -1163,6 +1222,7 @@ struct RecordsFiltersView<VM: Filterable & Observable>: View {
         } else {
             localSelectedTransactionNatures.removeAll()
         }
+        localIncludesTransfers = false
         localSelectedTags.removeAll()
         localExcludedAccounts.removeAll()
         localExcludedCategories.removeAll()

@@ -246,7 +246,7 @@ struct RecordsStandaloneView: View {
                 onEdit: { recordsViewModel.editOpenRecord(record) },
                 onDuplicate: { recordsViewModel.duplicateRecord(record) },
                 onDelete: { recordsViewModel.deleteOpenRecord(
-                    record, context: modelContext,
+                    record, context: modelContext, alcance: $0,
                     undoName: RecordDeleteConfirmationText.undoName(for: record, preferences: appPreferences)) },
                 deleteIsUndoable: true
             )
@@ -583,7 +583,7 @@ private struct RecordsStandaloneSheets: ViewModifier {
     func body(content: Content) -> some View {
         content
             .sheet(isPresented: $recordsViewModel.showFiltersSheet) {
-                RecordsFiltersView(recordsViewModel: recordsViewModel)
+                RecordsFiltersView(recordsViewModel: recordsViewModel, offersTransfers: true)
                     .onDisappear { recalculateData() }
             }
             .sheet(isPresented: $recordsViewModel.showNewTransaction, onDismiss: { newRecordDraft.discard() }) {
@@ -670,7 +670,7 @@ private struct RecordsStandaloneSheets: ViewModifier {
                         onEdit: { recordsViewModel.requestEditFromDetail() },
                         onDuplicate: { recordsViewModel.requestDuplicateFromDetail() },
                         onDelete: { recordsViewModel.requestDeleteFromDetail(
-                            transaction,
+                            transaction, alcance: $0,
                             undoName: RecordDeleteConfirmationText.undoName(for: transaction, preferences: appPreferences)) },
                         deleteIsUndoable: true
                     )
@@ -680,8 +680,8 @@ private struct RecordsStandaloneSheets: ViewModifier {
             .modifier(RecordsBulkDeleteAlert(
                 isPresented: $showDeleteConfirmation,
                 viewModel: recordsViewModel
-            ) { nameFor in
-                recordsViewModel.deleteSelected(context: modelContext, nameFor: nameFor)
+            ) { alcance, nameFor in
+                recordsViewModel.deleteSelected(context: modelContext, alcance: alcance, nameFor: nameFor)
                 reloadAndRecalculate()
             })
             .sheet(isPresented: $showBulkEditSheet) {

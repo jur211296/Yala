@@ -28,6 +28,14 @@ struct TransactionDetailSheet: View {
         return f
     }()
 
+    /// La hora como la escribe el iPhone de la persona (12 o 24 horas).
+    private static let timeFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = AppLocale.current
+        f.setLocalizedDateFormatFromTemplate("jmm")
+        return f
+    }()
+
     private static let rowIconWidth: CGFloat = 20
 
     let transaction: TransactionItem
@@ -55,8 +63,8 @@ struct TransactionDetailSheet: View {
     var onDuplicate: (() -> Void)? = nil
 
     /// «Eliminar» al pie (L8-4), ya confirmado: el detalle pregunta antes con la misma alerta que el menú y el editor
-    /// (L8-7). `nil`: no se ofrece.
-    var onDelete: (() -> Void)? = nil
+    /// (L8-7). Recibe qué hacer con las devoluciones del gasto. `nil`: no se ofrece.
+    var onDelete: ((DevolucionesService.AlcanceDelBorrado) -> Void)? = nil
 
     /// El host borra con unos segundos para deshacer (`RecordPendingDeletion`, UX 2.2 · L15-13): Registros y Estadísticas
     /// › Registros. Los demás (Buscar, el Panel) borran en el acto, y la pregunta no puede prometer lo contrario.
@@ -71,7 +79,11 @@ struct TransactionDetailSheet: View {
     @Environment(\.usesLargeSheets) private var usesLargeSheets
 
     @State private var transferPartnerAccount: Account?
+    @State private var scheduledPaymentName: String?
+    @State private var goalNames: [String] = []
     @State private var isConfirmingDelete = false
+    /// Las devoluciones que se quedarían sin este gasto, medidas al tocar «Eliminar».
+    @State private var refundsOnDelete: DevolucionesAlEliminar?
     /// «Recurrente» del pie (encargo del 15-nov): el editor de recurrentes prellenado con este registro.
     @State private var showsRecurringFlow = false
     /// Cuotas 2.4: «Pasar a cuotas» / «Editar cuotas» de un gasto con tarjeta de crédito.
@@ -137,11 +149,10 @@ struct TransactionDetailSheet: View {
             if Self.pinsFooter(dynamicTypeSize) { pinnedFooter }
         }
         .alert(deleteTitle, isPresented: $isConfirmingDelete) {
-            Button(L10n.Action.cancel, role: .cancel) {}
-            Button(L10n.Action.delete, role: .destructive) {
+            RecordDeleteButtons.buttons(refunds: refundsOnDelete) { alcance in
                 // Al confirmar el borrado, no al abrir la pregunta (card C4; mapa de `DS.Haptic`).
                 DS.Haptic.warning()
-                onDelete?()
+                onDelete?(alcance)
             }
         } message: {
             Text(deleteMessage)
@@ -375,6 +386,7 @@ struct TransactionDetailSheet: View {
 
     private var deleteButton: some View {
         Button {
+            refundsOnDelete = DevolucionesAlEliminar.medir([transaction], context: modelContext)
             isConfirmingDelete = true
         } label: {
             Label(L10n.Action.delete, systemImage: "trash")
@@ -410,7 +422,7 @@ struct TransactionDetailSheet: View {
 
     private var deleteMessage: String {
         // Desde Registros se puede deshacer unos segundos (UX 2.2 · L15-13); desde Buscar o el Panel, no.
-        RecordDeleteConfirmationText.message(for: transaction, undoable: deleteIsUndoable)
+        RecordDeleteConfirmationText.message(for: transaction, undoable: deleteIsUndoable, refunds: refundsOnDelete)
     }
 
     // MARK: - Gasto de grupo (L8-5)
@@ -477,7 +489,7 @@ struct TransactionDetailSheet: View {
             }
             .yalaScreenBackground(.panel)
             .accessibilityIdentifier("transaction_detail_column")
-            .task(id: transaction.persistentModelID) { resolveTransferPartner() }
+            .task(id: transaction.persistentModelID) { resolveLinkedNames() }
     }
 
     /// Panel de Estadísticas › Registros: cabecera propia en vez de la barra de la pantalla (ver `Presentation`).
@@ -510,7 +522,7 @@ struct TransactionDetailSheet: View {
         // `.contain` ANTES del id: un id suelto en el contenedor pisa los de sus botones (X y Editar).
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("transaction_detail_pane")
-        .task(id: transaction.persistentModelID) { resolveTransferPartner() }
+        .task(id: transaction.persistentModelID) { resolveLinkedNames() }
     }
 
     private var detailContent: some View {
@@ -531,7 +543,7 @@ struct TransactionDetailSheet: View {
             .yalaScreenBackground(.partialSheet)
         }
         .accessibilityIdentifier("transaction_detail_sheet")
-        .task { resolveTransferPartner() }
+        .task { resolveLinkedNames() }
     }
 
     // MARK: - Classification
@@ -554,6 +566,42 @@ struct TransactionDetailSheet: View {
 
     private var resolvedTags: [Tag] {
         TagDisplayResolver.tags(for: transaction, catalog: tagCatalog, order: appPreferences.tagsSortOrderNames)
+    }
+
+    /// Lo que el registro solo guarda como referencia: la otra cuenta, el pago planificado y sus metas.
+    private func resolveLinkedNames() {
+        resolveTransferPartner()
+        resolveScheduledPayment()
+        resolveGoals()
+    }
+
+    private func resolveScheduledPayment() {
+        scheduledPaymentName = nil
+        guard let id = transaction.scheduledPaymentID.flatMap(UUID.init(uuidString:)) else { return }
+        do {
+            let name = try modelContext.fetch(
+                FetchDescriptor<ScheduledPayment>(predicate: #Predicate { $0.id == id })
+            ).first?.name.trimmingCharacters(in: .whitespacesAndNewlines)
+            scheduledPaymentName = name?.isEmpty == false ? name : nil
+        } catch {
+            #if DEBUG
+            print("TransactionDetailSheet: Error fetching scheduled payment: \(error)")
+            #endif
+        }
+    }
+
+    private func resolveGoals() {
+        do {
+            goalNames = TransactionDetailSheetLogic.goalNames(
+                metaRef: transaction.metaRef,
+                accountID: transaction.account?.shortcutID,
+                goals: try modelContext.fetch(FetchDescriptor<SavingsGoal>(sortBy: [SortDescriptor(\.sortOrder)]))
+            )
+        } catch {
+            #if DEBUG
+            print("TransactionDetailSheet: Error fetching goals: \(error)")
+            #endif
+        }
     }
 
     private func resolveTransferPartner() {
@@ -590,9 +638,11 @@ struct TransactionDetailSheet: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// "Nota · fecha" en una sola línea; sin nota queda solo la fecha.
+    /// «Nota · fecha · hora» en una sola línea; sin nota, desde la fecha. Un registro de solo fecha no lleva hora (REG-46).
     private var noteAndDateLine: some View {
-        let dateText = Self.dateFormatter.string(from: transaction.date)
+        let day = Self.dateFormatter.string(from: transaction.date)
+        let dateText = TransactionDetailSheetLogic.showsTime(of: transaction.date)
+            ? "\(day) · \(Self.timeFormatter.string(from: transaction.date))" : day
         let note = transaction.note?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
 
         let notePart = Text(note).foregroundStyle(.primary)
@@ -655,7 +705,7 @@ struct TransactionDetailSheet: View {
 
             if papel?.gastoDevuelto != nil {
                 detailRow(icon: "tag", label: L10n.Transaction.category, value: DevolucionesEIngresoText.nombre)
-            } else if !isTransfer, transaction.subcategory != nil || transaction.category != nil {
+            } else if !isTransfer {
                 categoryRow
             }
 
@@ -690,7 +740,14 @@ struct TransactionDetailSheet: View {
                 )
             }
 
-            if transaction.scheduledPaymentID != nil {
+            if let scheduledPaymentName {
+                detailRow(
+                    icon: "arrow.trianglehead.2.clockwise.rotate.90",
+                    label: L10n.CashFlowPlan.scheduled,
+                    value: scheduledPaymentName
+                )
+                .accessibilityIdentifier("transaction_detail_scheduled_payment")
+            } else if transaction.scheduledPaymentID != nil {
                 infoRow(
                     icon: "arrow.trianglehead.2.clockwise.rotate.90",
                     text: L10n.Planning.scheduledPayments
@@ -705,6 +762,11 @@ struct TransactionDetailSheet: View {
                 } else {
                     infoRow(icon: "person.2.fill", text: L10n.Groups.title)
                 }
+            }
+
+            if !goalNames.isEmpty {
+                detailRow(icon: "target", label: L10n.Planning.goals, value: goalNames.formatted(.list(type: .and, width: .narrow).locale(AppLocale.current)))
+                    .accessibilityIdentifier("transaction_detail_goals")
             }
 
             if offersSplitLines {
@@ -917,6 +979,11 @@ struct TransactionDetailSheet: View {
                         )
                         .foregroundStyle(
                             transaction.subcategory == nil ? .primary : .secondary)
+                }
+                if transaction.subcategory == nil, transaction.category == nil {
+                    Text(L10n.Report.uncategorized)
+                        .font(DS.Typography.label)
+                        .foregroundStyle(.primary)
                 }
             }
         }

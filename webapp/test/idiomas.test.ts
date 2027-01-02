@@ -76,6 +76,15 @@ const SPANISH_FORBIDDEN =
  * de prueba. Se comparan por su ruta.
  */
 const SAME_AS_SPANISH = new Set([
+  // Iguales en portugués en la app (`devolucion.buscador.para.*`, `devolucion.filtros.*` y `search.resultsCount`); `rangoX`, también en italiano (YAL-930).
+  "paraMonto",
+  "paraNombre",
+  "verUno",
+  "verVarios",
+  "desdeX",
+  "rangoX",
+  "menorX",
+  "resultados",
   // Igual en portugués en la app: `saludDetalle.budgets.seeAll` (YAL-893).
   "bVerTodos",
   // Igual en portugués en la app: `setup.deck.step.record` (YAL-882).
@@ -128,7 +137,16 @@ const SAME_AS_SPANISH = new Set([
   "app.origen.web",
   "app.descripcionPh",
   "app.panel",
-  "app.temaLiquid",
+  // Los temas de la app: «Liquid Glass» no se traduce y «Rosa», «Teal», «Indigo» coinciden en varios idiomas (YAL-883).
+  "liquid",
+  "rosa",
+  "teal",
+  "indigo",
+  // «Navegadores conectados», igual en portugués en la app (`connectedBrowsers.title`; YAL-883).
+  "app.sesiones",
+  // Iguales en portugués en la app: `settings.lote23chico.favoriteRecords` y `l20d.settings.exportRecords` (YAL-883).
+  "registrosFavoritos",
+  "exportarRegistros",
   // «1 gratis» es la insignia de la app (`conciliador.entry.badge.gift`) también en alemán, italiano y neerlandés (YAL-602).
   "regaloTag",
   // «Saldo inicial» es igual en portugués (YAL-596).
@@ -205,6 +223,9 @@ const SAME_AS_SPANISH = new Set([
   "compraCompleta",
   "ajustar",
   "ajusteRegistro",
+  // «Avisos inteligentes» es igual en portugués (`presupuestosIA.ajustes.inteligentes`) y «Claude, ChatGPT o Grok», en italiano (YAL-884).
+  "inteligentes",
+  "cuales",
 ]);
 
 const ALL: Lang[] = LANGS.map((l) => l.code);

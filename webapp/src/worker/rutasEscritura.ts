@@ -26,7 +26,7 @@ import { DEVOLVER_BORRADOR, ELIMINAR_BORRADOR, ES_ESE_PAGO, SEPARAR_BORRADOR, UN
 import { ARCHIVAR_CUENTA, GUARDAR_CATEGORIA, GUARDAR_CUENTA, GUARDAR_ETIQUETA, GUARDAR_SUBCATEGORIA } from "./escrituraCatalogos";
 import { CAMBIAR_MONEDA, CONTENIDO_DE_CUENTA, CORREGIR_SALDO, ELIMINAR_CUENTA, VER_CAMBIO_DE_MONEDA, VER_ELIMINACION } from "./escrituraCuentas";
 import { ELIMINAR_CATEGORIA, ELIMINAR_ETIQUETA, VER_ELIMINACION_CATEGORIA, VER_ELIMINACION_ETIQUETA } from "./escrituraEliminarCatalogos";
-import { BORRAR_MOVIMIENTO, CREAR_MOVIMIENTO, EDITAR_MOVIMIENTO } from "./escrituraMovimientos";
+import { BORRAR_MOVIMIENTO, CREAR_MOVIMIENTO, EDITAR_MOVIMIENTO, VER_DEVOLUCIONES } from "./escrituraMovimientos";
 import { MOVER_SIN_CUENTA, VER_SIN_CUENTA } from "./escrituraSinCuenta";
 import { BORRAR_VARIOS, DESHACER_VARIOS, EDITAR_VARIOS, VER_VARIOS } from "./escrituraVarios";
 import { PARTIR, VER_PARTIR } from "./partirTuParte";
@@ -45,9 +45,11 @@ import { RUTAS_DE_TARJETAS } from "./escrituraTarjetas";
 import { BORRAR_VENTA, COBRAR_VENTA, GUARDAR_VENTA } from "./escrituraVentas";
 import { BORRAR_FAVORITO, GUARDAR_FAVORITO, LISTAR_FAVORITOS } from "./escrituraFavoritos";
 import { GUARDAR_PERMISO_IA } from "./escrituraPermisoIA";
+import { DINERO_DE_PERSONA } from "./escrituraPrestamosPersona";
 import { guardarPreferencias } from "./lecturas/preferencias";
 import { BORRAR_ALERTA, GUARDAR_ALERTA, LISTAR_ALERTAS } from "./escrituraAlertas";
 import { ACTIVAR_CORREO, ESTADO_CORREO, GUARDAR_REGLAS, type ClienteCorreo } from "./correoBanco";
+import { LISTAR_IA, QUITAR_IA, type ClienteConexiones } from "./iaConectadas";
 import { CONSERVAR } from "./limitesDelPlan";
 import { ACTIVAR_ALTA, COMPLETAR_ALTA } from "./onboarding";
 import { REGISTRAR_INTERES, SALIO_DE_META, TASA_DE_CUENTA, USAR_META } from "./escrituraMetas";
@@ -81,6 +83,8 @@ export interface PeticionDeEscritura {
    * `GATEWAY_WEB_MAIL`, `undefined`: las rutas del correo lo dicen y las reglas de captura siguen.
    */
   correo?: ClienteCorreo;
+  /** Las IA conectadas (YAL-884): la entrada `WebConnections` del conector. Sin el binding `MCP_CONNECTIONS`, `undefined`. */
+  conexiones?: ClienteConexiones;
   /** Un grupo tuyo, ya descifrado por el gateway, o `null` si no es tuyo. Sin el binding `GATEWAY_GROUPS`, `undefined`. */
   grupo?: (id: string) => Promise<WebGroupRows | null>;
   /**
@@ -114,6 +118,7 @@ export type MapaDeEscritura = ReadonlyMap<string, RutaDeEscritura>;
  * (`importar.ts`). Paridad 2: conciliar una cuenta con su estado de cuenta, analizar y aplicar (`conciliador.ts`).
  * Paridad 3: listar, crear, editar, ordenar y borrar favoritos (`escrituraFavoritos.ts`, funciones de web7_01).
  * YAL-849: ver, editar, deshacer y borrar varios registros a la vez, por las de web9_09 (`escrituraVarios.ts`).
+ * YAL-929: qué devoluciones tienen unos gastos, antes de eliminarlos o de cambiarles la categoría (`escrituraMovimientos.ts`, web9_35).
  * YAL-850: partir tu parte de un gasto de grupo, por las de web9_10 (`partirTuParte.ts`), y hacer recurrente un registro o
  * vincularlo a un pago que ya existe (`recurrente.ts`).
  * YAL-851: pagar, saltar o soltar una fecha de un pago planificado (`escrituraPagos.ts`), y usar el dinero de una meta, decir de
@@ -122,6 +127,7 @@ export type MapaDeEscritura = ReadonlyMap<string, RutaDeEscritura>;
  * (YAL-606), por `web_adelantar_cuotas` de web8_02. YAL-916: pasar a cuotas un gasto ya guardado, con sus intereses, y una
  * parte del saldo inicial de una tarjeta, por la de web9_34 (`escrituraSaldoEnCuotas.ts`). YAL-855: vender en cuotas, cobrar y borrar la venta, por las de web9_14
  * (`escrituraVentas.ts`).
+ * YAL-857: el dinero de un préstamo con una persona, en tu cuenta, por la de web9_16 (`escrituraPrestamosPersona.ts`).
  * Paridad 7: guardar preferencias sincronizadas de la lista blanca (Panel, Personalización, tarjeta de perfil) por
  * `web_apply_pref` de web7_03 (`lecturas/preferencias.ts`, junto a su lectura).
  * YAL-859: cambiar la moneda principal, por `web_apply_pref`, y las secundarias, por la de web9_18 (`escrituraDivisas.ts`).
@@ -144,6 +150,7 @@ export const RUTAS_DE_ESCRITURA: MapaDeEscritura = new Map<string, RutaDeEscritu
   ["/api/movimientos/crear", CREAR_MOVIMIENTO],
   ["/api/movimientos/editar", EDITAR_MOVIMIENTO],
   ["/api/movimientos/borrar", BORRAR_MOVIMIENTO],
+  ["/api/movimientos/devoluciones/ver", VER_DEVOLUCIONES],
   ["/api/movimientos/varios/ver", VER_VARIOS],
   ["/api/movimientos/varios/editar", EDITAR_VARIOS],
   ["/api/movimientos/varios/deshacer", DESHACER_VARIOS],
@@ -225,6 +232,7 @@ export const RUTAS_DE_ESCRITURA: MapaDeEscritura = new Map<string, RutaDeEscritu
   ["/api/prestamos/guardar", GUARDAR_PRESTAMO],
   ["/api/prestamos/terminar", TERMINAR_PRESTAMO],
   ["/api/prestamos/borrar", BORRAR_PRESTAMO],
+  ["/api/personas/cuenta", DINERO_DE_PERSONA],
   ["/api/preferencias/guardar", { escribir: (p) => guardarPreferencias(p) }],
   ["/api/divisas/guardar", GUARDAR_DIVISAS],
   ...RUTAS_DEL_FLUJO,
@@ -232,6 +240,8 @@ export const RUTAS_DE_ESCRITURA: MapaDeEscritura = new Map<string, RutaDeEscritu
   ["/api/correo/estado", ESTADO_CORREO],
   ["/api/correo/activar", ACTIVAR_CORREO],
   ["/api/correo/reglas", GUARDAR_REGLAS],
+  ["/api/ia-conectadas/listar", LISTAR_IA],
+  ["/api/ia-conectadas/quitar", QUITAR_IA],
   ["/api/alertas/listar", LISTAR_ALERTAS],
   ["/api/alertas/guardar", GUARDAR_ALERTA],
   ["/api/alertas/borrar", BORRAR_ALERTA],

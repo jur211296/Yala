@@ -9,7 +9,9 @@
  */
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { localeNumeros } from "../../i18n";
+import { tApariencia } from "../../i18n/areas/apariencia";
 import { cifraDeEje } from "../format";
+import type { LineaDePromedio } from "./promedio";
 
 export interface Serie {
   nombre: string;
@@ -40,6 +42,8 @@ interface Props {
   limpia?: boolean;
   /** Líneas: se ajusta a lo que suben y bajan los valores en vez de partir de cero. Para el saldo: si no, sale plana. */
   ajustada?: boolean;
+  /** Barras: la línea de promedio, o las de cada tramo (`promedio.ts`). */
+  promedios?: readonly LineaDePromedio[];
 }
 
 /**
@@ -230,9 +234,29 @@ export function Lineas(props: Props) {
   );
 }
 
+/** Las líneas de promedio: una sola, punteada y con su nombre; por tramos, seguidas y con su cifra encima. */
+function Promedios({ de, x, y, medio }: { de: readonly LineaDePromedio[]; /** El centro de un tramo. */ x: (i: number) => number; y: (v: number) => number; /** Medio tramo de ancho. */ medio: number }) {
+  const una = de.length === 1;
+  return de.map((p) => {
+    const [x1, x2, alto] = [x(p.desde) - medio, x(p.hasta) + medio, y(p.valor)];
+    return (
+      <g key={p.desde}>
+        <line className={`tg-prom${una ? "" : " tramo"}`} x1={x1} x2={x2} y1={alto} y2={alto} />
+        <text className="tg-y tg-prom-t" x={una ? x1 + 2 : (x1 + x2) / 2} y={alto - 5} textAnchor={una ? "start" : "middle"}>
+          {una ? tApariencia.promedioDe(cifraDeEje(p.valor)) : cifraDeEje(p.valor)}
+        </text>
+      </g>
+    );
+  });
+}
+
+/** Lo mismo para quien no ve la gráfica. */
+const conPromedio = (titulo: string, de: readonly LineaDePromedio[], formato: (v: number) => string) =>
+  de.length === 0 ? titulo : `${titulo}. ${tApariencia.promedioDe(de.map((p) => formato(p.valor)).join(", "))}`;
+
 /** Barras: las series de un tramo, una al lado de la otra. Lo negativo (una devolución mayor que el gasto) no se dibuja. */
 export function Barras(props: Props) {
-  const { titulo, ejes, series, alto = 160, destacado = null, fuerte = destacado, limpia = false } = props;
+  const { titulo, ejes, series, alto = 160, destacado = null, fuerte = destacado, limpia = false, promedios = [] } = props;
   const [ref, ancho] = useAncho();
   const arriba = limpia && destacado !== null ? ARRIBA_LIMPIA : MARGEN.arriba;
   const n = Math.max(1, ...series.map((s) => s.valores.length));
@@ -248,7 +272,7 @@ export function Barras(props: Props) {
   const vivo = useId();
   return (
     <div className="tg">
-      <div ref={ref} className="tg-plot" tabIndex={0} role="group" aria-label={titulo} aria-describedby={vivo} {...manejadores}>
+      <div ref={ref} className="tg-plot" tabIndex={0} role="group" aria-label={conPromedio(titulo, promedios, props.formato)} aria-describedby={vivo} {...manejadores}>
         {ancho > 0 ? (
           <svg width={ancho} height={alto} aria-hidden={true} focusable={false}>
             {activo !== null ? <rect className="tg-zona" x={x(activo) - paso / 2} y={arriba - 4} width={paso} height={h + 4} rx={6} /> : null}
@@ -281,6 +305,7 @@ export function Barras(props: Props) {
                 );
               }),
             )}
+            <Promedios de={promedios} x={x} y={(v) => arriba + h - (v / max) * h} medio={paso / 2} />
             {ejes.map((e, i) =>
               etiquetasEje.has(i) ? (
                 <text key={i} className={`tg-x${fuerte === i ? " fuerte" : ""}`} x={x(i)} y={alto - 6} textAnchor="middle">
@@ -304,7 +329,7 @@ export function Barras(props: Props) {
 
 /** Barras apiladas: las series de un tramo, una encima de otra, con dos píxeles entre ellas. */
 export function Apiladas(props: Props) {
-  const { titulo, ejes, series, alto = 210, fuerte = null } = props;
+  const { titulo, ejes, series, alto = 210, fuerte = null, promedios = [] } = props;
   const [ref, ancho] = useAncho();
   const n = Math.max(1, ejes.length);
   const de = (s: Serie, i: number) => Math.max(0, s.valores[i] ?? 0);
@@ -319,7 +344,7 @@ export function Apiladas(props: Props) {
   const vivo = useId();
   return (
     <div className="tg">
-      <div ref={ref} className="tg-plot" tabIndex={0} role="group" aria-label={titulo} aria-describedby={vivo} {...manejadores}>
+      <div ref={ref} className="tg-plot" tabIndex={0} role="group" aria-label={conPromedio(titulo, promedios, props.formato)} aria-describedby={vivo} {...manejadores}>
         {ancho > 0 ? (
           <svg width={ancho} height={alto} aria-hidden={true} focusable={false}>
             {activo !== null ? <rect className="tg-zona" x={x(activo) - paso / 2} y={MARGEN.arriba - 4} width={paso} height={h + 4} rx={6} /> : null}
@@ -334,6 +359,7 @@ export function Apiladas(props: Props) {
                 return <rect key={`${i}-${s.clase}`} className="tg-barra" style={{ fill: s.color }} x={x(i) - barra / 2} y={base} width={barra} height={Math.max(1, mide - 2)} rx={2} />;
               });
             })}
+            <Promedios de={promedios} x={x} y={(v) => MARGEN.arriba + h - (v / max) * h} medio={paso / 2} />
             {ejes.map((e, i) =>
               etiquetasEje.has(i) ? (
                 <text key={i} className={`tg-x${fuerte === i ? " fuerte" : ""}`} x={x(i)} y={alto - 6} textAnchor="middle">

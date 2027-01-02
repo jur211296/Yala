@@ -4,6 +4,7 @@ import type { Calendario } from "../../worker/lecturas/periodos";
 import type { PresupuestoDeGrupo, ResumenDeGrupo } from "../../worker/lecturas/grupoEstadisticas";
 import type { CampoDeBusqueda, ColumnasDelArchivo, DetalleRegistro } from "../../worker/lecturas/registros";
 import { casaImporte, importeBuscado } from "../../worker/lecturas/importe";
+import type { IAConectada } from "../../worker/lecturas/iaConectadas";
 import type { Alerta, DatoDeReporte, DiaDeReporte } from "../../worker/lecturas/alertas";
 import type { CuentaConReglas, ModoDeRegla, Regla, TipoDeRegla } from "../../worker/lecturas/reglasCaptura";
 import type { TipoDeReparto } from "../../worker/repartoDePago";
@@ -106,6 +107,8 @@ export interface DatosRegistro {
   necesidad?: string | null;
   /** «Mi parte»; `null` la quita. Al editar, sin ella no se toca. */
   parte?: Parte | null;
+  /** El gasto al que devuelve un ingreso, que le pone su categoría. Al editar, `null` lo quita y sin él no se toca. */
+  devolucion_de?: string | null;
 }
 
 /** Lo que cambia en un gasto de grupo: el monto, la fecha y la nota se cambian en el grupo. */
@@ -134,8 +137,33 @@ export function editarMovimiento(id: string, datos: DatosRegistro | ClasificarDe
 }
 
 /** Borra el registro (y la otra pata, si es una transferencia). */
-export function borrarMovimiento(id: string): Promise<{ id: string; borrados: number }> {
-  return postJson("/api/movimientos/borrar", { id });
+export function borrarMovimiento(id: string, devoluciones?: QueHacerConEllas): Promise<{ id: string; borrados: number }> {
+  return postJson("/api/movimientos/borrar", { id, devoluciones });
+}
+
+/** Al eliminar un gasto: sus devoluciones también, o quedan como ingreso en «Reembolsos». */
+export type QueHacerConEllas = "eliminar" | "soltar";
+/** Lo que se eligió, y cuáles son. */
+export interface ConDevoluciones {
+  que: QueHacerConEllas;
+  ids: string[];
+}
+
+/**
+ * Lo que pasa con las devoluciones al eliminar estos registros o cambiarles la categoría: `sueltas`, las que se quedarían sin su
+ * gasto; `siguen`, las elegidas cuyo gasto no lo está; `reembolsos`, dónde caerían (`null`: la persona borró esa subcategoría).
+ */
+export async function verDevoluciones(ids: readonly string[]): Promise<{ sueltas: string[]; siguen: string[]; reembolsos: string | null }> {
+  const elegidos = new Set(ids);
+  const r = { sueltas: [] as string[], siguen: [] as string[], reembolsos: null as string | null };
+  for (let i = 0; i < ids.length; i += VARIOS_MAX) {
+    const x = await postJson<typeof r>("/api/movimientos/devoluciones/ver", { ids: ids.slice(i, i + VARIOS_MAX) });
+    // De más de mil elegidos, una devolución puede ir en otra tanda que su gasto.
+    r.sueltas.push(...x.sueltas.filter((id) => !elegidos.has(id)));
+    r.siguen.push(...x.siguen);
+    r.reembolsos = x.reembolsos;
+  }
+  return r;
 }
 
 // ─── Partir tu parte y hacer recurrente un registro (YAL-850) ──────────────────────────────────────────────────
@@ -219,15 +247,15 @@ export const editarVarios = (ids: readonly string[], cambios: CambiosDeVarios): 
 export const deshacerVarios = (registros: ParaDeshacer): Promise<{ devueltos: number; saltados: number }> => postJson("/api/movimientos/varios/deshacer", { registros });
 
 /** Borra los que haya, de mil en mil. Uno solo va por la función de siempre. */
-export async function borrarRegistros(ids: readonly string[]): Promise<void> {
+export async function borrarRegistros(ids: readonly string[], devoluciones?: QueHacerConEllas): Promise<void> {
   if (ids.length === 1) {
-    await borrarMovimiento(ids[0]!).catch((err: unknown) => {
+    await borrarMovimiento(ids[0]!, devoluciones).catch((err: unknown) => {
       // Se borró en otro aparato mientras esperaba: ya está hecho.
       if (!(err instanceof ApiError && err.status === 404)) throw err;
     });
     return;
   }
-  for (let i = 0; i < ids.length; i += VARIOS_MAX) await postJson("/api/movimientos/varios/borrar", { ids: ids.slice(i, i + VARIOS_MAX) });
+  for (let i = 0; i < ids.length; i += VARIOS_MAX) await postJson("/api/movimientos/varios/borrar", { ids: ids.slice(i, i + VARIOS_MAX), devoluciones });
 }
 
 // ─── Favoritos (paridad 3/9, web7_01) ─────────────────────────────────────────────────────────────────────────
@@ -389,7 +417,11 @@ export interface AprobacionBorrador {
   /** Siempre en positivo: el signo lo pone el Worker. */
   importe: number;
   cuenta: string;
-  subcategoria: string;
+  /** Falta solo en una devolución: la pone su gasto. */
+  subcategoria?: string;
+  /** El gasto al que devuelve este ingreso, y el idioma en el que se nombra. */
+  devolucion_de?: string;
+  idioma?: string;
   /** «AAAA-MM-DD». */
   fecha: string;
   nota?: string;
@@ -1116,6 +1148,10 @@ export interface Movimiento {
   cuenta_de_sistema?: boolean;
   /** El grupo del que viene, en la lista de Registros. */
   grupo_id?: string | null;
+  /** Un gasto con devoluciones: lo que te queda, en su divisa (YAL-931). */
+  mi_parte?: { importe: number; aprox: boolean };
+  /** Una devolución: de qué gasto es. */
+  devolucion?: { gasto: string; nombre: string | null };
 }
 
 export interface Panel {
@@ -1165,7 +1201,8 @@ export interface ResumenRegistros {
 
 /** Lo que se puede elegir en los filtros (`/api/registros/filtros`): también lo archivado y lo oculto. */
 export interface OpcionesRegistros {
-  cuentas: { id: string; nombre: string; divisa: string | null; archivada: boolean; color: string | null }[];
+  /** `sistema`: la de «Grupos», que no es tuya para mover dinero. */
+  cuentas: { id: string; nombre: string; divisa: string | null; archivada: boolean; color: string | null; sistema?: boolean }[];
   categorias: Categoria[];
   etiquetas: { id: string; nombre: string }[];
   divisas: string[];
@@ -2037,9 +2074,10 @@ export function olvidarCacheIA(ruta: RutaDeInsights): void {
 }
 
 /** Pide una ruta de insights y guarda la respuesta en la caché de la pestaña. Solo lo que contestó bien se guarda. */
-export async function pedirInsightsIA<T>(ruta: RutaDeInsights, consulta: string, idioma: string, extra: Record<string, unknown> = {}): Promise<T> {
+/** `guardar: false`: la respuesta la guarda quien la pide (`panel/insightsAuto.ts`), con las cifras con que se escribió. */
+export async function pedirInsightsIA<T>(ruta: RutaDeInsights, consulta: string, idioma: string, extra: Record<string, unknown> = {}, guardar = true): Promise<T> {
   const r = await postJson<T>(`/api/ia/${ruta}`, { consulta, idioma, ...extra });
-  guardarCacheIA(claveDeCacheIA(ruta, consulta, idioma), r);
+  if (guardar) guardarCacheIA(claveDeCacheIA(ruta, consulta, idioma), r);
   return r;
 }
 
@@ -2260,6 +2298,32 @@ export function guardarVenta(id: string | null, datos: DatosVenta): Promise<{ id
   return postJson("/api/ventas/guardar", id ? { id, ...datos } : datos);
 }
 
+// ─── Préstamos con personas (YAL-857) ──────────────────────────────────────────────────────────────────────────────
+
+/** Un pago entre tú y una persona, en el grupo de ustedes dos. `id` lo pone la hoja: reintentar no lo duplica. */
+export interface PagoAPersona {
+  grupo: string;
+  id: string;
+  de: string;
+  a: string;
+  importe: number;
+  divisa: string;
+  fecha: string;
+  nota?: string;
+}
+
+/** Apunta el pago (con `prestamo`, el préstamo y su fecha) y lo deja en `cuenta`. `false`: quedó apuntado, pero no en la cuenta. */
+export async function pagarAPersona(pago: PagoAPersona, prestamo: { para: string | null } | null, cuenta: string | null): Promise<boolean> {
+  await postJson(prestamo ? "/api/grupos/prestamo" : "/api/grupos/pago", { ...pago, ...prestamo });
+  if (!cuenta) return false;
+  return postJson("/api/personas/cuenta", { grupo: pago.grupo, pago: pago.id, cuenta }).then(
+    () => true,
+    () => false,
+  );
+}
+
+export const moverFechaDePrestamo = (grupo: string, id: string, para: string | null): Promise<unknown> => postJson("/api/grupos/prestamo-fecha", { grupo, id, para });
+
 /** Apunta lo que te pagaron: entra en la cuenta de la venta y llena sus cuotas en orden. */
 export function cobrarVenta(cobro: { id: string; monto: number; fecha: string; cobrado: number }): Promise<{ id: string; registro: string; terminada: boolean }> {
   return postJson("/api/ventas/cobrar", cobro);
@@ -2399,6 +2463,15 @@ export function estadoCorreo(): Promise<PantallaCorreo> {
 
 export function activarCorreo(): Promise<{ correo: EstadoCorreo | null }> {
   return postJson("/api/correo/activar", {});
+}
+
+/** Las IA con acceso a los datos (`/api/ia-conectadas`). `null`: el conector todavía no contesta a la web. */
+export function iasConectadas(): Promise<{ conexiones: IAConectada[] | null }> {
+  return postJson("/api/ia-conectadas/listar", {});
+}
+
+export function quitarIA(id: string): Promise<{ quitada: boolean }> {
+  return postJson("/api/ia-conectadas/quitar", { id });
 }
 
 /** Lo que la hoja manda por regla: las que ya existían, con su `id` (conservan su fecha). */

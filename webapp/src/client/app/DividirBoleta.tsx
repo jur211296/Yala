@@ -42,6 +42,7 @@ import { tAyuda } from "../i18n/areas/grupos-ayuda";
 import { enviarDesdeHoja, useHojaViva } from "./envioDesdeHoja";
 import { usePermiso } from "./yala-ia/Permiso";
 import { ApiError, boletaDeFoto, boletaDeTexto, boletaDeVoz, estadoDeCaptura, postJson, type GrupoDetalle, type RespuestaDeBoleta } from "./api";
+import { idiomaDeVoz } from "./preferencias";
 import { nombreDeAudio, textoDeEstadoCaptura, VOZ_MAX_SEGUNDOS, zonaDelNavegador } from "./apuntar/CapturaIA";
 import { fotoReducida } from "./apuntar/imagen";
 import type { InicialDeRegistro } from "./Apuntar";
@@ -293,7 +294,7 @@ export function DividirBoleta({
       pedido = () => boletaDeTexto(escrito.trim(), divisa, idioma, zona);
     } else {
       if (!audio) return;
-      pedido = () => boletaDeVoz(audio, nombreDeAudio(audio.type), divisa, idioma, zona);
+      pedido = () => boletaDeVoz(audio, nombreDeAudio(audio.type), divisa, idiomaDeVoz(), zona);
     }
     setOcupado(true);
     try {

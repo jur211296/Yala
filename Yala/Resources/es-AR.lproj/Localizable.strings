@@ -2496,7 +2496,6 @@
 "profile.editAvatar" = "Editar avatar";
 "profile.importError" = "Error al importar";
 "profile.importSuccess" = "Importación completada";
-"profile.personalDetails" = "Detalles personales";
 "profile.privacyDesc" = "En tu iCloud, tus datos se guardan en tu dispositivo y en tu iCloud. En tu cuenta de Yala, se guardan en los servidores de Yala. Lo que anotás en un grupo, con tu alias, se guarda en los servidores de Yala para que el grupo lo vea. Las funciones de IA (voz, imagen e insights) son opcionales: lo que les enviás pasa por nuestro servidor hasta un servicio de IA, que lo procesa. La Política de Privacidad dice cuál es. Con tus datos en tu cuenta de Yala, la IA puede leer además todos tus datos que hagan falta para ser precisa y detallada.";
 "profile.privacyTitle" = "Dónde viven tus datos";
 "profile.proMember" = "Miembro PRO";

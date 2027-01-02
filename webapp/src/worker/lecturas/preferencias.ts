@@ -12,6 +12,7 @@ import { STATIC_RATES_PER_USD } from "../../../../shared-core/src/logic/fx-stati
 import { PAY_CYCLE_KEYS, payDay } from "../../../../shared-core/src/logic/payCycle";
 import type { PreferenceRow } from "../../../../shared-core/src/logic/types";
 import type { ToolContext } from "../../../../shared-core/src/toolCore";
+import { letras } from "../../client/app/letras";
 import type { TipoPeriodo } from "./periodos";
 
 /** Las claves que se leen. Las del Panel guardan una lista separada por comas, y «""» también es un valor. */
@@ -50,7 +51,54 @@ const CLAVES = [
   "insightsShowBudgetsAtRisk",
   "insightsShowNature",
   "insightsShowTexts",
+  "avisos24.general",
+  "avisos24.silencio.encendido",
+  "avisos24.silencio.horas",
+  "avisos24.gastosPorRevisar",
+  "avisos24.tarjeta",
+  "avisos24.prestamos",
+  "avisos24.presupuestoInteligente",
+  "groupSettlementRemindersEnabled",
+  "averageLineMode",
+  "voiceLanguage",
+  "showWidgetHints",
+  "mascotaVisible",
+  "mascotaEnVacios",
+  "mascotaEnPresupuestos",
+  "mascotaEnGrupos",
+  "temaDeLaApp",
 ] as const;
+
+/** Los temas que se pueden ver en la web (`tema.ts`). «sistema»: claro u oscuro, el del aparato. */
+export const TEMAS = ["sistema", "claro", "oscuro", "liquid", "indigo", "rosa", "teal", "minimalista", "traslucido", "traslucido-rosa", "traslucido-teal"] as const;
+export type Tema = (typeof TEMAS)[number];
+
+/** El tema elegido en el iPhone, con el nombre que él sube (`TemaEnLaCuenta` en la app). La web lo sigue y no lo cambia. */
+export const TEMA_DE_LA_APP: Readonly<Record<string, Tema>> = {
+  system: "sistema",
+  light: "claro",
+  dark: "oscuro",
+  liquidGlass: "liquid",
+  indigo: "indigo",
+  rosa: "rosa",
+  teal: "teal",
+  minimalist: "minimalista",
+  "translucent.indigo": "traslucido",
+  "translucent.rosa": "traslucido-rosa",
+  "translucent.teal": "traslucido-teal",
+};
+
+/** «Idioma de voz» (`VoiceLanguage` en la app). «system» es «Idioma de la app»: aquí, el de la página. */
+export const IDIOMAS_DE_VOZ = ["system", "es", "en", "pt", "fr", "de", "it", "nl", "pl", "ja", "zh"] as const;
+export type IdiomaDeVoz = (typeof IDIOMAS_DE_VOZ)[number];
+
+/** Dónde aparece la Gota (los cuatro interruptores de «Mascota» en la app). `visible` es la maestra. */
+export interface SitiosDeLaGota {
+  visible: boolean;
+  vacios: boolean;
+  presupuestos: boolean;
+  grupos: boolean;
+}
 
 /** Las secciones del Panel de la app (`PanelSectionKind`): las dos primeras van siempre arriba; el resto se ordena. */
 export const SECCIONES_FIJAS = ["accounts", "health"] as const;
@@ -111,7 +159,7 @@ export interface PreferenciasDelPanel {
   distribucion: ListaDelPanel;
 }
 
-/** Qué enseña el Resumen de Estadísticas (Ajustes › «Personalizar resumen» del iPhone). Se elige allí; aquí solo se respeta. */
+/** Qué enseña el Resumen de Estadísticas (Ajustes › «Personalizar resumen» del iPhone, y desde YAL-884 también aquí). */
 export interface LoQueEnsenaElResumen {
   /** Tus cifras, los gastos hormiga y lo que más pesa. «Te queda» se queda: en la app es la cifra de arriba. */
   cifras: boolean;
@@ -122,6 +170,28 @@ export interface LoQueEnsenaElResumen {
   /** La barra de necesidad. */
   necesidad: boolean;
   observaciones: boolean;
+}
+
+/**
+ * Los avisos que no son una alerta con su hora (`Ajustes24` de la app, YAL-884). «Presupuesto superado» es `alertasDePresupuesto`; pagos,
+ * grupos y «Si hoy no anotaste nada» son alertas (`lecturas/alertas.ts`).
+ */
+export interface AjustesDeAvisos {
+  /** «Avisos de Yala»: apagado, no suena nada. */
+  general: boolean;
+  silencio: { encendido: boolean; /** Minutos desde medianoche. */ desde: number; hasta: number };
+  gastosPorRevisar: boolean;
+  tarjeta: boolean;
+  deudas: boolean;
+  prestamos: boolean;
+  inteligentes: boolean;
+}
+
+/** «1320-420»: de 22:00 a 7:00 (`AvisosEnLaCuenta.horas`). `null` si no son dos minutos del día. */
+export function horasDeSilencio(v: string | undefined): { desde: number; hasta: number } | null {
+  const m = /^(\d{1,4})-(\d{1,4})$/.exec(v ?? "");
+  const [desde, hasta] = [Number(m?.[1]), Number(m?.[2])];
+  return m && desde < 1440 && hasta < 1440 ? { desde, hasta } : null;
 }
 
 export type TipoAvatar = "simbolo" | "emoji" | "iniciales";
@@ -151,7 +221,7 @@ export interface Preferencias {
   cicloGuardado: boolean;
   /** Presupuestos enseña los mensuales por «Mi mes» (`CicloDeCobroStore.budgetsUsePayCycle`). */
   presupuestosPorCobro: boolean;
-  /** «Alertas de presupuesto» en Notificaciones: sin ella, el iPhone no manda ninguna. La escribe `/api/presupuestos/alertas`. */
+  /** «Presupuesto superado» en Notificaciones: sin ella, el iPhone no manda ninguna. La escribe `/api/presupuestos/alertas`. */
   alertasDePresupuesto: boolean;
   /** 1 = domingo, 2 = lunes (`FirstWeekday`). */
   primerDia: 1 | 2;
@@ -167,6 +237,15 @@ export interface Preferencias {
   gruposEnEstadisticas: boolean;
   gruposEnRegistros: boolean;
   resumen: LoQueEnsenaElResumen;
+  avisos: AjustesDeAvisos;
+  /** «Línea de promedio en las gráficas» (`averageLineMode`): ninguna, una o por tramos. */
+  promedio: 0 | 1 | 2;
+  idiomaDeVoz: IdiomaDeVoz;
+  /** «Textos de ayuda» (`showWidgetHints`): los «?» de las gráficas. */
+  ayudas: boolean;
+  gota: SitiosDeLaGota;
+  /** El tema del iPhone; `null` si no eligió ninguno o su versión todavía no lo sube. */
+  temaDeLaApp: Tema | null;
   /** `null`: la app no guardó nada del Panel, y la web lo pinta como siempre. */
   panel: PreferenciasDelPanel | null;
   divisasSecundarias: string[];
@@ -232,6 +311,12 @@ export const PREFERENCIAS_DE_FABRICA: Preferencias = {
   gruposEnEstadisticas: true,
   gruposEnRegistros: true,
   resumen: { cifras: true, pagos: true, suscripciones: true, presupuestos: true, necesidad: true, observaciones: true },
+  avisos: { general: true, silencio: { encendido: true, desde: 22 * 60, hasta: 7 * 60 }, gastosPorRevisar: true, tarjeta: true, deudas: false, prestamos: true, inteligentes: false },
+  promedio: 1,
+  idiomaDeVoz: "system",
+  ayudas: true,
+  gota: { visible: true, vacios: true, presupuestos: true, grupos: true },
+  temaDeLaApp: null,
   panel: null,
   divisasSecundarias: [],
   divisa: null,
@@ -332,6 +417,25 @@ export function leerPreferencias(filas: PreferenceRow[]): Preferencias {
       necesidad: bool(m.get("insightsShowNature"), true),
       observaciones: bool(m.get("insightsShowTexts"), true),
     },
+    avisos: {
+      general: bool(m.get("avisos24.general"), true),
+      silencio: { encendido: bool(m.get("avisos24.silencio.encendido"), true), ...(horasDeSilencio(m.get("avisos24.silencio.horas")) ?? { desde: 22 * 60, hasta: 7 * 60 }) },
+      gastosPorRevisar: bool(m.get("avisos24.gastosPorRevisar"), true),
+      tarjeta: bool(m.get("avisos24.tarjeta"), true),
+      deudas: bool(m.get("groupSettlementRemindersEnabled"), false),
+      prestamos: bool(m.get("avisos24.prestamos"), true),
+      inteligentes: bool(m.get("avisos24.presupuestoInteligente"), false),
+    },
+    promedio: ({ "0": 0, "2": 2 } as const)[m.get("averageLineMode") ?? ""] ?? 1,
+    idiomaDeVoz: IDIOMAS_DE_VOZ.find((v) => v === m.get("voiceLanguage")) ?? "system",
+    ayudas: bool(m.get("showWidgetHints"), true),
+    gota: {
+      visible: bool(m.get("mascotaVisible"), true),
+      vacios: bool(m.get("mascotaEnVacios"), true),
+      presupuestos: bool(m.get("mascotaEnPresupuestos"), true),
+      grupos: bool(m.get("mascotaEnGrupos"), true),
+    },
+    temaDeLaApp: Object.hasOwn(TEMA_DE_LA_APP, m.get("temaDeLaApp") ?? "") ? TEMA_DE_LA_APP[m.get("temaDeLaApp")!]! : null,
     panel,
     divisasSecundarias: lista(m.get("secondaryCurrencies"))
       .map((c) => c.toUpperCase())
@@ -390,10 +494,38 @@ export const CLAVES_ESCRIBIBLES = [
   PAY_CYCLE_KEYS.defaultPeriod,
   PAY_CYCLE_KEYS.budgets,
 ] as const;
-/** Las de web9_29, que van por su propia función: la cifra grande y las tarjetas de Distribución (YAL-881). */
-export const CLAVES_POR_SU_FUNCION = ["cifraGrande.elegida", "panelDistribucionOrder", "panelDistribucionHidden"] as const;
-export type ClaveEscribible = (typeof CLAVES_ESCRIBIBLES)[number] | (typeof CLAVES_POR_SU_FUNCION)[number];
-const porSuFuncion = (clave: string) => (CLAVES_POR_SU_FUNCION as readonly string[]).includes(clave);
+/** Las que van por su propia función: la cifra grande y Distribución (web9_29, YAL-881) la apariencia (web9_31, YAL-883) y los avisos y el Resumen (web9_32, YAL-884). */
+export const CLAVES_POR_SU_FUNCION = {
+  "cifraGrande.elegida": "web_set_panel_pref",
+  panelDistribucionOrder: "web_set_panel_pref",
+  panelDistribucionHidden: "web_set_panel_pref",
+  averageLineMode: "web_set_look_pref",
+  voiceLanguage: "web_set_look_pref",
+  showWidgetHints: "web_set_look_pref",
+  mascotaVisible: "web_set_look_pref",
+  mascotaEnVacios: "web_set_look_pref",
+  mascotaEnPresupuestos: "web_set_look_pref",
+  mascotaEnGrupos: "web_set_look_pref",
+  "avisos24.general": "web_set_notice_pref",
+  "avisos24.silencio.encendido": "web_set_notice_pref",
+  "avisos24.silencio.horas": "web_set_notice_pref",
+  "avisos24.gastosPorRevisar": "web_set_notice_pref",
+  "avisos24.tarjeta": "web_set_notice_pref",
+  "avisos24.prestamos": "web_set_notice_pref",
+  "avisos24.presupuestoInteligente": "web_set_notice_pref",
+  groupSettlementRemindersEnabled: "web_set_notice_pref",
+  insightsShowQuickStats: "web_set_notice_pref",
+  insightsShowPendingPayments: "web_set_notice_pref",
+  insightsShowSubscriptions: "web_set_notice_pref",
+  insightsShowBudgetsAtRisk: "web_set_notice_pref",
+  insightsShowNature: "web_set_notice_pref",
+  insightsShowTexts: "web_set_notice_pref",
+} as const;
+type ConSuFuncion = keyof typeof CLAVES_POR_SU_FUNCION;
+export type ClaveEscribible = (typeof CLAVES_ESCRIBIBLES)[number] | ConSuFuncion;
+const porSuFuncion = (clave: string): clave is ConSuFuncion => Object.hasOwn(CLAVES_POR_SU_FUNCION, clave);
+/** El nombre más largo que admite la app (`PersonalDetailsView.maxNameLength`). */
+export const NOMBRE_MAX = 30;
 
 /**
  * Las que rechaza una base a la que le falta la última migración: sin web9_02, las de Tendencias y los nombres del iPhone en
@@ -438,7 +570,28 @@ const VALOR: Record<ClaveEscribible, (v: string) => boolean> = {
   showVariations: esBool,
   expensesOnlyMode: esBool,
   colorfulIcons: esBool,
-  userName: (v) => v.trim() !== "" && v.trim() === v && [...v].length <= 60 && !/\p{Cc}/u.test(v),
+  averageLineMode: (v) => v === "0" || v === "1" || v === "2",
+  voiceLanguage: (v) => (IDIOMAS_DE_VOZ as readonly string[]).includes(v),
+  showWidgetHints: esBool,
+  mascotaVisible: esBool,
+  mascotaEnVacios: esBool,
+  mascotaEnPresupuestos: esBool,
+  mascotaEnGrupos: esBool,
+  "avisos24.general": esBool,
+  "avisos24.silencio.encendido": esBool,
+  "avisos24.gastosPorRevisar": esBool,
+  "avisos24.tarjeta": esBool,
+  "avisos24.prestamos": esBool,
+  "avisos24.presupuestoInteligente": esBool,
+  groupSettlementRemindersEnabled: esBool,
+  insightsShowQuickStats: esBool,
+  insightsShowPendingPayments: esBool,
+  insightsShowSubscriptions: esBool,
+  insightsShowBudgetsAtRisk: esBool,
+  insightsShowNature: esBool,
+  insightsShowTexts: esBool,
+  "avisos24.silencio.horas": (v) => horasDeSilencio(v) !== null,
+  userName: (v) => v.trim() !== "" && v.trim() === v && letras(v) <= NOMBRE_MAX && !/\p{Cc}/u.test(v),
   userProfileIcon: (v) => /^[a-z0-9]+(\.[a-z0-9]+){0,4}$/.test(v) && v.length <= 60,
   userProfileStyle: estiloValido,
   includeGroupsInPanelTotal: esBool,
@@ -483,7 +636,7 @@ export function preferenciaValida(clave: string, valor: unknown): valor is strin
  * Todo se valida antes de llamar: una clave que no vale es 400 `entrada` con su `campo` y no se guarda ninguna. Si la base
  * falla a mitad, lo ya guardado se queda (cada clave es independiente, como en `/prefs/push`) y la respuesta es el error:
  * la página vuelve a leer `/api/preferencias`. Sin web7_03, 409 `escritura_apagada`. Con web7_03 y sin web9_02, web9_06 o
- * web9_15, la base dice que no a las claves de `CLAVES_RECIENTES`; sin web9_29, a las de `CLAVES_POR_SU_FUNCION`. Las demás se guardan y esas
+ * web9_15, la base dice que no a las claves de `CLAVES_RECIENTES`; sin web9_29, web9_31 o web9_32, a las de `CLAVES_POR_SU_FUNCION`. Las demás se guardan y esas
  * vuelven en `sin_guardar`, para que la página lo diga.
  */
 /**
@@ -493,7 +646,7 @@ export function preferenciaValida(clave: string, valor: unknown): valor is strin
 export interface PeticionDePreferencias<E extends string> {
   cuerpo: unknown;
   reloj: { siguiente(): string };
-  rpc: (fn: "web_apply_pref" | "web_set_panel_pref", args: Record<string, unknown>) => Promise<{ ok: true; value: Record<string, unknown> } | { ok: false; error: E }>;
+  rpc: (fn: "web_apply_pref" | (typeof CLAVES_POR_SU_FUNCION)[ConSuFuncion], args: Record<string, unknown>) => Promise<{ ok: true; value: Record<string, unknown> } | { ok: false; error: E }>;
 }
 
 export type RespuestaDePreferencias<E extends string> =
@@ -505,7 +658,7 @@ export async function guardarPreferencias<E extends string>(p: PeticionDePrefere
   const prefs = cuerpo?.prefs && typeof cuerpo.prefs === "object" && !Array.isArray(cuerpo.prefs) ? (cuerpo.prefs as Record<string, unknown>) : null;
   if (!prefs) return { ok: false, error: "invalid", campo: "prefs" };
   const pares = Object.entries(prefs);
-  if (pares.length === 0 || pares.length > CLAVES_ESCRIBIBLES.length + CLAVES_POR_SU_FUNCION.length) return { ok: false, error: "invalid", campo: "prefs" };
+  if (pares.length === 0 || pares.length > CLAVES_ESCRIBIBLES.length + Object.keys(CLAVES_POR_SU_FUNCION).length) return { ok: false, error: "invalid", campo: "prefs" };
   for (const [clave, valor] of pares) {
     if (!preferenciaValida(clave, valor)) return { ok: false, error: "invalid", campo: clave };
   }
@@ -520,9 +673,9 @@ export async function guardarPreferencias<E extends string>(p: PeticionDePrefere
       continue;
     }
     const suya = porSuFuncion(clave);
-    const r = await p.rpc(suya ? "web_set_panel_pref" : "web_apply_pref", { p_key: clave, p_value: valor, p_hlc: p.reloj.siguiente() });
+    const r = await p.rpc(suya ? CLAVES_POR_SU_FUNCION[clave] : "web_apply_pref", { p_key: clave, p_value: valor, p_hlc: p.reloj.siguiente() });
     // El valor ya pasó la misma validación que hace la base: si lo rechaza, es que le falta web9_02, web9_06 o web9_15.
-    // Sin web9_29 su función no existe: «escritura apagada» solo para esa clave, y lo demás se guarda.
+    // Sin web9_29, web9_31 o web9_32 su función no existe: «escritura apagada» solo para esa clave, y lo demás se guarda.
     if (!r.ok && ((r.error === "invalid" && CLAVES_RECIENTES.includes(clave)) || (suya && r.error === ("disabled" as E)))) {
       sinGuardar.push(clave);
       continue;

@@ -138,6 +138,7 @@ final class SubcategoryTransferViewModel {
         )
         let transactionsToDelete = try context.fetch(descriptor)
 
+        try DevolucionesService.soltarDevoluciones(deLosQueSeBorran: transactionsToDelete, context: context)
         for transaction in transactionsToDelete {
             context.delete(transaction)
         }

@@ -10,6 +10,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronRight, X } from "lucide-react";
 import { enOrden, equalSplit } from "../../../../../shared-core/src/logic/groupSplit";
 import { texts } from "../../i18n";
+import { tApariencia } from "../../i18n/areas/apariencia";
 import { tApuntar } from "../../i18n/areas/apuntar";
 import { tAcciones as ta } from "../../i18n/areas/registros-acciones";
 import { getJson, motivoDeEscritura, postJson, type GrupoDetalle, type GruposLista, type GrupoTarjeta, type Movimiento } from "../api";
@@ -159,7 +160,7 @@ export function PasarAGrupo({ m, onClose, onHecho }: { m: Movimiento; onClose: (
             })}
           </fieldset>
           <p className="note-y">
-            {ta.seQueda(m.cuenta ?? "")} {t.grp.soloIgual}
+            {ta.seQueda(m.cuenta ?? "")} {tApariencia.repartoIgual}
           </p>
         </>
       ) : (

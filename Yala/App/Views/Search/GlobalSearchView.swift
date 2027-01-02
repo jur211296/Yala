@@ -104,6 +104,7 @@ struct SearchContentView: View {
     /// Duplicar y Eliminar al pie del detalle, como en Registros (L8-4): por el mismo encadenado que Editar.
     @State private var editorStartsAsDuplicate = false
     @State private var pendingDeleteAfterDetail: TransactionItem?
+    @State private var pendingDeleteScope: DevolucionesService.AlcanceDelBorrado = .soloElGasto
     /// «Ver todos» despliega aquí mismo todo lo que contó el encabezado. Antes llevaba a Estadísticas › Registros con
     /// el texto como filtro de nota, que solo mira la nota: «Restaurantes» contaba 204 resultados (por categoría) y
     /// allí no salía ninguno; además dejaba el período de toda la app en «Todo» (auditoría UX 2.2, lote 8).
@@ -214,7 +215,8 @@ struct SearchContentView: View {
                     editorStartsAsDuplicate = true
                     requestEditFromDetail(transaction)
                 },
-                onDelete: {
+                onDelete: { alcance in
+                    pendingDeleteScope = alcance
                     pendingDeleteAfterDetail = transaction
                     detailTransaction = nil
                 }
@@ -247,7 +249,7 @@ struct SearchContentView: View {
         // (respeta lo de grupo y borra la pareja de una transferencia).
         if let record = pendingDeleteAfterDetail {
             pendingDeleteAfterDetail = nil
-            RecordsViewModel().deleteRecords(ids: [record.persistentModelID], context: modelContext)
+            RecordsViewModel().deleteRecord(record, alcance: pendingDeleteScope, context: modelContext)
         }
     }
 

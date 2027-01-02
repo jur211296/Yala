@@ -4,6 +4,7 @@ import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
+import { letraDelNavegador } from "./letraRelativa";
 
 /**
  * Lo que `pdfjs-dist` pide aparte al abrir un PDF: las letras que el archivo no trae, las tablas de los idiomas asiáticos y los
@@ -54,6 +55,6 @@ function logosDeComercio(): Plugin {
 // Solo la página del navegador. El Worker lo empaqueta wrangler (`main` en wrangler.toml) y sirve esta carpeta como
 // sus «assets»: misma origen, sin CORS y con las cabeceras de seguridad que pone el Worker a todo.
 export default defineConfig({
-  plugins: [react(), archivosDePdf(), logosDeComercio()],
+  plugins: [letraDelNavegador(), react(), archivosDePdf(), logosDeComercio()],
   build: { outDir: "dist/client", emptyOutDir: true, sourcemap: false },
 });

@@ -30,7 +30,7 @@ struct Paridad4ColumnasPropuestaTests {
 
     @Test("El archivo que exporta Yala se propone entero, igual que lo lee el importador por sus nombres")
     func yalaExport() throws {
-        let headers = "date,amount,currency,account,category,subcategory,tags,note,time,exchange_rate,rate_currency,need,kind,transfer_id"
+        let headers = "date,amount,currency,account,category,subcategory,tags,note,time,exchange_rate,rate_currency,need,kind,transfer_id,refund_id"
             .split(separator: ",").map(String.init)
         #expect(suggest(headers) == (try ImportHeader.map(headers).indexByField))
     }
@@ -106,8 +106,11 @@ struct Paridad4ColumnasWebTests {
             let line = try #require(block.firstMatch(of: try Regex("(?s)\\n  \(key): \\[(.*?)\\]")), "Falta \(key) en la web")
             #expect(ImportColumnSuggestion.names[field] == strings(in: line.0), "\(key) no es igual en la web")
         }
-        #expect(ImportColumnSuggestion.names.count == Self.webKeys.count)
-        #expect(ImportColumnSuggestion.commonFields + ImportColumnSuggestion.yalaFields == Self.webKeys.map(\.0))
+        // `refund_id` (YAL-928): la web aún no la lee ni la escribe; cuando la aprenda, pasa a `webKeys`.
+        let soloEnElIPhone: Set<ImportField> = [.refundID]
+        #expect(ImportColumnSuggestion.names.count == Self.webKeys.count + soloEnElIPhone.count)
+        #expect((ImportColumnSuggestion.commonFields + ImportColumnSuggestion.yalaFields).filter { !soloEnElIPhone.contains($0) }
+            == Self.webKeys.map(\.0))
     }
 
     @Test("Las palabras de gasto, ingreso y transferencia son las mismas")
@@ -316,7 +319,8 @@ struct Paridad4ColumnasTextosTests {
         let texts = try table(language)
         #expect(Set(texts.keys) == Set(try table("es").keys))
         #expect(texts.values.allSatisfy { !$0.trimmingCharacters(in: .whitespaces).isEmpty })
-        for field in ImportField.allCases {
+        // `refund_id` toma su nombre de los textos de devoluciones (`EliminarConDevolucionesTests`).
+        for field in ImportField.allCases where field != .refundID {
             #expect(texts["importColumns.field.\(field.rawValue)"] != nil, "\(language): falta \(field.rawValue)")
         }
     }

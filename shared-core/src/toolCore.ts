@@ -80,6 +80,12 @@ export interface ToolContext {
    * dentro del día, primero lo último que se apuntó, tenga la hora que tenga. El conector y el gateway siguen por fecha y hora.
    */
   porDiaYCreacion?: boolean;
+  /**
+   * Solo Yala web. Los pagos de grupo que son un préstamo entre dos personas o lo devuelven entero, por su id en minúsculas
+   * (`PrestamosEnEstadisticas.pagosDePrestamo`). Sus importes van cifrados, así que los saca quien tenga cómo leerlos. Si
+   * lanza, no se sabe cuáles son. Sin esto (el conector, el gateway) ninguno se aparta.
+   */
+  personLoans?: () => Promise<ReadonlySet<string>>;
 }
 
 export interface ToolCore {
@@ -146,8 +152,9 @@ export async function loadGroupAdjustment(
   // Primero las uniones: un gasto de grupo que llegue por ahí trae también a sus hermanas.
   const bags = await loadSiblings(ctx, "refund_bag_id", txs);
   const all = [...txs, ...bags, ...(await loadSiblings(ctx, "split_expense_id", [...txs, ...bags]))];
-  const sales = await loadRepaymentSales(ctx);
-  return buildGroupAdjustment(all, lookup.accounts, lookup.subcategories, rates, saleRepaymentLegIds(all, sales), await loadRefundRates(ctx, bags, rates));
+  const [sales, loans, refundRates] = await Promise.all([loadRepaymentSales(ctx), loadPersonLoanLegs(ctx), loadRefundRates(ctx, bags, rates)]);
+  const outside = new Set([...saleRepaymentLegIds(all, sales), ...loans]);
+  return buildGroupAdjustment(all, lookup.accounts, lookup.subcategories, rates, outside, refundRates);
 }
 
 /** Las filas de todo el historial que comparten esa unión con alguna de `txs`. Sin ninguna unión, no se pide nada. */
@@ -186,6 +193,56 @@ async function loadRefundRates(ctx: ToolContext, bags: readonly TxRow[], rates: 
     .filter((d): d is string => !!d)
     .sort();
   return days.length > 0 ? loadRates(ctx, days[0]!, days[days.length - 1]!) : rates;
+}
+
+const loanLegs = new WeakMap<NonNullable<ToolContext["personLoans"]>, Promise<ReadonlySet<string>>>();
+
+/** Los movimientos de un préstamo con una persona (`PrestamosEnEstadisticas.filasDePrestamos`). Se leen una vez por petición. */
+function loadPersonLoanLegs(ctx: ToolContext): Promise<ReadonlySet<string>> {
+  const ask = ctx.personLoans;
+  if (!ask) return Promise.resolve(new Set());
+  const known = loanLegs.get(ask) ?? readPersonLoanLegs(ctx, ask);
+  loanLegs.set(ask, known);
+  return known;
+}
+
+async function readPersonLoanLegs(ctx: ToolContext, ask: NonNullable<ToolContext["personLoans"]>): Promise<ReadonlySet<string>> {
+  // Sin saber cuáles son, se aparta todo registro de un pago de grupo, como la app sin una lectura buena.
+  const loans = await ask().catch(() => null);
+  if (loans?.size === 0) return loans;
+  const out = new Set<string>();
+  const add = (settlement: string | null, tx: string | null) => {
+    if (settlement && tx && (!loans || loans.has(settlement.toLowerCase()))) out.add(tx);
+  };
+  const [legs, marks] = await Promise.all([
+    ctx.reader.all<{ sync_id: string; split_settlement_id: string | null }>("tx_items", [
+      ["select", "sync_id,split_settlement_id"],
+      NOT_DELETED,
+      ["split_settlement_id", "not.is.null"],
+      ORDER_ID,
+    ]),
+    loadSettlementMarks(ctx),
+  ]);
+  for (const t of legs.rows) add(t.split_settlement_id, t.sync_id);
+  for (const m of marks) add(m.split_settlement_id, m.approved_transaction_ref);
+  return out;
+}
+
+/** Lo apuntado desde la Bandeja va sin enlace: su marca aprobada dice de qué pago es. Sin web9_16 (42501) no se lee. */
+async function loadSettlementMarks(ctx: ToolContext): Promise<{ split_settlement_id: string | null; approved_transaction_ref: string | null }[]> {
+  try {
+    const { rows } = await ctx.reader.all<{ split_settlement_id: string | null; approved_transaction_ref: string | null }>("inbox_drafts", [
+      ["select", "sync_id,split_settlement_id,approved_transaction_ref"],
+      NOT_DELETED,
+      ["status_raw", "eq.approved"],
+      ["split_settlement_id", "not.is.null"],
+      ORDER_ID,
+    ]);
+    return rows;
+  } catch (err) {
+    if (err instanceof UpstreamError && /42501|42703/.test(err.message)) return [];
+    throw err;
+  }
 }
 
 /**

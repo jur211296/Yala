@@ -139,6 +139,10 @@ enum GroupEntityEmissionMap {
             ColumnEmitter("recorded_by_member_key") { m, _ in Emit.text(m.recordedByMemberID) },
             // g43_01 (since 5, 2.4 parte 3): cuándo se registró (la `date` la teclea la persona). Nace con la liquidación.
             ColumnEmitter("recorded_at") { m, _ in Emit.timestamp(m.recordedAt) },
+            // prestamos_2_4 (since 6, YAL-857): el pago es un préstamo entre dos personas, y para cuándo. `loanRemindMe` no
+            // sube: es la preferencia de aviso de quien prestó.
+            ColumnEmitter("is_loan") { m, _ in .bool(m.isLoan) },
+            ColumnEmitter("loan_due_date") { m, _ in Emit.timestamp(m.loanDueDate) },
         ],
         columnKeyPaths: [
             \SplitSettlement.fromMemberID: ["from_member_key"],
@@ -150,6 +154,8 @@ enum GroupEntityEmissionMap {
             \SplitSettlement.isConfirmed: ["is_confirmed"],
             \SplitSettlement.recordedByMemberID: ["recorded_by_member_key"],
             \SplitSettlement.recordedAt: ["recorded_at"],
+            \SplitSettlement.isLoan: ["is_loan"],
+            \SplitSettlement.loanDueDate: ["loan_due_date"],
         ]
     )
 

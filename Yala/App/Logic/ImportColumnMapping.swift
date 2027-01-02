@@ -85,7 +85,7 @@ nonisolated enum ImportColumnSuggestion {
         .date, .amount, .note, .currency, .kind, .account, .category, .subcategory
     ]
     /// Los que solo trae un archivo exportado de Yala.
-    static let yalaFields: [ImportField] = [.tags, .time, .exchangeRate, .rateCurrency, .need, .transferID]
+    static let yalaFields: [ImportField] = [.tags, .time, .exchangeRate, .rateCurrency, .need, .transferID, .refundID]
 
     /// Los nombres con que llega cada columna: los que escribe «Exportar» y los de los idiomas de la app.
     static let names: [ImportField: [String]] = [
@@ -110,7 +110,8 @@ nonisolated enum ImportColumnSuggestion {
                         "tasso di cambio", "wisselkoers", "kurs wymiany", "taxa de cambio", "為替レート", "汇率"],
         .rateCurrency: ["rate currency"],
         .need: ["need", "necesidad"],
-        .transferID: ["transfer id"]
+        .transferID: ["transfer id"],
+        .refundID: ["refund id"]
     ]
 
     /// Sin tildes, en minúsculas y sin signos: «Descripción » y «descripcion» son el mismo nombre.

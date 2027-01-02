@@ -46,6 +46,9 @@ enum PracticeCleanupDeleter {
             #endif
             return
         }
+        if let registro = match as? TransactionItem {
+            DevolucionesService.soltarSiSePuede(deLosQueSeBorran: [registro], context: context)
+        }
         context.delete(match)
     }
 }

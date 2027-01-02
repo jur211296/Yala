@@ -12,9 +12,10 @@
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
-import { LANGS, loadLang, loadTexts } from "../src/client/i18n";
+import { LANGS, loadTexts } from "../src/client/i18n";
 import { money, moneyParts } from "../src/client/app/format";
-import { aplicarTema, guardarTema, temaElegido, temaEsOscuro, TEMAS } from "../src/client/tema";
+import { TEXTOS as APARIENCIA } from "../src/client/i18n/areas/apariencia";
+import { aplicarTema, esDePro, guardarTema, temaElegido, temaEsOscuro, TEMAS } from "../src/client/tema";
 
 /** Un `localStorage` en memoria. */
 function memStorage() {
@@ -67,9 +68,12 @@ describe("el tema", () => {
       guardarTema(t);
       expect(temaElegido()).toBe(t);
     }
-    guardarTema("sistema");
+    // «Sistema» también se guarda: sin nada guardado se sigue el tema del iPhone.
+    expect(guardarTema("sistema")).toBeUndefined();
+    expect(st.getItem("yala-web-tema")).toBe("sistema");
+    guardarTema(null);
     expect(st.getItem("yala-web-tema")).toBeNull();
-    st.setItem("yala-web-tema", "rosa");
+    st.setItem("yala-web-tema", "morado");
     expect(temaElegido()).toBe("sistema");
   });
 
@@ -108,7 +112,7 @@ describe("los colores de cada tema", () => {
     return [...body.matchAll(/(--[a-z0-9-]+):/g)].map((m) => m[1]!).sort();
   }
 
-  it("los cuatro bloques definen las mismas variables", () => {
+  it("cada tema define las mismas variables", () => {
     // El claro es el primer `:root {` con `--bg`.
     const all = [...styles.matchAll(/:root \{([^}]*)\}/g)].map((m) => m[1]!).find((b) => b.includes("--bg:"));
     expect(all).toBeDefined();
@@ -117,6 +121,10 @@ describe("los colores de cada tema", () => {
     expect(vars(":root:not([data-tema])")).toEqual(claro);
     expect(vars(':root[data-tema="liquid"]')).toEqual(claro);
     expect(vars(':root[data-tema="oscuro"]')).toEqual(claro);
+    // Los de Pro reparten las suyas entre lo común y lo propio (YAL-883).
+    const pro = TEMAS.filter(esDePro);
+    const comun = vars(`:root:is(${pro.map((t) => `[data-tema="${t}"]`).join(", ")})`);
+    for (const t of pro) expect([...new Set([...comun, ...vars(`:root[data-tema="${t}"]`)])].sort(), t).toEqual(claro);
   });
 
   it("el oscuro por sistema es el «Oscuro» de Ajustes, no Liquid Glass", () => {
@@ -175,13 +183,14 @@ describe("los colores de cada tema", () => {
     }
   });
 
-  it("sin degradados: el único es el fondo del tema opcional Liquid Glass", () => {
+  it("sin degradados: solo el fondo de Liquid Glass y el de los traslúcidos", () => {
     const limpio = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "");
     const sinMascara = limpio(app).replace(/(-webkit-)?mask: radial-gradient[^;]+;/g, "");
     expect(sinMascara).not.toMatch(/gradient\(/);
     const liquid = limpio(styles).match(/:root\[data-tema="liquid"\] \{[^}]*\}/)![0];
     expect(liquid).toMatch(/--bg-velo: linear-gradient\(/);
-    expect(limpio(styles).replace(liquid, "")).not.toMatch(/gradient\(/);
+    const resto = limpio(styles).replace(liquid, "").replace(/:root\[data-tema="traslucido[a-z-]*"\] \{[^}]*\}/g, "");
+    expect(resto).not.toMatch(/gradient\(/);
   });
 
   it("seis tamaños de letra; aparte, los 11 de la barra del celular y los 16 de los campos táctiles", () => {
@@ -204,12 +213,11 @@ describe("los colores de cada tema", () => {
 });
 
 describe("los nombres de los temas", () => {
-  it.each(LANGS.map((l) => l.code))("en %s", async (code) => {
-    const tx = await loadLang(code);
-    for (const k of ["temaValor", "temaClaro", "temaOscuro", "temaLiquid"] as const) {
-      expect(tx.app[k].trim().length, k).toBeGreaterThan(0);
-    }
-    expect(new Set([tx.app.temaValor, tx.app.temaClaro, tx.app.temaOscuro, tx.app.temaLiquid]).size).toBe(4);
+  it.each(LANGS.map((l) => l.code))("en %s", (code) => {
+    const tx = APARIENCIA[code];
+    const nombres = [tx.sistema, tx.claro, tx.oscuro, tx.liquid, tx.indigo, tx.rosa, tx.teal, tx.minimalista, tx.traslucido];
+    for (const n of nombres) expect(n.trim().length).toBeGreaterThan(0);
+    expect(new Set(nombres).size).toBe(9);
   });
 });
 

@@ -342,8 +342,8 @@ struct RecordsBulkUndo23Tests {
         let vm = RecordsViewModel()
         var changes = BulkEditChanges()
         changes.subcategory = publicTransport
-        let captureOnly = clock.measure {
-            _ = RecordBulkEditUndo.capture(records, context: context)
+        let captureOnly = try clock.measure {
+            _ = try RecordBulkEditUndo.capture(records, context: context)
         }
         var rounds: [(apply: Duration, undo: Duration)] = []
         for _ in 0..<3 {

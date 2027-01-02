@@ -117,3 +117,43 @@
 .per-plan .gru-deuda + .gru-deuda::before {
   left: 0;
 }
+/* Los botones de un préstamo, y los dos para apuntar uno nuevo. */
+.per-pre .per-acc {
+  margin-top: 6px;
+}
+.per-pre .per-acc .btn-s,
+.per-nuevo .btn-s {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.per-pre .per-acc svg,
+.per-nuevo svg {
+  width: 16px;
+  height: 16px;
+}
+.per-nuevo {
+  margin: 0 0 12px;
+}
+.per-nuevo .btn-s {
+  flex: 1 1 140px;
+  justify-content: center;
+}
+/* La fecha para devolver, cuando la mueve quien prestó: toda la línea se toca. */
+.per-mover {
+  width: 100%;
+  min-height: 32px;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.per-mover .lnk {
+  color: var(--acc);
+}
+.per-pres[hidden] {
+  display: none;
+}

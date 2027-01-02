@@ -140,6 +140,12 @@ function nivelRegistros(){
 }
 
 // ---------- flujo de dinero ----------
+// Nombres completos en el flujo: los largos van algo más pequeños y, a la izquierda, en dos líneas.
+const cabe = (n, max) => n.length>max ? ` style="font-size:${Math.max(8, 11*max/n.length).toFixed(1)}px"` : '';
+function dosLineas(n, max, x, y){
+  const c = n.length>max ? n.lastIndexOf(' ', max) : -1;
+  return c<0 ? `<text x="${x}" y="${y}" class="n"${cabe(n,max)}>${esc(n)}</text>` : `<text x="${x}" y="${y-12}" class="n">${esc(n.slice(0,c))}</text><text x="${x}" y="${y}" class="n"${cabe(n.slice(c+1),max)}>${esc(n.slice(c+1))}</text>`;
+}
 function flujo(){
   const D = E.prop==='D', B = E.prop==='B'||D, r = D ? base('cat') : E.prop==='B' ? E.ruta.filter(p=>!['cat','sub','com'].includes(p.dim)) : E.ruta , nv = B ? {dim:'cat'} : nivel(), conRuta = D ? r.length>0 : E.ruta.length>0;
   const gs = conOtros(grupos(ahora(r), nv.dim==='reg'?'com':nv.dim), 8), tot = gs.reduce((a,g)=>a+g.monto,0);
@@ -156,15 +162,15 @@ function flujo(){
     let yi=0; const hi=H-sep*(is.length-1);
     let ya=oy;
     is.forEach(g => { const h=g.monto/ti*hi, h2=g.monto/ti*hc; ing += `<path d="M${an} ${yi}C${x1*.5} ${yi} ${x1*.5} ${ya} ${x1} ${ya}V${ya+h2}C${x1*.5} ${ya+h2} ${x1*.5} ${yi+h} ${an} ${yi+h}Z" fill="#14B8A6" opacity=".26"/><rect x="0" y="${yi}" width="${an}" height="${h}" rx="3" fill="#14B8A6"/>
-      <text x="${an+7}" y="${yi+h/2-2}" class="n">${esc(g.nombre.length>13?g.nombre.slice(0,12)+'…':g.nombre)}</text><text x="${an+7}" y="${yi+h/2+11}" class="m">${E.ojo?'••••':plano(g.monto)}</text>`; yi+=h+sep; ya+=h2; });
+      ${dosLineas(g.nombre, 14, an+7, yi+h/2-2)}<text x="${an+7}" y="${yi+h/2+11}" class="m">${E.ojo?'••••':plano(g.monto)}</text>`; yi+=h+sep; ya+=h2; });
   }
   gs.forEach(g => { const hh=g.monto*K, slot=Math.max(30,hh), h=Math.max(3,hh-5), k=reg(g), luz=!hay||puesto(g), y1=oy+yc, y0=y; y=y0+(slot-h)/2;
     s += `<g data-a="tocar" data-k="${k}" opacity="${luz?1:.28}"><path d="M${x1+an} ${y1}C${(x1+x2)/2} ${y1} ${(x1+x2)/2} ${y} ${x2} ${y}V${y+h}C${(x1+x2)/2} ${y+h} ${(x1+x2)/2} ${y1+hh} ${x1+an} ${y1+hh}Z" fill="${g.color}" opacity=".24"/><rect x="${x2}" y="${y}" width="${an}" height="${h}" rx="3" fill="${g.color}"/>
-      <rect x="${x2}" y="${y+h/2-17}" width="${W-x2}" height="34" fill="transparent"/><text x="${x2+an+7}" y="${y+h/2-1}" class="n">${esc(g.nombre.length>21?g.nombre.slice(0,20)+'…':g.nombre)}</text><text x="${x2+an+7}" y="${y+h/2+12}" class="m">${E.ojo?'••••':plano(g.monto)}</text></g>`;
+      <rect x="${x2}" y="${y+h/2-17}" width="${W-x2}" height="34" fill="transparent"/><text x="${x2+an+7}" y="${y+h/2-1}" class="n"${cabe(g.nombre,22)}>${esc(g.nombre)}</text><text x="${x2+an+7}" y="${y+h/2+12}" class="m">${E.ojo?'••••':plano(g.monto)}</text></g>`;
     y=y0+slot; yc+=hh; });
   return titulo('Flujo de dinero') + tarjeta(`<div class="cab"><div><h4>${centro?`De ${esc(nom)}, a dónde va`:'Distribución del flujo'} ${duda}</h4><span class="mon">${dinero(tot)}</span></div></div>
     <svg class="flujoSvg" viewBox="0 -8 ${W} ${H+16}">${ing}<rect x="${x1}" y="${oy}" width="${an}" height="${hc}" rx="3" fill="${cen}"/>${s}
-    <text x="${x1+an+7}" y="${H/2-2}" class="n">${esc(nom.length>18?nom.slice(0,17)+'…':nom)}</text><text x="${x1+an+7}" y="${H/2+11}" class="m">${E.ojo?'••••':plano(tot)}</text></svg>${D?linea('cat'):''}`, 'flu');
+    <text x="${x1+an+7}" y="${H/2-2}" class="n"${cabe(nom,x1?18:32)}>${esc(nom)}</text><text x="${x1+an+7}" y="${H/2+11}" class="m">${E.ojo?'••••':plano(tot)}</text></svg>${D?linea('cat'):''}`, 'flu');
 }
 
 // ---------- distribución ----------

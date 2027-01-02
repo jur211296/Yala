@@ -231,6 +231,9 @@ enum ImportUndoService {
         in context: ModelContext, matching transactions: [TransactionItem], progress: (Int, Int) -> Void = { _, _ in }
     ) async throws -> ImportUndoOutcome {
         var done = 0
+        // Antes de la primera tanda y con todos a la vez: una devolución que llegó en el mismo archivo se borra con su gasto,
+        // y la que ya estaba en Yala pasa a «Reembolsos».
+        try DevolucionesService.soltarDevoluciones(deLosQueSeBorran: transactions, context: context)
         for start in stride(from: 0, to: transactions.count, by: batchSize) {
             let batch = Array(transactions[start..<min(start + batchSize, transactions.count)])
             // Soltarlos antes de sus listas (cuenta, categoría, subcategoría, etiquetas): sin esto cada tanda buscaba cada

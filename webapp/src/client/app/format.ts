@@ -89,7 +89,7 @@ export function cifraDeEje(valor: number, paso?: number): string {
   return `${valor < 0 && cifra !== "0" ? "-" : ""}${cifra}${escala > 1 ? "K" : ""}`;
 }
 
-function localDay(d: Date): string {
+export function localDay(d: Date): string {
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, "0");
   const day = String(d.getDate()).padStart(2, "0");

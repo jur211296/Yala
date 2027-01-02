@@ -418,6 +418,7 @@ describe("app.ts · las rutas de escritura directa", () => {
       "/api/movimientos/crear",
       "/api/movimientos/editar",
       "/api/movimientos/borrar",
+      "/api/movimientos/devoluciones/ver",
       "/api/movimientos/varios/ver",
       "/api/movimientos/varios/editar",
       "/api/movimientos/varios/deshacer",
@@ -497,7 +498,7 @@ describe("app.ts · las rutas de escritura directa", () => {
       "/api/cuotas/saldo/guardar",
       "/api/cuotas/saldo/devolver",
       // Ventas en cuotas (YAL-855).
-      "/api/ventas/guardar", "/api/ventas/cobrar", "/api/ventas/borrar", "/api/prestamos/guardar", "/api/prestamos/terminar", "/api/prestamos/borrar",
+      "/api/ventas/guardar", "/api/ventas/cobrar", "/api/ventas/borrar", "/api/prestamos/guardar", "/api/prestamos/terminar", "/api/prestamos/borrar", "/api/personas/cuenta",
       "/api/preferencias/guardar",
       "/api/divisas/guardar",
       "/api/flujo-de-caja/crear", "/api/flujo-de-caja/linea/agregar", "/api/flujo-de-caja/linea/calculo", "/api/flujo-de-caja/linea/borrar",
@@ -507,6 +508,9 @@ describe("app.ts · las rutas de escritura directa", () => {
       "/api/correo/estado",
       "/api/correo/activar",
       "/api/correo/reglas",
+      // «Tu IA» (YAL-884).
+      "/api/ia-conectadas/listar",
+      "/api/ia-conectadas/quitar",
       "/api/alertas/listar",
       "/api/alertas/guardar",
       "/api/alertas/borrar",

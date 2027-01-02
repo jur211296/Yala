@@ -36,6 +36,7 @@ import { COLOR_POR_DEFECTO, colorSeguro, iconoLucide } from "./simbolos";
 import { Desactualizado, ultimoPedido } from "./Shell";
 import { enOrden } from "../../../../shared-core/src/logic/groupSplit";
 import { CampoCategoria, cuerpoDelReparto, errorDelReparto, OpcionesRapidas, pareja, partesDelReparto, RepartoGasto, repartoNuevo } from "./RepartoGasto";
+import { tAdmin } from "../i18n/areas/grupos-administrar";
 import { tBoleta, tGestion, tGrupos as tg } from "../i18n/areas/grupos";
 import { HojaActivar } from "./CuentaYala";
 import { DividirBoleta } from "./DividirBoleta";
@@ -743,7 +744,7 @@ export function InviteSheet({ data, cuerpo = t.grp.invitarCuerpo, onClose }: { d
       ) : link ? (
         <>
           <input className="link-in" readOnly value={link} aria-label={t.grp.invitarTitulo} onFocus={(e) => e.currentTarget.select()} />
-          <p className="note-y">{t.grp.invitarComo}</p>
+          <p className="note-y">{tAdmin.invitarComo}</p>
           <button className="btn-p" type="button" onClick={() => void copy()}>
             {copied ? t.grp.copiado : t.grp.copiar}
           </button>
@@ -941,7 +942,7 @@ function GotaDeSaldos({ deudas }: { deudas: readonly Deuda[] }) {
           ? [f.quienes.length === 2 ? ts.dosTeDeben(who(f.quienes[0]!), who(f.quienes[1]!), de(f.total)) : ts.unoTeDebe(who(f.quienes[0]!), de(f.total)), ts.faltan(f.faltan)]
           : [[f.debes.length > 0 ? t.grp.debes(joinMoney(f.debes)) : null, f.teDeben.length > 0 ? t.grp.teDeben(joinMoney(f.teDeben)) : null].filter(Boolean).join(" · "), ts.faltan(f.faltan)];
   return (
-    <GotaDice estado="cuentaSinTomarPartido">
+    <GotaDice sitio="grupos" estado="cuentaSinTomarPartido">
       <b className="amt-s">{idea}</b> {resto}
     </GotaDice>
   );

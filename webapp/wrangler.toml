@@ -119,6 +119,13 @@ binding = "GATEWAY_WEB_MAIL"
 service = "yala-gateway-staging"
 entrypoint = "WebMailSettings"
 
+# «Tu IA» (YAL-884): la entrada interna del conector que lista y quita las IA conectadas con el rol `yala_web`. Desplegar ANTES
+# `mcp/` con `WebConnections`: sin esa clase, este binding no resuelve y el despliegue de la web falla.
+[[services]]
+binding = "MCP_CONNECTIONS"
+service = "yala-mcp-staging"
+entrypoint = "WebConnections"
+
 # ---------- PRODUCCIÓN — escrito el 2026-11-15, desplegado el 2026-11-16 (app.yala-app.pe). Cómo: docs/web-app/produccion/ ----------
 # En wrangler, `vars`, `kv_namespaces`, `d1_databases`, `durable_objects`, `services` y `ratelimits` NO se heredan del
 # nivel de arriba: se repiten aquí enteros. Lo que dice PENDIENTE hace que `config.ts` responda 503 a todo (falla
@@ -227,3 +234,9 @@ entrypoint = "WebAIGateway"
 binding = "GATEWAY_WEB_MAIL"
 service = "yala-gateway-production"
 entrypoint = "WebMailSettings"
+
+# «Tu IA» (YAL-884): la entrada `WebConnections` del conector de PRODUCCIÓN, desplegado con ella ANTES que esta web.
+[[env.production.services]]
+binding = "MCP_CONNECTIONS"
+service = "yala-mcp-production"
+entrypoint = "WebConnections"

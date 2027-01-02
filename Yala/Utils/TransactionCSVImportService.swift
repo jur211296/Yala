@@ -172,6 +172,8 @@ nonisolated struct ParsedTransactionDraft {
     var isDuplicate: Bool = false
     /// La pareja de transferencia que trae el archivo (`transfer_id`, H8), o vacía.
     var transferID: String = ""
+    /// La unión con su gasto o con sus devoluciones que trae el archivo (`refund_id`, YAL-928), o vacía.
+    var refundID: String = ""
     /// La fila es el saldo inicial de su cuenta (`kind = initial_balance`, H8): fija el saldo, no crea un movimiento.
     var isInitialBalance: Bool = false
 }
@@ -206,6 +208,8 @@ nonisolated struct RawImportRow {
     /// Las columnas de la ida y vuelta de H8: qué es la fila y la pareja de su transferencia. `nil` sin columna.
     var kind: String? = nil
     var transferID: String? = nil
+    /// La unión de un gasto con sus devoluciones (YAL-928). `nil` sin columna.
+    var refundID: String? = nil
     /// La persona eligió las columnas (REG-58): sin moneda en la fila, vale la de la cuenta a la que va.
     var usesAccountCurrency: Bool = false
     /// El signo que pone el tipo del banco («Cargo 50.00» es un gasto), o `nil` si manda el del archivo.
@@ -829,6 +833,9 @@ nonisolated enum TransactionCSVImportService {
             inserted[plan.transferLegs[pair.outflow].index]?.transferPairID = pairID
             inserted[plan.transferLegs[pair.inflow].index]?.transferPairID = pairID
         }
+        try ImportUnionesLogic.unir(
+            zip(plan.valid, inserted).compactMap { fila, registro in registro.map { ($0, fila.draft.refundID) } },
+            in: context)
         return creation
     }
 
@@ -1219,6 +1226,10 @@ nonisolated enum TransactionCSVImportService {
         draft.isInitialBalance = kind == .initialBalance
         if subcategory?.systemRole == .transfer {
             draft.transferID = (row.transferID ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        // Una transferencia, un ajuste o un saldo inicial no se unen a nada.
+        if systemAdjustmentType(for: subcategory) == nil, !draft.isInitialBalance {
+            draft.refundID = (row.refundID ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         }
         return (draft, target, reading)
     }

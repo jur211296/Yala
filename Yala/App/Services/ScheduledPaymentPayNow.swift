@@ -136,6 +136,7 @@ enum ScheduledPaymentPayNow {
             guard let transaction = try context.fetch(txDescriptor).first else { return false }
             let payment = try context.fetch(paymentDescriptor).first
             let draft = try context.fetch(draftDescriptor).first
+            try DevolucionesService.soltarDevoluciones(deLosQueSeBorran: [transaction], context: context)
             context.delete(transaction)
             if let payment {
                 let restored = RecordedPaymentUndoLogic.restoredSchedule(
@@ -188,6 +189,7 @@ enum ScheduledPaymentPayNow {
                         predicate: #Predicate { $0.transferPairID == pairID }))
                     for pair in pairs where pair.persistentModelID != id { context.delete(pair) }
                 }
+                try DevolucionesService.soltarDevoluciones(deLosQueSeBorran: [record], context: context)
                 context.delete(record)
                 deleted += 1
             }

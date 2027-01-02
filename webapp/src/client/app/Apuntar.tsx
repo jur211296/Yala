@@ -65,6 +65,7 @@ import { Calendar, Camera, Check, ChevronDown, CreditCard, ListPlus, Mic, PenLin
 import { lang, texts } from "../i18n";
 import { tApuntar, tFavoritos } from "../i18n/areas/apuntar";
 import { deArea, TEXTOS } from "../i18n/areas/comun";
+import { tDevolucion } from "../i18n/areas/devoluciones-e";
 import { tCaptura } from "../i18n/areas/ia";
 import { tNuevo } from "../i18n/areas/nuevo-registro";
 import { tRegistros } from "../i18n/areas/registros";
@@ -100,6 +101,7 @@ import { SelectorCuenta } from "./apuntar/SelectorCuenta";
 import { CapturaIA, type ModoCaptura } from "./apuntar/CapturaIA";
 import { EditorFavorito, FilaFavoritos, HojaFavoritos, useFavoritos, type InicialFavorito } from "./Favoritos";
 import { cuentaAlAbrir, cuentaParaMoneda, destinoAlAbrir, monedasDeTusCuentas, recordarCuenta, SIN_FILTRO, ultimaCuenta, type FiltroDeCuentas } from "./apuntar/cuentas";
+import { subDeReembolsos, useDevolucion } from "./apuntar/ElegirGasto";
 import { CapsulaTasa, tasaDelDetalle, useTasa } from "./apuntar/tasa";
 import { esNecesidad, SelectorNecesidad, useDetalleParaEditar } from "./apuntar/edicion";
 import { crearEtiqueta, ETIQUETAS_MAX, porCrear, SelectorEtiquetas } from "./apuntar/SelectorEtiquetas";
@@ -255,8 +257,12 @@ export function Apuntar({
   const ajuste = registro?.tipo === "ajuste_de_saldo";
   /** Lo de un grupo lo manda el grupo: el monto, la nota y la fecha se ven y no se tocan. */
   const montoFijo = pataFija || deGrupo || (ajuste && edicion?.monto_en_su_cuenta !== false);
-  /** Hasta que llega el detalle no se sabe qué se puede cambiar en estos tres. */
-  const esperaDetalle = (!!registro && !detalle && (registro.tipo === "transferencia" || deGrupo || ajuste)) || (!!duplicar && !detalle && !detalleFallo);
+  /** Una devolución llega como un gasto en positivo: solo el detalle sabe si tiene su gasto. */
+  const entraDinero = registro?.tipo === "gasto" && (registro.importe ?? 0) > 0;
+  /** El gasto al que ya devolvía: se abre como un ingreso, como en la app. */
+  const yaDevolvia = detalle?.devolucion_de ?? null;
+  /** Hasta que llega el detalle no se sabe qué se puede cambiar en estos. */
+  const esperaDetalle = (!!registro && !detalle && (registro.tipo === "transferencia" || deGrupo || ajuste || entraDinero)) || (!!duplicar && !detalle && !detalleFallo);
   /** Un registro nuevo: ni un borrador de la Bandeja, ni una edición, ni una copia. */
   const conIA = !editar && !origen;
   /** El de siempre, que empieza en blanco: el único que se recupera si quedó a medias. */
@@ -295,6 +301,8 @@ export function Apuntar({
   /** La necesidad puesta a mano (`null`: la de la categoría) y «Mi parte». */
   const [necesidad, setNecesidad] = useState<string | null>(aMedias?.necesidad ?? null);
   const [parte, setParte] = useState<Parte | null>(aMedias?.parte ?? null);
+  /** El gasto al que devuelve este ingreso (YAL-930). Ocupa el sitio de la categoría. */
+  const [gastoElegido, setGastoElegido] = useState<string | null>(aMedias?.devolucion ?? null);
   /** Lo abierto encima con lo escrito: el gasto de grupo o la compra en cuotas. */
   const [encima, setEncima] = useState<"compartido" | "cuotas" | null>(null);
   /** «Nueva cuenta»: a qué campo va la que se cree. */
@@ -323,6 +331,11 @@ export function Apuntar({
     setEtiquetas(edicion.etiquetas);
     setNecesidad(edicion.necesidad);
     setParte(edicion.parte);
+    if (yaDevolvia) {
+      setTipo("ingreso");
+      setSubcategoria("");
+      setGastoElegido(yaDevolvia);
+    }
     if (!edicion.transferencia) return;
     const { sale, entra } = edicion.transferencia;
     setCuenta(sale.cuenta ?? "");
@@ -533,6 +546,7 @@ export function Apuntar({
    * favorito no trae se queda como estaba. El foco vuelve al monto.
    */
   const usarFavorito = (f: Favorito) => {
+    setGastoElegido(null);
     setTipo(f.tipo);
     setError(null);
     setFavElegido(f.id);
@@ -610,6 +624,7 @@ export function Apuntar({
     const motivo = motivoDeEscritura(err);
     const campo = motivo.startsWith("campo:") ? motivo.slice(6) : null;
     if (campo === "importe") return t.grp.errores.importe!;
+    if (campo === "devolucion_de") return tDevolucion.fallo;
     return tApuntar.noGuardado[(campo ?? motivo) as keyof typeof tApuntar.noGuardado] ?? tApuntar.noGuardado.otro;
   };
 
@@ -621,6 +636,33 @@ export function Apuntar({
     setSubcategoria(id);
     setError(null);
   };
+
+  // ─── El gasto de una devolución ──────────────────────────────────────────────────────────────────────────────
+  /** Un ingreso nuevo, o uno guardado corriente. Un borrador enviado desde la web no tiene dónde guardarlo. */
+  const puedeDevolver = tipo === "ingreso" && enLaNube && !ajuste && !deGrupo && (!origen || (edicion?.clase === "todo" && !edicion.receta));
+  const gasto = puedeDevolver ? gastoElegido : null;
+  const elegirGasto = (id: string | null) => {
+    setError(null);
+    setNecesidad(null);
+    setGastoElegido(id);
+    // Al quitarlo, uno guardado vuelve a la categoría que tenía, o a «Reembolsos» si ya era una devolución; uno nuevo, sin ella.
+    setSubcategoria(id || !registro ? "" : yaDevolvia ? (subDeReembolsos(grupos) ?? "") : (registro.subcategoria_id ?? ""));
+  };
+  const devolucion = useDevolucion({
+    gasto,
+    onGasto: elegirGasto,
+    sin: yaDevolvia && registro ? registro.id : null,
+    para: {
+      nombre: descripcion,
+      importe: monto,
+      divisa,
+      enPreferida: monto === null ? null : divisa === divisaPreferida ? monto : tasa !== null ? convertido(monto, tasa) : null,
+    },
+    dia: fecha,
+    // La tasa escrita a mano, si el gasto está en tu moneda.
+    tasa: tasaPuesta !== null && otraQueLaTuya ? { a: divisaPreferida, vale: tasaPuesta } : null,
+    deshabilitado: sending,
+  });
   const cambianEtiquetas = edicion !== null && [...etiquetas].sort().join() !== [...edicion.etiquetas].sort().join();
 
   const sinTocarMonto = ajuste && importe === previo?.importe.toFixed(2);
@@ -651,12 +693,12 @@ export function Apuntar({
   const suCuenta = compartible ? todas.find((c) => c.id === registro.cuenta_id) : undefined;
   const cambiado =
     !!registro &&
-    (tipo !== registro.tipo || monto !== previo?.importe || descripcion.trim() !== (registro.nota ?? "").trim() || cuenta !== (registro.cuenta_id ?? "") || subcategoria !== (registro.subcategoria_id ?? "") ||
+    (tipo !== (yaDevolvia ? "ingreso" : registro.tipo) || gasto !== yaDevolvia || monto !== previo?.importe || descripcion.trim() !== (registro.nota ?? "").trim() || cuenta !== (registro.cuenta_id ?? "") || subcategoria !== (yaDevolvia ? "" : (registro.subcategoria_id ?? "")) ||
       fecha !== registro.fecha || divisa !== registro.divisa || tasaPuesta !== null || cambianEtiquetas || (edicion !== null && (necesidad !== edicion.necesidad || JSON.stringify(parte) !== JSON.stringify(edicion.parte))));
   const porQueNoSeComparte = edicion?.parte ? ta.quitaMiParte : cambiado ? ta.guardaAntes : null;
 
   /** Lo escrito, para recuperarlo si la hoja se va sin guardar. */
-  const escrito: RegistroAMedias = { tipo, importe, descripcion, subcategoria, cuenta, destino: esTransferencia ? destino : "", fecha, divisa: divisaElegida, etiquetas, necesidad, parte };
+  const escrito: RegistroAMedias = { tipo, importe, descripcion, subcategoria, cuenta, destino: esTransferencia ? destino : "", fecha, divisa: divisaElegida, etiquetas, necesidad, parte, devolucion: gasto };
   const huella = JSON.stringify(escrito);
   useEffect(() => {
     if (deCero) guardarElMio(escrito);
@@ -667,10 +709,11 @@ export function Apuntar({
   const lleva = pareja ? { importe: pareja.sale.importe, cuenta: pareja.sale.cuenta ?? "", destino: pareja.entra.cuenta ?? "" } : { importe: llego.importe, cuenta: llego.cuenta, destino: "" };
   const hayCambios = deCero
     ? tieneContenido(escrito)
-    : tipo !== llego.tipo ||
+    : tipo !== (yaDevolvia ? "ingreso" : llego.tipo) ||
+      gasto !== yaDevolvia ||
       importe !== lleva.importe.toFixed(2) ||
       descripcion.trim() !== (llego.descripcion ?? "").trim() ||
-      subcategoria !== llego.subcategoria ||
+      subcategoria !== (yaDevolvia ? "" : llego.subcategoria) ||
       // Una copia de una cuenta archivada llega sin cuenta: eso no lo cambió nadie.
       (cuenta !== lleva.cuenta && !(duplicar && !cuenta)) ||
       (esTransferencia && destino !== lleva.destino) ||
@@ -697,6 +740,7 @@ export function Apuntar({
     setDescripcion("");
     setElegidaDesc(null);
     setSubcategoria("");
+    setGastoElegido(null);
     setNecesidad(null);
     setFavElegido(null);
     setEtiquetas([]);
@@ -784,7 +828,7 @@ export function Apuntar({
     : faltaParaGuardar({
         monto: montoFijo || sinTocarMonto || monto !== null,
         cuentas: !enLaNube || deGrupo || ajuste || pataFija ? null : esTransferencia ? { origen: cuenta, destino } : { cuenta },
-        categoria: !pideCategoria || subcategoria !== "",
+        categoria: !pideCategoria || subcategoria !== "" || gasto !== null,
       });
   const noSePuede = sending || faltanCuentas || esperaDetalle || esperaCuenta || falta !== null;
 
@@ -803,7 +847,7 @@ export function Apuntar({
       setError(tApuntar.noGuardado.cuenta);
       return;
     }
-    if (pideCategoria && !subcategoria) {
+    if (pideCategoria && !subcategoria && !gasto) {
       setError(tApuntar.faltaCategoria);
       return;
     }
@@ -852,7 +896,8 @@ export function Apuntar({
               importe: n,
               divisa,
               cuenta,
-              subcategoria: subcategoria || null,
+              // Con su gasto, la categoría es la de él. Al quitarlo hay que decirlo: sin `devolucion_de` seguiría unido.
+              ...(gasto ? { devolucion_de: gasto } : { subcategoria: subcategoria || null, ...(registro && yaDevolvia ? { devolucion_de: null } : {}) }),
               nota: descripcion.trim(),
               fecha,
               ...(otraQueLaTuya && tasaPuesta !== null ? { tasa: tasaPuesta } : {}),
@@ -1013,6 +1058,7 @@ export function Apuntar({
               aria-pressed={tipo === x}
               onClick={() => {
                 setTipo(x);
+                if (x !== tipo) setGastoElegido(null);
                 setSubcategoria("");
                 setNecesidad(null);
                 setError(null);
@@ -1259,6 +1305,7 @@ export function Apuntar({
 
       {esTransferencia || ajuste || edicion?.receta ? null : (
         <Campo nombre={t.app.categoria}>
+          {gasto ? null : (
           <div className="nr-sug" role="group" aria-label={t.app.categoria}>
             {sugeridas.map((sc) => {
               const Icono = iconoLucide(sc.icono);
@@ -1282,6 +1329,8 @@ export function Apuntar({
               onAbrir={pedirUltimos}
             />
           </div>
+          )}
+          {puedeDevolver ? devolucion.campo : null}
         </Campo>
       )}
 
@@ -1401,6 +1450,7 @@ export function Apuntar({
       ) : null}
     </Hoja>
     {/* Encima, como hermanas y no dentro: la hoja de Apuntar es un <form> y el envío del editor subiría hasta él. */}
+      {puedeDevolver ? devolucion.buscador : null}
       {pasando && registro ? <PasarAGrupo m={registro} onClose={() => setPasando(false)} onHecho={(g) => onPasado?.(g)} /> : null}
       {encima === "compartido" ? (
         <CompartirNuevo

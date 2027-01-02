@@ -23,6 +23,8 @@ export interface RegistroAMedias {
   etiquetas: string[];
   necesidad: string | null;
   parte: Parte | null;
+  /** El id del gasto al que devuelve. Un borrador de antes no lo trae. */
+  devolucion?: string | null;
 }
 
 export const VIDA_MS = 24 * 60 * 60 * 1000;
@@ -30,7 +32,7 @@ const CLAVE = "yala.registro.a-medias.";
 
 /** ¿Hay algo que perder? La cuenta, el día o el tipo solos no lo son: vienen puestos. */
 export function tieneContenido(r: RegistroAMedias): boolean {
-  return r.importe.trim() !== "" || r.descripcion.trim() !== "" || r.subcategoria !== "" || r.etiquetas.length > 0;
+  return r.importe.trim() !== "" || r.descripcion.trim() !== "" || r.subcategoria !== "" || r.etiquetas.length > 0 || !!r.devolucion;
 }
 
 const texto = (v: unknown): v is string => typeof v === "string";
@@ -51,7 +53,8 @@ export function leerAMedias(a: Almacen | null, persona: string, ahora = Date.now
       [r.importe, r.descripcion, r.subcategoria, r.cuenta, r.destino].every(texto) &&
       /^\d{4}-\d{2}-\d{2}$/.test(r.fecha) &&
       Array.isArray(r.etiquetas) &&
-      r.etiquetas.every(texto);
+      r.etiquetas.every(texto) &&
+      (!r.devolucion || texto(r.devolucion));
     if (vale && tieneContenido(r)) return r;
     a?.removeItem(CLAVE + persona);
   } catch {

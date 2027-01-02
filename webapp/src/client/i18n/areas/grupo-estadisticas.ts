@@ -61,7 +61,7 @@ const ES = {
   descargarImagen: "Descargar imagen",
   compartir: "Compartir",
   periodo: "Período",
-  divisa: "Divisa",
+  divisa: "Moneda",
 };
 export type TextosGrupoEstadisticas = typeof ES;
 

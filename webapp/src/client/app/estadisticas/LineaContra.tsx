@@ -6,6 +6,7 @@
  * gráficas (`Grafica.tsx`). Con los montos ocultos se van también los números del eje.
  */
 import { useId } from "react";
+import { tApariencia } from "../../i18n/areas/apariencia";
 import { cifraDeEje } from "../format";
 import { escalaEntre } from "./calculos";
 import { Tabla, useActivo, useAncho, visibles } from "./Grafica";
@@ -28,6 +29,8 @@ interface Props {
   previa: Valores | null;
   /** Lo que se espera desde hoy, punteado; el primer punto es el de hoy. */
   proyectada?: { nombre: string; valores: Valores } | null;
+  /** «Línea de promedio en las gráficas»: solo el saldo la lleva, como en la app. */
+  promedio?: number | null;
   /** Cómo se llama cada línea. */
   nombres: readonly [string, string];
   formato: (v: number) => string;
@@ -41,7 +44,7 @@ interface Props {
 const [ARRIBA, ABAJO, IZQ] = [14, 24, 4];
 const numeros = (vs: Valores): number[] => vs.filter((v): v is number => v !== null);
 
-export function LineaContra({ titulo, columna, etiquetas, ejes, marcas, ahora, previa, proyectada = null, nombres: [nombreAhora, nombreAntes], formato, alto = 200, clase = "out", leyenda = false }: Props) {
+export function LineaContra({ titulo, columna, etiquetas, ejes, marcas, ahora, previa, proyectada = null, promedio = null, nombres: [nombreAhora, nombreAntes], formato, alto = 200, clase = "out", leyenda = false }: Props) {
   const [ref, ancho] = useAncho();
   const vivo = useId();
   const n = Math.max(ahora.length, previa?.length ?? 0, proyectada?.valores.length ?? 0, 1);
@@ -72,7 +75,7 @@ export function LineaContra({ titulo, columna, etiquetas, ejes, marcas, ahora, p
 
   return (
     <div className={`tg gg ${clase}`}>
-      <div ref={ref} className="tg-plot" tabIndex={0} role="group" aria-label={titulo} aria-describedby={vivo} {...manejadores}>
+      <div ref={ref} className="tg-plot" tabIndex={0} role="group" aria-label={promedio === null ? titulo : `${titulo}. ${tApariencia.promedioDe(formato(promedio))}`} aria-describedby={vivo} {...manejadores}>
         {ancho > 0 ? (
           <svg width={ancho} height={alto} aria-hidden={true} focusable={false}>
             {pasos.map((v) => (
@@ -94,6 +97,14 @@ export function LineaContra({ titulo, columna, etiquetas, ejes, marcas, ahora, p
             {previa ? <path className="gg-antes" d={linea(previa)} /> : null}
             <path className="gg-ahora" d={linea(ahora)} />
             {proyectada ? <path className="gg-proyectada" d={linea(proyectada.valores)} /> : null}
+            {promedio === null ? null : (
+              <>
+                <line className="tg-prom" x1={IZQ} x2={IZQ + w} y1={y(promedio)} y2={y(promedio)} />
+                <text className="gg-eje gg-n gg-rotulo" x={IZQ + w - 2} y={y(promedio) - 6} textAnchor="end">
+                  {tApariencia.promedioDe(numero(promedio))}
+                </text>
+              </>
+            )}
             {activo !== null ? <line className="tg-guia" x1={x(activo)} x2={x(activo)} y1={ARRIBA} y2={alto - ABAJO} /> : null}
             {hoy >= 0 ? <circle className="gg-punto" cx={x(hoy)} cy={y(ahora[hoy]!)} r={5} /> : null}
             {activo !== null ? series.map((s) => (s.valores[activo] == null ? null : <circle key={s.clase} className={`tg-punto ${s.clase}`} cx={x(activo)} cy={y(s.valores[activo]!)} r={4} />)) : null}

@@ -55,6 +55,8 @@ struct NewTransactionView: View {
     @State private var isDuplicating = false
     /// Título y mensaje de la pregunta de borrado, copiados al abrirla (`askToDelete`).
     @State private var deleteConfirmationText: (title: String, message: String)?
+    /// Las devoluciones que se quedarían sin el gasto que se edita, medidas al abrir la pregunta.
+    @State private var refundsOnDelete: DevolucionesAlEliminar?
 
     @ScaledMetric(relativeTo: .largeTitle) private var baseAmountSize: CGFloat = 64 // A11Y-DT: @ScaledMetric
     /// El ancho de la fila del monto: con texto de accesibilidad decide si la cápsula va al lado o encima y cuánto cabe.
@@ -805,11 +807,7 @@ struct NewTransactionView: View {
                 deleteConfirmationText?.title ?? L10n.Alert.confirmDelete,
                 isPresented: $viewModel.showDeleteConfirmation
             ) {
-                Button(L10n.Action.cancel, role: .cancel) {}
-                Button(L10n.Action.delete, role: .destructive) {
-                    deleteTransaction()
-                }
-                .accessibilityIdentifier("new_transaction_delete_confirm")
+                RecordDeleteButtons.buttons(refunds: refundsOnDelete, delete: deleteTransaction)
             } message: {
                 Text(deleteConfirmationText?.message ?? L10n.Common.cannotUndo)
             }
@@ -1103,9 +1101,10 @@ struct NewTransactionView: View {
     /// borrado anterior no llegó a guardarse, el registro ya no se puede leer: se pregunta con la copia de entonces.
     private func askToDelete() {
         if let transaction = readableTransactionToEdit {
+            refundsOnDelete = DevolucionesAlEliminar.medir([transaction], context: modelContext)
             deleteConfirmationText = (
                 title: RecordDeleteConfirmationText.title(for: transaction, preferences: appPreferences),
-                message: RecordDeleteConfirmationText.message(for: transaction)
+                message: RecordDeleteConfirmationText.message(for: transaction, refunds: refundsOnDelete)
             )
         }
         viewModel.showDeleteConfirmation = true
@@ -3050,7 +3049,7 @@ struct NewTransactionView: View {
         }
     }
 
-    private func deleteTransaction() {
+    private func deleteTransaction(_ alcance: DevolucionesService.AlcanceDelBorrado) {
         guard isEditingSavedRecord, let transaction = transactionToEdit else { return }
         DS.Haptic.warning()
 
@@ -3075,6 +3074,16 @@ struct NewTransactionView: View {
 
             // La divisa que se enseña, leída ANTES de borrar: después el ViewModel suelta el registro y la conserva.
             let shownAmountCurrency = viewModel.amountCurrencyCode
+            switch alcance {
+            case .soloElGasto:
+                try DevolucionesService.soltarDevoluciones(deLosQueSeBorran: [transaction], context: modelContext)
+            case .conSusDevoluciones:
+                let refunds = try DevolucionesService.devolucionesQueQuedan(alEliminar: [transaction], context: modelContext)
+                // Una que espera su propio borrado puede volver con «Deshacer»: vuelve suelta.
+                try DevolucionesService.soltarDevoluciones(
+                    deLosQueSeBorran: [transaction] + refunds, context: modelContext)
+                for refund in refunds { modelContext.delete(refund) }
+            }
             modelContext.delete(transaction)
             try modelContext.save()
             viewModel.releaseDeletedRecord(keepingAmountCurrency: shownAmountCurrency)

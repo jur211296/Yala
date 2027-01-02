@@ -1,0 +1,12 @@
+{
+  "scenarioIDs": [
+    "2026-12-30-transferencia-y-lo-archivado"
+  ],
+  "coverage": "unit:YalaTests/Paridad4Registros/Paridad4RegistrosTests + xcuitest:YalaUITests/Paridad4Registros/Paridad4RegistrosUITests#test_transferType_leavesOnlyTransfers_andItsChipRemovesIt — 2026-12-30 (YAL-887, REG-25 y REG-26): en Registros, Filtros ofrece «Transferencia» y sale lo que sea de cualquiera de los tipos marcados, como en Yala web; las cuentas archivadas, las categorías y subcategorías ocultas y las etiquetas inactivas salen al final y marcadas.",
+  "lastVerified": "2026-12-30",
+  "codeGlobs": [
+    "Yala/App/Logic/RecordsFiltersDraftLogic.swift",
+    "Yala/App/ViewModels/RecordsFiltersViewModel.swift",
+    "Yala/App/Views/Records/RecordsFiltersView.swift"
+  ]
+}

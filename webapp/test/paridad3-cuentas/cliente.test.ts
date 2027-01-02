@@ -31,7 +31,7 @@ describe("el ciclo y el aviso (CTA-44)", () => {
     expect(textoDelAviso(10, 25, 5, "2027-01-15")).toMatch(/^Te avisamos el .*20.* con lo que tienes que pagar\.$/);
   });
   it("sin corte, el mismo día y sin el importe; y no se guardan «5 días antes»", () => {
-    expect(textoDelAviso(null, 25, 5, "2027-01-15")).toBe("Sin día de corte te avisamos el mismo día del pago, sin el importe.");
+    expect(textoDelAviso(null, 25, 5, "2027-01-15")).toBe("Sin día de corte te avisamos el mismo día del pago, sin el monto.");
     expect(datosDeCuenta({ ...b, corte: null }, b, false)).toEqual({ tarjeta: { corte: null, dias_antes: 0 } });
     expect(datosDeCuenta(b, b, false)).toEqual({});
   });
