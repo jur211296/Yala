@@ -612,7 +612,6 @@
 
 "profile.title" = "Settings";
 "profile.defaultName" = "User";
-"profile.personalDetails" = "Personal Details";
 "profile.dataManagement" = "Data Management";
 "profile.appearance" = "Appearance";
 "empty.noExpenses" = "You don't have any expenses recorded yet";

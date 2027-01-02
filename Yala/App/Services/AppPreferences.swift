@@ -244,18 +244,19 @@ final class AppPreferences {
     var showWidgetHints: Bool = true {
         didSet {
             guard oldValue != showWidgetHints else { return }
-            persistBool(showWidgetHints, forKey: Keys.showWidgetHints, synced: false)
+            persistInsightsToggle(showWidgetHints, .showWidgetHints)
         }
     }
 
     // MARK: - Mascota Yala IA (pieza 1 de la construcción, card YAL-447)
 
-    /// «Mostrar a Yala IA»: la maestra. Apagada, la mascota no sale en ningún sitio y el (i) vuelve al de siempre. En
-    /// este dispositivo, como «Mostrar ayudas». Quién la lee: `muestraMascota(en:)` (`DesignSystem/Mascota/`).
+    /// «Mostrar a Yala IA»: la maestra. Apagada, la mascota no sale en ningún sitio y el (i) vuelve al de siempre. Las cuatro
+    /// viajan en la cuenta desde YAL-883, como «Mostrar ayudas»: la web hace caso. Quién la lee: `muestraMascota(en:)`
+    /// (`DesignSystem/Mascota/`).
     var mascotaVisible: Bool = true {
         didSet {
             guard oldValue != mascotaVisible else { return }
-            persistBool(mascotaVisible, forKey: Keys.mascotaVisible, synced: false)
+            persistInsightsToggle(mascotaVisible, .mascotaVisible)
         }
     }
 
@@ -263,7 +264,7 @@ final class AppPreferences {
     var mascotaEnVacios: Bool = true {
         didSet {
             guard oldValue != mascotaEnVacios else { return }
-            persistBool(mascotaEnVacios, forKey: Keys.mascotaEnVacios, synced: false)
+            persistInsightsToggle(mascotaEnVacios, .mascotaEnVacios)
         }
     }
 
@@ -271,7 +272,7 @@ final class AppPreferences {
     var mascotaEnPresupuestos: Bool = true {
         didSet {
             guard oldValue != mascotaEnPresupuestos else { return }
-            persistBool(mascotaEnPresupuestos, forKey: Keys.mascotaEnPresupuestos, synced: false)
+            persistInsightsToggle(mascotaEnPresupuestos, .mascotaEnPresupuestos)
         }
     }
 
@@ -279,7 +280,7 @@ final class AppPreferences {
     var mascotaEnGrupos: Bool = true {
         didSet {
             guard oldValue != mascotaEnGrupos else { return }
-            persistBool(mascotaEnGrupos, forKey: Keys.mascotaEnGrupos, synced: false)
+            persistInsightsToggle(mascotaEnGrupos, .mascotaEnGrupos)
         }
     }
 
@@ -683,7 +684,8 @@ final class AppPreferences {
 
     // MARK: - Insights Section Visibility
 
-    /// Qué enseña el Resumen de Estadísticas. Viaja en la cuenta desde YAL-875: los otros teléfonos y la web hacen caso.
+    /// Qué enseña el Resumen de Estadísticas (YAL-875), la mascota y los textos de ayuda (YAL-883). Viaja en la cuenta: los otros
+    /// teléfonos y la web hacen caso.
     private func persistInsightsToggle(_ value: Bool, _ key: PrefSyncKey) {
         persistBool(value, forKey: key.rawValue, synced: true)
         // Cambiarlo ya lo sube. Sin sesión en la nube no salió nada y le toca a `InsightsVisibilityUpload`.
@@ -1546,6 +1548,13 @@ final class AppPreferences {
         // Widget / Trend
         showVariations = true
         averageLineMode = 1
+        showWidgetHints = true
+
+        // Mascota
+        mascotaVisible = true
+        mascotaEnVacios = true
+        mascotaEnPresupuestos = true
+        mascotaEnGrupos = true
 
         // Voice / AI
         voiceLanguage = .system

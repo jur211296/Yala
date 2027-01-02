@@ -131,7 +131,7 @@ struct FilterControlBar<VM: Filterable & Observable, PeriodView: View, TrailingC
 
     /// Tocar una cápsula de «Filtros aplicados» abre la hoja de Filtros del host. Todos los hosts de esta barra
     /// cuelgan su hoja de `showFiltersSheet` (`FiltersSheetPresenting`); uno que no lo haga deja la cápsula como
-    /// estaba, sin toque. El tipo de registro (Registros) no se elige en Filtros y su cápsula sigue igual.
+    /// estaba, sin toque.
     private var openFilters: (() -> Void)? {
         guard let presenter = viewModel as? FiltersSheetPresenting else { return nil }
         return { presenter.showFiltersSheet = true }
@@ -293,6 +293,7 @@ struct FilterControlBar<VM: Filterable & Observable, PeriodView: View, TrailingC
                     onClear()
                     onFilterChange?()
                 }
+                .opensFilters(openFilters)
                 .glassEffectID("chip.transactionType", in: chipNamespace)
             }
 

@@ -121,6 +121,18 @@ export interface WebSettlementInput {
   note?: string;
 }
 
+/** «Le presté» y «Me prestó» (YAL-857): un pago entre tú y la persona con la marca de préstamo. `dueDate`: para cuándo. */
+export interface WebLoanInput extends WebSettlementInput {
+  dueDate?: string;
+}
+
+/** «Fecha para devolver». `null` la quita. */
+export interface WebLoanDateInput {
+  groupId: string;
+  id: string;
+  dueDate: string | null;
+}
+
 /** Lo que el Worker deja corriendo después de responder (el aviso push). */
 export type Defer = (p: Promise<unknown>) => void;
 
@@ -166,13 +178,21 @@ function isAmount(n: unknown): n is number {
   return typeof n === "number" && Number.isFinite(n) && n > 0 && n <= MAX_AMOUNT && Math.abs(Math.round(n * 100) - n * 100) < 1e-6;
 }
 
+const DAY_MS = 24 * 3600 * 1000;
+
 function parseInstant(s: unknown, nowMs: number): string | null {
   if (typeof s !== "string" || s.length > 40) return null;
   const t = Date.parse(s);
   if (!Number.isFinite(t)) return null;
   // Nada antes de 2000 ni más de un día en el futuro (el `cap_future_hlc` del servidor acota las versiones, no esto).
-  if (t < Date.UTC(2000, 0, 1) || t > nowMs + 24 * 3600 * 1000) return null;
+  if (t < Date.UTC(2000, 0, 1) || t > nowMs + DAY_MS) return null;
   return new Date(t).toISOString();
+}
+
+/** Una fecha acordada: va por delante, así que no la topa `parseInstant`. */
+function parseDue(s: unknown, nowMs: number): string | null {
+  const t = typeof s === "string" && s.length <= 40 ? Date.parse(s) : Number.NaN;
+  return t >= Date.UTC(2000, 0, 1) && t <= nowMs + 50 * 366 * DAY_MS ? new Date(t).toISOString() : null;
 }
 
 const str = (v: unknown) => (typeof v === "string" ? v : "");
@@ -426,6 +446,15 @@ async function writeExpense(env: Env, ctx: Ctx, input: WebExpenseInput, defer: D
 
 /** Apuntar un pago de `from` a `to`. Confirmado si lo apunta una de las dos partes; si no, espera a quien recibe. */
 export async function addWebSettlement(env: Env, token: string, input: WebSettlementInput, defer: Defer, nowMs = Date.now()): Promise<WebWriteResult> {
+  return writeSettlement(env, token, input, null, defer, nowMs);
+}
+
+/** Apuntar un préstamo (`GroupExpenseService.createLoan`): solo entre tú y una persona, en el grupo de ustedes dos. */
+export async function addWebLoan(env: Env, token: string, input: WebLoanInput, defer: Defer, nowMs = Date.now()): Promise<WebWriteResult> {
+  return writeSettlement(env, token, input, { dueDate: input?.dueDate }, defer, nowMs);
+}
+
+async function writeSettlement(env: Env, token: string, input: WebSettlementInput, loan: { dueDate?: string } | null, defer: Defer, nowMs: number): Promise<WebWriteResult> {
   const ctx = await open(env, token, input?.groupId);
   if (!("group" in ctx)) return ctx;
   const g = ctx.group;
@@ -446,6 +475,12 @@ export async function addWebSettlement(env: Env, token: string, input: WebSettle
   if (note.length > MAX_NOTE) return { ok: false, error: "invalid", detail: "note" };
   const recorder = str(ctx.me.member_key);
   const confirmed = recorder === from || recorder === to;
+  const due = loan?.dueDate === undefined ? null : parseDue(loan.dueDate, nowMs);
+  if (loan) {
+    if (g.group?.is_person !== true || !confirmed) return { ok: false, error: "not_allowed", detail: "person" };
+    // Un día de holgura: las dos fechas son de día y pueden traer horas distintas.
+    if (loan.dueDate !== undefined && (!due || Date.parse(due) < Date.parse(date) - DAY_MS)) return { ok: false, error: "invalid", detail: "dueDate" };
+  }
 
   const hlc = webHlc(nowMs, randomNode());
   const ref = (key: string) => appMemberRef(g.group_id, key);
@@ -462,6 +497,7 @@ export async function addWebSettlement(env: Env, token: string, input: WebSettle
     recorded_at: new Date(nowMs).toISOString(),
   };
   if (note) fields.note = note;
+  if (loan) Object.assign(fields, { is_loan: true, loan_due_date: due });
   const d = delta("split_settlements", g.group_id, id, fields, hlc);
   const s = shaped(d);
   if (!s) return { ok: false, error: "invalid", detail: "shape" };
@@ -470,7 +506,7 @@ export async function addWebSettlement(env: Env, token: string, input: WebSettle
   if (r.status === "exists") return { ok: true, status: "already" };
   const name = (k: string) => str(g.members.find((m) => str(m.member_key) === k)?.display_name);
   notify(env, ctx, [d], [{ sync_id: id, status: "applied", outcome: { inserted: true } }], { [id]: { amount: formatAmount(input.amount, currency), from: name(from), to: name(to) } }, defer);
-  serverCanary(env, "webGroupsWritten", confirmed ? "settlement:confirmed" : "settlement:pending");
+  serverCanary(env, "webGroupsWritten", loan ? "loan" : confirmed ? "settlement:confirmed" : "settlement:pending");
   return { ok: true, status: "applied" };
 }
 
@@ -1110,6 +1146,30 @@ export async function confirmWebSettlement(env: Env, token: string, input: WebRo
   const amount = Number(current.amount);
   const name = (ref: unknown) => str(g.members.find((m) => str(m.member_key) === keyOf(str(ref)))?.display_name);
   notify(env, ctx, [d], [{ sync_id: id, status: "applied", outcome: { inserted: false } }], {
+    [id]: { amount: Number.isFinite(amount) ? formatAmount(amount, str(current.currency_code)) : "", from: name(current.from_member_key), to: name(current.to_member_key) },
+  }, defer);
+  return { ok: true, status: "applied" };
+}
+
+/** «Fecha para devolver» (YAL-857): la cambia o la quita quien prestó, como en la ficha del iPhone. La base lo comprueba (web9_16). */
+export async function updateWebLoanDate(env: Env, token: string, input: WebLoanDateInput, defer: Defer, nowMs = Date.now()): Promise<WebWriteResult> {
+  const ctx = await open(env, token, input?.groupId);
+  if (!("group" in ctx)) return ctx;
+  const g = ctx.group;
+  const id = str(input.id);
+  if (!UUID_RE.test(id)) return { ok: false, error: "invalid", detail: "id" };
+  const due = input.dueDate === null ? null : parseDue(input.dueDate, nowMs);
+  if (input.dueDate !== null && !due) return { ok: false, error: "invalid", detail: "dueDate" };
+  const current = g.settlements.find((s) => str(s.sync_id) === id);
+  if (!current) return { ok: false, error: "not_found" };
+  const keyOf = await memberRefResolver(g.group_id, g.members.map((m) => str(m.member_key)));
+  if (current.is_loan !== true || keyOf(str(current.from_member_key)) !== str(ctx.me.member_key)) return { ok: false, error: "not_allowed", detail: "lender" };
+  const hlc = webHlc(nowMs, randomNode());
+  const r = await manage(env, token, "web_update_group_loan_date", { p_group_id: g.group_id, p_sync_id: id, p_due_date: due, p_row_hlc: hlc }, "loan-date", "id");
+  if (!r.ok) return r;
+  const amount = Number(current.amount);
+  const name = (ref: unknown) => str(g.members.find((m) => str(m.member_key) === keyOf(str(ref)))?.display_name);
+  notify(env, ctx, [delta("split_settlements", g.group_id, id, { loan_due_date: due }, hlc)], [{ sync_id: id, status: "applied", outcome: { inserted: false } }], {
     [id]: { amount: Number.isFinite(amount) ? formatAmount(amount, str(current.currency_code)) : "", from: name(current.from_member_key), to: name(current.to_member_key) },
   }, defer);
   return { ok: true, status: "applied" };

@@ -17,7 +17,7 @@ struct ResumenSyncTests {
 
     @Test("Las claves son las que ya usaba el teléfono y las que lee la web")
     func keys() {
-        #expect(InsightsVisibilityUpload.keys.map(\.rawValue) == [
+        #expect(InsightsVisibilityUpload.keys.prefix(7).map(\.rawValue) == [
             AppPreferences.Keys.insightsShowQuickStats, AppPreferences.Keys.insightsShowPendingPayments,
             AppPreferences.Keys.insightsShowSubscriptions, AppPreferences.Keys.insightsShowBudgetsAtRisk,
             AppPreferences.Keys.insightsShowWeekday, AppPreferences.Keys.insightsShowNature,

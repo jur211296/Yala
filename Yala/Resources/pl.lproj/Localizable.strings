@@ -612,7 +612,6 @@
 
 "profile.title" = "Ustawienia";
 "profile.defaultName" = "Użytkownik";
-"profile.personalDetails" = "Dane osobowe";
 "profile.dataManagement" = "Zarządzanie danymi";
 "profile.appearance" = "Wygląd";
 "empty.noExpenses" = "Nie masz jeszcze zapisanych wydatków";

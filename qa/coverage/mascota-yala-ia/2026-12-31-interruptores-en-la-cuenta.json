@@ -1,0 +1,10 @@
+{
+  "scenarioIDs": [
+    "2026-12-31-interruptores-en-la-cuenta"
+  ],
+  "coverage": "unit:YalaTests/Paridad3PerfilAjustes/Paridad3PerfilAjustesTests + webapp/test/paridad3-perfil-ajustes — 2026-12-31 (YAL-883, AJU-38 y AJU-18): los cuatro interruptores de la mascota y «Textos de ayuda» viajan en la cuenta; lo que ya estaba apagado en el teléfono sube una vez, y apagada en Grupos desde la web deja de salir solo en Grupos.",
+  "lastVerified": "2026-12-31",
+  "codeGlobs": [
+    "Yala/App/Logic/Helpers/InsightsVisibilityUpload.swift"
+  ]
+}

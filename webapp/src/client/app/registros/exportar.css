@@ -18,7 +18,7 @@
 }
 .exp-ficha[aria-pressed="true"] {
   background: var(--acc);
-  color: #fff;
+  color: var(--on-fill);
 }
 .exp-ficha:focus-visible {
   outline: 2px solid var(--acc);

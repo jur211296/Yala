@@ -1,0 +1,14 @@
+{
+  "scenarioIDs": [
+    "PRESTAMOS-CANAL-V6",
+    "PRESTAMOS-WEB"
+  ],
+  "coverage": "unit:YalaTests/Paridad2PrestamosPersonas/PrestamosCanalTests — la marca de préstamo y su fecha viajan por el canal de Grupos (v6): contra un servidor anterior no suben, uno apuntado en la web llega como préstamo, y los de antes vuelven a subir una vez. La web, en webapp/test/paridad2-prestamos-personas (cálculo, rutas, ficha y SQL) y gateway/test/paridad2-prestamos-personas. Manual: que el préstamo llegue a un segundo iPhone y a la otra persona.",
+  "lastVerified": "2026-12-30",
+  "codeGlobs": [
+    "Yala/Services/CloudSync/Groups/GroupEntityEmissionMap.swift",
+    "Yala/Services/CloudSync/Groups/GroupsSyncCapability.swift",
+    "Yala/Services/CloudSync/Groups/GroupsSyncClient.swift",
+    "Yala/Models/SplitSettlement.swift"
+  ]
+}

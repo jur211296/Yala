@@ -30,6 +30,9 @@ struct CategorySelectorSheet: View {
     var otherListSubcategories: Set<PersistentIdentifier> = []
     /// El color del contorno: rojo si la otra lista es la de lo oculto, el acento si es la de lo visto solo.
     var otherListMarkColor: Color = .clear
+    /// Enseña también las subcategorías ocultas en Ajustes, al final y marcadas. Lo pide la hoja de Filtros (REG-26);
+    /// Exportar sigue enseñando solo las visibles.
+    var showsHidden = false
 
     // MARK: - Local State
 
@@ -53,7 +56,7 @@ struct CategorySelectorSheet: View {
                                     categoryRow(category)
 
                                     if expandedCategories.contains(category.persistentModelID) {
-                                        ForEach(visibleSubcategories(for: category)) {
+                                        ForEach(shownSubcategories(for: category)) {
                                             subcategory in
                                             SubsectionDivider()
                                             subcategoryRow(subcategory, category: category)
@@ -151,7 +154,7 @@ struct CategorySelectorSheet: View {
                             .font(DS.Typography.body)
                             .foregroundStyle(.primary)
 
-                        Text(selectionSummary(for: category))
+                        Text(caption(for: category))
                             .font(DS.Typography.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -173,7 +176,7 @@ struct CategorySelectorSheet: View {
             .buttonStyle(.plain)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(category.name)
-            .accessibilityValue(selectionSummary(for: category))
+            .accessibilityValue(caption(for: category))
             .accessibilityAddTraits(isFullySelected ? [.isButton, .isSelected] : .isButton)
             .accessibilityIdentifier("category_selector_row")
 
@@ -220,9 +223,17 @@ struct CategorySelectorSheet: View {
                     )
                     .overlay { otherListMark(otherListSubcategories.contains(subcategory.persistentModelID)) }
 
-                Text(subcategory.name)
-                    .foregroundStyle(.primary)
-                    .font(DS.Typography.body)
+                VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+                    Text(subcategory.name)
+                        .foregroundStyle(.primary)
+                        .font(DS.Typography.body)
+
+                    if !subcategory.isVisible {
+                        Text(RegistrosFiltros24Text.hidden)
+                            .font(DS.Typography.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
 
                 Spacer()
 
@@ -257,15 +268,23 @@ struct CategorySelectorSheet: View {
 
     private func hasSubcategoryInOtherList(_ category: Category) -> Bool {
         !otherListSubcategories.isEmpty
-            && visibleSubcategories(for: category).contains { otherListSubcategories.contains($0.persistentModelID) }
+            && shownSubcategories(for: category).contains { otherListSubcategories.contains($0.persistentModelID) }
     }
 
     private var visibleSubcategories: [Subcategory] {
         subcategories.filter { $0.isVisible }
     }
 
-    private func visibleSubcategories(for category: Category) -> [Subcategory] {
-        subcategories.filter { $0.category == category && $0.isVisible }
+    private func shownSubcategories(for category: Category) -> [Subcategory] {
+        let own = subcategories.filter { $0.category == category }
+        let visible = own.filter(\.isVisible)
+        return showsHidden ? visible + own.filter { !$0.isVisible } : visible
+    }
+
+    /// Lo elegido de la categoría y, si está oculta, su marca: «Todas las subcategorías · Oculta».
+    private func caption(for category: Category) -> String {
+        let summary = selectionSummary(for: category)
+        return showsHidden && !category.isVisible ? "\(summary) · \(RegistrosFiltros24Text.hidden)" : summary
     }
 
     private var isEverythingSelected: Bool {
@@ -284,7 +303,7 @@ struct CategorySelectorSheet: View {
     }
 
     private func toggleCategory(_ category: Category) {
-        let subs = visibleSubcategories(for: category)
+        let subs = shownSubcategories(for: category)
         let allSelected = subs.allSatisfy { selectedSubcategories.contains($0.persistentModelID) }
 
         if allSelected {
@@ -295,12 +314,12 @@ struct CategorySelectorSheet: View {
     }
 
     private func isNoneSelected(for category: Category) -> Bool {
-        let subs = visibleSubcategories(for: category)
+        let subs = shownSubcategories(for: category)
         return !subs.contains { selectedSubcategories.contains($0.persistentModelID) }
     }
 
     private func selectionIcon(for category: Category) -> String {
-        let subs = visibleSubcategories(for: category)
+        let subs = shownSubcategories(for: category)
         if subs.isEmpty { return "circle" }
 
         let selectedCount = subs.filter { selectedSubcategories.contains($0.persistentModelID) }
@@ -311,7 +330,7 @@ struct CategorySelectorSheet: View {
     }
 
     private func selectionSummary(for category: Category) -> String {
-        let subs = visibleSubcategories(for: category)
+        let subs = shownSubcategories(for: category)
         let total = subs.count
         let selected = subs.count(where: { selectedSubcategories.contains($0.persistentModelID) })
 

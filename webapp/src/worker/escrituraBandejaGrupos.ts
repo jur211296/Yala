@@ -202,7 +202,7 @@ async function categoriaDeGasto(ctx: ToolContext, id: string) {
   return s && !s.esIngreso && !s.esTransferencia ? s : null;
 }
 
-const enDivisa = (cuenta: CuentaFila | null, divisa: string): cuenta is CuentaFila =>
+export const enDivisa = (cuenta: CuentaFila | null, divisa: string): cuenta is CuentaFila =>
   !!cuenta && cuenta.is_archived !== true && cuenta.is_system_account !== true && (cuenta.currency_code ?? "").toUpperCase() === divisa;
 
 /** Lo que la hoja enseñaba es lo que hay ahora: el iPhone o el grupo pudieron cambiarlo mientras se miraba. */

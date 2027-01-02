@@ -63,6 +63,11 @@ final class RecordsViewModel: Filterable {
     /// Transaction type filter (local - not shared between views)
     var transactionTypeFilter: TransactionTypeFilter = .all
 
+    /// El que filtra y se pinta: en «Solo gastos» el tipo no se elige, así que no cuenta.
+    var effectiveTransactionTypeFilter: TransactionTypeFilter {
+        SessionState.shared.isExpensesOnlyMode ? .all : transactionTypeFilter
+    }
+
     /// Amount filter condition
     var amountCondition: AmountFilterCondition {
         get { SessionState.shared.amountCondition }
@@ -327,7 +332,7 @@ final class RecordsViewModel: Filterable {
     /// Build FilterCriteria including transactionTypeFilter (Records-specific, not in Filterable)
     private var currentCriteria: FilterCriteria {
         var c = filterCriteria
-        c.transactionTypeFilter = transactionTypeFilter
+        c.transactionTypeFilter = effectiveTransactionTypeFilter
         return c
     }
 
@@ -480,7 +485,7 @@ final class RecordsViewModel: Filterable {
             excludedTags: excludedTags,
             excludedNeeds: excludedNeeds,
             excludedCurrencies: excludedCurrencies,
-            transactionTypeFilter: transactionTypeFilter,
+            transactionTypeFilter: effectiveTransactionTypeFilter,
             amountCondition: amountCondition,
             searchText: searchText,
             dateInterval: effectiveDateInterval()

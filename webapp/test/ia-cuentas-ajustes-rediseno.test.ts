@@ -36,6 +36,6 @@ describe("Yala IA", () => {
 describe("Ajustes", () => {
   const ajustes = leer("app/Configurar.tsx");
   it("conserva el interruptor de la Gota", () => {
-    expect(ajustes).toMatch(/role="switch" checked=\{conGota\} onChange=\{\(e\) => guardarGotaVisible\(e\.target\.checked\)\}/);
+    expect(ajustes).toMatch(/role="switch" checked=\{conGota\} onChange=\{\(e\) => void mostrarGota\(e\.target\.checked\)\}/);
   });
 });

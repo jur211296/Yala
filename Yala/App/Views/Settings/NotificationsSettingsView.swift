@@ -110,6 +110,8 @@ struct NotificationsSettingsView: View {
             Avisos24Siembra.sembrarSiHaceFalta(context: modelContext)
             viewModel.setContext(modelContext)
         }
+        // Se cambiaron en otro teléfono o en la web con esta pantalla abierta: sin releer, el siguiente toque guardaría lo viejo.
+        .onReceive(NotificationCenter.default.publisher(for: .ajustesDeAvisosCambiaron)) { _ in viewModel.loadAjustes24() }
         .task {
             // En UI tests no se solicita el permiso de notificaciones del sistema: el prompt nativo no es determinista y
             // bloquearía la automatización (estilo F1c). El estado «iOS los tiene apagados» se finge con su seam.

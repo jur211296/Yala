@@ -74,13 +74,13 @@ struct Paridad3RegistrosFiltrosTests {
     @Test("«Comida» entera trae también lo oculto y lo que no tiene subcategoría")
     func wholeCategory_includesHiddenAndUnclassified() throws {
         let world = try world()
-        #expect(total(world, marking: [world.restaurantes]) == 137)
+        #expect(total(world, marking: [world.restaurantes, world.snacks]) == 137)
     }
 
     @Test("Entera junto a otra a medias: todo lo de Comida y solo el taxi")
     func wholeCategory_nextToAPartialOne() throws {
         let world = try world()
-        #expect(total(world, marking: [world.restaurantes, world.taxi]) == 163)
+        #expect(total(world, marking: [world.restaurantes, world.snacks, world.taxi]) == 163)
     }
 
     @Test("Una categoría a medias solo trae lo marcado")
@@ -95,7 +95,7 @@ struct Paridad3RegistrosFiltrosTests {
         let model = RecordsFiltersViewModel()
         model.setContext(world.context)
         let written = Logic.committedHidden(
-            [world.restaurantes.persistentModelID, world.taxi.persistentModelID], entries: model.categoryEntries)
+            Set([world.restaurantes, world.snacks, world.taxi].map(\.persistentModelID)), entries: model.categoryEntries)
         #expect(written.categories == [world.comida.persistentModelID])
         #expect(written.subcategories == [world.taxi.persistentModelID])
         var criteria = FilterCriteria()

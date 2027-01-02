@@ -72,6 +72,17 @@ export interface WebSettlementInput {
   note?: string;
 }
 
+/** «Le presté» y «Me prestó» (YAL-857): el pago con la marca de préstamo. Espejo de `addLoan` y `updateLoanDate` del gateway. */
+export interface WebLoanInput extends WebSettlementInput {
+  dueDate?: string;
+}
+
+export interface WebLoanDateInput {
+  groupId: string;
+  id: string;
+  dueDate: string | null;
+}
+
 // Paridad 5/9 (YAL-586): espejo de los tipos de `gateway/src/web/groupsWriter.ts`.
 export type WebCreateGroupResult = { ok: true; status: "applied" | "already"; groupId: string } | { ok: false; error: WebWriteError; detail?: string };
 export interface WebInviteRow {
@@ -180,6 +191,8 @@ export interface GroupsWriterBinding {
   editExpense?(token: string, input: WebEditExpenseInput): Promise<WebWriteResult>;
   deleteExpense?(token: string, input: WebRowRef): Promise<WebWriteResult>;
   deleteSettlement?(token: string, input: WebRowRef): Promise<WebWriteResult>;
+  addLoan?(token: string, input: WebLoanInput): Promise<WebWriteResult>;
+  updateLoanDate?(token: string, input: WebLoanDateInput): Promise<WebWriteResult>;
   approveMember?(token: string, input: WebMemberInput): Promise<WebWriteResult>;
   removeMember?(token: string, input: WebMemberInput): Promise<WebWriteResult>;
   leaveGroup?(token: string, groupId: string): Promise<WebWriteResult>;
@@ -298,6 +311,25 @@ export function parseSettlement(body: unknown): Parsed<WebSettlementInput> {
   const note = s(b.nota).trim();
   if (note.length > 300) return { ok: false, campo: "nota" };
   return { ok: true, value: { groupId, id, from, to, amount, currency, date, ...(note ? { note } : {}) } };
+}
+
+/** El formulario de un préstamo: el de «Saldar» más `para`, la fecha para devolver. */
+export function parseLoan(body: unknown): Parsed<WebLoanInput> {
+  const r = parseSettlement(body);
+  if (!r.ok) return r;
+  const para = (body as Record<string, unknown>).para;
+  if (para === undefined || para === null || para === "") return r;
+  if (!Number.isFinite(Date.parse(s(para)))) return { ok: false, campo: "para" };
+  return { ok: true, value: { ...r.value, dueDate: s(para) } };
+}
+
+/** «Fecha para devolver»: `para: null` la quita. */
+export function parseLoanDate(body: unknown): Parsed<WebLoanDateInput> {
+  const r = parseRowRef(body);
+  if (!r.ok) return r;
+  const para = (body as Record<string, unknown>).para;
+  if (para !== null && !Number.isFinite(Date.parse(s(para)))) return { ok: false, campo: "para" };
+  return { ok: true, value: { ...r.value, dueDate: para === null ? null : s(para) } };
 }
 
 // ─── Paridad 5/9 (YAL-586): los formularios de gestión ───────────────────────────────────────────────────────────
@@ -479,6 +511,8 @@ const MOTIVOS: Record<string, string> = {
   opening_locked: "saldo_bloqueado",
   last_admin: "ultimo_admin",
   no_account: "sin_cuenta",
+  person: "persona",
+  lender: "quien_presto",
 };
 
 /** Del error del gateway a la respuesta de la web: estado HTTP y cuerpo. `campo` traduce el detalle del gateway. */
@@ -513,6 +547,7 @@ export function writeErrorResponse(r: { error: WebWriteError; detail?: string })
     role: "admin",
     split: "reparto",
     category: "categoria",
+    dueDate: "para",
   };
   switch (r.error) {
     case "invalid":

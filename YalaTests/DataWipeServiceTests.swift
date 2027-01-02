@@ -22,7 +22,7 @@ struct DataWipeServiceTests {
     /// nueva a AppPreferences.Keys, debe entrar al reset Y a esta lista.
     private static let expectedResetKeys: [String] = [
         // Personalización
-        "defaultPeriod", "userTheme", "translucentVariant", "colorfulIcons", "firstWeekday",
+        "defaultPeriod", "userTheme", "translucentVariant", "temaDeLaApp", "temaDeLaApp.subido", "colorfulIcons", "firstWeekday",
         "showWidgetHints", "showsProjectedFlow", "defaultCurrencyCode", "tabBarConfiguration",
         "mascotaVisible", "mascotaEnVacios", "mascotaEnPresupuestos", "mascotaEnGrupos", "mascotaEscondidaEnElBorde",
         "mascotaEscondidaAltura", "mascotaBurbujasMostradas", "mascotaBurbujaPrimeraVez", "mascotaEscondidaAlgunaVez",
@@ -55,6 +55,9 @@ struct DataWipeServiceTests {
         "budgets.hideInactive", "budgetAlertsEnabled",
         // Recordatorio de deuda parada (nudge al deudor)
         "groupSettlementRemindersEnabled",
+        // Ajustes de avisos 2.4: la copia que viaja
+        "avisos24.general", "avisos24.silencio.encendido", "avisos24.silencio.horas", "avisos24.gastosPorRevisar",
+        "avisos24.tarjeta", "avisos24.prestamos", "avisos24.presupuestoInteligente", "avisos24.subidos",
         // Grupos (toggles personales)
         "includeGroupTransactionsInFeed", "includeGroupsInPanelTotal",
         "includeGroupTransactionsInStats", "bridgeGroupExpensesToPersonalAccounts",

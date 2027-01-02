@@ -75,6 +75,9 @@ final class AppBootstrapper {
     /// can run the subcategory dedup without capturing a non-Sendable `ModelContext`.
     /// Live Activities 2.4 lo lee (`LiveActivities24Contexto`): es el contexto del almacén montado, y se suelta en el swap.
     private(set) var remoteChangeModelContext: ModelContext?
+    /// Llegó un ajuste de avisos y lo programado todavía es con el de antes (`reprogramarAvisosPorAjustes`).
+    private var ajustesDeAvisosPendientes = false
+    private var reprogramacionPorAjustes: Task<Void, Never>?
     /// Token del observer del fan-out del Modo Nube (paso 14.7, DARK). Retenido para poder removerlo
     /// (fix MENOR del review de I9: descartarlo con `_ =` lo hacía irremovible).
     private var cloudSyncFanOutObserver: NSObjectProtocol?
@@ -430,13 +433,21 @@ final class AppBootstrapper {
             TagOrderUpload.uploadOnce(order: appPreferences.tagsSortOrderNames, canPublish: preferenceSync.canPublish) {
                 preferenceSync.set(string: $0, forKey: PrefSyncKey.tagsSortOrderNames.rawValue)
             }
-            // Y qué enseña el Resumen de Estadísticas (YAL-875).
+            // Y qué enseña el Resumen de Estadísticas (YAL-875), la mascota y los textos de ayuda (YAL-883).
             InsightsVisibilityUpload.uploadOnce(canPublish: preferenceSync.canPublish) {
                 preferenceSync.set(bool: $1, forKey: $0.rawValue)
             }
             // Y la cifra que se ve en grande (YAL-881).
             CifraGrandeStore.uploadOnce(canPublish: preferenceSync.canPublish) {
                 preferenceSync.set(string: $0, forKey: PrefSyncKey.mainFigure.rawValue)
+            }
+            // Y el tema, para la web (YAL-883).
+            TemaEnLaCuenta.uploadOnce(canPublish: preferenceSync.canPublish) {
+                preferenceSync.set(string: $0, forKey: PrefSyncKey.temaDeLaApp.rawValue)
+            }
+            // Y los ajustes de avisos: el general, el silencio y los interruptores (YAL-884).
+            AvisosEnLaCuenta.subirUnaVez(canPublish: preferenceSync.canPublish) {
+                AvisosEnLaCuenta.enviar($0, $1, por: preferenceSync)
             }
         }
 
@@ -1509,6 +1520,10 @@ final class AppBootstrapper {
         // Cobros que se repiten sin pago planificado: el banner de «Pagos que se repiten» (YAL-34).
         if DevSeedCobrosSinPlan.pedido {
             DevSeedCobrosSinPlan.create(in: context)
+        }
+        // Lo archivado, oculto e inactivo, y un registro con pago planificado y meta (YAL-887).
+        if DevSeedParidad4Registros.pedido {
+            DevSeedParidad4Registros.create(in: context)
         }
         // Un «Bus» de hace un minuto: un registro conocido en «Este mes» sea el día que sea (card 30pv).
         if UITestHooks.seedTodayRecord {
@@ -4166,7 +4181,10 @@ final class AppBootstrapper {
         // If there are active items but fewer pending (reinstall/update case), reschedule
         // En «Solo grupos» sobre Yala completo (card p0iu) los recordatorios están en pausa: siempre faltarían, y
         // reprogramar barrería en cada primer plano los avisos de grupos que esperan su segundo de vida.
-        if !activeItems.isEmpty && pending.count < activeItems.count && !PersonalRemindersPause.isPaused() {
+        // También si un ajuste de avisos llegó de otro aparato antes de que hubiera almacén (`reprogramarAvisosPorAjustes`).
+        if ajustesDeAvisosPendientes || (!activeItems.isEmpty && pending.count < activeItems.count),
+           !PersonalRemindersPause.isPaused() {
+            ajustesDeAvisosPendientes = false
             await NotificationService.shared.rescheduleAllNotifications(items: activeItems)
         }
 
@@ -4242,6 +4260,26 @@ final class AppBootstrapper {
             // (card YAL-741). Barato si no hay ninguno; si guarda, la vuelta siguiente no encuentra nada que hacer.
             SaldoInicialEnCuotasService.completarPendientes(context: context)
             await NotificationService.shared.reprogramarAvisosCambiadosDesdeLaNube(context: context)
+        }
+    }
+
+    /// Un ajuste de avisos (el general, el silencio, un interruptor) llegó de otro teléfono o de la web y ya está en el App Group:
+    /// lo programado se rehace con él, una sola vez si llegan varios. Al arrancar todavía no hay almacén: lo hace
+    /// `ensureNotificationsScheduled`.
+    func reprogramarAvisosPorAjustes() {
+        NotificationCenter.default.post(name: .ajustesDeAvisosCambiaron, object: nil)
+        ajustesDeAvisosPendientes = true
+        guard remoteChangeModelContext != nil else { return }
+        reprogramacionPorAjustes?.cancel()
+        reprogramacionPorAjustes = Task { @MainActor in
+            do {
+                try await Task.sleep(for: .milliseconds(400))
+            } catch {
+                return
+            }
+            guard let context = remoteChangeModelContext, !PersonalRemindersPause.isPaused() else { return }
+            ajustesDeAvisosPendientes = false
+            await NotificationService.shared.reprogramarPorAjustes24(items: fetchActiveNotifications(context: context), context: context)
         }
     }
 

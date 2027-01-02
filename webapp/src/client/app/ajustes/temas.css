@@ -1,0 +1,67 @@
+/* La hoja «Temas»: una miniatura por tema, con el nombre debajo. */
+.temas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: 14px 12px;
+}
+.tema-op {
+  display: grid;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.tema-marco {
+  position: relative;
+  display: block;
+  border: 2px solid var(--card-borde);
+  border-radius: var(--radio-fila);
+  overflow: hidden;
+}
+.tema-op[aria-pressed="true"] .tema-marco {
+  border-color: var(--acc);
+}
+.tema-op:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 4px;
+  border-radius: var(--radio-fila);
+}
+.tema-mini {
+  display: block;
+  width: 100%;
+  aspect-ratio: 5 / 3;
+}
+.tema-si {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 24px;
+  height: 24px;
+  padding: 5px;
+  border-radius: 50%;
+  background: var(--fill);
+  color: var(--on-fill);
+}
+.tema-si.cerrada {
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+}
+.tema-n {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 6px;
+  font-size: 15px;
+}
+.tema-op[aria-pressed="true"] .tema-n {
+  font-weight: 600;
+}
+.tema-n small {
+  color: var(--acc);
+  font-size: 13px;
+  font-weight: 600;
+}

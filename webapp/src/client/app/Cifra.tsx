@@ -7,6 +7,7 @@
  */
 import { useId, useState, type ReactNode } from "react";
 import { CircleHelp } from "lucide-react";
+import { prefs } from "./preferencias";
 import { texts } from "../i18n";
 
 const t = texts();
@@ -34,7 +35,7 @@ export function CifraPrincipal({
         <span className="cap" id={`${id}-t`}>
           {rotulo}
         </span>
-        {explica && explica.length > 0 ? (
+        {explica && explica.length > 0 && prefs().ayudas ? (
         <button
           type="button"
           className="ayuda"

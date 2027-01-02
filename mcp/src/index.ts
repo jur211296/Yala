@@ -13,11 +13,13 @@
  *   GET|POST /authorize, /oauth/consent, GET /oauth/supabase/callback → el permiso y el login      [authorize.ts]
  *   POST /mcp                                        → el servidor MCP (Streamable HTTP, sin estado)       [mcp.ts]
  *   GET  /connections, DELETE /connections/<id>      → la app lista y quita sus IA conectadas    [connections.ts]
+ *   (sin ruta) `WebConnections`                      → lo mismo para Yala web, por service binding [webConnections.ts]
  *   GET  /                                           → qué es esto, en una línea
  *
  * Antes de todo eso: si la configuración está mal, 503 a todo (`config.ts`); y los límites de peticiones por IP de
  * `ratelimit.ts` (el de `/mcp`, por usuario, está en `mcp.ts`).
  */
+import { WorkerEntrypoint } from "cloudflare:workers";
 import { getOAuthApi, OAuthProvider, type OAuthHelpers, type OAuthProviderOptions } from "@cloudflare/workers-oauth-provider";
 import type { JWTVerifyGetKey } from "jose";
 import { makeUpstreamVerifier, type UpstreamVerifier } from "./auth";
@@ -31,6 +33,7 @@ import { errorPage } from "./pages";
 import { allow, clientIp, ipBucketFor, tooManyRequests } from "./ratelimit";
 import { closeUpstreamBeforeRevocation } from "./revoke";
 import { GRANT_IDLE_SECONDS, makeTokenExchangeCallback, SCOPE } from "./tokens";
+import { listWebConnections, removeWebConnection } from "./webConnections";
 
 export interface AppDeps {
   /** Salida hacia Supabase. Siempre pasa además por la lista cerrada de `egress.ts`. */
@@ -116,15 +119,36 @@ export function createApp(deps: AppDeps = {}) {
   const providers = new WeakMap<Env, Built>();
   // La configuración se comprueba una vez por `env`; el log de lo que falla, también una vez.
   const problemsByEnv = new WeakMap<Env, string[]>();
+  const problemsOf = (env: Env): string[] => {
+    let problems = problemsByEnv.get(env);
+    if (!problems) {
+      problems = configProblems(env);
+      problemsByEnv.set(env, problems);
+      if (problems.length) console.error(JSON.stringify({ evento: "config_invalida", entorno: env.ENVIRONMENT, problemas: problems }));
+    }
+    return problems;
+  };
+  const builtOf = (env: Env): Built => {
+    let built = providers.get(env);
+    if (!built) {
+      built = buildProvider(env, deps);
+      providers.set(env, built);
+    }
+    return built;
+  };
   return {
+    /** Las conexiones para Yala web (`WebConnections`), con el mismo proveedor que atiende las rutas. */
+    web(env: Env) {
+      if (problemsOf(env).length) return { listar: async () => ({ ok: false, error: "disabled" }) as const, quitar: async () => ({ ok: false, error: "disabled" }) as const };
+      const { helpers, nowSec } = builtOf(env);
+      const d = { helpers, kv: env.OAUTH_KV, nowSec };
+      return {
+        listar: (token: unknown) => listWebConnections(env, token, d, deps.upstreamKeys),
+        quitar: (token: unknown, id: unknown) => removeWebConnection(env, token, id, d, deps.upstreamKeys),
+      };
+    },
     async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
-      let problems = problemsByEnv.get(env);
-      if (!problems) {
-        problems = configProblems(env);
-        problemsByEnv.set(env, problems);
-        if (problems.length) console.error(JSON.stringify({ evento: "config_invalida", entorno: env.ENVIRONMENT, problemas: problems }));
-      }
-      if (problems.length) return misconfiguredResponse();
+      if (problemsOf(env).length) return misconfiguredResponse();
 
       const bucket = ipBucketFor(new URL(request.url).pathname);
       if (bucket && !(await allow(env, bucket, clientIp(request)))) {
@@ -136,11 +160,7 @@ export function createApp(deps: AppDeps = {}) {
         return tooManyRequests();
       }
 
-      let built = providers.get(env);
-      if (!built) {
-        built = buildProvider(env, deps);
-        providers.set(env, built);
-      }
+      const built = builtOf(env);
       // La app lista y quita sus IA conectadas, con su propia sesión. Antes que la librería: no es una ruta OAuth.
       const connections = await handleConnectionsRoute(request, {
         helpers: built.helpers,
@@ -156,4 +176,16 @@ export function createApp(deps: AppDeps = {}) {
   };
 }
 
-export default createApp();
+const app = createApp();
+export default app;
+
+/** «Tu IA» en Yala web: listar y quitar las IA conectadas con el token `yala_web`. Ver `webConnections.ts`. Sin ruta pública. */
+export class WebConnections extends WorkerEntrypoint<Env> {
+  listar(token: string) {
+    return app.web(this.env).listar(token);
+  }
+
+  quitar(token: string, id: string) {
+    return app.web(this.env).quitar(token, id);
+  }
+}

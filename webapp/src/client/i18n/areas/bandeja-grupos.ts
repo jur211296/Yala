@@ -70,7 +70,7 @@ const ES = {
   persona: "Persona",
   crearGrupo: "Crear grupo",
   sinGrupos: "Aún no tienes grupos. Crea uno para dividir gastos entre varias personas.",
-  personasNota: "Aquí salen las personas con las que ya compartes gastos sin un grupo. Para añadir a alguien nuevo, usa tu iPhone.",
+  personasNota: "Aquí salen las personas con las que ya compartes gastos sin un grupo. Para añadir a alguien nuevo, ve a Personas.",
   pendienteSigue: "El gasto ya está en el grupo, pero este pendiente sigue aquí. Descártalo para no apuntarlo dos veces.",
 };
 export type TextosBandejaGrupos = typeof ES;
@@ -106,7 +106,7 @@ const ES_AR: TextosBandejaGrupos = {
   persona: "Persona",
   crearGrupo: "Crear grupo",
   sinGrupos: "Todavía no tenés grupos. Creá uno para dividir gastos entre varias personas.",
-  personasNota: "Acá salen las personas con las que ya compartís gastos sin un grupo. Para agregar a alguien nuevo, usá tu iPhone.",
+  personasNota: "Acá salen las personas con las que ya compartís gastos sin un grupo. Para agregar a alguien nuevo, andá a Personas.",
   pendienteSigue: "El gasto ya está en el grupo, pero este pendiente sigue acá. Descartalo para no anotarlo dos veces.",
 };
 
@@ -141,7 +141,7 @@ const ES_ES: TextosBandejaGrupos = {
   persona: "Persona",
   crearGrupo: "Crear grupo",
   sinGrupos: "Aún no tienes grupos. Crea uno para dividir gastos entre varias personas.",
-  personasNota: "Aquí salen las personas con las que ya compartes gastos sin un grupo. Para añadir a alguien nuevo, usa tu iPhone.",
+  personasNota: "Aquí salen las personas con las que ya compartes gastos sin un grupo. Para añadir a alguien nuevo, ve a Personas.",
   pendienteSigue: "El gasto ya está en el grupo, pero este pendiente sigue aquí. Descártalo para no apuntarlo dos veces.",
 };
 
@@ -176,7 +176,7 @@ const EN: TextosBandejaGrupos = {
   persona: "Person",
   crearGrupo: "Create group",
   sinGrupos: "You don’t have any groups yet. Create one to split expenses among several people.",
-  personasNota: "These are the people you already share expenses with outside a group. To add someone new, use your iPhone.",
+  personasNota: "These are the people you already share expenses with outside a group. To add someone new, go to People.",
   pendienteSigue: "The expense is in the group, but this draft is still here. Discard it so it isn’t recorded twice.",
 };
 
@@ -211,7 +211,7 @@ const EN_GB: TextosBandejaGrupos = {
   persona: "Person",
   crearGrupo: "Create group",
   sinGrupos: "You don’t have any groups yet. Create one to split expenses among several people.",
-  personasNota: "These are the people you already share expenses with outside a group. To add someone new, use your iPhone.",
+  personasNota: "These are the people you already share expenses with outside a group. To add someone new, go to People.",
   pendienteSigue: "The expense is in the group, but this draft is still here. Discard it so it isn’t recorded twice.",
 };
 
@@ -246,7 +246,7 @@ const DE: TextosBandejaGrupos = {
   persona: "Person",
   crearGrupo: "Gruppe erstellen",
   sinGrupos: "Du hast noch keine Gruppen. Erstelle eine, um Ausgaben unter mehreren Personen aufzuteilen.",
-  personasNota: "Hier stehen die Personen, mit denen du schon Ausgaben ohne Gruppe teilst. Neue Personen fügst du auf deinem iPhone hinzu.",
+  personasNota: "Hier stehen die Personen, mit denen du schon Ausgaben ohne Gruppe teilst. Neue Personen fügst du unter „Personen“ hinzu.",
   pendienteSigue: "Die Ausgabe ist in der Gruppe, aber dieser Entwurf ist noch hier. Verwirf ihn, damit sie nicht doppelt erfasst wird.",
 };
 
@@ -281,7 +281,7 @@ const FR: TextosBandejaGrupos = {
   persona: "Personne",
   crearGrupo: "Créer un groupe",
   sinGrupos: "Tu n’as encore aucun groupe. Crées-en un pour répartir des dépenses entre plusieurs personnes.",
-  personasNota: "Voici les personnes avec qui tu partages déjà des dépenses hors groupe. Pour ajouter quelqu’un, utilise ton iPhone.",
+  personasNota: "Voici les personnes avec qui tu partages déjà des dépenses hors groupe. Pour ajouter quelqu’un, va dans Personnes.",
   pendienteSigue: "La dépense est dans le groupe, mais ce brouillon est toujours ici. Supprime-le pour ne pas l’enregistrer deux fois.",
 };
 
@@ -316,7 +316,7 @@ const IT: TextosBandejaGrupos = {
   persona: "Persona",
   crearGrupo: "Crea gruppo",
   sinGrupos: "Non hai ancora gruppi. Creane uno per dividere le spese tra più persone.",
-  personasNota: "Qui trovi le persone con cui condividi già spese fuori da un gruppo. Per aggiungerne una nuova, usa il tuo iPhone.",
+  personasNota: "Qui trovi le persone con cui condividi già spese fuori da un gruppo. Per aggiungerne una nuova, vai in Persone.",
   pendienteSigue: "La spesa è nel gruppo, ma questa bozza è ancora qui. Scartala per non registrarla due volte.",
 };
 
@@ -351,7 +351,7 @@ const JA: TextosBandejaGrupos = {
   persona: "相手",
   crearGrupo: "グループを作成",
   sinGrupos: "まだグループがありません。作成すると複数の人と支出を分けられます。",
-  personasNota: "グループを使わずに支出を分け合っている相手が表示されます。新しい相手はiPhoneで追加してください。",
+  personasNota: "グループを使わずに支出を分け合っている相手が表示されます。新しい相手は「相手」から追加してください。",
   pendienteSigue: "支出はグループに追加されましたが、この下書きは残っています。二重に記録しないよう破棄してください。",
 };
 
@@ -386,7 +386,7 @@ const NL: TextosBandejaGrupos = {
   persona: "Persoon",
   crearGrupo: "Groep maken",
   sinGrupos: "Je hebt nog geen groepen. Maak er een om uitgaven met meerdere mensen te verdelen.",
-  personasNota: "Hier staan de mensen met wie je al uitgaven deelt zonder groep. Voeg iemand nieuw toe op je iPhone.",
+  personasNota: "Hier staan de mensen met wie je al uitgaven deelt zonder groep. Voeg iemand nieuw toe bij Personen.",
   pendienteSigue: "De uitgave staat in de groep, maar dit concept staat hier nog. Verwijder het zodat het niet dubbel wordt vastgelegd.",
 };
 
@@ -421,7 +421,7 @@ const PL: TextosBandejaGrupos = {
   persona: "Osoba",
   crearGrupo: "Utwórz grupę",
   sinGrupos: "Nie masz jeszcze grup. Utwórz grupę, aby dzielić wydatki z kilkoma osobami.",
-  personasNota: "Tu są osoby, z którymi już dzielisz wydatki poza grupą. Nową osobę dodasz na iPhonie.",
+  personasNota: "Tu są osoby, z którymi już dzielisz wydatki poza grupą. Nową osobę dodasz w sekcji Osoby.",
   pendienteSigue: "Wydatek jest w grupie, ale ten szkic nadal tu jest. Odrzuć go, aby nie zapisać go dwa razy.",
 };
 
@@ -456,7 +456,7 @@ const PT: TextosBandejaGrupos = {
   persona: "Pessoa",
   crearGrupo: "Criar grupo",
   sinGrupos: "Você ainda não tem grupos. Crie um para dividir gastos entre várias pessoas.",
-  personasNota: "Aqui aparecem as pessoas com quem você já divide gastos fora de um grupo. Para adicionar alguém, use seu iPhone.",
+  personasNota: "Aqui aparecem as pessoas com quem você já divide gastos fora de um grupo. Para adicionar alguém, vá em Pessoas.",
   pendienteSigue: "O gasto já está no grupo, mas este rascunho continua aqui. Descarte-o para não registrar duas vezes.",
 };
 
@@ -491,7 +491,7 @@ const PT_PT: TextosBandejaGrupos = {
   persona: "Pessoa",
   crearGrupo: "Criar grupo",
   sinGrupos: "Ainda não tens grupos. Cria um para dividir despesas entre várias pessoas.",
-  personasNota: "Aqui aparecem as pessoas com quem já partilhas despesas fora de um grupo. Para adicionar alguém, usa o teu iPhone.",
+  personasNota: "Aqui aparecem as pessoas com quem já partilhas despesas fora de um grupo. Para adicionar alguém, vai a Pessoas.",
   pendienteSigue: "A despesa já está no grupo, mas este rascunho continua aqui. Descarta-o para não a registares duas vezes.",
 };
 
@@ -526,7 +526,7 @@ const ZH_HANS: TextosBandejaGrupos = {
   persona: "个人",
   crearGrupo: "创建群组",
   sinGrupos: "你还没有群组。创建一个，就能和多人分摊支出。",
-  personasNota: "这里显示你已在群组之外分摊支出的人。要添加新的人，请使用 iPhone。",
+  personasNota: "这里显示你已在群组之外分摊支出的人。要添加新的人，请前往“好友”。",
   pendienteSigue: "支出已在群组中，但这条草稿仍在这里。请放弃它，以免重复记录。",
 };
 

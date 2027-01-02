@@ -779,7 +779,7 @@ export async function opcionesRegistros(ctx: ToolContext) {
   return {
     cuentas: cuentas
       .filter((a) => !ocultaSusRegistros(a) && !lineas.has(a.sync_id))
-      .map((a) => ({ id: a.sync_id, nombre: a.name ?? "", divisa: a.currency_code, archivada: a.is_archived === true, color: hexColor((a as { color_hex?: unknown }).color_hex) }))
+      .map((a) => ({ id: a.sync_id, nombre: a.name ?? "", divisa: a.currency_code, archivada: a.is_archived === true, color: hexColor((a as { color_hex?: unknown }).color_hex), ...(a.is_system_account === true ? { sistema: true } : {}) }))
       .sort((a, b) => Number(a.archivada) - Number(b.archivada) || porNombre(a, b)),
     categorias: cats.categorias,
     etiquetas: [...lookup.tags.values()].map((t) => ({ id: t.sync_id, nombre: t.name ?? "" })).sort(porNombre),

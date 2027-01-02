@@ -15,7 +15,7 @@
 import { readFileSync } from "node:fs";
 import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import {
   COLUMNAS_WEB5,
   ORIGENES,
@@ -388,11 +388,16 @@ describe("la moneda, la cuenta y el ícono, como `InboxDraft.swift`", () => {
 });
 
 describe("la fecha en el detalle", () => {
-  it("sin fecha no se enseña la de llegada como «Fecha»; con fecha, sí", async () => {
-    // Como `Shell.tsx` en `arreglos.test.ts`: esta suite se compila sin JSX y la pantalla se carga por su dirección.
+  let BandejaDetalle: (p: Record<string, unknown>) => ReactNode;
+  // La pantalla se carga por su dirección, como `Shell.tsx` en `arreglos.test.ts`. Compilarla en frío con todo lo que importa
+  // pasa de 5 s en el CI, así que va fuera del reloj de la prueba.
+  beforeAll(async () => {
     (globalThis as { React?: unknown }).React = await import("react");
     const url = new URL("../src/client/app/BandejaDetalle.tsx", import.meta.url).href;
-    const { BandejaDetalle } = (await import(/* @vite-ignore */ url)) as { BandejaDetalle: (p: Record<string, unknown>) => ReactNode };
+    ({ BandejaDetalle } = (await import(/* @vite-ignore */ url)) as { BandejaDetalle: typeof BandejaDetalle });
+  }, 60_000);
+
+  it("sin fecha no se enseña la de llegada como «Fecha»; con fecha, sí", () => {
     const base = { sync_id: "x", note: "Taxi", amount: -9, dia: "2026-12-10", falta: [], origen: { tipo: "voice" }, etiquetas: [], confianza: {}, grupo: null, estado: null, unidoCon: null, yaRegistrado: null, cuenta: null, categoria: null, divisa: "USD", icono: null, color: null, evidence: null };
     const pintar = (b: object) => renderToStaticMarkup(createElement(BandejaDetalle, { b: { ...base, ...b }, cats: null }));
     const etiqueta = (html: string) => [...html.matchAll(/<dt>([^<]*)<\/dt>/g)].map((m) => m[1]);

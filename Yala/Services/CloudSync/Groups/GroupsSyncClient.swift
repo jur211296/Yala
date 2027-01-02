@@ -356,7 +356,7 @@ final class GroupsSyncClient {
     /// vuelta cortada (devuelve `false`, no re-ancla). SOLO tests.
     var _testThrowOnClockStamp = false
     /// Seam de tests (YAL-740): lanzan las lecturas de repartos y gastos que hacen el drenaje (`appendRestOfEditedSplits`) y
-    /// la bajada (`keepOnlySharesOfKnownExpenses`).
+    /// la bajada (`keepOnlySharesOfKnownExpenses`), y la de los préstamos de antes de su columna.
     var _testThrowOnSplitFetch = false
 
     // MARK: Init
@@ -1769,8 +1769,9 @@ final class GroupsSyncClient {
     /// vieja con valores en la columna nueva, es decir, si la app salió antes que el Worker.
     @discardableResult
     func applyCapabilityUpgradeIfPending(context: ModelContext) throws -> Bool {
-        guard GroupsSyncCapability.upgradeDue, let target = GroupsSyncCapability.upgradePendingLevel else { return false }
         let level = GroupsSyncCapability.declaredLevel
+        if !GroupsSyncCapability.oldLoansNoted { try noteLoansFromBeforeTheColumn(context, level: level) }
+        guard GroupsSyncCapability.upgradeDue, let target = GroupsSyncCapability.upgradePendingLevel else { return false }
         let cursor = try loadOrCreateCursor(context)
         loadClock(from: cursor)
         let backendZoneIDs = try backendGroupZoneIDs(context)
@@ -1828,6 +1829,24 @@ final class GroupsSyncClient {
         GroupsSyncBreadcrumb.groupsCapabilityUpgradeApplied(
             level: level, reemitted: rows.count, groupsReset: resetGroupIDs.count)
         return true
+    }
+
+    /// Los préstamos apuntados antes de que su marca subiera (YAL-857): el servidor los tiene como pagos normales y la vuelta
+    /// a bajar no los distinguiría. Corre una sola vez, en el primer ciclo de esta versión de la app y antes de su push y su pull:
+    /// los que se apunten después los anota el drain, y repetirlo pisaría la fecha que otro teléfono cambió. Con el Worker por
+    /// delante, la app recién actualizada ya habla la v6 sin esperar ningún anuncio, así que la subida se pide aquí.
+    private func noteLoansFromBeforeTheColumn(_ context: ModelContext, level: Int) throws {
+        if _testThrowOnSplitFetch { throw CocoaError(.fileReadUnknown) }
+        let loans = try context.fetch(FetchDescriptor<SplitSettlement>(predicate: #Predicate { $0.isLoan }))
+        for loan in loans {
+            GroupsSyncCapability.noteSuppressed(
+                entityType: GroupSyncEntityType.splitSettlement, syncID: loan.id, groupID: loan.groupZoneID,
+                ownerUserID: currentUserIDProvider(), columns: ["is_loan", "loan_due_date"])
+        }
+        if level >= GroupsSyncCapability.loansSince, !loans.isEmpty {
+            GroupsSyncCapability.recordBackendManifestVersion(GroupsSyncCapability.backendManifestVersion)
+        }
+        GroupsSyncCapability.oldLoansNoted = true
     }
 
     /// La fila que re-encola una entrada apuntada, o `nil` si ya no hay nada que subir (la fila se borró, o ninguna de sus
@@ -4056,6 +4075,17 @@ final class GroupsSyncClient {
         } else if existing == nil {
             model.recordedAt = nil
         }
+        // prestamos_2_4 (v6, YAL-857): si el servidor dice que es un préstamo, manda también en su fecha, y en quitarla. Un
+        // préstamo no deja de serlo: un `false` sobre uno de aquí es que su marca aún no subió (`noteLoansFromBeforeTheColumn`).
+        // Va fuera de la foto del eco: el puente no mira la marca, y re-puentear borraría el registro de la cuenta elegida.
+        if wireBool(f["is_loan"]) == true {
+            let fecha = f["loan_due_date"].map { wireDate($0) } ?? model.loanDueDate
+            if !model.isLoan || model.loanDueDate.map(GroupPageEchoTally.millis) != fecha.map(GroupPageEchoTally.millis) {
+                model.isLoan = true
+                model.loanDueDate = fecha
+                echo.changedData = true
+            }
+        }
         if existing == nil { context.insert(model) }
         // Lote 4 de 2.3: mismo criterio que el gasto (`applyExpense`).
         if let before, before == GroupSettlementEchoSnapshot(model) {
@@ -5150,7 +5180,7 @@ struct GroupShareEchoSnapshot: Equatable {
     }
 }
 
-/// Lo que `applySettlement` escribe de una liquidación.
+/// Lo que `applySettlement` escribe de una liquidación y el puente mira. La marca de préstamo y su fecha no entran.
 struct GroupSettlementEchoSnapshot: Equatable {
     let groupZoneID: String
     let fromMemberID: String

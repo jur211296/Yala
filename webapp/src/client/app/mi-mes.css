@@ -24,7 +24,7 @@
 }
 .mm-dias button[aria-pressed="true"] {
   background: var(--fill);
-  color: #fff;
+  color: var(--on-fill);
   font-weight: 600;
 }
 .mm-que {

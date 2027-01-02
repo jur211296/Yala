@@ -6,21 +6,22 @@
 import type { ReactNode } from "react";
 import { tMascota } from "../../i18n/areas/mascota";
 import { Gota, useGotaVisible } from "./Gota";
-import type { Estado, Movimiento } from "./mascota";
+import type { Estado, Movimiento, Sitio } from "./mascota";
 
-export function GotaDice({ estado = "reposo", mov = "saluda", acciones, lateral, children }: {
+export function GotaDice({ estado = "reposo", mov = "saluda", sitio, acciones, lateral, children }: {
   estado?: Estado;
   mov?: Movimiento;
+  sitio?: Sitio;
   /** Uno o dos botones. */
   acciones?: ReactNode;
   lateral?: ReactNode;
   /** El mensaje: la idea en `<b>` y el resto en una frase. */
   children: ReactNode;
 }) {
-  const conGota = useGotaVisible();
+  const conGota = useGotaVisible(sitio);
   return (
     <div className={conGota ? "gota-dice" : "gota-dice sola"} role="note" aria-label={tMascota.dice}>
-      <Gota estado={estado} mov={mov} />
+      <Gota estado={estado} mov={mov} sitio={sitio} />
       <div className="gota-globo">
         <div className="gota-texto">
           {children}

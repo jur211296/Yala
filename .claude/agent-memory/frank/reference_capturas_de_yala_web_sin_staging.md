@@ -74,3 +74,12 @@ abierta: `history` la guarda y sale apilada con la siguiente.
 **Con el alta entera y una cuenta vacía (30-dic-2026, YAL-882, Max):** `~/Claude/entregas/Yala--paridad3-navegacion-bienvenida/arnes/`.
 `ir.sh <dist> <plan.json> ALTA=1` entra como quien nunca tuvo cuenta y escribe en `servidor.log` las cuentas y preferencias que guardaría;
 `NUEVA=1` es una cuenta completa sin nada y `SIN_CUENTAS=1`, con registros y sin cuentas. Los valores del tema son `claro` y `oscuro`, no `light`.
+
+**Con la letra del navegador al doble y los temas (31-dic-2026, YAL-883, Max):** `~/Claude/entregas/Yala--paridad3-perfil-ajustes/arnes/`. `ir.sh <dist>
+<plan.json> LETRA=32` abre Chrome con `defaultFontSize` 32; `MODO=pro` da Pro y `SIN_SQL=1` contesta como si no estuviera ninguna función nueva. Pone
+una foto en un `input type=file` con `DataTransfer`, sin selector del sistema.
+
+**Con IA conectadas y el resumen automático (31-dic-2026, YAL-884, Max):** `~/Claude/entregas/Yala--paridad3-avisos-ia/arnes/`. `ir.sh <dist>
+<plan.json> MODO=pro 'PREFS={"aiInsightsConsentAccepted":"true","aiInsightsConsentVersion":"9"}'`: sin esas dos preferencias no hay permiso y la IA no
+sale sola. `SIN_MCP=1` quita el conector y `CODIGO=1` pone el código de Gmail. `<dist>` es la carpeta con `index.html`: con `vite build` a secas es
+`dist/client`, y con `dist` todas las capturas salen iguales («te redireccionó demasiadas veces»).

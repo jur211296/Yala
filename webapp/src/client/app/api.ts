@@ -4,6 +4,7 @@ import type { Calendario } from "../../worker/lecturas/periodos";
 import type { PresupuestoDeGrupo, ResumenDeGrupo } from "../../worker/lecturas/grupoEstadisticas";
 import type { CampoDeBusqueda, ColumnasDelArchivo, DetalleRegistro } from "../../worker/lecturas/registros";
 import { casaImporte, importeBuscado } from "../../worker/lecturas/importe";
+import type { IAConectada } from "../../worker/lecturas/iaConectadas";
 import type { Alerta, DatoDeReporte, DiaDeReporte } from "../../worker/lecturas/alertas";
 import type { CuentaConReglas, ModoDeRegla, Regla, TipoDeRegla } from "../../worker/lecturas/reglasCaptura";
 import type { TipoDeReparto } from "../../worker/repartoDePago";
@@ -1200,7 +1201,8 @@ export interface ResumenRegistros {
 
 /** Lo que se puede elegir en los filtros (`/api/registros/filtros`): también lo archivado y lo oculto. */
 export interface OpcionesRegistros {
-  cuentas: { id: string; nombre: string; divisa: string | null; archivada: boolean; color: string | null }[];
+  /** `sistema`: la de «Grupos», que no es tuya para mover dinero. */
+  cuentas: { id: string; nombre: string; divisa: string | null; archivada: boolean; color: string | null; sistema?: boolean }[];
   categorias: Categoria[];
   etiquetas: { id: string; nombre: string }[];
   divisas: string[];
@@ -2072,9 +2074,10 @@ export function olvidarCacheIA(ruta: RutaDeInsights): void {
 }
 
 /** Pide una ruta de insights y guarda la respuesta en la caché de la pestaña. Solo lo que contestó bien se guarda. */
-export async function pedirInsightsIA<T>(ruta: RutaDeInsights, consulta: string, idioma: string, extra: Record<string, unknown> = {}): Promise<T> {
+/** `guardar: false`: la respuesta la guarda quien la pide (`panel/insightsAuto.ts`), con las cifras con que se escribió. */
+export async function pedirInsightsIA<T>(ruta: RutaDeInsights, consulta: string, idioma: string, extra: Record<string, unknown> = {}, guardar = true): Promise<T> {
   const r = await postJson<T>(`/api/ia/${ruta}`, { consulta, idioma, ...extra });
-  guardarCacheIA(claveDeCacheIA(ruta, consulta, idioma), r);
+  if (guardar) guardarCacheIA(claveDeCacheIA(ruta, consulta, idioma), r);
   return r;
 }
 
@@ -2295,6 +2298,32 @@ export function guardarVenta(id: string | null, datos: DatosVenta): Promise<{ id
   return postJson("/api/ventas/guardar", id ? { id, ...datos } : datos);
 }
 
+// ─── Préstamos con personas (YAL-857) ──────────────────────────────────────────────────────────────────────────────
+
+/** Un pago entre tú y una persona, en el grupo de ustedes dos. `id` lo pone la hoja: reintentar no lo duplica. */
+export interface PagoAPersona {
+  grupo: string;
+  id: string;
+  de: string;
+  a: string;
+  importe: number;
+  divisa: string;
+  fecha: string;
+  nota?: string;
+}
+
+/** Apunta el pago (con `prestamo`, el préstamo y su fecha) y lo deja en `cuenta`. `false`: quedó apuntado, pero no en la cuenta. */
+export async function pagarAPersona(pago: PagoAPersona, prestamo: { para: string | null } | null, cuenta: string | null): Promise<boolean> {
+  await postJson(prestamo ? "/api/grupos/prestamo" : "/api/grupos/pago", { ...pago, ...prestamo });
+  if (!cuenta) return false;
+  return postJson("/api/personas/cuenta", { grupo: pago.grupo, pago: pago.id, cuenta }).then(
+    () => true,
+    () => false,
+  );
+}
+
+export const moverFechaDePrestamo = (grupo: string, id: string, para: string | null): Promise<unknown> => postJson("/api/grupos/prestamo-fecha", { grupo, id, para });
+
 /** Apunta lo que te pagaron: entra en la cuenta de la venta y llena sus cuotas en orden. */
 export function cobrarVenta(cobro: { id: string; monto: number; fecha: string; cobrado: number }): Promise<{ id: string; registro: string; terminada: boolean }> {
   return postJson("/api/ventas/cobrar", cobro);
@@ -2434,6 +2463,15 @@ export function estadoCorreo(): Promise<PantallaCorreo> {
 
 export function activarCorreo(): Promise<{ correo: EstadoCorreo | null }> {
   return postJson("/api/correo/activar", {});
+}
+
+/** Las IA con acceso a los datos (`/api/ia-conectadas`). `null`: el conector todavía no contesta a la web. */
+export function iasConectadas(): Promise<{ conexiones: IAConectada[] | null }> {
+  return postJson("/api/ia-conectadas/listar", {});
+}
+
+export function quitarIA(id: string): Promise<{ quitada: boolean }> {
+  return postJson("/api/ia-conectadas/quitar", { id });
 }
 
 /** Lo que la hoja manda por regla: las que ya existían, con su `id` (conservan su fecha). */

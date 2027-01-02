@@ -73,7 +73,7 @@ describe("GET /config — shape y semántica fail-closed", () => {
       pro: { campaigns: [] },
       sync: {
         manifestVersion: 21,
-        groupsManifestVersion: 5,
+        groupsManifestVersion: 6,
       },
     });
   });

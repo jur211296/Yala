@@ -35,16 +35,20 @@ import {
   type HeaderBalance,
   type LatestConverter,
 } from "../../../shared-core/src/logic/groupBalances";
+import { NOT_DELETED } from "../../../shared-core/src/data";
 import { convertOn, type RateBook } from "../../../shared-core/src/logic/fx";
 import { STATIC_RATES_PER_USD } from "../../../shared-core/src/logic/fx-static";
+import type { ToolContext } from "../../../shared-core/src/toolCore";
 import { appMemberRef, memberRefResolver } from "../../../shared-core/src/logic/groupMemberRef";
 import { ordenDeReparto } from "../../../shared-core/src/logic/groupSplit";
+import { sinPermiso } from "./lecturas/bandeja";
 import {
   cuentaDe,
   deudasDelPar,
   esGastoConElla,
   esPagoConElla,
   filasDe,
+  pagosDePrestamo,
   personas,
   prestamos,
   tratadosDe,
@@ -258,6 +262,48 @@ export function pagoDelGrupo(g: WebGroupRows, id: string) {
   return s ? pagoDe(g, s) : null;
 }
 
+/**
+ * Tus pagos de grupo que son un préstamo o lo devuelven entero, en minúsculas (`PrestamosEnEstadisticas.pagos(de:)`): se
+ * ven desde quien paga el primer préstamo, da igual cuál de los dos lados. Si un grupo no se deja leer, lanza: sus préstamos
+ * contarían como gasto.
+ */
+export async function misPrestamos(ctx: ToolContext, binding: GroupsReaderBinding, token: string): Promise<Set<string>> {
+  const grupos = await gruposConPrestamos(ctx);
+  const leidos = await Promise.all(grupos.map((id) => snapshot(binding, token, id)));
+  const out = new Set<string>();
+  for (const g of leidos.flatMap((r) => r.groups)) {
+    const vivos = g.settlements.filter((s) => bool(s.is_confirmed));
+    const ancla = str(vivos.find((s) => bool(s.is_loan))?.from_member_key);
+    if (!ancla) continue;
+    const suyos = vivos.filter((s) => str(s.from_member_key) === ancla || str(s.to_member_key) === ancla);
+    for (const id of pagosDePrestamo(suyos.map((s) => pagoLeido(s, ancla)))) out.add(id.toLowerCase());
+  }
+  return out;
+}
+
+/** La marca va en claro: solo se descifran los grupos que tienen alguno. Una nube sin la columna no tiene ninguno. */
+async function gruposConPrestamos(ctx: ToolContext): Promise<string[]> {
+  try {
+    const { rows } = await ctx.reader.all<{ group_id: string }>("split_settlements", [["select", "group_id"], NOT_DELETED, ["is_loan", "is.true"], ["order", "group_id.asc,sync_id.asc"]]);
+    return [...new Set(rows.map((r) => r.group_id))];
+  } catch (e) {
+    if (sinPermiso(e)) return [];
+    throw e;
+  }
+}
+
+/** Un pago visto desde `yo`. */
+const pagoLeido = (s: Row, yo: string): PagoConElla => ({
+  id: str(s.sync_id),
+  deMi: str(s.from_member_key) === yo,
+  importe: amount(s.amount),
+  divisa: code(s.currency_code),
+  fecha: str(s.date),
+  esPrestamo: bool(s.is_loan),
+  fechaAcordada: str(s.loan_due_date) || null,
+  nota: str(s.note).trim() || null,
+});
+
 export const nombreDelGrupo = (g: WebGroupRows): string => str(g.group?.name).trim();
 
 async function snapshot(binding: GroupsReaderBinding | undefined, token: string, only?: string): Promise<{ groups: WebGroupRows[]; truncated: boolean }> {
@@ -344,16 +390,7 @@ function pagosSinGrupo(p: Persona, contadas: readonly Contada[]): PagoConElla[] 
     const suyos = suyosEn(p, g.group_id);
     return g.settlements
       .filter((s) => bool(s.is_confirmed) && esPagoConElla(str(s.from_member_key), str(s.to_member_key), g.me, suyos))
-      .map((s) => ({
-        id: str(s.sync_id),
-        deMi: str(s.from_member_key) === g.me,
-        importe: amount(s.amount),
-        divisa: code(s.currency_code),
-        fecha: str(s.date),
-        esPrestamo: bool(s.is_loan),
-        fechaAcordada: str(s.loan_due_date) || null,
-        nota: str(s.note).trim() || null,
-      }));
+      .map((s) => pagoLeido(s, g.me));
   });
 }
 

@@ -4,7 +4,16 @@
  * prueba lo importe sin JSX.
  */
 import type { Alerta, DatosAlerta } from "../api";
-import { PUEDE } from "../../../worker/lecturas/alertas";
+import { DATOS_DE_REPORTE, PUEDE, type DatoDeReporte, type DiaDeReporte } from "../../../worker/lecturas/alertas";
+
+/** Una alerta nueva empieza a las 12:00, como en la app (`NotificationEditorSheet.loadNotificationData`). */
+export const HORA_DE_FABRICA = 12;
+
+/** La hora que propone la app al elegir el día de un reporte (`updateTimeForDayPreference`). */
+export const horaDelDia = (dia: DiaDeReporte): string => ({ monday: "07:00", sunday: "21:00", firstDay: "09:00", lastDay: "20:00" })[dia];
+
+/** Con «Solo gastos», sin saldo ni ingresos (`availableDataTypes`). */
+export const datosDelReporte = (soloGastos: boolean): readonly DatoDeReporte[] => (soloGastos ? DATOS_DE_REPORTE.filter((d) => d !== "income" && d !== "balance") : DATOS_DE_REPORTE);
 
 export function cambiosDeAlerta(antes: Alerta | null, ahora: Required<Omit<DatosAlerta, "id" | "orden">>): DatosAlerta {
   const tipo = antes?.tipo ?? "custom";

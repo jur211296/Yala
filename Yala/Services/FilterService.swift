@@ -312,15 +312,21 @@ struct FilterService {
             guard isIncome, !isInternalMovement(transaction) else { return false }
         case .expense:
             guard !isIncome, !isInternalMovement(transaction) else { return false }
+        case .expenseAndIncome:
+            guard !isInternalMovement(transaction) else { return false }
         case .transfer:
-            // Transfers don't have a category, or have special handling
-            break
+            // «Transferencia» se suma a lo elegido en Ingreso y Gasto (REG-25, 30-dic-2026), como en Yala web: sola, solo
+            // transferencias; con «Gasto», transferencias y gastos. Una transferencia no mira la naturaleza de abajo.
+            if isTransfer(transaction) { break }
+            // Las dos naturalezas en la sesión (marcadas desde otra pestaña) son «ninguna», como las lee la hoja.
+            guard criteria.selectedTransactionNatures.count == 1 else { return false }
         }
 
         // Transaction nature filter (income/expense chips)
         // Always "include" semantics — el tipo de movimiento no tiene «ocultar»
         // Empty = all, both selected = all, exactly 1 = filter
-        if criteria.selectedTransactionNatures.count == 1 {
+        let passesAsTransfer = criteria.transactionTypeFilter == .transfer && isTransfer(transaction)
+        if criteria.selectedTransactionNatures.count == 1, !passesAsTransfer {
             guard !isInternalMovement(transaction) else { return false }
             if criteria.selectedTransactionNatures.contains(.income) {
                 guard isIncome else { return false }
@@ -359,6 +365,11 @@ struct FilterService {
     /// (`deSuTipo` en `webapp/src/worker/lecturas/registros.ts`).
     static func isInternalMovement(_ transaction: TransactionItem) -> Bool {
         transaction.balanceAdjustmentType != nil || transaction.transferPairID != nil
+    }
+
+    /// Una de las dos patas de una transferencia entre cuentas. Un ajuste o un saldo inicial no lo son.
+    static func isTransfer(_ transaction: TransactionItem) -> Bool {
+        transaction.balanceAdjustmentType == TransactionItem.adjustmentTypeTransfer || transaction.transferPairID != nil
     }
 
     /// La subcategoría pasa el filtro. Un registro con categoría y sin subcategoría pasa un «Solo» cuando están elegidas TODAS

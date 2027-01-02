@@ -583,7 +583,7 @@ private struct RecordsStandaloneSheets: ViewModifier {
     func body(content: Content) -> some View {
         content
             .sheet(isPresented: $recordsViewModel.showFiltersSheet) {
-                RecordsFiltersView(recordsViewModel: recordsViewModel)
+                RecordsFiltersView(recordsViewModel: recordsViewModel, offersTransfers: true)
                     .onDisappear { recalculateData() }
             }
             .sheet(isPresented: $recordsViewModel.showNewTransaction, onDismiss: { newRecordDraft.discard() }) {

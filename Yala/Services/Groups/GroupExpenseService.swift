@@ -952,7 +952,7 @@ final class GroupExpenseService {
 
     /// Préstamos con personas (2.4): «Le presté» o «Me prestó». Es un pago confirmado entre tú y la persona con la marca de
     /// préstamo (`PrestamosLogic`): el puente lo deja en «Por cobrar» o «Por pagar» y mueve la cuenta elegida, sin gasto ni
-    /// ingreso. La marca, la fecha acordada y el recordatorio son solo de este dispositivo (ver `SplitSettlement.isLoan`).
+    /// ingreso. La marca y la fecha acordada viajan; el recordatorio es solo de este dispositivo (ver `SplitSettlement.isLoan`).
     /// Los tres campos se escriben ANTES del guardado de `createSettlement`: así el primer drain ya los ve y no hace falta
     /// un segundo guardado que pudiera fallar dejando un pago sin marca.
     @discardableResult
@@ -978,7 +978,7 @@ final class GroupExpenseService {
             note: note, date: date, accountForCurrentUser: account, confirmed: true)
     }
 
-    /// Cambia la fecha acordada de un préstamo y su recordatorio («Mover fecha»). Solo local: no sube nada.
+    /// Cambia la fecha acordada de un préstamo y su recordatorio («Mover fecha»). Sube la fecha; el recordatorio, no.
     func updateLoanDueDate(_ settlement: SplitSettlement, dueDate: Date?, remindMe: Bool) throws {
         let context = try requireContext()
         guard settlement.isLoan else { return }

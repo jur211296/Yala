@@ -612,7 +612,6 @@
 
 "profile.title" = "设置";
 "profile.defaultName" = "用户";
-"profile.personalDetails" = "个人详情";
 "profile.dataManagement" = "数据管理";
 "profile.appearance" = "外观";
 "empty.noExpenses" = "你还没有记录任何支出";

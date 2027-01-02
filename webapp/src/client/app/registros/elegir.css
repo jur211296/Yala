@@ -10,7 +10,7 @@
   place-items: center;
   border: 2px solid color-mix(in srgb, var(--ink2) 60%, transparent);
   border-radius: 7px;
-  color: #fff;
+  color: var(--on-fill);
 }
 .eleg-casilla.on {
   border-color: var(--fill);

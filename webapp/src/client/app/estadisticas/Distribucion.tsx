@@ -371,7 +371,7 @@ function LoQueMasPesa({ r }: { r: Reparto }) {
   const [a, b] = lista;
   if (!a || !b || (a.importe / total) * 100 < PESA) return null;
   return (
-    <GotaDice estado="reposo">
+    <GotaDice sitio="presupuestos" estado="reposo">
       <b>{tv.pesa(nombreTrozo(a), pctDe((a.importe / total) * 100))}</b> {tv.sinContarlo(nombreTrozo(b), pctDe((b.importe / (total - a.importe)) * 100))}
     </GotaDice>
   );
@@ -476,9 +476,10 @@ export function Distribucion({
           {lado !== "gasto" ? null : d.resumen.movimientos >= MINIMO_DE_MOVIMIENTOS ? (
             <VistazoIA
               consulta={query}
+              solo={{ pagina: "resumen", foto: { registros: d.resumen.movimientos, totales: [d.resumen.gastos, d.resumen.ingresos] }, registros: d.resumen.movimientos }}
               titulo={vistazo.titulo}
               reglas={
-                <GotaDice estado="reposo">
+                <GotaDice sitio="presupuestos" estado="reposo">
                   <span className="amt-s">{fraseDelVistazo(unVistazo(r, vistazo.anterior !== null), vistazo.anterior ?? "")}</span>
                 </GotaDice>
               }

@@ -42,6 +42,7 @@ import { Cambio } from "./Distribucion";
 import { Apiladas, Barras, type Serie } from "./Grafica";
 import { MINIMO_DE_MOVIMIENTOS, pocasPalabras, type FraseDeTendencias, type Metrica } from "./hallazgos";
 import { LineaContra } from "./LineaContra";
+import { promedioDeBarras, promedioDelSaldo } from "./promedio";
 import { Chips, Ir, Tarjeta, type Explica } from "./Piezas";
 import type { Estadisticas } from "./tipos";
 import "./tendencias.css";
@@ -170,7 +171,7 @@ function Vista({ d, antes, periodo, filtros, contra, seis, onDia, query, refresc
                 {(vista === "divisa" ? d.por_divisa : porLinea && d.por_linea ? d.por_linea : d.por_cuenta).map((s) => (
                   <div className="tnd-grupo" key={s.id}>
                     <h3>{vista === "divisa" ? nombreDivisa(s.id) : s.nombre}</h3>
-                    <Flujo s={s} nombres={n} alto={110} />
+                    <Flujo s={s} agrupacion={d.agrupacion} nombres={n} alto={110} />
                   </div>
                 ))}
               </div>
@@ -354,6 +355,7 @@ export function Curva({ d, antes, periodo, filtros, contra, query, refresco, met
           formato={(v) => money(v, d.divisa)}
           alto={alto}
           clase={m === "saldo" ? "saldo" : m === "ingresos" ? "in" : "out"}
+          promedio={m === "saldo" ? promedioDelSaldo(ahora, prefs().promedio) : null}
           leyenda
         />
       )}
@@ -400,7 +402,7 @@ function textoDe(f: FraseDeTendencias, m: Metrica, anterior: string, divisa: str
   }
 }
 
-/** «Tu mes en pocas palabras» (EST-13): por reglas para todos; con Pro, Yala IA lo redacta si se le pide. */
+/** «Tu mes en pocas palabras» (EST-13): por reglas para todos; con Pro, Yala IA lo redacta y sale solo (YAL-884). */
 function PocasPalabras({ d, periodo, metrica, query, refresco }: { d: Data; periodo: Periodo; metrica: Metrica; query: string; refresco: number }) {
   const { soloGastos } = prefs();
   const clave = `${query}|${refresco}`;
@@ -434,11 +436,13 @@ function PocasPalabras({ d, periodo, metrica, query, refresco }: { d: Data; peri
     soloGastos,
     dia: top && suyo ? { dia: top.dia, tipo: top.tipo, importe: top.tipo === "una" ? top.importe : suyo.promedio, veces: suyo.veces } : null,
   });
-  if (frases.length === 0) return <ResumenTendenciasIA consulta={query} />;
+  const solo = { pagina: "tendencias" as const, foto: { registros: d.movimientos, totales: [d.total.gastos, d.total.ingresos] }, registros: d.movimientos };
+  if (frases.length === 0) return <ResumenTendenciasIA consulta={query} solo={solo} />;
   const anterior = d.anterior ? nombreDelAnterior(periodo, d.anterior, d.calendario) : "";
   return (
     <ResumenTendenciasIA
       consulta={query}
+      solo={solo}
       titulo={enPocasPalabras(periodo)}
       reglas={
         <ul className="iai-lista">
@@ -472,14 +476,18 @@ function EntradasYSalidas({ tramos, agrupacion, d }: { tramos: readonly Pick<Tra
   // Seis meses cruzan de año casi siempre: el año solo se escribe si hay más de doce.
   const n = tramos.map((x) => nombres(x, agrupacion, tramos.length > 12));
   const series: Serie[] = [...(soloGastos ? [] : [{ nombre: t.est.entradas, valores: tramos.map((x) => x.ingresos), clase: "in" }]), { nombre: t.est.salidas, valores: tramos.map((x) => x.gastos), clase: "out" }];
+  const promedios = soloGastos ? promedioDeBarras(series[0]!.valores.map((v) => v ?? 0), opcionesDePromedio(tramos, agrupacion)) : [];
   const actual = tramos.findIndex((x) => x.desde <= d.calendario.hoy && d.calendario.hoy <= x.hasta);
   return (
     <>
       {soloGastos ? null : <Leyenda de={series} />}
-      <Barras titulo={tt.entradasYSalidas} columna={tt.periodo} etiquetas={n.map((x) => x.largo)} ejes={n.map((x) => x.corto)} series={series} formato={(v) => money(v, d.divisa)} alto={282} fuerte={actual >= 0 ? actual : null} limpia />
+      <Barras titulo={tt.entradasYSalidas} columna={tt.periodo} etiquetas={n.map((x) => x.largo)} ejes={n.map((x) => x.corto)} series={series} formato={(v) => money(v, d.divisa)} alto={282} fuerte={actual >= 0 ? actual : null} promedios={promedios} limpia />
     </>
   );
 }
+
+/** Lo que hace falta para la línea de promedio de unas barras: solo sale con un lado, el de «Solo gastos», como en la app. */
+export const opcionesDePromedio = (tramos: readonly { desde: string }[], agrupacion: Agrupacion) => ({ modo: prefs().promedio, agrupacion, dias: tramos.map((x) => x.desde), primerDia: prefs().primerDia });
 
 const Esperando = ({ alto }: { alto: number }): ReactNode => (
   <div aria-busy="true">
@@ -539,17 +547,19 @@ function Necesidades({ meses, divisa, hoy }: { meses: Estadisticas["necesidades_
   const series: Serie[] = NECESIDADES.map((k) => ({ nombre: t.app.necesidades[k]!, valores: meses.map((x) => x[k]), clase: k, color: COLOR_NECESIDAD[k] })).filter((s, i) => i < 3 || s.valores.some((v) => (v ?? 0) > 0));
   if (series.every((s) => s.valores.every((v) => (v ?? 0) <= 0))) return <p className="empty">{te.vacio}</p>;
   const n = meses.map((x) => ({ largo: fmt({ month: "long", year: "numeric" }).format(fecha(`${x.mes}-01`)), corto: fmt({ month: "short" }).format(fecha(`${x.mes}-01`)).replace(".", "") }));
+  const deCadaMes = meses.map((_, i) => series.reduce((s, x) => s + Math.max(0, x.valores[i] ?? 0), 0));
+  const promedios = promedioDeBarras(deCadaMes, opcionesDePromedio(meses.map((x) => ({ desde: `${x.mes}-01` })), "mes"));
   const actual = meses.findIndex((x) => x.mes === hoy.slice(0, 7));
   return (
     <>
-      <Apiladas titulo={tv.necesidadesMes} columna={tt.periodo} etiquetas={n.map((x) => x.largo)} ejes={n.map((x) => x.corto)} series={series} formato={(v) => money(v, divisa)} alto={210} fuerte={actual >= 0 ? actual : null} />
+      <Apiladas titulo={tv.necesidadesMes} columna={tt.periodo} etiquetas={n.map((x) => x.largo)} ejes={n.map((x) => x.corto)} series={series} formato={(v) => money(v, divisa)} alto={210} fuerte={actual >= 0 ? actual : null} promedios={promedios} />
       <Leyenda de={series} />
     </>
   );
 }
 
 /** Entradas y salidas de una serie (el total, una cuenta, una moneda): sus cifras y sus barras por tramo. */
-function Flujo({ s, nombres: n, alto }: { s: SerieDe; nombres: { largo: string; corto: string }[]; alto: number }) {
+function Flujo({ s, nombres: n, alto, agrupacion }: { s: SerieDe; agrupacion: Agrupacion; nombres: { largo: string; corto: string }[]; alto: number }) {
   const { soloGastos, variaciones } = prefs();
   const series: Serie[] = [
     ...(soloGastos ? [] : [{ nombre: t.est.entradas, valores: s.tramos.map((x) => x.ingresos), clase: "in" }]),
@@ -578,7 +588,7 @@ function Flujo({ s, nombres: n, alto }: { s: SerieDe; nombres: { largo: string; 
           {variaciones && a ? <Cambio valor={variacion(s.gastos, a.gastos)} subir="peor" /> : null}
         </span>
       </div>
-      <Barras titulo={`${tt.entradasYSalidas} · ${s.nombre}`} columna={tt.periodo} etiquetas={n.map((x) => x.largo)} ejes={n.map((x) => x.corto)} series={series} formato={(v) => money(v, s.divisa)} alto={alto} />
+      <Barras titulo={`${tt.entradasYSalidas} · ${s.nombre}`} columna={tt.periodo} etiquetas={n.map((x) => x.largo)} ejes={n.map((x) => x.corto)} series={series} formato={(v) => money(v, s.divisa)} alto={alto} promedios={soloGastos ? promedioDeBarras(s.tramos.map((x) => x.gastos), opcionesDePromedio(s.tramos, agrupacion)) : []} />
       {soloGastos ? null : (
         <div className="tg-leyenda">
           <span>
