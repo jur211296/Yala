@@ -34,6 +34,7 @@ Jürgen aprobó la opción recomendada (A) en las cuatro decisiones de la propue
 
 1. Graba el video de demostración y pon su enlace público en `review.demo_recording_url`. Hoy está vacío a
    propósito: así el validador frena la subida hasta que exista el video.
+   Cómo se graba y se monta, y qué lo bloquea: `docs/propuestas/postulacion-tienda-chatgpt/video/README.md`.
 2. Países: decidido «todos», así que `publication.countries` no se declara. Sin el campo, OpenAI aplica su
    segmentación por defecto.
 3. Arma el ZIP con estos ficheros en la raíz:

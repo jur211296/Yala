@@ -1,0 +1,13 @@
+{
+  "nota": "Cada escena: segundos del guion, subtítulo y recortes [fichero, desde, hasta] en segundos. «movil»: toma vertical del iPhone.",
+  "escenas": [
+    {"dur": 8,  "sub": "Yala keeps your personal finances on iPhone.", "movil": true, "etiqueta": "Sample data", "tomas": [["01-panel.mov", 4, 12]]},
+    {"dur": 14, "sub": "Connect Yala to ChatGPT with your Yala account.", "tomas": [["02-conectar.mov", 0, 14]]},
+    {"dur": 14, "sub": "Ask about your spending in plain words.", "tomas": [["03-gasto.mov", 0, 14]]},
+    {"dur": 10, "sub": "See which budgets need attention.", "tomas": [["04-presupuestos.mov", 0, 10]]},
+    {"dur": 10, "sub": "Review your recurring payments.", "tomas": [["05-recurrentes.mov", 0, 10]]},
+    {"dur": 16, "sub": "Drafts wait in your Inbox until you confirm them.", "tomas": [["06a-apuntar.mov", 0, 9], ["06b-bandeja.mov", 0, 7]]},
+    {"dur": 10, "sub": "Yala never moves money or edits your records.", "tomas": [["07-transferir.mov", 0, 10]]},
+    {"dur": 8,  "sub": "Disconnect anytime. yala-app.pe/privacy", "movil": true, "etiqueta": "Sample data", "tomas": [["08-your-ai.mov", 14, 22]]}
+  ]
+}
